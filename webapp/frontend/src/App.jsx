@@ -755,45 +755,52 @@ export default function App() {
               setTab("listen");
             }} />
           </div>
-          <div className="lib-section">
-            <div className="lib-section-label">Songs</div>
-            <div className="lib-grid">
-              {songs.filter((s) => matchesFilter(libraryFilter, s.title, s.description)).map((s) => (
-                <div key={s.name} className={"lib-card" + (currentSong === s.name ? " active" : "")}
-                  onClick={() => loadSong(s.name)}>
-                  <div className="lib-card-title">{s.title}</div>
-                  {s.description && <div className="lib-card-desc">{s.description}</div>}
-                </div>
-              ))}
-            </div>
-          </div>
-          {presets.length > 0 && (
-            <div className="lib-section">
-              <div className="lib-section-label">My Presets</div>
-              <div className="lib-grid">
-                {presets.filter((p) => matchesFilter(libraryFilter, p.title, p.description))
-                  .map((p) => (
-                  <div key={p.name} className="lib-card"
-                    onClick={() => loadPreset(p.name)}>
-                    <div className="lib-card-title">
-                      {p.name === HOME_PRESET && <span className="lib-home-badge" title="loads on startup">⌂</span>}
-                      {p.title || p.name}
-                    </div>
-                    {p.description && <div className="lib-card-desc">{p.description}</div>}
-                    {p.saved && <div className="lib-card-meta">{p.saved.slice(0, 10)}</div>}
-                    <div className="lib-card-actions">
-                      {p.name !== HOME_PRESET && (
+          {[
+            { key: "mysongs", label: "My Songs", items: songs.filter((s) => s.user), onOpen: loadSong, active: currentSong },
+            { key: "songs", label: "Songs", items: songs.filter((s) => !s.user), onOpen: loadSong, active: currentSong },
+            { key: "presets", label: "Presets", items: presets, onOpen: loadPreset, active: null, presets: true },
+          ].map((f) => ({ ...f, items: f.items.filter((it) => matchesFilter(libraryFilter, it.title, it.description)) }))
+            .filter((f) => f.items.length > 0).map((f) => (
+            <details className="lib-folder" key={f.key} open>
+              <summary className="lib-folder-head">
+                <span className="lib-folder-caret">▸</span>
+                <span className="lib-folder-name">{f.label}</span>
+                <span className="lib-folder-count">{f.items.length}</span>
+              </summary>
+              <div className="lib-table" role="list">
+                {f.items.map((it) => (
+                  // A div, not a <button>: preset rows carry their own action
+                  // buttons, and buttons can't nest.
+                  <div
+                    key={it.name}
+                    role="listitem"
+                    tabIndex={0}
+                    className={"lib-row" + (f.active === it.name ? " active" : "")}
+                    onClick={() => f.onOpen(it.name)}
+                    onKeyDown={(ev) => { if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); f.onOpen(it.name); } }}
+                    title={it.description || it.title || it.name}
+                  >
+                    <span className="lib-row-title">
+                      {f.presets && it.name === HOME_PRESET && <span className="lib-home-badge" title="loads on startup">⌂</span>}
+                      {it.title || it.name}
+                    </span>
+                    <span className="lib-row-desc">{it.description || ""}</span>
+                    <span className="lib-row-meta">{it.saved ? it.saved.slice(0, 10) : ""}</span>
+                    <span className="lib-row-actions">
+                      {f.presets && it.name !== HOME_PRESET && (
                         <button className="lib-card-action" title="set as home (loads on startup)"
-                          onClick={(ev) => handleSetAsHome(p.name, ev)}>⌂</button>
+                          onClick={(ev) => handleSetAsHome(it.name, ev)}>⌂</button>
                       )}
-                      <button className="lib-card-action lib-card-delete" title="delete preset"
-                        onClick={(ev) => handleDeletePreset(p.name, ev)}>×</button>
-                    </div>
+                      {f.presets && (
+                        <button className="lib-card-action lib-card-delete" title="delete preset"
+                          onClick={(ev) => handleDeletePreset(it.name, ev)}>×</button>
+                      )}
+                    </span>
                   </div>
                 ))}
               </div>
-            </div>
-          )}
+            </details>
+          ))}
         </section>
       )}
 
