@@ -51,3 +51,6 @@ presets/**/test_*.json
 presets/**/*.db
 presets/**/*.db-wal
 presets/**/*.db-shm
+
+# User-saved songs from the web Song editor (personal workspace)
+songs/user/

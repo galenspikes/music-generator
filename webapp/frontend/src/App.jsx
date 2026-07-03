@@ -7,6 +7,7 @@ import { PercField, PercList, GrooveSelect, GrooveMulti } from "./PercEditor.jsx
 import Docs from "./Docs.jsx";
 import LeadSheetImport from "./LeadSheetImport.jsx";
 import { useToasts, ToastStack } from "./Toast.jsx";
+import SongEditor from "./SongEditor.jsx";
 
 const GROUP_ORDER = [
   "Engine", "Harmony", "Voicing", "Bass", "Melody",
@@ -395,6 +396,61 @@ export default function App() {
     a.href = downloadUrl; a.download = "music-generator.mid"; a.click();
   };
 
+  // Load a generate/generate-song response into the (shared, mounted) player.
+  const applyMidi = (data) => {
+    const bytes = Uint8Array.from(atob(data.midi), (c) => c.charCodeAt(0));
+    const url = URL.createObjectURL(new Blob([bytes], { type: "audio/midi" }));
+    if (playerRef.current) { try { playerRef.current.stop(); } catch (_) {} playerRef.current.src = url; }
+    if (vizRef.current) vizRef.current.src = url;
+    setDownloadUrl((old) => { if (old) URL.revokeObjectURL(old); return url; });
+    setTracks(data.tracks || []);
+    setEnvelope(data.envelope || []);
+  };
+
+  // POST a generate-style request and return the parsed JSON. The backend
+  // returns a structured error detail ({error_type, message, suggestion,
+  // code}); keep the string fallback for any endpoint (or older server) that
+  // still sends a bare detail.
+  async function postForMidi(url, payload) {
+    const res = await fetch(url, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify(payload),
+    });
+    if (!res.ok) {
+      const j = await res.json().catch(() => ({}));
+      const d = j.detail;
+      if (d && typeof d === "object") {
+        const e = new Error(d.message || `HTTP ${res.status}`);
+        e.structured = d;
+        throw e;
+      }
+      throw new Error((typeof d === "string" && d) || `HTTP ${res.status}`);
+    }
+    return res.json();
+  }
+
+  // Show a failed generation: status line + toast. Structured errors get a
+  // friendly headline + a 💡 suggestion, with the stable error code tucked
+  // into the collapsible Details.
+  const reportGenError = (err) => {
+    setError(String(err.message || err));
+    setStatus("error");
+    const s = err.structured;
+    if (s) {
+      const { message } = friendlyError(s.message);
+      pushToast({
+        type: "error",
+        message: `Couldn't generate — ${message}`,
+        hint: s.suggestion || "",
+        details: s.code ? `${s.code}\n${s.message}` : s.message,
+      });
+    } else {
+      const { message, details } = friendlyError(err.message || err);
+      pushToast({ type: "error", message: `Couldn't generate — ${message}`, details });
+    }
+  };
+
   async function generate(curSpec) {
     const body = curSpec || spec;
     if (!body) return;
@@ -404,33 +460,9 @@ export default function App() {
     setStatus("generating");
     setError("");
     try {
-      const res = await fetch("/api/generate", {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({ spec: body }),
-      });
-      if (!res.ok) {
-        const j = await res.json().catch(() => ({}));
-        const d = j.detail;
-        // The backend now returns a structured detail object
-        // ({error_type, message, suggestion, code}); keep the string fallback
-        // for any endpoint (or older server) that still sends a bare detail.
-        if (d && typeof d === "object") {
-          const e = new Error(d.message || `HTTP ${res.status}`);
-          e.structured = d;
-          throw e;
-        }
-        throw new Error((typeof d === "string" && d) || `HTTP ${res.status}`);
-      }
-      const data = await res.json();
+      const data = await postForMidi("/api/generate", { spec: body });
       if (myId !== reqIdRef.current) return;
-      const bytes = Uint8Array.from(atob(data.midi), (c) => c.charCodeAt(0));
-      const url = URL.createObjectURL(new Blob([bytes], { type: "audio/midi" }));
-      if (playerRef.current) { try { playerRef.current.stop(); } catch (_) {} playerRef.current.src = url; }
-      if (vizRef.current) vizRef.current.src = url;
-      setDownloadUrl((old) => { if (old) URL.revokeObjectURL(old); return url; });
-      setTracks(data.tracks || []);
-      setEnvelope(data.envelope || []);
+      applyMidi(data);
       setStatus("ready");
       // Song mode has its own per-section durations — args.seconds plays no
       // part in it (generator_api ignores it for songs). Sync the Engine
@@ -441,25 +473,7 @@ export default function App() {
         setSpec((s) => (s.seconds === rounded ? s : { ...s, seconds: rounded }));
       }
     } catch (err) {
-      if (myId === reqIdRef.current) {
-        setError(String(err.message || err));
-        setStatus("error");
-        const s = err.structured;
-        if (s) {
-          // Actionable error: friendly headline + a 💡 suggestion, with the
-          // stable error code tucked into the collapsible Details.
-          const { message } = friendlyError(s.message);
-          pushToast({
-            type: "error",
-            message: `Couldn't generate — ${message}`,
-            hint: s.suggestion || "",
-            details: s.code ? `${s.code}\n${s.message}` : s.message,
-          });
-        } else {
-          const { message, details } = friendlyError(err.message || err);
-          pushToast({ type: "error", message: `Couldn't generate — ${message}`, details });
-        }
-      }
+      if (myId === reqIdRef.current) reportGenError(err);
     }
   }
 
@@ -501,6 +515,28 @@ export default function App() {
       setPreviewing(false);
     }
   }
+
+  // Render an edited song document (from the Song editor) and jump to Listen.
+  async function generateSong(songDoc) {
+    const myId = ++reqIdRef.current;
+    genStartRef.current = Date.now();
+    setElapsed(0);
+    setStatus("generating");
+    setError("");
+    try {
+      const data = await postForMidi("/api/generate-song", { song: songDoc });
+      if (myId !== reqIdRef.current) return;
+      applyMidi(data);
+      setStatus("ready");
+      setTab("listen");
+    } catch (err) {
+      if (myId === reqIdRef.current) reportGenError(err);
+    }
+  }
+
+  const refreshSongs = () =>
+    fetch("/api/songs").then((r) => r.json())
+      .then((d) => setSongs(d.songs || [])).catch(() => {});
 
   // Unlock Web Audio on the first user gesture. Browsers (and especially
   // cross-origin iframes like the Hugging Face Space embed) start the shared
@@ -644,6 +680,7 @@ export default function App() {
       <nav className="tabbar">
         <button className={"tab" + (tab === "listen" ? " on" : "")} onClick={() => setTab("listen")}>▸ Listen</button>
         <button className={"tab" + (tab === "library" ? " on" : "")} onClick={() => setTab("library")}>◈ Library</button>
+        <button className={"tab" + (tab === "song" ? " on" : "")} onClick={() => setTab("song")}>♫ Song</button>
         <button className={"tab" + (tab === "editor" ? " on" : "")} onClick={() => setTab("editor")}>⚙ Editor</button>
         <button className={"tab" + (tab === "docs" ? " on" : "")} onClick={() => setTab("docs")}>❐ Docs</button>
       </nav>
@@ -802,6 +839,16 @@ export default function App() {
             </div>
           )}
         </>
+      )}
+
+      {tab === "song" && (
+        <SongEditor
+          currentSong={currentSong}
+          instruments={instruments}
+          status={status}
+          onGenerate={generateSong}
+          onSaved={(name) => { refreshSongs(); setCurrentSong(name); }}
+        />
       )}
 
       {tab === "docs" && <Docs spec={spec} setField={setField} setTab={setTab} />}

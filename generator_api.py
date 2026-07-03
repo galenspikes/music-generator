@@ -1056,6 +1056,7 @@ PARAM_ANNOTATIONS: dict[str, dict] = {
 
 REPO_ROOT = Path(__file__).resolve().parent
 SONGS_DIR = REPO_ROOT / "songs"
+USER_SONGS_DIR = SONGS_DIR / "user"          # songs saved from the web Song editor
 PRESETS_DIR = REPO_ROOT / "presets" / "user"
 
 _SLUG_UNSAFE_RE = re.compile(r"[^a-z0-9_-]+")
@@ -1091,33 +1092,47 @@ def _safe_path_for(directory: Path, name: str, suffix: str) -> Path:
     return path
 
 
+def _song_path(name: str) -> Path | None:
+    """Resolve a song name to its .yml, user songs shadowing built-ins.
+    Goes through :func:`_safe_path_for`, so a name from an HTTP path can't
+    escape the songs directories."""
+    for base in (USER_SONGS_DIR, SONGS_DIR):
+        p = _safe_path_for(base, name, ".yml")
+        if p.exists():
+            return p
+    return None
+
+
 def list_songs() -> list[dict]:
-    """List all available songs (from songs/*.yml)."""
-    songs = []
-    if SONGS_DIR.exists():
-        for yml in sorted(SONGS_DIR.glob("*.yml")):
+    """List all available songs — built-ins plus user songs (which shadow a
+    built-in of the same name and are flagged ``user: True``)."""
+    by_name: dict[str, dict] = {}
+    for base, is_user in ((SONGS_DIR, False), (USER_SONGS_DIR, True)):
+        if not base.exists():
+            continue
+        for yml in sorted(base.glob("*.yml")):
+            title, description = yml.stem, ""
             try:
-                content = yml.read_text()
-                lines = content.split("\n")
-                title = yml.stem
-                description = ""
-                for line in lines[:12]:
+                for line in yml.read_text().split("\n")[:12]:
                     if line.startswith("title:"):
                         title = line.split(":", 1)[1].strip()
                     elif line.startswith("description:"):
                         description = line.split(":", 1)[1].strip()
-                songs.append({"name": yml.stem, "title": title, "description": description})
             except Exception:
-                songs.append({"name": yml.stem, "title": yml.stem, "description": ""})
-    return songs
+                pass
+            by_name[yml.stem] = {
+                "name": yml.stem, "title": title,
+                "description": description, "user": is_user,
+            }
+    return sorted(by_name.values(), key=lambda s: (not s["user"], s["title"].lower()))
 
 
 def load_song(name: str) -> dict:
     """Load a song YAML and return all params (defaults + derived)."""
     import yaml
 
-    song_path = _safe_path_for(SONGS_DIR, name, ".yml")
-    if not song_path.exists():
+    song_path = _song_path(name)
+    if song_path is None:
         raise GenerationError(f"Song '{name}' not found")
 
     try:
@@ -1180,6 +1195,72 @@ def load_song(name: str) -> dict:
             spec["keys"] = ", ".join(keys_list)
 
     return spec
+
+
+def load_song_raw(name: str) -> dict:
+    """Return the raw song document (title, tempo, defaults, sections) for the
+    Song editor — the full arrangement, not the flattened play spec."""
+    import yaml
+
+    path = _song_path(name)
+    if path is None:
+        raise GenerationError(f"Song '{name}' not found")
+    try:
+        data = yaml.safe_load(path.read_text())
+    except Exception as e:
+        raise GenerationError(f"Failed to parse song '{name}': {e}")
+    return data if isinstance(data, dict) else {}
+
+
+def generate_song(raw: dict) -> GenerationResult:
+    """Render an in-memory song document (defaults + sections) straight to MIDI,
+    without a durable file. Powers the Song editor's Generate & Play.
+
+    Unlike ``generate({"song_yaml": ...})`` this applies no UI overrides — the
+    document's own defaults are the whole story. Hermetic like ``generate``:
+    a per-request drum map, and errors come back classified/structured.
+    """
+    if not isinstance(raw, dict) or not raw.get("sections"):
+        raise GenerationError("A song needs at least one section.",
+                              error_type="invalid_song",
+                              suggestion="Add a section with some chords.",
+                              code="ERR_SONG_001")
+    try:
+        import tempfile
+
+        import arrangement
+
+        song_spec = arrangement.build_spec(
+            raw, vel_mode_chords="human", vel_mode_drums="human")
+        drum_map = mg.load_drum_map_from(mg.DEFAULT_PERC_LIB)
+        with tempfile.TemporaryDirectory(prefix="mg_song_") as tmp:
+            out = str(Path(tmp) / "song.mid")
+            arrangement.render(song_spec, out, drum_map=drum_map)
+            data = Path(out).read_bytes()
+        return _SERIALIZER.result_from_bytes(data, "song")
+    except GenerationError:
+        raise
+    except errors.TokenSyntaxError as exc:
+        raise _classified_exc(exc) from exc
+    except Exception as exc:
+        raise _classified(f"{type(exc).__name__}: {exc}") from exc
+
+
+def save_user_song(name: str, data: dict) -> dict:
+    """Write a song document to songs/user/<slug>.yml. User songs shadow a
+    built-in of the same name; built-ins are never overwritten."""
+    import yaml
+
+    if not isinstance(data, dict) or not data.get("sections"):
+        raise GenerationError("A song needs at least one section.",
+                              error_type="invalid_song",
+                              suggestion="Add a section with some chords.",
+                              code="ERR_SONG_001")
+    USER_SONGS_DIR.mkdir(parents=True, exist_ok=True)
+    path = _safe_path_for(USER_SONGS_DIR, str(name), ".yml")
+    slug = path.stem
+    path.write_text(yaml.safe_dump(data, sort_keys=False, allow_unicode=True))
+    return {"name": slug, "path": str(path), "user": True}
 
 
 def list_presets() -> list[dict]:
