@@ -5,7 +5,11 @@ percussion → MIDI, optionally rendered to audio via FluidSynth. Two render
 paths: looping ostinato grooves (`--keys …`) and multi-section arrangements (YAML
 song files, `--song`). The fugue/process modes and `cook_song.py` were removed in
 #30 (July 2026). The main surface is the web instrument (`./start-webapp`, React +
-FastAPI in `webapp/`), deployed to a Hugging Face Space and synced from `main`.
+FastAPI in `webapp/`). The public deploy is the **browser build** on GitHub Pages
+(`/app/`, `/chordbuilder/`): the same `app.py` runs under Pyodide in a Web Worker
+(`webapp/shared/browser-engine/`, `webapp/backend/inproc.py`), published by
+`pages.yml` on every push to `main`. Anything the engine imports must stay
+pure-Python or ship with Pyodide; the CI `browser-build` job checks this.
 
 ## Start here — read these docs before working
 The docs follow the [Diátaxis](https://diataxis.fr/) layout; **`docs/index.md`** is

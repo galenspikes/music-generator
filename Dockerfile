@@ -3,6 +3,7 @@ FROM node:20-slim AS frontend-build
 WORKDIR /build
 COPY webapp/frontend/package*.json ./
 RUN npm ci
+COPY webapp/shared/ ../shared/
 COPY webapp/frontend/ ./
 RUN npm run build
 
@@ -25,7 +26,8 @@ COPY . .
 COPY --from=frontend-build /build/dist webapp/frontend/dist
 COPY --from=chords-frontend-build /build/dist webapp/chords-frontend/dist
 
-# HF Spaces requires port 7860
+# Self-hosted server build (UI + API on one port). The public deploy is the
+# serverless browser build on GitHub Pages; see webapp/README.md.
 EXPOSE 7860
 ENV PYTHONPATH=/app
 WORKDIR /app/webapp/backend

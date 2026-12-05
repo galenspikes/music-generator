@@ -55,7 +55,7 @@ extra:
       link: https://galenspikes.github.io/music-generator/
       name: Showcase
     - icon: fontawesome/solid/play
-      link: https://huggingface.co/spaces/gsp87/music-generator
+      link: https://galenspikes.github.io/music-generator/app/
       name: Live instrument
     - icon: fontawesome/brands/github
       link: https://github.com/galenspikes/music-generator
