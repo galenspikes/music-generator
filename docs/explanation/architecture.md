@@ -91,7 +91,7 @@ Key entry points:
   turns a normalized chart IR into an `arrangement.py`-ready `song.yml`. See
   [docs/design-notes/leadsheet-import-plan.md](../design-notes/leadsheet-import-plan.md).
 - **`leadsheet_extract.py`** → `leadsheet`. Deterministic text-layer PDF extraction
-  (`pdfplumber` words → IR chart): clusters words into lines, classifies chords vs.
+  (PDF text-layer words via `pdfminer.six` → IR chart): clusters words into lines, classifies chords vs.
   section labels, splits on barlines. Feeds `leadsheet.ir_to_song_yml`; see
   [how-to/import-a-lead-sheet.md](../how-to/import-a-lead-sheet.md).
 
