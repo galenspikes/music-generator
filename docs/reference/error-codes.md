@@ -27,6 +27,7 @@ message-pattern matching in `generator_api.classify_error()`.
 | `ERR_SYNTAX_000` | `invalid_syntax` | `TokenSyntaxError` (base) | Any other DSL parse error (bad inversion, too many `:` sections, …). | Points at the token grammar doc. |
 | `ERR_ARG_001` | `invalid_argument` | — (raised structured at the API boundary) | `seconds` out of the API's 0–600 range (non-positive or resource-abusive). | Pick a length from 1 to 600 seconds. |
 | `ERR_ARG_002` | `invalid_argument` | — (raised structured at the API boundary) | `bpm` out of the API's 1–960 range. | Pick a tempo between 40 and 300 BPM. |
+| `ERR_SONG_001` | `invalid_song` | — (raised structured at the API boundary) | A song document from the Song editor with no sections. | Add a section with some chords. |
 | `ERR_GEN_000` | `generation_error` | — (unclassified fallback) | Anything the registry doesn't recognise. | Points at the token grammar doc. |
 
 ## Conventions

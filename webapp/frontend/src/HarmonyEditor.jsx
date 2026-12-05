@@ -153,13 +153,19 @@ export default function HarmonyEditor({ value, onChange }) {
                   <option value="">/bass</option>
                   {ROOTS.map((r) => <option key={r}>{r}</option>)}
                 </select>
-                <input className="rep" type="number" min="1" value={b.rep}
-                  onChange={(e) => editBlock(i, { rep: Math.max(1, parseInt(e.target.value, 10) || 1) })} />
-                <button className="cx" onClick={() => setBlocks(blocks.filter((_, j) => j !== i))}>×</button>
+                <label className="rep-wrap" title="Repeat this chord N times (1–64)">
+                  <span className="rep-x">×</span>
+                  <RepInput value={b.rep} onCommit={(n) => editBlock(i, { rep: n })} />
+                </label>
+                <button className="cx" title="remove chord" onClick={() => setBlocks(blocks.filter((_, j) => j !== i))}>×</button>
               </div>
             )
           )}
           <button className="cadd" onClick={addBlock}>+ chord</button>
+          <div className="harm-hint">
+            <b>×N</b> repeats a chord in place (1–64). For grouped repeats like{" "}
+            <code>[A, G]*16</code>, use <b>code</b> mode.
+          </div>
         </div>
       )}
 
@@ -193,5 +199,29 @@ export default function HarmonyEditor({ value, onChange }) {
         </div>
       )}
     </div>
+  );
+}
+
+// Repeat-count field. The old <input type="number"> re-clamped to 1 on every
+// keystroke, so the value could never be cleared and retyped. This keeps a
+// local editable string (digits only), and validates/clamps to 1–64 only when
+// you leave the field (blur or Enter).
+function RepInput({ value, onCommit }) {
+  const [text, setText] = useState(String(value));
+  useEffect(() => { setText(String(value)); }, [value]);
+  const commit = () => {
+    const n = parseInt(text, 10);
+    const clamped = Number.isFinite(n) ? Math.min(64, Math.max(1, n)) : 1;
+    setText(String(clamped));
+    if (clamped !== value) onCommit(clamped);
+  };
+  return (
+    <input
+      className="rep" type="text" inputMode="numeric" aria-label="repeat count"
+      value={text}
+      onChange={(e) => setText(e.target.value.replace(/[^0-9]/g, "").slice(0, 2))}
+      onBlur={commit}
+      onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); e.currentTarget.blur(); } }}
+    />
   );
 }

@@ -312,3 +312,90 @@ def test_generate_accepts_extracted_song_yaml(tmp_path):
     assert r.status_code == 200
     data = base64.b64decode(r.json()["midi"])
     assert data[:4] == b"MThd"
+
+
+# --- Song editor endpoints ---------------------------------------------------
+
+def test_song_raw_returns_sections():
+    r = client.get("/api/songs/kiss/raw")
+    assert r.status_code == 200
+    song = r.json()["song"]
+    assert isinstance(song.get("sections"), list) and song["sections"]
+    assert "keys" in song["sections"][0]
+
+
+def test_song_raw_404():
+    assert client.get("/api/songs/nope-not-real/raw").status_code == 404
+
+
+def test_generate_song_from_inline_doc():
+    doc = {
+        "title": "T", "tempo": 120,
+        "defaults": {"key": "C", "mode": "major", "instrument": "epiano",
+                     "satb": "arpeggio", "chord_length": "h"},
+        "sections": [{"name": "A", "repeat": 2,
+                      "keys": "C::maj7, A::min7, D::min7, G::7", "melody": "q1 q2 q3 h5"}],
+    }
+    r = client.post("/api/generate-song", json={"song": doc})
+    assert r.status_code == 200, r.text
+    data = r.json()
+    assert data["mode"] == "song"
+    assert data["duration_seconds"] > 0
+    midi = base64.b64decode(data["midi"])
+    mido.MidiFile(file=io.BytesIO(midi))  # parses as valid MIDI
+
+
+def test_generate_song_rejects_empty():
+    r = client.post("/api/generate-song", json={"song": {"sections": []}})
+    assert r.status_code == 422
+
+
+def test_save_and_reload_user_song(tmp_path, monkeypatch):
+    import generator_api as api
+    monkeypatch.setattr(api, "USER_SONGS_DIR", tmp_path)
+    doc = {"title": "My Song", "tempo": 110,
+           "defaults": {"key": "C", "mode": "major"},
+           "sections": [{"name": "A", "repeat": 1, "keys": "C::maj7, G::7"}]}
+    r = client.post("/api/songs/My%20Song!", json={"song": doc})
+    assert r.status_code == 200, r.text
+    slug = r.json()["name"]
+    assert slug == "my-song"
+    # round-trips via the raw loader (user songs shadow built-ins)
+    got = client.get(f"/api/songs/{slug}/raw")
+    assert got.status_code == 200
+    assert got.json()["song"]["sections"][0]["keys"] == "C::maj7, G::7"
+
+
+def test_user_song_path_traversal_rejected(tmp_path, monkeypatch):
+    import generator_api as api
+    user_dir = tmp_path / "songs" / "user"
+    monkeypatch.setattr(api, "USER_SONGS_DIR", user_dir)
+    doc = {"title": "x", "sections": [{"name": "A", "keys": "C::maj7"}]}
+    # Call the API function directly: HTTP clients normalise "../" out of the
+    # URL before it reaches the route, so this is the case the guard is for.
+    saved = api.save_user_song("../../evil", doc)
+    assert saved["name"] == "evil"  # slugified, stays inside USER_SONGS_DIR
+    assert (user_dir / "evil.yml").exists()
+    assert not (tmp_path / "evil.yml").exists()
+    assert client.get("/api/songs/..%2F..%2Fetc%2Fpasswd/raw").status_code == 404
+
+
+def test_list_songs_reads_block_scalar_description(tmp_path, monkeypatch):
+    # A folded (``description: >``) description used to list as just ">".
+    import generator_api as api
+    songs = tmp_path / "songs"
+    songs.mkdir()
+    (songs / "folded.yml").write_text(
+        'title: "Folded: A Song"\n'
+        "description: >\n"
+        "  First line of the description,\n"
+        "  continued on a second line.\n"
+        "sections:\n  - {name: A, keys: 'C::maj7'}\n")
+    (songs / "broken.yml").write_text("title: [unclosed\n")
+    monkeypatch.setattr(api, "SONGS_DIR", songs)
+    monkeypatch.setattr(api, "USER_SONGS_DIR", songs / "user")
+    by_name = {s["name"]: s for s in api.list_songs()}
+    assert by_name["folded"]["title"] == "Folded: A Song"
+    assert by_name["folded"]["description"] == (
+        "First line of the description, continued on a second line.")
+    assert by_name["broken"]["title"] == "broken"  # still listed, by filename

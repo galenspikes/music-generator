@@ -167,12 +167,49 @@ def list_songs() -> dict:
 
 @app.get("/api/songs/{name}")
 def load_song(name: str) -> dict:
-    """Load a song and return the spec for it."""
+    """Load a song and return the (flattened) play spec for it."""
     try:
         spec = api.load_song(name)
     except api.GenerationError as exc:
         raise HTTPException(status_code=404, detail=str(exc)) from exc
     return {"spec": spec, "name": name}
+
+
+@app.get("/api/songs/{name}/raw")
+def load_song_raw(name: str) -> dict:
+    """Load a song's full arrangement document (defaults + sections) for the
+    Song editor."""
+    try:
+        return {"name": name, "song": api.load_song_raw(name)}
+    except api.GenerationError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+
+
+class SongRequest(BaseModel):
+    song: dict
+
+
+@app.post("/api/generate-song")
+def generate_song(req: SongRequest) -> dict:
+    """Render an in-memory song document (defaults + sections) to MIDI."""
+    try:
+        result = api.generate_song(req.song)
+    except api.GenerationError as exc:
+        # Structured detail, same shape as /api/generate (see there).
+        raise HTTPException(status_code=422, detail=exc.as_dict()) from exc
+    return {
+        "midi": base64.b64encode(result.midi).decode("ascii"),
+        **result.as_dict(),
+    }
+
+
+@app.post("/api/songs/{name}")
+def save_song(name: str, req: SongRequest) -> dict:
+    """Save a song document as a user song (songs/user/<slug>.yml)."""
+    try:
+        return api.save_user_song(name, req.song)
+    except api.GenerationError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
 
 
 @app.get("/api/presets")
