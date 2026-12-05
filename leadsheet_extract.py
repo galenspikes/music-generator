@@ -5,8 +5,7 @@ docs/design-notes/leadsheet-import-plan.md) — no LLM in the loop.
 
 Two layers, split so the reconstruction logic is testable without a real PDF:
 
-- `words_to_chart(words)` — pure. Takes a flat list of word dicts shaped like
-  `pdfplumber`'s `page.extract_words(extra_attrs=["size", "fontname"])`
+- `words_to_chart(words)` — pure. Takes a flat list of word dicts
   (`text`, `x0`, `x1`, `top`, `bottom`, `size`, `fontname`, `page`) and
   reconstructs an IR-shaped chart dict (the same shape
   `leadsheet.ir_to_song_yml` consumes): clusters words into visual lines,
@@ -15,8 +14,10 @@ Two layers, split so the reconstruction logic is testable without a real PDF:
   chord lines into measures on `|` barlines (a near-universal lead-sheet
   convention), and falls back to "the whole line is one measure" rather than
   guessing a chords-per-measure count when no barlines are present.
-- `extract_pdf_chart(path_or_file)` — the thin `pdfplumber`-dependent
-  wrapper: opens the PDF, extracts words per page, calls `words_to_chart`.
+- `extract_pdf_chart(path_or_file)` — the thin PDF-reading wrapper: groups
+  the text layer's characters into words with `pdf_words` (built directly on
+  `pdfminer.six`, pure Python, so it also runs in the browser build under
+  Pyodide) and calls `words_to_chart`.
 
 Only born-digital PDFs (a real text layer) work here — a scanned/photographed
 chart has no words to extract, and `extract_pdf_chart` says so via a warning
@@ -269,17 +270,122 @@ def words_to_chart(words: list[dict]) -> ExtractionResult:
     return ExtractionResult(chart=chart, warnings=warnings)
 
 
-def extract_pdf_chart(path_or_file) -> ExtractionResult:
-    """Open a PDF and extract its chart via the text layer. `path_or_file` is
-    anything `pdfplumber.open` accepts (a path, or a file-like object — the
-    latter lets the webapp read an uploaded file without saving it to disk)."""
-    import pdfplumber
+# Word grouping mirrors pdfplumber's `extract_words(extra_attrs=["size",
+# "fontname"])` defaults (the library this replaced; it is a layer over
+# pdfminer.six whose compiled image dependencies don't run under Pyodide).
+_X_TOLERANCE = 3
+_Y_TOLERANCE = 3
+_LIGATURES = {"ﬀ": "ff", "ﬃ": "ffi", "ﬄ": "ffl", "ﬁ": "fi", "ﬂ": "fl",
+              "ﬆ": "st", "ﬅ": "st"}
+
+
+def _page_chars(layout_obj, page_height: float) -> list[dict]:
+    """Every character on a page (recursing into figures), in content-stream
+    order, with top-left-origin coordinates."""
+    from pdfminer.layout import LTChar
+
+    chars: list[dict] = []
+
+    def walk(obj):
+        if isinstance(obj, LTChar):
+            fontname = obj.fontname
+            if isinstance(fontname, bytes):
+                fontname = fontname.decode("latin-1")
+            chars.append({
+                "text": obj.get_text(), "x0": obj.x0, "x1": obj.x1,
+                "top": page_height - obj.y1, "bottom": page_height - obj.y0,
+                "upright": obj.upright, "size": obj.size, "fontname": fontname,
+            })
+        elif hasattr(obj, "__iter__"):
+            for child in obj:
+                walk(child)
+
+    walk(layout_obj)
+    return chars
+
+
+def _cluster_by_top(chars: list[dict]) -> list[list[dict]]:
+    """Group chars into lines: distinct `top` values chained within
+    _Y_TOLERANCE of their sorted neighbour form one line."""
+    tops = sorted({c["top"] for c in chars})
+    cluster_of: dict[float, int] = {}
+    idx, last = 0, None
+    for t in tops:
+        if last is not None and t > last + _Y_TOLERANCE:
+            idx += 1
+        cluster_of[t] = idx
+        last = t
+    lines: dict[int, list[dict]] = {}
+    for c in chars:
+        lines.setdefault(cluster_of[c["top"]], []).append(c)
+    return [lines[k] for k in sorted(lines)]
+
+
+def _merge_word(chars: list[dict]) -> dict:
+    return {
+        "text": "".join(_LIGATURES.get(c["text"], c["text"]) for c in chars),
+        "x0": min(c["x0"] for c in chars), "x1": max(c["x1"] for c in chars),
+        "top": min(c["top"] for c in chars),
+        "bottom": max(c["bottom"] for c in chars),
+        "size": chars[0]["size"], "fontname": chars[0]["fontname"],
+    }
+
+
+def _chars_to_words(chars: list[dict]) -> list[dict]:
+    import itertools
 
     words: list[dict] = []
-    with pdfplumber.open(path_or_file) as pdf:
-        for page_num, page in enumerate(pdf.pages):
-            for w in page.extract_words(extra_attrs=["size", "fontname"]):
-                w = dict(w)
+    key = lambda c: (c["upright"], c["size"], c["fontname"])  # noqa: E731
+    for _k, run in itertools.groupby(chars, key):
+        for line in _cluster_by_top(list(run)):
+            current: list[dict] = []
+            for c in sorted(line, key=lambda c: c["x0"]):
+                if c["text"].isspace():
+                    if current:
+                        words.append(_merge_word(current))
+                    current = []
+                    continue
+                if current:
+                    prev = current[-1]
+                    if (c["x0"] < prev["x0"] or c["x0"] > prev["x1"] + _X_TOLERANCE
+                            or abs(c["top"] - prev["top"]) > _Y_TOLERANCE):
+                        words.append(_merge_word(current))
+                        current = []
+                current.append(c)
+            if current:
+                words.append(_merge_word(current))
+    return words
+
+
+def pdf_words(path_or_file) -> list[dict]:
+    """The PDF's text layer as word dicts (`text`, `x0`, `x1`, `top`,
+    `bottom`, `size`, `fontname`, `page`) — the shape `words_to_chart`
+    takes. `path_or_file` is a path or a binary file-like object."""
+    from pdfminer.converter import PDFPageAggregator
+    from pdfminer.pdfinterp import PDFPageInterpreter, PDFResourceManager
+    from pdfminer.pdfpage import PDFPage
+
+    def run(fp) -> list[dict]:
+        rsrc = PDFResourceManager()
+        device = PDFPageAggregator(rsrc, laparams=None)  # raw chars, no layout
+        interp = PDFPageInterpreter(rsrc, device)
+        words: list[dict] = []
+        for page_num, page in enumerate(PDFPage.get_pages(fp)):
+            interp.process_page(page)
+            layout = device.get_result()
+            for w in _chars_to_words(_page_chars(layout, layout.height)):
                 w["page"] = page_num
                 words.append(w)
-    return words_to_chart(words)
+        return words
+
+    if hasattr(path_or_file, "read"):
+        return run(path_or_file)
+    with open(path_or_file, "rb") as fp:
+        return run(fp)
+
+
+def extract_pdf_chart(path_or_file) -> ExtractionResult:
+    """Open a PDF and extract its chart via the text layer. `path_or_file` is
+    a path or a binary file-like object (the latter lets the webapp read an
+    uploaded file without saving it to disk)."""
+    return words_to_chart(pdf_words(path_or_file))

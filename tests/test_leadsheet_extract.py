@@ -187,3 +187,30 @@ def test_full_pipeline_pdf_to_song_yml_to_midi(tmp_path):
     notes = [m for tr in mid.tracks for m in tr
             if m.type == "note_on" and m.velocity > 0]
     assert len(notes) > 0
+
+
+# --- word grouping (pdfplumber-compatible defaults, on pdfminer.six) --------
+
+def _ch(text, x0, top=100.0, size=10.0, font="F1", w=5.0):
+    return {"text": text, "x0": x0, "x1": x0 + w, "top": top, "bottom": top + size,
+            "upright": True, "size": size, "fontname": font}
+
+
+def test_chars_to_words_grouping_rules():
+    chars = [
+        _ch("C", 0), _ch("m", 5), _ch("7", 10),          # touching -> "Cm7"
+        _ch("F", 18.1),                                  # gap 3.1 > 3 -> new word
+        _ch(" ", 23), _ch("G", 28),                      # whitespace splits
+        _ch("ﬁ", 33),                                    # ligature expands, joins "G"
+        _ch("A", 38, top=102.5),                         # within y tolerance: same line
+        _ch("B", 100, font="F2"), _ch("b", 105, font="F2"),  # font change -> own group
+    ]
+    words = le._chars_to_words(chars)
+    assert [w["text"] for w in words] == ["Cm7", "F", "GfiA", "Bb"]
+    cm7 = words[0]
+    assert (cm7["x0"], cm7["x1"], cm7["size"], cm7["fontname"]) == (0, 15, 10.0, "F1")
+
+
+def test_chars_to_words_separates_lines_beyond_y_tolerance():
+    chars = [_ch("C", 0, top=100), _ch("D", 5, top=103.5)]
+    assert [w["text"] for w in le._chars_to_words(chars)] == ["C", "D"]

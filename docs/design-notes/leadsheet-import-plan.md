@@ -157,7 +157,8 @@ so mistakes are obvious. Optionally render a quick MIDI to sanity-check.
      Not a skill/automation — a documented manual workflow (read the PDF, fill
      the IR, call the emitter, review), matching the plan's "near-zero code to
      start."
-- **v2 — shipped:** deterministic text-layer extractor (`pdfplumber`) for
+- **v2 — shipped:** deterministic text-layer extractor (`pdfplumber`; since Dec 2026
+  `pdfminer.six` directly, word-for-word identical, so it also runs in-browser) for
   born-digital PDFs → IR, no LLM in the loop (fast, exact, reproducible):
   `leadsheet_extract.py` (`words_to_chart`, `extract_pdf_chart`),
   `tests/test_leadsheet_extract.py`. Wired into the webapp end to end —
