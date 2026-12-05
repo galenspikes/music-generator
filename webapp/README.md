@@ -36,6 +36,33 @@ cd webapp/chords-frontend && npm install && npm run dev
 
 Each Vite dev server proxies `/api` to the backend; open the printed localhost URL.
 
+## Browser build (no server)
+
+`npm run build:browser` (in either frontend) builds a fully static app into
+`dist-browser/`: the engine runs in the page under
+[Pyodide](https://pyodide.org) instead of on a server. GitHub Pages hosts it at
+`/music-generator/app/` and `/music-generator/chordbuilder/`
+(`.github/workflows/pages.yml`).
+
+How it works (`shared/browser-engine/`):
+
+- `build_engine.py` bundles the tracked engine, `backend/app.py` and the data
+  it reads into `engine.zip`, with `engine.json` pinning the Pyodide version and
+  packages.
+- `engine-worker.js` (a Web Worker) loads Pyodide from the jsDelivr CDN, unpacks
+  the engine and serves requests through `backend/inproc.py`, which drives the
+  real FastAPI app in-process. Every endpoint and error envelope is the server's.
+- `install.js` routes the page's same-origin `fetch("/api/...")` calls to the
+  worker and shows a loading screen while it starts (about 3–4 s; the first
+  visit downloads about 15 MB, cached after that).
+- User data (presets, saved songs, progressions) lives in the browser's
+  IndexedDB, per device. Export/Import moves settings between devices.
+- `smoke.mjs` runs the built bundle under Pyodide in Node; CI runs it on every
+  PR (`browser-build` job).
+
+To try it locally, serve a `dist-browser/` folder with any static file server,
+for example `python3 -m http.server -d dist-browser`.
+
 ---
 
 Created by **Galen Spikes**. Copyright © 2026 Galen Spikes. Released under the

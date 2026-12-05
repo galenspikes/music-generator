@@ -109,11 +109,17 @@ Key entry points:
   Run via `python chord_reference.py` or `make chords`.
 
 ### Web instrument
-- **`webapp/backend/`** (FastAPI: `app.py`, `engine.py`) — wraps `generator_api`
-  to serve generation over HTTP.
+- **`webapp/backend/`** (FastAPI: `app.py`) — wraps `generator_api` to serve
+  generation over HTTP. `inproc.py` drives the same app in-process (no socket,
+  no threads) for the browser build.
 - **`webapp/frontend/`** (React + Vite: `App.jsx`, `HarmonyEditor.jsx`,
-  `PercEditor.jsx`, `controls.jsx`) — the instrument UI. Also ships a Pyodide PWA
-  path that runs the engine in-browser.
+  `PercEditor.jsx`, `controls.jsx`) — the instrument UI.
+- **`webapp/shared/browser-engine/`** — the serverless build: a Web Worker runs
+  the engine and `app.py` under Pyodide, and the page's `fetch("/api/...")`
+  calls are routed to it, so the React code and every endpoint are the same as
+  with the server. User data (presets, saved songs, progressions) persists per
+  device in IndexedDB. GitHub Pages serves this build at `/app/` and
+  `/chordbuilder/`.
 - **`webapp/chords-frontend/`** (React + Vite) — **ChordBuilder**, a separate,
   installable (PWA) instrument focused purely on chord progressions: a
   tap-driven builder (no typing tokens), per-chord Strike/Sustain/Arpeggio/Loop
