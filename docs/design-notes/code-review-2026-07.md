@@ -216,7 +216,7 @@ Current grade: B+ (Strong execution + good tests, held back by debt + linting + 
 
 ## NOTES
 
-- **Why now?** Code review completed 2026-07-09; project is shipping (Hugging Face Space deployed), but has known scaling limitations.
+- **Why now?** Code review completed 2026-07-09; project is shipping (then on a Hugging Face Space; since #46 it runs in the browser on GitHub Pages), but has known scaling limitations.
 - **Why this priority order?** Immediate items unblock day-to-day work; short-term improves quality; medium-term enables scaling; long-term is architectural.
 - **Risk:** Global state elimination (Tier 5) is highest risk; needs comprehensive testing. Recommend doing it incrementally (drum map → RNG → chord recipes) with a new test suite for concurrent generation.
 - **Dependencies:** Error classification refactor should precede API refactor (both touch error boundaries).
