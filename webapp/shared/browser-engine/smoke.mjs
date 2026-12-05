@@ -63,6 +63,7 @@ await check("save preset", "POST", "/api/presets/smoke", {"spec": {"keys": "C::m
 assert "smoke" in (await check("list presets", "GET", "/api/presets")).decode()
 await check("save progression", "POST", "/api/progressions/smoke", {"keys": "C::maj7"})
 await check("docs", "GET", "/api/docs")
+assert len(json.loads(await check("theory demos", "GET", "/api/demos"))["demos"]) > 0
 import leadsheet_extract, pdfminer  # the lazily-installed PDF reader imports
 json.dumps(checks)
 `);
