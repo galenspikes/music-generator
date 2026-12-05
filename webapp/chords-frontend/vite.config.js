@@ -55,11 +55,6 @@ export default defineConfig(({ mode }) => {
               options: { cacheName: "chords-catalogue" },
             },
             {
-              urlPattern: /\/api\/progressions/,
-              handler: "NetworkFirst",
-              options: { cacheName: "chords-progressions", networkTimeoutSeconds: 3 },
-            },
-            {
               // The soundfont sample host smplr's Soundfont() instrument fetches
               // from (see webapp/shared: audio.js) — cache aggressively so the
               // instrument works offline after first load.

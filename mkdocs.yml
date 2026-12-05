@@ -123,6 +123,7 @@ nav:
       - Melody primitive plan: design-notes/melody-primitive-plan.md
       - Lead-sheet import plan: design-notes/leadsheet-import-plan.md
       - Refactor & hardening plan: design-notes/refactor-plan.md
+      - Code review action items (2026-07): design-notes/code-review-2026-07.md
       - Webapp UI design: design-notes/webapp-ui-design.md
       - Ecosystem & navigation plan: design-notes/ecosystem-navigation-plan.md
       - Gap analysis: design-notes/gap-analysis.md

@@ -43,7 +43,7 @@ def use_inline_threadpool() -> None:
 
 
 def configure_storage(data_dir: str | Path) -> None:
-    """Keep presets, user songs and saved progressions under ``data_dir``.
+    """Keep presets and user songs under ``data_dir``.
 
     The first time (no ``.seeded`` marker) the bundled presets are copied in,
     so a fresh device starts with the same presets the server ships; after
@@ -59,7 +59,6 @@ def configure_storage(data_dir: str | Path) -> None:
         marker.write_text("1\n")
     api.PRESETS_DIR = presets
     api.USER_SONGS_DIR = data / "songs"
-    api.PROGRESSIONS_DIR = data / "progressions"
 
 
 async def handle(method: str, path: str, query: str = "",

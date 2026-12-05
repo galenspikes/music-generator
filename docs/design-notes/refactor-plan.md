@@ -164,7 +164,7 @@ is modular and layered, the catalog is a supported feature, dead code is gone, a
 
 ## Tier 5 — Global-state elimination & concurrency (2026-07-09) ✅ core done
 
-Driven by `REVIEW_TODO.md` (the 2026-07 code-review action items). Delivered:
+Driven by [code-review-2026-07.md](code-review-2026-07.md) (the 2026-07 code-review action items). Delivered:
 
 - **5.1 Thread-safe caches.** `mtheory.RecipeCache` (lock-guarded lazy recipe
   load; concurrent cold start does one shared load) and a lock around the

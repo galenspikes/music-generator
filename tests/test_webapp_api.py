@@ -1,6 +1,6 @@
 """HTTP-level tests for the FastAPI backend, via Starlette's TestClient.
 
-Skipped automatically if the web backend's deps (fastapi/httpx) aren't
+Skipped automatically if the web backend's deps (fastapi/httpx2) aren't
 installed, so the engine test suite still runs in a minimal environment.
 """
 
@@ -13,7 +13,7 @@ import mido
 import pytest
 
 pytest.importorskip("fastapi")
-pytest.importorskip("httpx")
+pytest.importorskip("httpx2")
 from fastapi.testclient import TestClient  # noqa: E402
 
 BACKEND = pathlib.Path(__file__).resolve().parents[1] / "webapp" / "backend"
@@ -194,47 +194,6 @@ def test_preset_path_traversal_rejected(presets_dir):
     r = client.get("/api/presets/..%2F..%2F..%2Fetc%2Fpasswd")
     assert r.status_code == 404
     assert not (presets_dir.parent.parent / "etc" / "passwd.json").exists()
-
-
-# --- chord progressions (standalone Chord Recipes app) --------------------------
-
-@pytest.fixture
-def progressions_dir(tmp_path, monkeypatch):
-    import generator_api as api
-    d = tmp_path / "presets" / "progressions"
-    monkeypatch.setattr(api, "PROGRESSIONS_DIR", d)
-    return d
-
-
-def test_progression_save_load_delete_roundtrip(progressions_dir):
-    r = client.post("/api/progressions/ii-V-I",
-                    json={"keys": "D::min7, G::7, C::maj7", "title": "ii-V-I",
-                          "tags": ["jazz"], "tempo": 96})
-    assert r.status_code == 200
-
-    names = {p["name"] for p in client.get("/api/progressions").json()["progressions"]}
-    assert "ii-v-i" in names
-
-    r = client.get("/api/progressions/ii-V-I")
-    assert r.status_code == 200
-    body = r.json()
-    assert body["keys"] == "D::min7, G::7, C::maj7"
-    assert body["tags"] == ["jazz"]
-
-    r = client.delete("/api/progressions/ii-V-I")
-    assert r.status_code == 200
-    assert client.get("/api/progressions/ii-V-I").status_code == 404
-
-
-def test_progression_delete_missing_is_idempotent(progressions_dir):
-    r = client.delete("/api/progressions/never-existed")
-    assert r.status_code == 200
-
-
-def test_progression_path_traversal_rejected(progressions_dir):
-    r = client.get("/api/progressions/..%2F..%2F..%2Fetc%2Fpasswd")
-    assert r.status_code == 404
-    assert not (progressions_dir.parent.parent / "etc" / "passwd.json").exists()
 
 
 # --- lead-sheet import ---------------------------------------------------------

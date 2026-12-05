@@ -21,6 +21,9 @@ plan here as a record.*
   [the how-to guide](../how-to/import-a-lead-sheet.md).
 - **[refactor-plan.md](refactor-plan.md)** — the active code-health plan
   (monolith breakup + hardening). **Check this before refactoring.**
+- **[code-review-2026-07.md](code-review-2026-07.md)** — the July 2026 code
+  review's 27 action items, all done; kept as the record behind Tier 5 of the
+  refactor plan.
 - **[webapp-ui-design.md](webapp-ui-design.md)** — the instrument UI/UX direction.
 - **[perc-grammar-extension-plan.md](perc-grammar-extension-plan.md)** — proposed
   percussion-grammar additions: Euclidean rhythm macro `(K,N[,R])` and

@@ -40,7 +40,6 @@ from pathlib import Path
 import mido
 import errors
 import music_generator as mg
-from progression_store import ProgressionStore
 
 
 
@@ -1381,70 +1380,3 @@ HOME_PRESET_NAME = "home"
 
 def has_home_preset() -> bool:
     return _safe_path_for(PRESETS_DIR, HOME_PRESET_NAME, ".json").exists()
-
-
-# Chord-progression presets: a lighter save format than the full-spec presets
-# above — just a `keys` token string plus display metadata, for the standalone
-# chord-recipes instrument (webapp/chords-frontend). Deliberately not a `spec`
-# dict: this app never touches instrument/percussion/arrangement params.
-# Stored in SQLite (progression_store.ProgressionStore); legacy *.json files
-# in PROGRESSIONS_DIR are imported on first use.
-PROGRESSIONS_DIR = REPO_ROOT / "presets" / "progressions"
-
-_PROGRESSION_STORES: dict[Path, ProgressionStore] = {}
-_PROGRESSION_STORES_LOCK = threading.Lock()
-
-
-def _progression_store() -> ProgressionStore:
-    """The store for the *current* PROGRESSIONS_DIR, created on first use.
-
-    Resolved per call (not at import) so tests can repoint PROGRESSIONS_DIR
-    at a temp directory; one store instance is cached per directory."""
-    directory = PROGRESSIONS_DIR
-    with _PROGRESSION_STORES_LOCK:
-        store = _PROGRESSION_STORES.get(directory)
-        if store is None:
-            store = ProgressionStore(directory / "progressions.db",
-                                     legacy_dir=directory)
-            _PROGRESSION_STORES[directory] = store
-        return store
-
-
-def list_progressions() -> list[dict]:
-    """List saved chord progressions with metadata."""
-    return _progression_store().list()
-
-
-def search_progressions(query: str = "", tag: str | None = None) -> list[dict]:
-    """Search progressions by name/title/keys substring and/or exact tag."""
-    return _progression_store().search(query, tag)
-
-
-def load_progression(name: str) -> dict:
-    """Load a saved chord progression."""
-    data = _progression_store().load(slugify(name))
-    if data is None:
-        raise GenerationError(f"Progression '{name}' not found")
-    return data
-
-
-def save_progression(
-    name: str,
-    keys: str,
-    title: str = "",
-    tags: list[str] | None = None,
-    tempo: int | None = None,
-    voicing: str | None = None,
-) -> dict:
-    """Save a chord progression with metadata."""
-    try:
-        return _progression_store().save(slugify(name), keys, title=title,
-                                         tags=tags, tempo=tempo,
-                                         voicing=voicing)
-    except Exception as e:
-        raise GenerationError(f"Failed to save progression '{name}': {e}")
-
-
-def delete_progression(name: str) -> None:
-    """Delete a saved chord progression. No-op (not an error) if it doesn't exist."""
-    _progression_store().delete(slugify(name))

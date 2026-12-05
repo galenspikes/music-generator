@@ -633,49 +633,6 @@ class TestPresetManagement:
             api.delete_preset(name)
 
 
-class TestProgressionManagement:
-    """Test progression saving, loading, listing."""
-
-    def test_list_progressions_returns_list(self):
-        """list_progressions() returns a list."""
-        progs = api.list_progressions()
-        assert isinstance(progs, list)
-
-    def test_list_progressions_structure(self):
-        """Each progression has name and title."""
-        progs = api.list_progressions()
-        if progs:
-            for prog in progs:
-                assert "name" in prog
-                assert "title" in prog
-
-    def test_save_and_load_progression(self):
-        """Can save and load a progression."""
-        keys_spec = "C::maj, F::maj, G::maj"
-        name = "test_prog_xyz"
-
-        try:
-            api.save_progression(name, keys_spec, title="Test Progression")
-            loaded = api.load_progression(name)
-
-            assert loaded is not None
-        finally:
-            api.delete_progression(name)
-
-    def test_delete_progression(self):
-        """Can delete a progression."""
-        keys_spec = "C::maj, G::maj"
-        name = "test_prog_delete_xyz"
-
-        api.save_progression(name, keys_spec)
-        api.delete_progression(name)
-
-        # Verify it's gone
-        progs = api.list_progressions()
-        names = [p["name"] for p in progs]
-        assert name not in names
-
-
 class TestEnvelopeExtraction:
     """Test MIDI envelope extraction from MIDI bytes."""
 

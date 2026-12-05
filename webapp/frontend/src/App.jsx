@@ -554,7 +554,7 @@ export default function App() {
       .then((d) => setSongs(d.songs || [])).catch(() => {});
 
   // Unlock Web Audio on the first user gesture. Browsers (and especially
-  // cross-origin iframes like the Hugging Face Space embed) start the shared
+  // cross-origin iframes) start the shared
   // AudioContext suspended; without an explicit resume the midi-player reports
   // "playing" while the audio clock never advances — i.e. play does nothing.
   useEffect(() => {

@@ -18,8 +18,6 @@ or a ``sys.argv`` hack. Endpoints:
                          the interactive recipe browser
     POST /api/leadsheet/extract  upload a lead-sheet PDF -> chart + song.yml
     POST /api/leadsheet/emit     re-emit song.yml from an edited chart
-    GET/POST/DELETE /api/progressions[/{name}]  saved chord-progression library
-                         (for the standalone Chord Recipes app, mounted at /chords)
 """
 
 from __future__ import annotations
@@ -255,50 +253,6 @@ def save_preset(name: str, req: SavePresetRequest) -> dict:
 def delete_preset(name: str) -> dict:
     """Delete a user preset (idempotent: deleting a missing preset is not an error)."""
     api.delete_preset(name)
-    return {"ok": True}
-
-
-@app.get("/api/progressions")
-def list_progressions(q: str = "", tag: str | None = None) -> dict:
-    """List saved chord progressions; optional substring (`q`) and exact-tag
-    (`tag`) filters for the library browser."""
-    if q or tag:
-        return {"progressions": api.search_progressions(q, tag)}
-    return {"progressions": api.list_progressions()}
-
-
-@app.get("/api/progressions/{name}")
-def load_progression(name: str) -> dict:
-    """Load a saved chord progression."""
-    try:
-        data = api.load_progression(name)
-    except api.GenerationError as exc:
-        raise HTTPException(status_code=404, detail=str(exc)) from exc
-    return data
-
-
-class SaveProgressionRequest(BaseModel):
-    keys: str
-    title: str = ""
-    tags: list[str] = []
-    tempo: int | None = None
-    voicing: str | None = None
-
-
-@app.post("/api/progressions/{name}")
-def save_progression(name: str, req: SaveProgressionRequest) -> dict:
-    """Save a chord progression."""
-    try:
-        data = api.save_progression(name, req.keys, req.title, req.tags, req.tempo, req.voicing)
-    except api.GenerationError as exc:
-        raise HTTPException(status_code=422, detail=str(exc)) from exc
-    return data
-
-
-@app.delete("/api/progressions/{name}")
-def delete_progression(name: str) -> dict:
-    """Delete a saved chord progression (idempotent)."""
-    api.delete_progression(name)
     return {"ok": True}
 
 

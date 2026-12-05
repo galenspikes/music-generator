@@ -47,7 +47,7 @@ async function boot({ manifestUrl, engineUrl }) {
   py.unpackArchive(await zip, "zip", { extractDir: "/engine" });
   mark("engine");
 
-  // User data (presets, saved songs, progressions) persists per device in
+  // User data (presets, saved songs) persists per device in
   // IndexedDB; the engine's own files are read-only bundle contents.
   py.FS.mkdirTree("/data");
   py.FS.mount(py.FS.filesystems.IDBFS, {}, "/data");
