@@ -24,10 +24,8 @@ if (version !== manifest.pyodide) {
 }
 
 const py = await loadPyodide();
-await py.loadPackage([...manifest.packages, "micropip"], { messageCallback: () => {} });
-const micropip = py.pyimport("micropip");
-await micropip.install(manifest.micropip);
-for (const pkgs of Object.values(manifest.lazy || {})) await micropip.install(pkgs);
+// Startup exactly as the worker does it: Pyodide packages + the bundle.
+await py.loadPackage(manifest.packages, { messageCallback: () => {} });
 py.unpackArchive(new Uint8Array(readFileSync(path.join(dist, "engine.zip"))), "zip", { extractDir: "/engine" });
 
 let report;
@@ -35,7 +33,7 @@ try {
   report = await py.runPythonAsync(`
 import json, os, sys, logging
 logging.disable(logging.CRITICAL)
-sys.path[:0] = ["/engine", "/engine/webapp/backend"]
+sys.path[:0] = ["/engine", "/engine/webapp/backend", "/engine/${manifest.vendor}"]
 os.chdir("/engine")
 import inproc
 inproc.use_inline_threadpool()
@@ -53,20 +51,35 @@ async def check(name, method, path, payload=None, want=200):
     assert status == want, f"{name}: HTTP {status} {body[:300]!r}"
     return body
 
+assert "numpy" not in sys.modules, "numpy must not be imported at startup"
+assert "micropip" not in sys.modules, "micropip must not be needed at startup"
 await check("health", "GET", "/api/health")
 await check("schema", "GET", "/api/schema")
 await check("generate", "POST", "/api/generate", {"spec": {"vamp": "C::maj7", "seconds": 4}})
 await check("bad chord -> 422", "POST", "/api/generate", {"spec": {"keys": "Q::zz"}}, want=422)
 await check("song", "GET", "/api/songs/kiss")
-await check("audio", "POST", "/api/audio", {"spec": {"vamp": "C::maj7", "seconds": 1}})
+
 await check("save preset", "POST", "/api/presets/smoke", {"spec": {"keys": "C::maj7"}})
 assert "smoke" in (await check("list presets", "GET", "/api/presets")).decode()
 await check("save progression", "POST", "/api/progressions/smoke", {"keys": "C::maj7"})
 await check("docs", "GET", "/api/docs")
 assert len(json.loads(await check("theory demos", "GET", "/api/demos"))["demos"]) > 0
-import leadsheet_extract, pdfminer  # the lazily-installed PDF reader imports
 json.dumps(checks)
 `);
+  // The lazily-loaded dependencies, loaded the way the worker does.
+  for (const need of Object.values(manifest.lazy || {})) {
+    if (need.packages?.length) await py.loadPackage(need.packages, { messageCallback: () => {} });
+    if (need.micropip?.length) {
+      await py.loadPackage("micropip", { messageCallback: () => {} });
+      await py.pyimport("micropip").install(need.micropip);
+    }
+  }
+  report = JSON.stringify({ ...JSON.parse(report), ...JSON.parse(await py.runPythonAsync(`
+checks = {}
+await check("audio (lazy numpy)", "POST", "/api/audio", {"spec": {"vamp": "C::maj7", "seconds": 1}})
+import leadsheet_extract, pdfminer  # the lazily-installed PDF reader imports
+json.dumps(checks)
+`)) });
 } catch (err) {
   // Print the Python traceback only; the default dump includes Pyodide's
   // minified source.

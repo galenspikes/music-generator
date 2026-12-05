@@ -6,13 +6,18 @@
 
 let py = null;
 let handlePy = null;
-let micropip = null;
 let manifest = null;
 let ready = null;
 let queue = Promise.resolve();
-const installed = new Set();
+const lazyLoaded = new Set();
 
 const status = (text) => self.postMessage({ type: "status", text });
+
+// Milliseconds since boot started, per phase; reported with "ready" and
+// logged by install.js, so startup regressions are visible in the console.
+const timings = {};
+let t0 = 0;
+const mark = (phase) => { timings[phase] = Math.round(performance.now() - t0); };
 
 function syncfs(populate) {
   return new Promise((resolve, reject) =>
@@ -20,33 +25,39 @@ function syncfs(populate) {
 }
 
 async function boot({ manifestUrl, engineUrl }) {
+  t0 = performance.now();
   manifest = await (await fetch(manifestUrl, { cache: "no-cache" })).json();
+  mark("manifest");
   const indexURL = `https://cdn.jsdelivr.net/pyodide/v${manifest.pyodide}/full/`;
 
   status("Loading the Python runtime…");
   const { loadPyodide } = await import(/* @vite-ignore */ `${indexURL}pyodide.mjs`);
   py = await loadPyodide({ indexURL });
+  mark("runtime");
 
   status("Loading the engine…");
   const zip = fetch(`${engineUrl}?v=${manifest.build}`).then((r) => {
     if (!r.ok) throw new Error(`engine.zip: HTTP ${r.status}`);
     return r.arrayBuffer();
   });
-  await py.loadPackage([...manifest.packages, "micropip"], { messageCallback: () => {} });
-  micropip = py.pyimport("micropip");
-  await micropip.install(manifest.micropip);
+  // PyPI dependencies are vendored into engine.zip, so startup needs only
+  // Pyodide's own packages: no micropip, no PyPI.
+  await py.loadPackage(manifest.packages, { messageCallback: () => {} });
+  mark("packages");
   py.unpackArchive(await zip, "zip", { extractDir: "/engine" });
+  mark("engine");
 
   // User data (presets, saved songs, progressions) persists per device in
   // IndexedDB; the engine's own files are read-only bundle contents.
   py.FS.mkdirTree("/data");
   py.FS.mount(py.FS.filesystems.IDBFS, {}, "/data");
   await syncfs(true);
+  mark("storage");
 
   status("Starting…");
   handlePy = await py.runPythonAsync(`
 import os, sys, logging
-sys.path[:0] = ["/engine", "/engine/webapp/backend"]
+sys.path[:0] = ["/engine", "/engine/webapp/backend", "/engine/${manifest.vendor}"]
 os.chdir("/engine")
 logging.getLogger().setLevel(logging.WARNING)
 import inproc
@@ -61,17 +72,27 @@ async def _handle(method, path, query, headers, body):
     return to_js([status, [list(h) for h in hdrs], memoryview(out)])
 _handle
 `);
+  mark("import");
   await syncfs(false); // persist the first-boot seed
+  mark("ready");
+}
+
+// Dependencies only some endpoints need (numpy for /api/audio, the PDF
+// reader for lead-sheet import) load on that endpoint's first call.
+async function loadLazy(path) {
+  const need = manifest.lazy?.[path];
+  if (!need || lazyLoaded.has(path)) return;
+  if (need.packages?.length) await py.loadPackage(need.packages, { messageCallback: () => {} });
+  if (need.micropip?.length) {
+    await py.loadPackage("micropip", { messageCallback: () => {} });
+    await py.pyimport("micropip").install(need.micropip);
+  }
+  lazyLoaded.add(path);
 }
 
 async function serve({ method, path, query, headers, body }) {
   await ready;
-  for (const pkg of manifest.lazy?.[path] || []) {
-    if (!installed.has(pkg)) {
-      await micropip.install(pkg);
-      installed.add(pkg);
-    }
-  }
+  await loadLazy(path);
   const res = await handlePy(method, path, query, headers, body ?? undefined); // undefined -> None
   const [code, hdrs, view] = res;
   const out = new Uint8Array(view); // copy out of the Python heap
@@ -83,7 +104,7 @@ self.onmessage = ({ data }) => {
   if (data.type === "boot") {
     ready = boot(data);
     ready.then(
-      () => self.postMessage({ type: "ready" }),
+      () => self.postMessage({ type: "ready", timings, bootStart: performance.timeOrigin + t0 }),
       (err) => self.postMessage({ type: "failed", error: String(err?.message || err) }),
     );
     return;
