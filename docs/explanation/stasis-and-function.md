@@ -105,7 +105,7 @@ everything we do to that stasis."* When you say the Cmaj7 vamp is what the app
 | The idea | In the engine today | Honest status |
 |---|---|---|
 | ground state / tonic / home | the (planned) `vamp`; a held literal chord | **partly** — the engine couldn't render its own home until `vamp`; tracked in the [audit](../design-notes/literal-mode-workflow-audit.md) |
-| deviation as a controllable force | `fill_rate`, interrupters, `--process` | **yes** — but the amount is *stochastic*, not *shaped* |
+| deviation as a controllable force | `fill_rate`, interrupters, `--perc-stages` | **yes** — but the amount is *stochastic*, not *shaped* |
 | tension = distance from home | — | **no** — there is no model of tonal distance; chords are picked from families ([ADR-0002](decisions/0002-named-chord-recipes.md)), not pulled toward a tonic |
 | resolution / cadence | — | **no** — progressions do not currently *aim* anywhere; they cycle |
 

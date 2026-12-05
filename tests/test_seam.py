@@ -127,15 +127,6 @@ def test_normalization_clamps_counterpoint_probs():
     assert 0.0 <= args.counterpoint_anticipation_prob <= 1.0
 
 
-# --- build_generated (fugue/process timbre path) -------------------------------
-
-def test_build_generated_returns_inmemory_midi():
-    events = [("soprano", 0.0, 1.0, 60), ("soprano", 1.0, 1.0, 64)]
-    midi = mg.build_generated(120, events, total=2.0, instrument="organ",
-                              vel_chords="uniform", vel_drums="uniform")
-    assert midi.to_bytes()[:4] == b"MThd"
-
-
 # --- SpecError: shared builders don't leak SystemExit into the platform --------
 
 def test_build_flat_midi_bad_voice_instrument_raises_specerror():
