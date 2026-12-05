@@ -2,13 +2,14 @@ name: Deploy showcase + docs to GitHub Pages
 
 # This is the SINGLE authoritative publisher of the GitHub Pages site. It
 # assembles one artifact and deploys it once:
-#   /       → the static showcase in `site/`
-#   /docs/  → the MkDocs (Material) docs built from `docs/`
+#   /              → the static showcase in `site/`
+#   /docs/         → the MkDocs (Material) docs built from `docs/`
+#   /app/          → the web instrument, engine running in the browser (Pyodide)
+#   /chordbuilder/ → ChordBuilder, same in-browser engine
 # Do not add a second workflow that runs `deploy-pages` — each deployment
 # replaces the whole site, so two publishers race on the `pages` concurrency
-# group and the last one wins. To add another surface (e.g. the PWA on branch
-# claude/ios-app-feasibility-yozsr3), assemble it into this artifact under a
-# subpath too. See docs/design-notes/ecosystem-navigation-plan.md.
+# group and the last one wins. To add another surface, assemble it into this
+# artifact under a subpath too. See docs/design-notes/ecosystem-navigation-plan.md.
 
 on:
   push:
@@ -19,6 +20,13 @@ on:
       - "mkdocs.yml"
       - "requirements-docs.txt"
       - ".github/workflows/pages.yml"
+      # the in-browser apps bundle the engine, so engine changes redeploy them
+      - "webapp/**"
+      - "*.py"
+      - "config.json"
+      - "library/**"
+      - "songs/**"
+      - "presets/**"
   workflow_dispatch:
 
 permissions:
@@ -42,14 +50,26 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: webapp/*/package-lock.json
       - name: Install docs dependencies
         run: pip install -r requirements-docs.txt
-      - name: Assemble Pages site (showcase at /, docs at /docs/)
+      - name: Build the in-browser apps (web instrument, ChordBuilder)
+        run: |
+          for app in frontend chords-frontend; do
+            (cd webapp/$app && npm ci && npm run build:browser)
+          done
+      - name: Assemble Pages site (showcase /, docs /docs/, apps /app/ + /chordbuilder/)
         run: |
           rm -rf _public
           mkdir -p _public
           cp -r site/. _public/
           mkdocs build --strict -d _public/docs
+          cp -r webapp/frontend/dist-browser _public/app
+          cp -r webapp/chords-frontend/dist-browser _public/chordbuilder
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:

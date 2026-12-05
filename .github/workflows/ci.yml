@@ -35,3 +35,31 @@ jobs:
       # builders are unit-tested without invoking the binaries).
       - name: Run tests
         run: pytest
+
+  # The serverless build (GitHub Pages /app/, /chordbuilder/): both frontends
+  # built with the engine bundled for Pyodide, then the bundle smoke-tested
+  # under Pyodide itself, so a dependency that can't run in the browser
+  # fails here rather than on the live site.
+  browser-build:
+    name: browser build (Pyodide)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: webapp/*/package-lock.json
+      - name: Build the web instrument and ChordBuilder for the browser
+        run: |
+          for app in frontend chords-frontend; do
+            (cd webapp/$app && npm ci && npm run build:browser)
+          done
+      - name: Smoke-test the engine bundle under Pyodide
+        run: |
+          v=$(python -c "import json; print(json.load(open('webapp/frontend/dist-browser/engine.json'))['pyodide'])")
+          npm install --prefix "$RUNNER_TEMP/pyodide" --no-save "pyodide@$v"
+          node webapp/shared/browser-engine/smoke.mjs webapp/frontend/dist-browser "$RUNNER_TEMP/pyodide/node_modules/pyodide"
