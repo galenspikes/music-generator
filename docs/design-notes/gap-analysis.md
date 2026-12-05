@@ -133,10 +133,13 @@ Sequenced by dependency and by value-per-effort. Status: **all Proposed.**
   unspecified render produces today. Deferred because the exact home content is
   still a user-tuned placeholder (see [ui-homework.md](ui-homework.md)) — flipping
   the shipped default is a separate, more opinionated call once that's settled.
-- **Outcome so far:** a one-chord scheme (`--no-perc --bass-style none --satb-style
-  static`) now comes out clean — verified end to end. The literal **home/`vamp`**
-  primitive the [literal-mode audit](literal-mode-workflow-audit.md) asked for is
-  still a follow-up (a named one-liner around these flags, not yet built).
+- **Outcome so far:** the literal **`--vamp`** primitive the
+  [literal-mode audit](literal-mode-workflow-audit.md) asked for shipped
+  (2026-12-05): `--vamp C::maj7` = `--keys C::maj7 --satb-style static --no-perc`,
+  no chord interrupters, explicit flags win. Verified: one identical, complete
+  stack on every hit. *Correction:* the earlier "clean" recipe here also passed
+  `--bass-style none`, which drops the SATB bass voice — i.e. the chord's root
+  (it rendered G-B-E, a rootless Cmaj7). `--vamp` keeps that voice.
 - **Effort:** small. **Risk:** low (guard with the smoke tests; defaults unchanged).
 
 ### Phase 1 — Unify the atom

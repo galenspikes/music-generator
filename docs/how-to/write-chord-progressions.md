@@ -39,6 +39,27 @@ Use the colon token `root[:inversion][:recipe][/bass]`:
 --keys "[C::maj7, A::min7]*4"
 ```
 
+## Hold one chord, literally (`--vamp`)
+
+When you want *exactly* a chord — no progression, no drums, no re-voicing —
+use `--vamp`. It pins the chord(s), freezes the voicing so every hit is the
+identical stack, and adds nothing around it:
+
+```bash
+# 30 s of straight-eighth Cmaj7 on electric piano, unchanged
+venv/bin/python music_generator.py --vamp C::maj7 --chord-length e \
+  --bpm 120 --seconds 30 --instrument epiano --out vamp --no-play
+
+# a two-chord vamp works too
+--vamp "D::min7, G::7"
+```
+
+`--vamp` is shorthand for `--keys … --satb-style static --no-perc` with no
+chord interrupters. Anything you set yourself still wins — add `--perc-main …`
+for a groove, or `--satb-style block` to let the voicing move. It keeps the
+chord's own SATB bass voice; `--bass-style none` would drop it (and with it,
+usually, the root).
+
 ## Tips
 
 - **No colon = bare root.** `--keys "C, G, Am"` lets quality come from `--chords`.
