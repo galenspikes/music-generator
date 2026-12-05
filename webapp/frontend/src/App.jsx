@@ -141,6 +141,7 @@ export default function App() {
   const [currentSong, setCurrentSong] = useState(null);
   const [importedTitle, setImportedTitle] = useState(null);
   const [presets, setPresets] = useState([]);
+  const [demos, setDemos] = useState([]);
   const [tab, setTab] = useState("listen"); // "listen" | "library" | "editor" | "docs"
   const [showSaveDialog, setShowSaveDialog] = useState(false);
   const [saveTitle, setSaveTitle] = useState("");
@@ -171,8 +172,9 @@ export default function App() {
       fetch("/api/vocab").then((r) => r.json()).catch(() => ({})),
       fetch("/api/songs").then((r) => r.json()).catch(() => ({ songs: [] })),
       fetch("/api/presets").then((r) => r.json()).catch(() => ({ presets: [] })),
+      fetch("/api/demos").then((r) => r.json()).catch(() => ({ demos: [] })),
     ])
-      .then(([schema, vocab, songsData, presetsData]) => {
+      .then(([schema, vocab, songsData, presetsData, demosData]) => {
         setParams(schema.params);
         setGrooves(vocab.grooves || []);
         setDrums(vocab.drums || {});
@@ -180,6 +182,7 @@ export default function App() {
         setInstrumentCatalog(vocab.instrument_catalog || []);
         setSongs(songsData.songs || []);
         setPresets(presetsData.presets || []);
+        setDemos(demosData.demos || []);
 
         const base = {};
         for (const p of schema.params) base[p.name] = p.default;
@@ -253,6 +256,19 @@ export default function App() {
         console.log("Preset load failed:", e.message);
         pushToast({ type: "error", message: `Couldn't load "${name}".`, details: String(e.message || e) });
       });
+  };
+
+  // Load a bundled theory demo. Unlike a preset (which layers over whatever
+  // is loaded), a demo is laid over the engine defaults, so nothing from the
+  // previous patch leaks into the illustration.
+  const loadDemo = (name) => {
+    const demo = demos.find((d) => d.name === name);
+    if (!demo) return;
+    setCurrentSong(null);
+    setImportedTitle(demo.title);
+    setSpec({ ...defaultsSpec(), ...demo.spec });
+    setTab("listen");
+    pushToast({ type: "success", message: `Loaded: ${demo.title}`, hint: demo.description });
   };
 
   // Save current spec as a preset. `slug` is what's used in the URL (and thus
@@ -757,10 +773,15 @@ export default function App() {
           {[
             { key: "mysongs", label: "My Songs", items: songs.filter((s) => s.user), onOpen: loadSong, active: currentSong },
             { key: "songs", label: "Songs", items: songs.filter((s) => !s.user), onOpen: loadSong, active: currentSong },
+            ...[...new Set(demos.map((d) => d.category))].map((cat) => ({
+              key: `theory-${cat}`, label: `Theory · ${cat}`, closed: true,
+              items: demos.filter((d) => d.category === cat), onOpen: loadDemo, active: null,
+            })),
             { key: "presets", label: "Presets", items: presets, onOpen: loadPreset, active: null, presets: true },
           ].map((f) => ({ ...f, items: f.items.filter((it) => matchesFilter(libraryFilter, it.title, it.description)) }))
             .filter((f) => f.items.length > 0).map((f) => (
-            <details className="lib-folder" key={f.key} open>
+            // Theory folders start closed (33 rows), but open while filtering.
+            <details className="lib-folder" key={f.key} open={!f.closed || !!libraryFilter}>
               <summary className="lib-folder-head">
                 <span className="lib-folder-caret">▸</span>
                 <span className="lib-folder-name">{f.label}</span>

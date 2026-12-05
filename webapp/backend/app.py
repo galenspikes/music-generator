@@ -212,6 +212,12 @@ def save_song(name: str, req: SongRequest) -> dict:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
 
 
+@app.get("/api/demos")
+def list_demos() -> dict:
+    """The bundled theory demos (one short render per harmonic idea)."""
+    return {"demos": api.list_demos()}
+
+
 @app.get("/api/presets")
 def list_presets() -> dict:
     """List user presets."""

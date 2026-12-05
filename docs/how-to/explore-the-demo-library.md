@@ -38,6 +38,26 @@ real melody line (scale-degree grammar) on top of the arrangement.
 Presets: `dense_colors`, `counterpoint`, `bach_prelude`, `bach_counterpoint`,
 `perc_evolution`, `salsa`, `rock`, `rnb`.
 
+## Theory demos
+
+A third kind: **33 short theory demos** in `library/theory_demos.json`, one
+harmonic idea each — the Tristan, Mystic and Hendrix chords, the augmented
+sixths and the Neapolitan, tritone substitution, Coltrane changes, the lament
+bass, planing, pedal point, the modes, and more. In the web instrument they're
+the **Theory ·** folders in the Library (collapsed; typing in the filter opens
+them). Drums are off in all of them — they illustrate harmony. On the CLI, each entry's `args` are plain `music_generator.py` flags:
+
+```bash
+venv/bin/python -c "
+import json; d = {x['slug']: x for x in json.load(open('library/theory_demos.json'))['demos']}
+print(' '.join(repr(a) if ' ' in a else a for a in d['tritone-substitution']['args']))
+"
+# -> --instrument jazzguitar --bpm 100 --seconds 24 --keys 'D::min7, Db::7, C::maj7' --no-perc
+```
+
+`tests/test_theory_demos.py` renders every one and pins the musical claim of
+several (the lament's A–G–F–E bass, D♭7 as the tritone sub of G7, …).
+
 A browser-playable gallery (rendered MIDI, no SoundFont needed) is the
 [showcase site](https://galenspikes.github.io/music-generator/), built from
 `site/` in the repo — regenerate it with `make gallery`
