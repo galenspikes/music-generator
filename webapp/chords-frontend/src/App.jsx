@@ -303,7 +303,7 @@ export default function App() {
 
       <footer className="app-footer">
         <a href="https://galenspikes.github.io/music-generator/" target="_blank" rel="noreferrer">home</a> ·{" "}
-        <a href="https://gsp87-music-generator.hf.space/" target="_blank" rel="noreferrer">full instrument</a> ·{" "}
+        <a href="https://galenspikes.github.io/music-generator/app/" target="_blank" rel="noreferrer">full instrument</a> ·{" "}
         <a href="https://galenspikes.github.io/music-generator/chords.html" target="_blank" rel="noreferrer">
           chord reference
         </a>{" "}

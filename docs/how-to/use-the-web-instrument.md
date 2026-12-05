@@ -3,9 +3,15 @@
 *Goal: make music in the browser — no install, no music theory required. Turn a
 knob or edit a chord and it regenerates and plays instantly.*
 
-Open the hosted instrument: **<https://gsp87-music-generator.hf.space/>**
+Open the hosted instrument: **<https://galenspikes.github.io/music-generator/app/>**
 (the landing page at <https://galenspikes.github.io/music-generator/> links to it too).
-It loads with a demo already playing — press **▶** on the player and you're off.
+The music engine runs inside your browser, so there's nothing to install and
+nothing is sent to a server. The first visit takes a few seconds to load the
+engine (about 15 MB, then cached). It opens with a demo ready — press **▶** on
+the player and you're off.
+
+Presets and songs you save are kept in this browser, on this device. To move
+your settings to another device, use **Export** and **Import**.
 
 ## The four tabs
 

@@ -3,7 +3,7 @@
 *Goal: explore chord progressions by tapping — no typing, no theory needed —
 then carry a progression you like into the full instrument.*
 
-Open it: **<https://gsp87-music-generator.hf.space/chords/>**
+Open it: **<https://galenspikes.github.io/music-generator/chordbuilder/>**
 (the main instrument links to it as **ChordBuilder** in the top bar, and the
 landing page lists it too).
 
@@ -15,8 +15,8 @@ whole arrangement — harmony, voices, bass, drums — ChordBuilder does one thi
 well: help you find a sequence of chords you like. There's **no text entry for
 chord data anywhere** — you build everything by tapping.
 
-It shares the same backend as the full instrument but is otherwise its own app
-(it even installs as a standalone PWA).
+It uses the same engine as the full instrument, running in your browser, but
+is otherwise its own app (it even installs as a standalone PWA).
 
 ## Build a progression
 
@@ -42,7 +42,7 @@ It shares the same backend as the full instrument but is otherwise its own app
 
 ## Save your progressions
 
-**Save** stores the progression in ChordBuilder's **library** (server-side), with a
+**Save** stores the progression in ChordBuilder's **library** (on this device), with a
 title and tags, so you can reopen it later or keep several variations side by side
 ("save as a new copy" gives each one its own slot). Your in-progress draft is also
 kept automatically in the browser, so a refresh won't lose it.

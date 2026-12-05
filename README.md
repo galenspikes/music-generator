@@ -23,11 +23,13 @@ maps how the modules fit together.
 | **Arrangements** | YAML song files that sequence sections into an evolving long-form piece, instead of one looping groove. | `arrangement.py`, `songs/*.yml`; see the [how-to guide](docs/how-to/create-an-arrangement.md) |
 | **Lead-sheet import** | Turn a chord chart PDF into a working `song.yml`. | `leadsheet.py`, `leadsheet_extract.py`; see [the how-to guide](docs/how-to/import-a-lead-sheet.md) |
 
-**Live demo:** the web instrument is deployed as a Hugging Face Space via
-[`Dockerfile`](Dockerfile) — see [`space/README.md`](space/README.md) for
-deployment details. A static project showcase also lives in
-[`site/`](site/) (served via GitHub Pages, and mirrored at `/showcase` on the
-Space).
+**Live demo:** [the web instrument](https://galenspikes.github.io/music-generator/app/) and [ChordBuilder](https://galenspikes.github.io/music-generator/chordbuilder/) run
+entirely in your browser: the Python engine runs in the page via
+[Pyodide](https://pyodide.org), with no server. GitHub Pages hosts them next to
+the [showcase](https://galenspikes.github.io/music-generator/) (`site/`) and the
+[docs](https://galenspikes.github.io/music-generator/docs/). See
+[`webapp/README.md`](webapp/README.md#browser-build-no-server). To self-host the
+server version instead, use [`Dockerfile`](Dockerfile) or `./start-webapp`.
 
 ## Features
 
@@ -106,7 +108,6 @@ music-generator/
   render_gallery.py         # batch-renders the demo gallery (site/assets/midi)
   chord_reference.py        # generates the chord-recipe reference docs/pages
   webapp/                   # web instrument (backend, frontend, ChordBuilder)
-  space/                    # Hugging Face Space packaging (README, deploy notes)
   library/                  # chord recipes, percussion, key presets, cookbook
   songs/                    # YAML song files
   site/                     # static demo gallery / project showcase (GitHub Pages)

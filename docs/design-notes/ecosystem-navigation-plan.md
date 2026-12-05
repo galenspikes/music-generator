@@ -4,6 +4,13 @@
 across the project's public surfaces so a visitor can move freely between the
 showcase, the live instrument, the chord reference, and the docs.*
 
+> **Update (Dec 2026): the Hugging Face Space is retired.** The live
+> instrument and ChordBuilder now run in the browser (Pyodide) on GitHub Pages at
+> `/music-generator/app/` and `/music-generator/chordbuilder/`, published by
+> `pages.yml` with the showcase and docs. Every "Player" / ChordBuilder link
+> points there, and `deploy-space.yml` is gone. References to the Space below
+> are historical.
+>
 > **Update (resolved so far):**
 > - **Bug B is fixed at the root** — the repo was made **public**, so every
 >   `github.com/galenspikes/music-generator/…` link (grammar, CLI reference,
