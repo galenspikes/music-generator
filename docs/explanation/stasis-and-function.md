@@ -168,10 +168,11 @@ deviation*.
 - **The tanpura drone in Hindustani classical music** — the most direct real-world
   "A 440 / home": a continuous tonic against which every melodic move is heard as
   departure. The Western cousin is the **pedal point**.
-- **Minimalism — La Monte Young, and the project's own Reich & Glass** (see
-  [music-theory companion → process](music-theory-companion.md#process-music-reich-glass),
-  and `songs/four_organs.yml`): stasis and *perceptible, gradual* deviation as the
-  entire content. The `--process` mode is this principle already in the code.
+- **Minimalism — La Monte Young, Reich & Glass**: stasis and *perceptible,
+  gradual* deviation as the entire content. The project once had a `--process`
+  mode (phasing, additive, augmentation) as a direct homage; it was cut in the
+  July 2026 simplification, and the principle now lives in the ostinato groove
+  and the controllable home.
 
 ---
 

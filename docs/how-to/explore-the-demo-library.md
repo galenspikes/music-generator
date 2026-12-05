@@ -38,8 +38,9 @@ real melody line (scale-degree grammar) on top of the arrangement.
 Presets: `dense_colors`, `counterpoint`, `bach_prelude`, `bach_counterpoint`,
 `perc_evolution`, `salsa`, `rock`, `rnb`.
 
-A browser-playable gallery (rendered MIDI, no SoundFont needed) lives in
-[`site/`](../../site/index.html) — regenerate it with `make gallery`
+A browser-playable gallery (rendered MIDI, no SoundFont needed) is the
+[showcase site](https://galenspikes.github.io/music-generator/), built from
+`site/` in the repo — regenerate it with `make gallery`
 (runs `render_gallery.py`).
 
 Add your own preset to `library/song_cookbook.py`:
