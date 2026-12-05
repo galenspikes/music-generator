@@ -12,6 +12,7 @@ See [reference/token-grammar.md](token-grammar.md) for the full grammar.
 ```text
 usage: music_generator.py [-h] [--song SONG] [--keys KEYS] [--random-roots]
                           [--full-progression] [--keys-preset KEYS_PRESET]
+                          [--vamp CHORDS]
                           [--chords {chromatic-mediants,extended-chords,triads,sevenths,ninths,quartal,sus,add6,lyd-dom} [{chromatic-mediants,extended-chords,triads,sevenths,ninths,quartal,sus,add6,lyd-dom} ...]]
                           [--chords-order {random,roundrobin}]
                           [--instrument INSTRUMENT]
@@ -39,9 +40,9 @@ usage: music_generator.py [-h] [--song SONG] [--keys KEYS] [--random-roots]
                           [--velocity-mode-chords {uniform,random,human}]
                           [--velocity-mode-drums {uniform,random,human}]
                           [--chord-fill-rate CHORD_FILL_RATE]
-                          [--seconds SECONDS] [--out OUT] [--seed SEED]
-                          [--sf2 SF2] [--no-play] [--split-stems]
-                          [--no-split-stems] [--swing SWING]
+                          [--seconds SECONDS] [--out OUT] [--overwrite]
+                          [--seed SEED] [--sf2 SF2] [--no-play]
+                          [--split-stems] [--no-split-stems] [--swing SWING]
                           [--pan-spread PAN_SPREAD] [--stems]
 
 Harmony + Percussion generator (independent parts, SATB, interrupters).
@@ -62,6 +63,14 @@ options:
                         without --keys, a full circle-of-fifths walk.
   --keys-preset KEYS_PRESET
                         Name of preset from library/keys_presets.json
+  --vamp CHORDS         Hold a chord (or a short vamp) literally, e.g. --vamp
+                        C::maj7. Shorthand for --keys CHORDS --satb-style
+                        static --no-perc with no chord interrupters: the same
+                        voicing sounds on every hit, nothing added. Any of
+                        those you set yourself still wins (e.g. add --perc-
+                        main ... for drums). Not combinable with --song,
+                        --keys, --random-roots, --full-progression or --keys-
+                        preset.
   --chords {chromatic-mediants,extended-chords,triads,sevenths,ninths,quartal,sus,add6,lyd-dom} [{chromatic-mediants,extended-chords,triads,sevenths,ninths,quartal,sus,add6,lyd-dom} ...]
                         Chord families to use.
   --chords-order {random,roundrobin}
@@ -76,9 +85,10 @@ options:
                         stems (the default).
   --bass-style {follow,none,root,octaves,fifths,walking,arp}
                         Bass line generator: 'follow' (bass tracks the SATB
-                        voicing), 'none' (no bass voice at all), or an
-                        independent line: root, octaves, fifths, walking, arp.
-                        Requires split stems.
+                        voicing), 'none' (no bass voice at all — in SATB
+                        voicing that drops the chord's lowest voice, usually
+                        its root), or an independent line: root, octaves,
+                        fifths, walking, arp. Requires split stems.
   --bass-step BASS_STEP
                         Subdivision (in beats) for the bass line when --bass-
                         style is not 'follow' (0.5 = eighths, 1.0 = quarters).
@@ -148,6 +158,8 @@ options:
                         straight chord slice. Default=0.00.
   --seconds SECONDS
   --out OUT
+  --overwrite           Silence the warning when the output MIDI path already
+                        exists (it is overwritten either way).
   --seed SEED
   --sf2 SF2             Path to SoundFont (.sf2)
   --no-play             Generate MIDI only; do not launch FluidSynth.

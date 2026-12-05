@@ -635,6 +635,10 @@ def _generate_impl(spec: dict) -> GenerationResult:
     # spec dict directly rather than through _namespace_from_spec.
     song_yaml_text = spec.get("song_yaml")
     args = _namespace_from_spec(spec)
+    # --vamp: the literal "hold this chord" shorthand. A flag counts as set
+    # when the caller put it in the spec (the webapp hides vamp, so this is
+    # for API callers sending e.g. {"vamp": "C::maj7"}).
+    mg.apply_vamp(args, lambda dest: dest in spec)
 
     if getattr(args, "keys_preset", None):
         presets = mg.load_key_presets()
@@ -919,6 +923,9 @@ def parameter_schema() -> list[dict]:
 # still work on the CLI and in song YAML — see parameter_schema()'s docstring.
 HIDDEN_PARAMS: set[str] = {
     "out", "no_play", "song", "sf2", "perc_lib", "overwrite",
+    # --vamp is a shorthand over controls the rack already shows (keys,
+    # SATB style, percussion); the UI sets those directly.
+    "vamp",
 }
 
 # Presentation metadata: which rack panel a flag lives in, its control, ranges.

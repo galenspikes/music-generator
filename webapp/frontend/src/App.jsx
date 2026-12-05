@@ -478,9 +478,9 @@ export default function App() {
   }
 
   // Play one short, undecorated snippet through the chosen instrument — a
-  // literal Cmaj7 vamp (no drums, no bass, frozen voicing) so the timbre is
-  // all you hear. Reuses Thread A's --no-perc/--bass-style none/--satb-style
-  // static rather than adding a second synthesis path for previews.
+  // literal Cmaj7 via the engine's `vamp` shorthand (frozen voicing, no
+  // drums, no interrupters) so the timbre is all you hear, rather than adding
+  // a second synthesis path for previews.
   async function previewInstrument(instrumentValue) {
     if (!instrumentValue || previewing) return;
     setPreviewing(true);
@@ -490,9 +490,8 @@ export default function App() {
         headers: { "content-type": "application/json" },
         body: JSON.stringify({
           spec: {
-            keys: "C::maj7", chord_len: "h", seconds: 1.5,
-            bpm: 120, seed: 1, no_perc: true, bass_style: "none",
-            satb_style: "static", instrument: instrumentValue,
+            vamp: "C::maj7", chord_len: "h", seconds: 1.5,
+            bpm: 120, seed: 1, instrument: instrumentValue,
           },
         }),
       });

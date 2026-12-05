@@ -1,5 +1,12 @@
 # Workflow audit — the "just play this chord" gap
 
+> **Status (2026-12-05): resolved by Option 1.** `--vamp CHORDS` is the literal
+> primitive (no `--mode` — that flag was removed in #30). The triggering request
+> is now `--vamp C::maj7 --chord-length e --bpm 120 --seconds 30 --instrument
+> epiano`: exactly 30.0 s, 120 identical C-G-B-E stacks, no bass line, no drums
+> (pinned by `tests/test_vamp.py`). Gap 3's "can't express epiano-only in song
+> mode" still stands for song YAML; see the how-to "Hold one chord, literally".
+
 **Triggering question (2026-06-18):** *Can I make a 30-second file, 120 bpm, that is
 just straight 1/8th-note block chords of Cmaj7 on an electric piano — no changes?*
 

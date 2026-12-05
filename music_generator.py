@@ -644,6 +644,17 @@ def build_parser() -> argparse.ArgumentParser:
                     type=str,
                     default=None,
                     help="Name of preset from library/keys_presets.json")
+    ap.add_argument(
+        "--vamp",
+        type=str,
+        default=None,
+        metavar="CHORDS",
+        help="Hold a chord (or a short vamp) literally, e.g. --vamp C::maj7. "
+        "Shorthand for --keys CHORDS --satb-style static --no-perc with no "
+        "chord interrupters: the same voicing sounds on every hit, nothing "
+        "added. Any of those you set yourself still wins (e.g. add "
+        "--perc-main ... for drums). Not combinable with --song, --keys, "
+        "--random-roots, --full-progression or --keys-preset.")
     ap.add_argument("--chords",
                     nargs="+",
                     default=["triads"],
@@ -675,7 +686,8 @@ def build_parser() -> argparse.ArgumentParser:
         choices=list(BASS_STYLES),
         default="follow",
         help="Bass line generator: 'follow' (bass tracks the SATB voicing), "
-        "'none' (no bass voice at all), or an independent line: root, "
+        "'none' (no bass voice at all — in SATB voicing that drops the "
+        "chord's lowest voice, usually its root), or an independent line: root, "
         "octaves, fifths, walking, arp. Requires split stems.")
     ap.add_argument(
         "--bass-step",
@@ -841,6 +853,73 @@ def build_parser() -> argparse.ArgumentParser:
     return ap
 
 
+# What --vamp turns on (each only when the user didn't set that flag).
+VAMP_DEFAULTS: dict = {"satb_style": "static", "chord_interrupters": []}
+_VAMP_PERC_DESTS = ("no_perc", "perc_main", "perc_main_key", "perc_stages")
+
+
+def apply_vamp(args, is_set) -> None:
+    """Expand ``--vamp CHORDS`` in place: the literal "just hold this" call.
+
+    Sets ``keys`` to CHORDS, freezes the voicing (``satb_style static``), and
+    silences percussion and chord interrupters — so one chord sounds as the
+    same stack on every hit, with nothing generated around it. The chord's
+    own SATB bass voice is kept (``--bass-style none`` would drop its root).
+
+    ``is_set(dest) -> bool`` says whether the caller explicitly set a flag
+    (CLI: it's in argv; API: it's in the spec); explicit settings always win.
+    Raises :class:`SpecError` for flags that contradict a literal vamp.
+    No-op when ``args.vamp`` is unset. Shared by the CLI and the web API.
+
+    >>> import argparse
+    >>> a = argparse.Namespace(vamp="C::maj7", song=None, keys=None,
+    ...     random_roots=False, full_progression=False, keys_preset=None,
+    ...     satb_style="block", chord_interrupters=["qk"], no_perc=False,
+    ...     perc_main=None, perc_main_key=None, perc_stages=None)
+    >>> apply_vamp(a, lambda dest: False)
+    >>> (a.keys, a.satb_style, a.chord_interrupters, a.no_perc)
+    ('C::maj7', 'static', [], True)
+    """
+    vamp = (getattr(args, "vamp", None) or "").strip()
+    if not vamp:
+        return
+    conflicts = [flag for dest, flag in (
+        ("song", "--song"), ("random_roots", "--random-roots"),
+        ("full_progression", "--full-progression"),
+        ("keys_preset", "--keys-preset"))
+        if getattr(args, dest, None)]
+    if is_set("keys") and args.keys and args.keys.strip() != vamp:
+        conflicts.append("--keys")
+    if conflicts:
+        raise SpecError(
+            f"--vamp holds one literal chord sequence; it can't be combined "
+            f"with {', '.join(conflicts)}.")
+    args.keys = vamp
+    for dest, value in VAMP_DEFAULTS.items():
+        if not is_set(dest):
+            setattr(args, dest, list(value) if isinstance(value, list) else value)
+    if not any(is_set(d) for d in _VAMP_PERC_DESTS):
+        args.no_perc = True
+
+
+def cli_set_predicate(ap, args, argv=None):
+    """Return ``is_set(dest) -> bool`` for CLI-parsed ``args``: true when the
+    value differs from the parser default or one of the flag's option strings
+    appears in ``argv`` (so an explicit value equal to the default counts)."""
+    tokens = list(sys.argv[1:] if argv is None else argv)
+    flags_by_dest: dict = {}
+    for action in ap._actions:
+        flags_by_dest.setdefault(action.dest, []).extend(action.option_strings)
+
+    def is_set(dest: str) -> bool:
+        if getattr(args, dest, None) != ap.get_default(dest):
+            return True
+        flags = flags_by_dest.get(dest, ())
+        return any(tok == f or tok.startswith(f + "=")
+                   for tok in tokens for f in flags)
+    return is_set
+
+
 def apply_arg_normalization(args) -> bool:
     """Clamp/normalize counterpoint + voicing-dependent args in place.
 
@@ -894,6 +973,8 @@ def _run(ap, args):
     :class:`SpecError` for bad specs — ``main`` turns that into exit 2."""
     start_time = datetime.now()
     music_generator_logger.info("Starting music generation")
+
+    apply_vamp(args, cli_set_predicate(ap, args))
 
     preset_used = None
     if getattr(args, "keys_preset", None):
