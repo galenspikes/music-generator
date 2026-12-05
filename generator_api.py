@@ -1105,7 +1105,13 @@ def _song_path(name: str) -> Path | None:
 
 def list_songs() -> list[dict]:
     """List all available songs — built-ins plus user songs (which shadow a
-    built-in of the same name and are flagged ``user: True``)."""
+    built-in of the same name and are flagged ``user: True``).
+
+    Title/description come from a real YAML parse, so block scalars
+    (``description: >`` spanning several lines) and quoted values read
+    correctly. An unparseable file still lists, under its filename."""
+    import yaml
+
     by_name: dict[str, dict] = {}
     for base, is_user in ((SONGS_DIR, False), (USER_SONGS_DIR, True)):
         if not base.exists():
@@ -1113,13 +1119,12 @@ def list_songs() -> list[dict]:
         for yml in sorted(base.glob("*.yml")):
             title, description = yml.stem, ""
             try:
-                for line in yml.read_text().split("\n")[:12]:
-                    if line.startswith("title:"):
-                        title = line.split(":", 1)[1].strip()
-                    elif line.startswith("description:"):
-                        description = line.split(":", 1)[1].strip()
-            except Exception:
-                pass
+                data = yaml.safe_load(yml.read_text(encoding="utf-8"))
+            except (OSError, yaml.YAMLError):
+                data = None
+            if isinstance(data, dict):
+                title = str(data.get("title") or title).strip()
+                description = " ".join(str(data.get("description") or "").split())
             by_name[yml.stem] = {
                 "name": yml.stem, "title": title,
                 "description": description, "user": is_user,

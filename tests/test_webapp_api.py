@@ -378,3 +378,24 @@ def test_user_song_path_traversal_rejected(tmp_path, monkeypatch):
     assert (user_dir / "evil.yml").exists()
     assert not (tmp_path / "evil.yml").exists()
     assert client.get("/api/songs/..%2F..%2Fetc%2Fpasswd/raw").status_code == 404
+
+
+def test_list_songs_reads_block_scalar_description(tmp_path, monkeypatch):
+    # A folded (``description: >``) description used to list as just ">".
+    import generator_api as api
+    songs = tmp_path / "songs"
+    songs.mkdir()
+    (songs / "folded.yml").write_text(
+        'title: "Folded: A Song"\n'
+        "description: >\n"
+        "  First line of the description,\n"
+        "  continued on a second line.\n"
+        "sections:\n  - {name: A, keys: 'C::maj7'}\n")
+    (songs / "broken.yml").write_text("title: [unclosed\n")
+    monkeypatch.setattr(api, "SONGS_DIR", songs)
+    monkeypatch.setattr(api, "USER_SONGS_DIR", songs / "user")
+    by_name = {s["name"]: s for s in api.list_songs()}
+    assert by_name["folded"]["title"] == "Folded: A Song"
+    assert by_name["folded"]["description"] == (
+        "First line of the description, continued on a second line.")
+    assert by_name["broken"]["title"] == "broken"  # still listed, by filename
