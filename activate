@@ -32,12 +32,11 @@ if [ "$VIRTUAL_ENV" = "$VENV_DIR" ]; then
     echo ""
     echo "🎼 Available commands:"
     echo "   python music_generator.py --help"
-    echo "   python cook_song.py --help"
-    echo "   python cook_song.py list"
+    echo "   ./start-webapp          # the web instrument on http://localhost:8753"
     echo ""
     echo "💡 Quick start:"
     echo "   python music_generator.py --seconds 30 --out my_song"
-    echo "   python cook_song.py make bebop"
+    echo "   python music_generator.py --song songs/kiss.yml --out kiss --no-play"
 else
     echo "❌ Failed to activate virtual environment"
     return 1

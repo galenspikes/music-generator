@@ -1,8 +1,11 @@
 # music-generator — agent orientation
 
 A Python MIDI generator: a token DSL for chords/percussion → harmony + voices +
-percussion → MIDI, optionally rendered to audio via FluidSynth. Modes include
-ostinato grooves, arrangements (YAML song files), fugues, and process music.
+percussion → MIDI, optionally rendered to audio via FluidSynth. Two render
+paths: looping ostinato grooves (`--keys …`) and multi-section arrangements (YAML
+song files, `--song`). The fugue/process modes and `cook_song.py` were removed in
+#30 (July 2026). The main surface is the web instrument (`./start-webapp`, React +
+FastAPI in `webapp/`), deployed to a Hugging Face Space and synced from `main`.
 
 ## Start here — read these docs before working
 The docs follow the [Diátaxis](https://diataxis.fr/) layout; **`docs/index.md`** is
@@ -24,7 +27,8 @@ the map. Key entry points:
 - **Tests: `venv/bin/python -m pytest`** — run before AND after any change.
   The `tests/test_integration.py` smoke tests guard every render mode; the token
   tests pin the DSL. Treat them as the safety net for refactors.
-- Generate (MIDI only): `venv/bin/python music_generator.py --mode ostinato --keys '...' --out NAME --no-play`
+- Generate (MIDI only): `venv/bin/python music_generator.py --keys '...' --out NAME --no-play`
+- Web instrument: `./start-webapp` (builds the UI, serves UI + API on :8753); `./stop-webapp`.
 - Render audio: `./play_music --save-wav --sf2 SoundFonts/arachno.sf2 ... ` (thin
   shim over `render.py`).
 - Output lands in `output/{midi,audio,metadata}/<slug>/`. `output/`, `metadata/`,

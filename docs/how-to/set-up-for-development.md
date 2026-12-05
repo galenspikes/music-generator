@@ -41,7 +41,7 @@ Run `make help` to list every target.
 - **Keep the layering intact.** The engine is split into dependency-ordered
   modules (`mtheory` → `percussion`/`tokens`/`voicing`/`midiout` → `composition` →
   `music_generator`); a module imports only layers above it, and satellites
-  (`arrangement`, `fugue`, `process`, `melody`, `generator_api`) import the core,
+  (`arrangement`, `lead`, `melody`, `generator_api`) import the core,
   never the reverse. See [../explanation/architecture.md](../explanation/architecture.md).
 - **Tests are the contract.** `tests/test_integration.py` renders every mode
   end-to-end; keep it green through refactors.

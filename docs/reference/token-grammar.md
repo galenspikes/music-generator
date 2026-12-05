@@ -122,7 +122,7 @@ These let you write long charts compactly, e.g. a 32-bar pedal section as
 ## 4. Melody tokens (`--melody`)
 
 A monophonic line written as **scale degrees** (relative to a key+mode), used by
-`--melody`, the fugue/process modes, and a section's `melody:` field in a song
+`--melody` and a section's `melody:` field in a song
 file (see [how-to: add a melody](../how-to/create-an-arrangement.md#add-a-melody)).
 Whitespace-separated; `|` barlines are ignored.
 
