@@ -35,7 +35,11 @@ export function installBrowserEngine() {
   splash("Starting the engine…");
   worker.onmessage = ({ data }) => {
     if (data.type === "status") splash(data.text);
-    else if (data.type === "ready") document.getElementById(SPLASH_ID)?.remove();
+    else if (data.type === "ready") {
+      document.getElementById(SPLASH_ID)?.remove();
+      const timings = { pageToBoot: Math.round(data.bootStart - performance.timeOrigin), ...data.timings };
+      console.info("[engine] ready; ms since start, per phase:", timings);
+    }
     else if (data.type === "failed") splash(`The engine failed to load: ${data.error}`, { error: true });
     else if (data.type === "response") {
       const resolve = pending.get(data.id);

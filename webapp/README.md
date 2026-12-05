@@ -48,13 +48,17 @@ How it works (`shared/browser-engine/`):
 
 - `build_engine.py` bundles the tracked engine, `backend/app.py` and the data
   it reads into `engine.zip`, with `engine.json` pinning the Pyodide version and
-  packages.
+  packages. The pure-Python PyPI dependencies (mido, python-multipart) are
+  vendored into the zip, so startup never touches PyPI. Dependencies only one
+  endpoint needs load on its first call: numpy for `/api/audio`, pdfminer.six
+  for lead-sheet import.
 - `engine-worker.js` (a Web Worker) loads Pyodide from the jsDelivr CDN, unpacks
   the engine and serves requests through `backend/inproc.py`, which drives the
   real FastAPI app in-process. Every endpoint and error envelope is the server's.
 - `install.js` routes the page's same-origin `fetch("/api/...")` calls to the
   worker and shows a loading screen while it starts (about 3–4 s; the first
-  visit downloads about 15 MB, cached after that).
+  visit downloads about 15 MB, cached after that). The console logs how long
+  each startup phase took (`[engine] ready …`).
 - User data (presets, saved songs, progressions) lives in the browser's
   IndexedDB, per device. Export/Import moves settings between devices.
 - `smoke.mjs` runs the built bundle under Pyodide in Node; CI runs it on every
