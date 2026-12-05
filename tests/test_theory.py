@@ -95,9 +95,22 @@ def test_inversional_and_quartal_flags():
     assert "quartal / quintal" in T.character_flags(CHORD_RECIPES["quartal"])
     assert "quartal / quintal" in T.character_flags(CHORD_RECIPES["so_what"])
     assert "whole-tone subset" in T.character_flags(CHORD_RECIPES["whole_tone"])
-    # the two all-interval tetrachords in the catalogue: ger6 (4-Z15), majadd#11 (4-Z29)
-    assert "all-interval tetrachord" in T.character_flags(CHORD_RECIPES["ger6"])
+    # majadd#11 (4-Z29) is the catalogue's all-interval tetrachord. ger6 used to
+    # be pinned here too, but only because its recipe was misspelled (0 3 4 10);
+    # a real German sixth is a dominant-seventh set (4-27), not all-interval.
     assert "all-interval tetrachord" in T.character_flags(CHORD_RECIPES["majadd#11"])
+    assert "all-interval tetrachord" not in T.character_flags(CHORD_RECIPES["ger6"])
+
+
+def test_augmented_sixths_and_neapolitan_are_spelled_classically():
+    # Over the bass/root: It+6 = b6 1 #4, Fr+6 adds 2, Ger+6 adds b3 (Aldwell &
+    # Schachter). In C, built on Ab: Ab C F# / Ab C D F# / Ab C Eb F#.
+    assert sorted(CHORD_RECIPES["it6"]) == [0, 4, 10]
+    assert sorted(CHORD_RECIPES["fr6"]) == [0, 4, 6, 10]
+    assert sorted(CHORD_RECIPES["ger6"]) == [0, 4, 7, 10]
+    assert {i % 12 for i in CHORD_RECIPES["ger6"]} == {i % 12 for i in CHORD_RECIPES["7"]}
+    # The Neapolitan is a major triad on bII (inversion comes from the token).
+    assert sorted(CHORD_RECIPES["n6"]) == [0, 4, 7]
 
 
 # --- spelling / analysis record ----------------------------------------------
