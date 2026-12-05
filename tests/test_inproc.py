@@ -34,7 +34,7 @@ def browser(monkeypatch, tmp_path):
     for module in (starlette.concurrency, fastapi.routing, fastapi.dependencies.utils):
         if hasattr(module, "run_in_threadpool"):
             monkeypatch.setattr(module, "run_in_threadpool", module.run_in_threadpool)
-    for name in ("PRESETS_DIR", "USER_SONGS_DIR", "PROGRESSIONS_DIR"):
+    for name in ("PRESETS_DIR", "USER_SONGS_DIR"):
         monkeypatch.setattr(api, name, getattr(api, name))
     inproc.use_inline_threadpool()
     inproc.configure_storage(tmp_path / "data")
@@ -74,12 +74,21 @@ def test_binary_response(browser):
     assert body[:4] == b"RIFF"
 
 
-def test_query_string_reaches_the_endpoint(browser):
-    call("POST", "/api/progressions/blue-one",
-         {"keys": "C::maj7, A::min7", "title": "Blue one", "tags": ["blue"]})
-    call("POST", "/api/progressions/red-one", {"keys": "D::min7", "tags": ["red"]})
-    _, _, body = call("GET", "/api/progressions", query="tag=blue")
-    assert [p["name"] for p in json.loads(body)["progressions"]] == ["blue-one"]
+def test_query_string_reaches_the_endpoint(browser, monkeypatch):
+    # No app.py endpoint takes query parameters today; drive a stand-in app
+    # so the transport's query-string handling stays covered.
+    from types import SimpleNamespace
+
+    from fastapi import FastAPI
+    mini = FastAPI()
+
+    @mini.get("/api/echo")
+    def echo(q: str = "", n: int = 0) -> dict:
+        return {"q": q, "n": n}
+
+    monkeypatch.setattr(inproc, "backend", SimpleNamespace(app=mini))
+    _, _, body = call("GET", "/api/echo", query="q=a%20b&n=3")
+    assert json.loads(body) == {"q": "a b", "n": 3}
 
 
 def test_user_data_lives_in_the_storage_dir(browser):
@@ -90,8 +99,6 @@ def test_user_data_lives_in_the_storage_dir(browser):
     call("POST", "/api/songs/my-song", {"song": {"title": "Mine", "bpm": 100,
          "sections": [{"name": "A", "bars": 2, "keys": "C::maj7"}]}})
     assert (browser / "songs" / "my-song.yml").exists()
-    call("POST", "/api/progressions/p1", {"keys": "C::maj7"})
-    assert (browser / "progressions" / "progressions.db").exists()
     names = [s["name"] for s in json.loads(call("GET", "/api/songs")[2])["songs"]]
     assert "my-song" in names and "kiss" in names
 

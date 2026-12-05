@@ -31,23 +31,3 @@ export function parseKeys(keys, mode = "ostinato") {
     body: JSON.stringify({ keys: keys || "", mode }),
   }).then(asJson);
 }
-
-export function listProgressions() {
-  return fetch("/api/progressions").then(asJson).then((d) => d.progressions || []);
-}
-
-export function loadProgression(name) {
-  return fetch(`/api/progressions/${encodeURIComponent(name)}`).then(asJson);
-}
-
-export function saveProgression(name, { keys, title = "", tags = [], tempo = null, voicing = null }) {
-  return fetch(`/api/progressions/${encodeURIComponent(name)}`, {
-    method: "POST",
-    headers: { "content-type": "application/json" },
-    body: JSON.stringify({ keys, title, tags, tempo, voicing }),
-  }).then(asJson);
-}
-
-export function deleteProgression(name) {
-  return fetch(`/api/progressions/${encodeURIComponent(name)}`, { method: "DELETE" }).then(asJson);
-}

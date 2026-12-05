@@ -78,10 +78,6 @@ Key entry points:
   concatenated into one evolving piece. Driven by YAML song files (`songs/*.yml`).
 - **`generator_api.py`** → core. The **programmatic API seam** — the in-process
   entry point the web UI and tests build on, sharing one render path with the CLI.
-- **`progression_store.py`** → (leaf, stdlib sqlite3). The saved-progression
-  library as a SQLite database (transactional, concurrent-safe, searchable);
-  legacy per-file JSON progressions migrate in on first use. Fronted by
-  `generator_api`'s `list/load/save/delete/search_progressions`.
 - **`synth.py`** → (leaf, mido + numpy). In-process MIDI→WAV synthesis for the
   web preview path (`POST /api/audio`): additive harmonics per GM family plus
   synthesized drums — no FluidSynth binary, no SoundFont. Production-quality
@@ -117,13 +113,14 @@ Key entry points:
 - **`webapp/shared/browser-engine/`** — the serverless build: a Web Worker runs
   the engine and `app.py` under Pyodide, and the page's `fetch("/api/...")`
   calls are routed to it, so the React code and every endpoint are the same as
-  with the server. User data (presets, saved songs, progressions) persists per
-  device in IndexedDB. GitHub Pages serves this build at `/app/` and
+  with the server. User data (presets, saved songs) persists per device in
+  IndexedDB. GitHub Pages serves this build at `/app/` and
   `/chordbuilder/`.
 - **`webapp/chords-frontend/`** (React + Vite) — **ChordBuilder**, a separate,
   installable (PWA) instrument focused purely on chord progressions: a
   tap-driven builder (no typing tokens), per-chord Strike/Sustain/Arpeggio/Loop
-  playback, client-side soundfont audition, and a saved-progression library.
+  playback, client-side soundfont audition, and a saved-progression library kept on the
+  device (browser local storage).
   Its own Vite project, sharing `webapp/shared/` and the same backend, mounted
   at `/chords`. See [how-to/use-chordbuilder.md](../how-to/use-chordbuilder.md).
 

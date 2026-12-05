@@ -1,12 +1,10 @@
 // Music Generator — Copyright (c) 2026 Galen Spikes. MIT License.
 // The saved-progression library, stored on-device in localStorage.
 //
-// It used to live server-side (presets/progressions/*.json via /api/progressions),
-// but the container filesystem on Hugging Face Spaces is ephemeral — it resets
-// on every rebuild/restart — so saved progressions silently vanished whenever
-// the Space redeployed. For a personal, offline-capable PWA instrument the
-// library belongs on the device, the way a hardware synth remembers its own
-// patches: this survives app restarts and Space redeploys, and works offline.
+// The library belongs on the device, the way a hardware synth remembers its own
+// patches: it survives restarts and redeploys, works offline, and needs no
+// engine call. (The engine's server-side progression store was unused and has
+// been removed.)
 //
 // The functions return Promises so this stays a drop-in replacement for the
 // previous fetch-based API (callers already `.then()` them).
