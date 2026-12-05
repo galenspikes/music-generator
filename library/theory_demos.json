@@ -1,0 +1,571 @@
+{
+  "_comment": "Theory demos: one short render per harmonic idea. Each entry's `args` are music_generator.py flags (run them directly), and the webapp's Library lists them. Harvested from the June 2026 demo set (claude/ios-app-feasibility), checked for theory accuracy, drums off (they illustrate harmony); see docs/how-to/explore-the-demo-library.md.",
+  "demos": [
+    {
+      "slug": "mystic-chord",
+      "title": "Mystic Chord",
+      "category": "Chords & Color",
+      "description": "Scriabin’s ‘Prometheus’ hexachord, built in fourths.",
+      "args": [
+        "--instrument",
+        "strings",
+        "--bpm",
+        "70",
+        "--seconds",
+        "30",
+        "--keys",
+        "C::mystic, F::mystic",
+        "--no-perc"
+      ]
+    },
+    {
+      "slug": "tristan-chord",
+      "title": "Tristan Chord",
+      "category": "Chords & Color",
+      "description": "Wagner’s opening sonority (F–B–D♯–G♯) moving to E7.",
+      "args": [
+        "--instrument",
+        "strings",
+        "--bpm",
+        "66",
+        "--seconds",
+        "30",
+        "--keys",
+        "F::tristan, E::7",
+        "--no-perc"
+      ]
+    },
+    {
+      "slug": "petrushka-chord",
+      "title": "Petrushka Chord",
+      "category": "Chords & Color",
+      "description": "The engine’s petrushka set — a C triad against a clashing C♯ — a reduced form of Stravinsky’s C/F♯ bitonal chord, here a tritone apart.",
+      "args": [
+        "--instrument",
+        "piano",
+        "--bpm",
+        "104",
+        "--seconds",
+        "30",
+        "--keys",
+        "C::petrushka, Gb::petrushka",
+        "--no-perc"
+      ]
+    },
+    {
+      "slug": "whole-tone-harmony",
+      "title": "Whole-Tone Harmony",
+      "category": "Chords & Color",
+      "description": "Debussy’s symmetric scale: the two whole-tone collections, alternating.",
+      "args": [
+        "--instrument",
+        "pad",
+        "--bpm",
+        "72",
+        "--seconds",
+        "30",
+        "--keys",
+        "C::whole_tone, Db::whole_tone",
+        "--no-perc"
+      ]
+    },
+    {
+      "slug": "messiaen-resonance",
+      "title": "Messiaen Resonance",
+      "category": "Chords & Color",
+      "description": "Mode-of-limited-transposition color chord.",
+      "args": [
+        "--instrument",
+        "strings",
+        "--bpm",
+        "66",
+        "--seconds",
+        "24",
+        "--keys",
+        "C::messiaen_resonance",
+        "--no-perc"
+      ]
+    },
+    {
+      "slug": "italian-sixth",
+      "title": "Italian Sixth",
+      "category": "Chords & Color",
+      "description": "Aug-6th (it6) pulling to V.",
+      "args": [
+        "--instrument",
+        "strings",
+        "--bpm",
+        "76",
+        "--seconds",
+        "24",
+        "--keys",
+        "Ab::it6, G::7, C::maj",
+        "--no-perc"
+      ]
+    },
+    {
+      "slug": "french-sixth",
+      "title": "French Sixth",
+      "category": "Chords & Color",
+      "description": "Aug-6th (fr6) with its whole-tone tint.",
+      "args": [
+        "--instrument",
+        "strings",
+        "--bpm",
+        "76",
+        "--seconds",
+        "24",
+        "--keys",
+        "Ab::fr6, G::7, C::maj",
+        "--no-perc"
+      ]
+    },
+    {
+      "slug": "german-sixth",
+      "title": "German Sixth",
+      "category": "Chords & Color",
+      "description": "Aug-6th (Ger+6) — spelled like a dominant seventh — pulling to V.",
+      "args": [
+        "--instrument",
+        "strings",
+        "--bpm",
+        "76",
+        "--seconds",
+        "24",
+        "--keys",
+        "Ab::ger6, G::7, C::maj",
+        "--no-perc"
+      ]
+    },
+    {
+      "slug": "neapolitan-sixth",
+      "title": "Neapolitan Sixth",
+      "category": "Chords & Color",
+      "description": "♭II in first inversion (N6) as the pre-dominant before V.",
+      "args": [
+        "--instrument",
+        "strings",
+        "--bpm",
+        "80",
+        "--seconds",
+        "24",
+        "--keys",
+        "Db:1:n6, G::7, C::maj",
+        "--no-perc"
+      ]
+    },
+    {
+      "slug": "altered-dominant",
+      "title": "Altered Dominant",
+      "category": "Chords & Color",
+      "description": "7alt: every tension on a V chord.",
+      "args": [
+        "--instrument",
+        "jazzguitar",
+        "--bpm",
+        "92",
+        "--seconds",
+        "24",
+        "--keys",
+        "G::7alt, C::maj9",
+        "--no-perc"
+      ]
+    },
+    {
+      "slug": "lydian-dominant",
+      "title": "Lydian Dominant",
+      "category": "Chords & Color",
+      "description": "7#11: the acoustic-scale dominant.",
+      "args": [
+        "--instrument",
+        "jazzguitar",
+        "--bpm",
+        "92",
+        "--seconds",
+        "24",
+        "--keys",
+        "G::7#11, C::maj9",
+        "--no-perc"
+      ]
+    },
+    {
+      "slug": "hendrix-chord",
+      "title": "Hendrix Chord",
+      "category": "Chords & Color",
+      "description": "The 7#9 'purple haze' sonority.",
+      "args": [
+        "--instrument",
+        "distguitar",
+        "--bpm",
+        "100",
+        "--seconds",
+        "20",
+        "--keys",
+        "E::7#9",
+        "--no-perc"
+      ]
+    },
+    {
+      "slug": "diminished-7th-symmetry",
+      "title": "Diminished 7th Symmetry",
+      "category": "Chords & Color",
+      "description": "Equal minor-3rds: one shape, four roots.",
+      "args": [
+        "--instrument",
+        "piano",
+        "--bpm",
+        "96",
+        "--seconds",
+        "24",
+        "--keys",
+        "C::dim7, Eb::dim7",
+        "--no-perc"
+      ]
+    },
+    {
+      "slug": "augmented-triad-cycle",
+      "title": "Augmented Triad Cycle",
+      "category": "Chords & Color",
+      "description": "Equal major-3rds dividing the octave.",
+      "args": [
+        "--instrument",
+        "strings",
+        "--bpm",
+        "88",
+        "--seconds",
+        "24",
+        "--keys",
+        "C::aug, E::aug, Ab::aug",
+        "--no-perc"
+      ]
+    },
+    {
+      "slug": "half-vs-fully-diminished",
+      "title": "Half vs Fully Diminished",
+      "category": "Chords & Color",
+      "description": "m7b5 against dim7, side by side.",
+      "args": [
+        "--instrument",
+        "strings",
+        "--bpm",
+        "84",
+        "--seconds",
+        "24",
+        "--keys",
+        "B::m7b5, B::dim7",
+        "--no-perc"
+      ]
+    },
+    {
+      "slug": "tritone-substitution",
+      "title": "Tritone Substitution",
+      "category": "Motion & Devices",
+      "description": "♭II7 replaces V7 in a ii–V–I (D♭7 for G7).",
+      "args": [
+        "--instrument",
+        "jazzguitar",
+        "--bpm",
+        "100",
+        "--seconds",
+        "24",
+        "--keys",
+        "D::min7, Db::7, C::maj7",
+        "--no-perc"
+      ]
+    },
+    {
+      "slug": "chromatic-mediants",
+      "title": "Chromatic Mediants",
+      "category": "Motion & Devices",
+      "description": "Major triads a third apart (C–E–Ab).",
+      "args": [
+        "--instrument",
+        "strings",
+        "--bpm",
+        "80",
+        "--seconds",
+        "24",
+        "--keys",
+        "C::maj, E::maj, Ab::maj, C::maj",
+        "--no-perc"
+      ]
+    },
+    {
+      "slug": "coltrane-changes",
+      "title": "Coltrane Changes",
+      "category": "Motion & Devices",
+      "description": "Giant Steps' major-third key cycle.",
+      "args": [
+        "--instrument",
+        "jazzguitar",
+        "--bpm",
+        "200",
+        "--seconds",
+        "24",
+        "--keys",
+        "B::maj7, D::7, G::maj7, Bb::7, Eb::maj7",
+        "--no-perc"
+      ]
+    },
+    {
+      "slug": "circle-of-fifths",
+      "title": "Circle of Fifths",
+      "category": "Motion & Devices",
+      "description": "No chart given: the engine walks the whole circle of fifths (C–G–D–A…), once, back to C.",
+      "args": [
+        "--full-progression",
+        "--chords",
+        "sevenths",
+        "--instrument",
+        "piano",
+        "--bpm",
+        "104",
+        "--seconds",
+        "36",
+        "--no-perc"
+      ]
+    },
+    {
+      "slug": "secondary-dominant",
+      "title": "Secondary Dominant",
+      "category": "Motion & Devices",
+      "description": "V/V (D7) tonicizes the dominant.",
+      "args": [
+        "--instrument",
+        "piano",
+        "--bpm",
+        "100",
+        "--seconds",
+        "24",
+        "--keys",
+        "C::maj, D::7, G::7, C::maj",
+        "--no-perc"
+      ]
+    },
+    {
+      "slug": "picardy-third",
+      "title": "Picardy Third",
+      "category": "Motion & Devices",
+      "description": "A minor progression ending major.",
+      "args": [
+        "--instrument",
+        "organ",
+        "--bpm",
+        "88",
+        "--seconds",
+        "24",
+        "--keys",
+        "A::min, D::min, E::7, A::maj",
+        "--no-perc"
+      ]
+    },
+    {
+      "slug": "modal-interchange",
+      "title": "Modal Interchange",
+      "category": "Motion & Devices",
+      "description": "Borrowed minor iv in a major key.",
+      "args": [
+        "--instrument",
+        "piano",
+        "--bpm",
+        "84",
+        "--seconds",
+        "24",
+        "--keys",
+        "C::maj, F::min, C::maj",
+        "--no-perc"
+      ]
+    },
+    {
+      "slug": "pedal-point",
+      "title": "Pedal Point",
+      "category": "Motion & Devices",
+      "description": "Chords over a held C bass.",
+      "args": [
+        "--instrument",
+        "epiano",
+        "--bpm",
+        "88",
+        "--seconds",
+        "24",
+        "--keys",
+        "G::maj/C, F::maj/C, C::maj9",
+        "--no-perc"
+      ]
+    },
+    {
+      "slug": "planing",
+      "title": "Planing",
+      "category": "Motion & Devices",
+      "description": "Parallel maj9 chords (Debussy).",
+      "args": [
+        "--instrument",
+        "pad",
+        "--bpm",
+        "80",
+        "--seconds",
+        "24",
+        "--keys",
+        "C::maj9, D::maj9, Eb::maj9, F::maj9",
+        "--no-perc"
+      ]
+    },
+    {
+      "slug": "lament-bass",
+      "title": "Lament Bass",
+      "category": "Motion & Devices",
+      "description": "The descending tetrachord A–G–F–E in the bass (passacaglia).",
+      "args": [
+        "--instrument",
+        "strings",
+        "--bpm",
+        "72",
+        "--seconds",
+        "28",
+        "--keys",
+        "A::min, A::min/G, F::maj, E::maj",
+        "--no-perc"
+      ]
+    },
+    {
+      "slug": "quartal-harmony",
+      "title": "Quartal Harmony",
+      "category": "Motion & Devices",
+      "description": "Stacked fourths (McCoy Tyner).",
+      "args": [
+        "--instrument",
+        "epiano",
+        "--bpm",
+        "96",
+        "--seconds",
+        "24",
+        "--keys",
+        "C::quartal, D::quartal, E::quartal",
+        "--no-perc"
+      ]
+    },
+    {
+      "slug": "quintal-harmony",
+      "title": "Quintal Harmony",
+      "category": "Motion & Devices",
+      "description": "Stacked fifths, open and hollow.",
+      "args": [
+        "--instrument",
+        "strings",
+        "--bpm",
+        "80",
+        "--seconds",
+        "24",
+        "--keys",
+        "C::quintal, G::quintal",
+        "--no-perc"
+      ]
+    },
+    {
+      "slug": "counterpoint-texture",
+      "title": "Counterpoint Texture",
+      "category": "Motion & Devices",
+      "description": "The SATB counterpoint style: four independent lines with suspensions and anticipations over a ii–V cycle.",
+      "args": [
+        "--keys",
+        "C::maj7, A::min7, D::min7, G::7",
+        "--instrument",
+        "strings",
+        "--bpm",
+        "88",
+        "--seconds",
+        "32",
+        "--satb-style",
+        "counterpoint",
+        "--counterpoint-step",
+        "0.25",
+        "--no-perc"
+      ]
+    },
+    {
+      "slug": "dorian-mode",
+      "title": "Dorian Mode",
+      "category": "Scales & Modes",
+      "description": "Minor with a raised 6th (i–IV vamp).",
+      "args": [
+        "--instrument",
+        "epiano",
+        "--bpm",
+        "100",
+        "--seconds",
+        "32",
+        "--keys",
+        "D::min11*2, G::13*2",
+        "--no-perc"
+      ]
+    },
+    {
+      "slug": "phrygian-mode",
+      "title": "Phrygian Mode",
+      "category": "Scales & Modes",
+      "description": "Minor with a flat 2nd (i–bII).",
+      "args": [
+        "--instrument",
+        "nylongt",
+        "--bpm",
+        "100",
+        "--seconds",
+        "28",
+        "--keys",
+        "E::min, F::maj, E::min",
+        "--no-perc"
+      ]
+    },
+    {
+      "slug": "lydian-mode",
+      "title": "Lydian Mode",
+      "category": "Scales & Modes",
+      "description": "Major with a raised 4th.",
+      "args": [
+        "--instrument",
+        "pad",
+        "--bpm",
+        "80",
+        "--seconds",
+        "24",
+        "--keys",
+        "C::maj7#11",
+        "--no-perc"
+      ]
+    },
+    {
+      "slug": "mixolydian-mode",
+      "title": "Mixolydian Mode",
+      "category": "Scales & Modes",
+      "description": "Major with a flat 7th (I–bVII).",
+      "args": [
+        "--instrument",
+        "organ",
+        "--bpm",
+        "100",
+        "--seconds",
+        "28",
+        "--keys",
+        "G::9, F::maj9, G::9",
+        "--no-perc"
+      ]
+    },
+    {
+      "slug": "locrian-mode",
+      "title": "Locrian Mode",
+      "category": "Scales & Modes",
+      "description": "The diminished-tonic mode.",
+      "args": [
+        "--instrument",
+        "strings",
+        "--bpm",
+        "80",
+        "--seconds",
+        "24",
+        "--keys",
+        "B::m7b5",
+        "--no-perc"
+      ]
+    }
+  ]
+}

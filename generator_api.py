@@ -1275,6 +1275,41 @@ def save_user_song(name: str, data: dict) -> dict:
     return {"name": slug, "path": str(path), "user": True}
 
 
+THEORY_DEMOS_PATH = REPO_ROOT / "library" / "theory_demos.json"
+_DEMOS_LOCK = threading.Lock()
+_DEMOS_CACHE: list[dict] | None = None
+
+
+def _spec_from_cli_args(argv: list[str]) -> dict:
+    """Parse CLI flags into a web spec holding only the non-default values,
+    so the UI can lay it over the engine's defaults. Raises GenerationError
+    on flags the parser rejects."""
+    ap = mg.build_parser()
+    try:
+        ns = ap.parse_args([str(a) for a in argv])
+    except SystemExit as exc:
+        raise GenerationError(f"Invalid demo arguments: {argv}") from exc
+    return {dest: value for dest, value in vars(ns).items()
+            if value != ap.get_default(dest)}
+
+
+def list_demos() -> list[dict]:
+    """The bundled theory demos (library/theory_demos.json): one short render
+    per harmonic idea. Each entry carries its CLI ``args`` and the equivalent
+    ``spec`` (non-default values only) for the webapp. Read once, cached."""
+    global _DEMOS_CACHE
+    with _DEMOS_LOCK:
+        if _DEMOS_CACHE is None:
+            raw = json.loads(THEORY_DEMOS_PATH.read_text(encoding="utf-8"))
+            _DEMOS_CACHE = [
+                {"name": d["slug"], "title": d["title"],
+                 "category": d["category"], "description": d["description"],
+                 "args": list(d["args"]), "spec": _spec_from_cli_args(d["args"])}
+                for d in raw["demos"]
+            ]
+        return [dict(d, spec=dict(d["spec"])) for d in _DEMOS_CACHE]
+
+
 def list_presets() -> list[dict]:
     """List user presets with metadata."""
     presets = []
