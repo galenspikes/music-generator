@@ -338,8 +338,8 @@ def render_events(midi: "MidiOut",
     control-change (e.g. CC91 reverb, CC93 chorus) at that voice's/the drum
     channel's beat offset, the per-section mix/FX knob.
 
-    Shared by the flat render, the arrangement renderer, and the fugue/process
-    modes — one dispatch loop instead of several copies.
+    Shared by the flat render and the arrangement renderer — one dispatch loop
+    instead of several copies.
 
     `intensity_at(when_beats)` (default: constant 1.0) scales each event's
     base velocity — chord/voice base 78 -> `78 * intensity`, dense-chord base
@@ -391,35 +391,6 @@ def render_events(midi: "MidiOut",
             else:
                 midi.control_change_at(voice, control, value, when)
     return t_ch, t_dr, voice_max
-
-
-def build_generated(bpm: int, voice_events: list, total: float,
-                    instrument: str, vel_chords: str,
-                    vel_drums: str, swing: float = 0.0,
-                    pan_spread: float = 0.0) -> "MidiOut":
-    """Create a single-timbre MidiOut for the fugue/process modes and return it
-    in memory (no save). They emit raw (voice, when, dur, note) tuples — wrap
-    them into the standard ('voice', when, dur, (voice, note)) event form."""
-    midi = MidiOut(bpm, None, vel_mode_chords=vel_chords,
-                   vel_mode_drums=vel_drums, split_stems=True,
-                   swing=swing, pan_spread=pan_spread)
-    midi.set_program(resolve_instrument(instrument))
-    events = [("voice", when, dur, (voice, note))
-              for (voice, when, dur, note) in voice_events]
-    render_events(midi, events)
-    midi.flush_to_end(total, 0.0, total)
-    return midi
-
-
-def _build_from_voice_events(args, voice_events: list,
-                             total: float) -> "MidiOut":
-    """Wrap the fugue/process ``(voice, when, dur, note)`` stream into an
-    in-memory MidiOut, reading timbre/velocity/swing from ``args``. Shared tail
-    of :func:`build_fugue_midi` and :func:`build_process_midi`."""
-    return build_generated(args.bpm, voice_events, total, args.instrument,
-                           args.velocity_mode_chords, args.velocity_mode_drums,
-                           swing=getattr(args, "swing", 0.0),
-                           pan_spread=getattr(args, "pan_spread", 0.0))
 
 
 def song_overrides_from_args(args, include) -> dict:

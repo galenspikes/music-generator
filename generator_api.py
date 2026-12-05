@@ -15,9 +15,9 @@ This module is that contract:
 
 It is a façade over the existing engine, reusing the shared, disk-free builders
 extracted from ``main`` so the CLI and this seam drive one code path per mode:
-``build_flat_midi`` (ostinato/mixed), ``build_fugue_midi`` / ``build_process_midi``,
-and ``song_overrides_from_args`` (the arrangement override dict — the CLI and API
-pass different ``include`` predicates but share the builder). Invalid specs raise
+``build_flat_midi`` (the ostinato loop) and ``song_overrides_from_args`` (the
+arrangement override dict — the CLI and API pass different ``include``
+predicates but share the builder). Invalid specs raise
 ``mg.SpecError`` rather than the CLI's ``SystemExit``. Generation is safe to run
 concurrently without a lock: every request gets its own drum map and (when
 seeded) its own ``random.Random``, and the engine's remaining process-global
