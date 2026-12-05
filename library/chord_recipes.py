@@ -87,8 +87,8 @@ CHORD_RECIPES: dict[str, list[int]] = {
     # Special functional harmony (Classical)
     "it6": [0, 4, 10],  # Italian augmented sixth
     "fr6": [0, 4, 6, 10],  # French augmented sixth
-    "ger6": [0, 3, 4, 10],  # German augmented sixth
-    "n6": [0, 4, 8],  # Neapolitan (as first-inversion triad on ♭II)
+    "ger6": [0, 4, 7, 10],  # German augmented sixth (Ab C Eb F#: a dom7 by sound)
+    "n6": [0, 4, 7],  # Neapolitan: major triad on ♭II (first inversion: Db:1:n6)
 
     # =========================
     # Jazz / Modern voicings

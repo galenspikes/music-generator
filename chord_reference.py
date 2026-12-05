@@ -127,10 +127,11 @@ CURATED: dict[str, str] = {
     "fr6": ("French augmented sixth" + cite("aldwell") +
             " &mdash; a whole-tone tetrachord (set class 4-25) with two tritones."),
     "ger6": ("German augmented sixth" + cite("aldwell") +
-             " &mdash; enharmonically a dominant seventh; an all-interval "
-             "tetrachord (4-Z15)."),
-    "n6": ("The Neapolitan (&flat;II), usually voiced in first inversion as a "
-           "pre-dominant." + cite("aldwell")),
+             " &mdash; enharmonically a dominant seventh (set class 4-27): it "
+             "sounds like V7 of &flat;II until it resolves outward to V."),
+    "n6": ("The Neapolitan (&flat;II) &mdash; a major triad on the lowered "
+           "second degree, usually voiced in first inversion as a pre-dominant "
+           "(token <code>Db:1:n6</code> in C)." + cite("aldwell")),
     "quartal": ("Quartal harmony &mdash; a chord built in fourths rather than "
                 "thirds." + cite("persichetti")),
     "quartal7": ("Four stacked fourths." + cite("persichetti")),
