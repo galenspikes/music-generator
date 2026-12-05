@@ -59,12 +59,16 @@ chords_needs_build() {
 if [ ! -d venv ]; then
     say "Setting up the Python environment…"
     python3 -m venv venv
-    venv/bin/pip install -q -r requirements.txt
 fi
-if [ ! -f webapp/backend/.deps-installed ]; then
-    say "Installing backend dependencies…"
-    venv/bin/pip install -q -r webapp/backend/requirements.txt
-    touch webapp/backend/.deps-installed
+# Engine + web backend deps all live in requirements.txt. Reinstall whenever
+# it's newer than the last install, so a pulled dependency change is picked
+# up instead of crashing the server. The marker lives in venv/, so a rebuilt
+# venv reinstalls automatically.
+if [ ! -f venv/.deps-installed ] || [ requirements.txt -nt venv/.deps-installed ]; then
+    say "Installing Python dependencies…"
+    venv/bin/pip install -q -r requirements.txt \
+        || die "pip install failed — see the output above."
+    touch venv/.deps-installed
 fi
 command -v npm >/dev/null 2>&1 || die "npm not found — install Node.js first."
 if [ ! -d webapp/frontend/node_modules ]; then

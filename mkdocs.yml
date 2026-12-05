@@ -72,10 +72,13 @@ nav:
       - how-to/index.md
       - Write chord progressions: how-to/write-chord-progressions.md
       - Build percussion patterns: how-to/build-percussion-patterns.md
-      - Write melodies: how-to/write-melodies.md
       - Create an arrangement: how-to/create-an-arrangement.md
+      - Import a lead sheet: how-to/import-a-lead-sheet.md
+      - Configure instruments and voicing: how-to/configure-instruments-and-voicing.md
       - Render audio: how-to/render-audio.md
+      - Explore the demo library: how-to/explore-the-demo-library.md
       - Use the web instrument: how-to/use-the-web-instrument.md
+      - ChordBuilder quick start: how-to/use-chordbuilder.md
       - Set up for development: how-to/set-up-for-development.md
   - Reference:
       - reference/index.md
@@ -105,6 +108,8 @@ nav:
           - ADR-0004 · Shared operator algebra: explanation/decisions/0004-shared-operator-algebra.md
           - ADR-0005 · Scale-degree melody: explanation/decisions/0005-scale-degree-melody.md
           - ADR-0006 · Interrupters: explanation/decisions/0006-interrupters.md
+          - ADR-0007 · No progression generation: explanation/decisions/0007-no-progression-generation.md
+          - ADR-0008 · Sets as substrate, names as surface: explanation/decisions/0008-sets-as-substrate-names-as-surface.md
           - ADR template: explanation/decisions/0000-template.md
   - Token grammar (deep dive):
       - token-grammar/index.md
@@ -126,4 +131,8 @@ nav:
       - Large-efforts trade-offs: design-notes/large-efforts-tradeoffs.md
       - UI homework: design-notes/ui-homework.md
       - UI homework 2: design-notes/ui-homework-2.md
+      - UI/UX roadmap: design-notes/ui-ux-roadmap.md
+      - UX improvement gap analysis: design-notes/ux-improvement-gap-analysis.md
+      - Web UI & percussion editor recommendations: design-notes/webui-perc-editor-recommendations.md
+      - Percussion grammar extensions: design-notes/perc-grammar-extension-plan.md
   - About: about/index.md

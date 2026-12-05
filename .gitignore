@@ -9,7 +9,6 @@ SoundFonts/
 webapp/frontend/dist/
 webapp/chords-frontend/dist/
 node_modules/
-webapp/backend/.deps-installed
 
 # --- Packaged / exported artifacts (regenerable; often huge) ---
 music-generator.zip
