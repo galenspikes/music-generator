@@ -8,6 +8,7 @@ SoundFonts/
 # --- Build output (generated; regenerable from source) ---
 webapp/frontend/dist/
 webapp/chords-frontend/dist/
+webapp/*/dist-browser/
 node_modules/
 
 # --- Packaged / exported artifacts (regenerable; often huge) ---

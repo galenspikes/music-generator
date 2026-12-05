@@ -6,6 +6,7 @@
   "scripts": {
     "dev": "vite",
     "build": "vite build",
+    "build:browser": "vite build --mode browser && python3 ../shared/browser-engine/build_engine.py dist-browser",
     "preview": "vite preview"
   },
   "dependencies": {

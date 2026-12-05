@@ -1,16 +1,31 @@
+import path from "node:path";
+import { fileURLToPath } from "node:url";
 import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
 // During dev the React app runs on :5173 and proxies /api (and /showcase, the
 // scholarly landing page) to the FastAPI backend on :8753, so the browser
 // talks to one origin.
-export default defineConfig({
+//
+// `vite build --mode browser` (npm run build:browser) is the serverless
+// build: the engine runs in the page under Pyodide (webapp/shared/
+// browser-engine/), relative URLs so it can be hosted under any subpath
+// (GitHub Pages serves it at /music-generator/app/).
+export default defineConfig(({ mode }) => ({
+  base: mode === "browser" ? "./" : "/",
   plugins: [react()],
+  resolve: {
+    alias: { "@shared": path.resolve(__dirname, "../shared") },
+  },
+  worker: { format: "es" },
   server: {
+    fs: { allow: [path.resolve(__dirname, "..")] },
     proxy: {
       "/api": "http://127.0.0.1:8753",
       "/showcase": "http://127.0.0.1:8753",
     },
   },
-  build: { outDir: "dist" },
-});
+  build: { outDir: mode === "browser" ? "dist-browser" : "dist" },
+}));
