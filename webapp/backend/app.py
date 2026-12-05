@@ -47,7 +47,6 @@ if str(REPO_ROOT) not in sys.path:
 import generator_api as api  # noqa: E402
 import leadsheet  # noqa: E402
 import leadsheet_extract  # noqa: E402
-import synth  # noqa: E402
 
 app = FastAPI(title="Music Generator", version="0.2.0")
 
@@ -139,6 +138,8 @@ def generate_audio(req: SpecRequest) -> Response:
         result = api.generate(req.spec)
     except api.GenerationError as exc:
         raise HTTPException(status_code=422, detail=exc.as_dict()) from exc
+    import synth  # numpy-backed; imported on first use so startup doesn't pay for it
+
     wav = synth.render_wav(result.midi)
     return Response(content=wav, media_type="audio/wav",
                     headers={"Cache-Control": "no-store"})
