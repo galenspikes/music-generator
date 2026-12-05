@@ -1,6 +1,6 @@
 """HTTP-level tests for the FastAPI backend, via Starlette's TestClient.
 
-Skipped automatically if the web backend's deps (fastapi/httpx) aren't
+Skipped automatically if the web backend's deps (fastapi/httpx2) aren't
 installed, so the engine test suite still runs in a minimal environment.
 """
 
@@ -13,7 +13,7 @@ import mido
 import pytest
 
 pytest.importorskip("fastapi")
-pytest.importorskip("httpx")
+pytest.importorskip("httpx2")
 from fastapi.testclient import TestClient  # noqa: E402
 
 BACKEND = pathlib.Path(__file__).resolve().parents[1] / "webapp" / "backend"
