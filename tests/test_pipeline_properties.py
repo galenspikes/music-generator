@@ -20,6 +20,8 @@ from hypothesis import HealthCheck, given, settings
 from hypothesis import strategies as st
 
 import generator_api as api
+import generation_errors
+import results
 import mtheory
 
 # Building blocks that are individually valid — the interesting bugs are in
@@ -75,7 +77,7 @@ junk_specs = st.dictionaries(
 
 
 def _assert_valid_result(spec, res):
-    assert isinstance(res, api.GenerationResult)
+    assert isinstance(res, results.GenerationResult)
     mid = mido.MidiFile(file=io.BytesIO(res.midi))  # parses as real MIDI
     assert res.duration_seconds > 0
     assert res.mode
@@ -99,7 +101,7 @@ class TestFullPipelineProperties:
         """Any spec either renders, or fails as a structured GenerationError."""
         try:
             res = api.generate(spec)
-        except api.GenerationError as exc:
+        except generation_errors.GenerationError as exc:
             assert str(exc)
             d = exc.as_dict()
             assert d["error_type"] and d["code"]

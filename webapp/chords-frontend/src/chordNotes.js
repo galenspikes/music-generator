@@ -1,6 +1,6 @@
 // Music Generator — Copyright (c) 2026 Galen Spikes. MIT License.
 // Realizes a chord's abstract pitch classes (from /api/parse-keys — see
-// generator_api._describe_token's root_pc/pcs/bass_pc fields) into concrete
+// token_inspect._describe_token's root_pc/pcs/bass_pc fields) into concrete
 // MIDI note numbers for an ad-hoc single-chord strike. Deliberately simpler
 // than voicing.realize_SATB (which does full 4-voice voice-leading across a
 // whole progression) — this is a stateless "just play this chord" rule: place

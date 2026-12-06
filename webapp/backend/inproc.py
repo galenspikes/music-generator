@@ -12,8 +12,8 @@ validation and error envelopes as the server, not a re-implementation.
   ``(status, headers, body)``.
 - :func:`use_inline_threadpool` makes sync endpoints run inline (Starlette
   would hand them to a thread pool; Pyodide has no threads).
-- :func:`configure_storage` points user data (presets, saved songs, the
-  progressions DB) at a per-device directory and seeds it on first use.
+- :func:`configure_storage` points user data (presets and saved
+  songs) at a per-device directory and seeds it on first use.
 """
 
 from __future__ import annotations
@@ -22,7 +22,7 @@ import shutil
 from pathlib import Path
 
 import app as backend
-import generator_api as api
+import storage
 
 
 def use_inline_threadpool() -> None:
@@ -53,12 +53,12 @@ def configure_storage(data_dir: str | Path) -> None:
     marker = data / ".seeded"
     if not marker.exists():
         presets.mkdir(parents=True, exist_ok=True)
-        for seed in sorted(api.PRESETS_DIR.glob("*.json")):
+        for seed in sorted(storage.PRESETS_DIR.glob("*.json")):
             if not (presets / seed.name).exists():
                 shutil.copy2(seed, presets / seed.name)
         marker.write_text("1\n")
-    api.PRESETS_DIR = presets
-    api.USER_SONGS_DIR = data / "songs"
+    storage.PRESETS_DIR = presets
+    storage.USER_SONGS_DIR = data / "songs"
 
 
 async def handle(method: str, path: str, query: str = "",

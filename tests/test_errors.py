@@ -9,6 +9,8 @@ import pytest
 
 import errors
 import generator_api as api
+import generation_errors
+import token_inspect
 import mtheory
 import percussion
 import tokens
@@ -89,7 +91,7 @@ class TestClassifyException:
     def test_typed_error_classifies_by_type_not_message(self):
         """Even with a message no regex matches, the type wins."""
         exc = errors.InvalidKeyError("completely reworded message")
-        error_type, suggestion, code = api.classify_exception(exc)
+        error_type, suggestion, code = generation_errors.classify_exception(exc)
         assert error_type == "invalid_chord"
         assert code == "ERR_CHORD_001"
         assert "note names" in suggestion
@@ -101,19 +103,19 @@ class TestClassifyException:
         class CustomKeyError(errors.InvalidKeyError):
             pass
 
-        error_type, suggestion, code = api.classify_exception(CustomKeyError("x"))
+        error_type, suggestion, code = generation_errors.classify_exception(CustomKeyError("x"))
         assert error_type == "invalid_chord"
         assert code == "ERR_CHORD_001"
         assert suggestion
 
     def test_base_token_syntax_error_gets_generic_suggestion(self):
-        error_type, _s, code = api.classify_exception(
+        error_type, _s, code = generation_errors.classify_exception(
             errors.TokenSyntaxError("Too many ':' sections in 'a:b:c:d'"))
         assert error_type == "invalid_syntax"
         assert code == "ERR_SYNTAX_000"
 
     def test_untyped_error_falls_back_to_message_matching(self):
-        error_type, _s, code = api.classify_exception(ValueError("Bad key 'Q'"))
+        error_type, _s, code = generation_errors.classify_exception(ValueError("Bad key 'Q'"))
         assert error_type == "invalid_chord"
         assert code == "ERR_CHORD_001"
 
@@ -128,7 +130,7 @@ class TestClassifyException:
             errors.EmptyTokenError: ("invalid_syntax", "ERR_SYNTAX_002"),
         }
         for klass, (etype, code) in cases.items():
-            got_type, got_sugg, got_code = api.classify_exception(klass("msg"))
+            got_type, got_sugg, got_code = generation_errors.classify_exception(klass("msg"))
             assert got_type == etype, klass
             assert got_code == code, klass
             assert got_sugg, klass
@@ -136,25 +138,25 @@ class TestClassifyException:
 
 class TestApiSurfacesTypedClassification:
     def test_generate_bad_key(self):
-        with pytest.raises(api.GenerationError) as ei:
+        with pytest.raises(generation_errors.GenerationError) as ei:
             api.generate({"keys": "ZZ", "seconds": 4})
         assert ei.value.error_type == "invalid_chord"
         assert ei.value.code == "ERR_CHORD_001"
         assert ei.value.suggestion
 
     def test_generate_unknown_preset(self):
-        with pytest.raises(api.GenerationError) as ei:
+        with pytest.raises(generation_errors.GenerationError) as ei:
             api.generate({"keys_preset": "no-such-preset", "seconds": 4})
         assert ei.value.error_type == "invalid_preset"
         assert ei.value.code == "ERR_PRESET_001"
 
     def test_parse_keys_uses_typed_classification(self):
-        res = api.parse_keys("C, ZZ, G")
+        res = token_inspect.parse_keys("C, ZZ, G")
         assert not res["ok"]
         assert "note names" in res["suggestion"]
 
     def test_parse_perc_bad_letter_gets_drum_suggestion(self):
-        res = api.parse_perc("qb, q!")
+        res = token_inspect.parse_perc("qb, q!")
         assert not res["ok"]
         assert "drum letters" in res["suggestion"].lower()
 
@@ -165,22 +167,22 @@ class TestArgumentBounds:
     seconds=-1.5 used to 'succeed' with a negative-duration result)."""
 
     def test_negative_seconds_rejected(self):
-        with pytest.raises(api.GenerationError) as ei:
+        with pytest.raises(generation_errors.GenerationError) as ei:
             api.generate({"keys": "C", "seconds": -1.5})
         assert ei.value.error_type == "invalid_argument"
         assert ei.value.code == "ERR_ARG_001"
 
     def test_zero_seconds_rejected(self):
-        with pytest.raises(api.GenerationError):
+        with pytest.raises(generation_errors.GenerationError):
             api.generate({"keys": "C", "seconds": 0})
 
     def test_huge_seconds_rejected(self):
-        with pytest.raises(api.GenerationError) as ei:
+        with pytest.raises(generation_errors.GenerationError) as ei:
             api.generate({"keys": "C", "seconds": 10**6})
         assert ei.value.code == "ERR_ARG_001"
 
     def test_absurd_bpm_rejected(self):
-        with pytest.raises(api.GenerationError) as ei:
+        with pytest.raises(generation_errors.GenerationError) as ei:
             api.generate({"keys": "C", "seconds": 4, "bpm": 12862})
         assert ei.value.error_type == "invalid_argument"
         assert ei.value.code == "ERR_ARG_002"

@@ -42,9 +42,13 @@ REPO_ROOT = pathlib.Path(__file__).resolve().parents[2]
 if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 
-import generator_api as api  # noqa: E402
+import generator_api  # noqa: E402
+import param_schema  # noqa: E402
+import storage  # noqa: E402
+import token_inspect  # noqa: E402
 import leadsheet  # noqa: E402
 import leadsheet_extract  # noqa: E402
+from generation_errors import GenerationError  # noqa: E402
 from mtheory import GM_ALIASES, GM_CATALOG  # noqa: E402
 
 app = FastAPI(title="Music Generator", version="0.2.0")
@@ -91,12 +95,12 @@ def vocab() -> dict:
 
 @app.get("/api/schema")
 def schema() -> dict:
-    return {"params": api.parameter_schema()}
+    return {"params": param_schema.parameter_schema()}
 
 
 @app.post("/api/validate")
 def validate(req: SpecRequest) -> dict:
-    return api.validate(req.spec).as_dict()
+    return generator_api.validate(req.spec).as_dict()
 
 
 class ParseKeysRequest(BaseModel):
@@ -106,7 +110,7 @@ class ParseKeysRequest(BaseModel):
 
 @app.post("/api/parse-keys")
 def parse_keys(req: ParseKeysRequest) -> dict:
-    return api.parse_keys(req.keys, req.mode)
+    return token_inspect.parse_keys(req.keys, req.mode)
 
 
 class ParsePercRequest(BaseModel):
@@ -116,7 +120,7 @@ class ParsePercRequest(BaseModel):
 
 @app.post("/api/parse-perc")
 def parse_perc(req: ParsePercRequest) -> dict:
-    return api.parse_perc(req.pattern, req.kind)
+    return token_inspect.parse_perc(req.pattern, req.kind)
 
 
 @app.post("/api/audio")
@@ -126,8 +130,8 @@ def generate_audio(req: SpecRequest) -> Response:
     production-quality renders use the CLI (`render.py`) with a real
     SoundFont; this endpoint trades timbre realism for zero dependencies."""
     try:
-        result = api.generate(req.spec)
-    except api.GenerationError as exc:
+        result = generator_api.generate(req.spec)
+    except GenerationError as exc:
         raise HTTPException(status_code=422, detail=exc.as_dict()) from exc
     import synth  # numpy-backed; imported on first use so startup doesn't pay for it
 
@@ -139,8 +143,8 @@ def generate_audio(req: SpecRequest) -> Response:
 @app.post("/api/generate")
 def generate(req: SpecRequest) -> dict:
     try:
-        result = api.generate(req.spec)
-    except api.GenerationError as exc:
+        result = generator_api.generate(req.spec)
+    except GenerationError as exc:
         # Structured detail ({error_type, message, suggestion, code}) so the UI
         # can show an actionable hint, not just a bare string. FastAPI wraps it
         # as {"detail": {...}}; older string-only clients still read .message.
@@ -154,15 +158,15 @@ def generate(req: SpecRequest) -> dict:
 @app.get("/api/songs")
 def list_songs() -> dict:
     """List all available songs."""
-    return {"songs": api.list_songs()}
+    return {"songs": storage.list_songs()}
 
 
 @app.get("/api/songs/{name}")
 def load_song(name: str) -> dict:
     """Load a song and return the (flattened) play spec for it."""
     try:
-        spec = api.load_song(name)
-    except api.GenerationError as exc:
+        spec = storage.load_song(name)
+    except storage.StorageError as exc:
         raise HTTPException(status_code=404, detail=str(exc)) from exc
     return {"spec": spec, "name": name}
 
@@ -172,8 +176,8 @@ def load_song_raw(name: str) -> dict:
     """Load a song's full arrangement document (defaults + sections) for the
     Song editor."""
     try:
-        return {"name": name, "song": api.load_song_raw(name)}
-    except api.GenerationError as exc:
+        return {"name": name, "song": storage.load_song_raw(name)}
+    except storage.StorageError as exc:
         raise HTTPException(status_code=404, detail=str(exc)) from exc
 
 
@@ -185,8 +189,8 @@ class SongRequest(BaseModel):
 def generate_song(req: SongRequest) -> dict:
     """Render an in-memory song document (defaults + sections) to MIDI."""
     try:
-        result = api.generate_song(req.song)
-    except api.GenerationError as exc:
+        result = generator_api.generate_song(req.song)
+    except GenerationError as exc:
         # Structured detail, same shape as /api/generate (see there).
         raise HTTPException(status_code=422, detail=exc.as_dict()) from exc
     return {
@@ -199,29 +203,29 @@ def generate_song(req: SongRequest) -> dict:
 def save_song(name: str, req: SongRequest) -> dict:
     """Save a song document as a user song (songs/user/<slug>.yml)."""
     try:
-        return api.save_user_song(name, req.song)
-    except api.GenerationError as exc:
+        return storage.save_user_song(name, req.song)
+    except storage.StorageError as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
 
 
 @app.get("/api/demos")
 def list_demos() -> dict:
     """The bundled theory demos (one short render per harmonic idea)."""
-    return {"demos": api.list_demos()}
+    return {"demos": storage.list_demos()}
 
 
 @app.get("/api/presets")
 def list_presets() -> dict:
     """List user presets."""
-    return {"presets": api.list_presets()}
+    return {"presets": storage.list_presets()}
 
 
 @app.get("/api/presets/{name}")
 def load_preset(name: str) -> dict:
     """Load a user preset."""
     try:
-        spec = api.load_preset(name)
-    except api.GenerationError as exc:
+        spec = storage.load_preset(name)
+    except storage.StorageError as exc:
         raise HTTPException(status_code=404, detail=str(exc)) from exc
     return {"spec": spec, "name": name}
 
@@ -236,8 +240,8 @@ class SavePresetRequest(BaseModel):
 def save_preset(name: str, req: SavePresetRequest) -> dict:
     """Save a user preset."""
     try:
-        data = api.save_preset(name, req.spec, req.title, req.description)
-    except api.GenerationError as exc:
+        data = storage.save_preset(name, req.spec, req.title, req.description)
+    except storage.StorageError as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
     return data
 
@@ -245,7 +249,7 @@ def save_preset(name: str, req: SavePresetRequest) -> dict:
 @app.delete("/api/presets/{name}")
 def delete_preset(name: str) -> dict:
     """Delete a user preset (idempotent: deleting a missing preset is not an error)."""
-    api.delete_preset(name)
+    storage.delete_preset(name)
     return {"ok": True}
 
 

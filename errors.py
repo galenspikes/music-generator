@@ -5,16 +5,16 @@
 Every class subclasses :class:`ValueError`, so existing ``except ValueError``
 call sites keep working — the types only *add* information. Each class carries
 a machine-readable ``error_type`` and ``code`` so the API boundary
-(:mod:`generator_api`) can classify an error by ``isinstance`` dispatch
+(:mod:`generation_errors`) can classify an error by ``isinstance`` dispatch
 instead of pattern-matching the human message string (which was brittle:
 rewording a message silently broke its classification).
 
 The user-facing *suggestion* text is deliberately not defined here: good
 suggestions need runtime context (the active drum map, the recipe catalog)
-that belongs to the API layer. See ``generator_api._EXC_SUGGESTIONS``.
+that belongs to the web layer. See ``generation_errors.ErrorClassifier``.
 
 This module has no imports, so every layer (mtheory, tokens, percussion,
-arrangement, generator_api) can raise these without dependency cycles.
+arrangement, the web layer) can raise these without dependency cycles.
 """
 
 __all__ = [

@@ -16,6 +16,7 @@ import threading
 from concurrent.futures import ThreadPoolExecutor
 
 import generator_api as api
+import token_inspect
 import mtheory
 import percussion
 
@@ -117,9 +118,9 @@ class TestConcurrentGeneration:
     def test_concurrent_validate_and_parse(self):
         """The read-only editor endpoints are safe to hammer in parallel."""
         def work(_):
-            assert api.parse_keys("C::maj7, A::min9")["ok"]
-            assert api.parse_perc("qb, eg, qc")["ok"]
-            assert not api.parse_keys("ZZ")["ok"]
+            assert token_inspect.parse_keys("C::maj7, A::min9")["ok"]
+            assert token_inspect.parse_perc("qb, eg, qc")["ok"]
+            assert not token_inspect.parse_keys("ZZ")["ok"]
             return True
 
         with ThreadPoolExecutor(max_workers=8) as pool:

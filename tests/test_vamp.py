@@ -16,6 +16,8 @@ import mido
 import pytest
 
 import generator_api as api
+import generation_errors
+import param_schema
 import music_generator as mg
 from params import apply_vamp, build_parser, cli_set_predicate
 
@@ -78,12 +80,12 @@ def test_vamp_equal_to_keys_is_fine():
     {"song": "songs/kiss.yml"},
 ])
 def test_vamp_conflicts_are_rejected(extra):
-    with pytest.raises(api.GenerationError, match="--vamp"):
+    with pytest.raises(generation_errors.GenerationError, match="--vamp"):
         api.generate({"vamp": "C::maj7", "seconds": 2, **extra})
 
 
 def test_vamp_hidden_from_web_controls():
-    names = {p["name"] for p in api.parameter_schema()}
+    names = {p["name"] for p in param_schema.parameter_schema()}
     assert "vamp" not in names and "keys" in names
 
 
