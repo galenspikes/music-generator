@@ -37,11 +37,11 @@ for the React webapp (`webapp/frontend/`) — the primary surface going forward.
 
 ## Thread A — Reach a controllable, faithful home *(engine-facing; small, do first)*
 
-**Status: mostly shipped (2026-07-04).** Percussion and bass can now genuinely be
-turned off, chords can be voiced statically (no wobble), and baggage is cut from the
-webapp schema. Still open: the single-source-of-truth `GroundState` (flipping the
-*default* rest-state to neutral) and the literal `vamp` one-liner — both deferred
-until the home's actual content is settled by ear (see [ui-homework.md](ui-homework.md)).
+**Status: shipped.** Percussion and bass can genuinely be turned off, chords can
+be voiced statically (no wobble), and baggage is cut from the webapp schema
+(2026-07-04). The literal `vamp` one-liner followed (#41), and the
+single-source-of-truth `GroundState` made the default rest-state the home itself
+(`musicgen/ground.py`, 2026-12-06): the webapp's Reset now lands there.
 Details in [controllability-audit.md](controllability-audit.md) and
 [gap-analysis.md](gap-analysis.md) Phase 0.
 
