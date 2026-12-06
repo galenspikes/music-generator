@@ -32,6 +32,10 @@ make check     # lint + test together — run this before committing
 
 Run `make help` to list every target.
 
+The web apps have their own browser tests (Playwright, in `webapp/e2e/`); see
+[webapp/README.md](https://github.com/galenspikes/music-generator/blob/main/webapp/README.md#browser-tests)
+for how to run them. Run them after any frontend change.
+
 ## 3. Conventions worth knowing
 
 - **Parser changes require test verification.** Never change a parser without running the

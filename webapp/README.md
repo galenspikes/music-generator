@@ -59,13 +59,32 @@ How it works (`shared/browser-engine/`):
   worker and shows a loading screen while it starts (about 3–4 s; the first
   visit downloads about 15 MB, cached after that). The console logs how long
   each startup phase took (`[engine] ready …`).
-- User data (presets, saved songs, progressions) lives in the browser's
-  IndexedDB, per device. Export/Import moves settings between devices.
+- User data (presets, saved songs) lives in the browser's IndexedDB, per
+  device; ChordBuilder keeps its progression library in local storage.
+  Export/Import moves settings between devices.
 - `smoke.mjs` runs the built bundle under Pyodide in Node; CI runs it on every
   PR (`browser-build` job).
 
 To try it locally, serve a `dist-browser/` folder with any static file server,
 for example `python3 -m http.server -d dist-browser`.
+
+## Browser tests
+
+`e2e/` drives both browser builds in Chromium with
+[Playwright](https://playwright.dev): the engine boots, a take generates and
+plays, every tab renders, a library song loads, and presets and ChordBuilder
+progressions survive a reload. Any page or console error fails the test. CI
+runs it in the `browser-build` job; on failure the report and traces are
+uploaded as the `playwright-report` artifact.
+
+```bash
+(cd frontend && npm run build:browser)
+(cd chords-frontend && npm run build:browser)
+cd e2e && npm ci && npx playwright install chromium
+npx playwright test          # serves the builds itself (serve.mjs, port 4173)
+```
+
+The frontend has no unit tests, so this suite is what guards UI refactors.
 
 ---
 
