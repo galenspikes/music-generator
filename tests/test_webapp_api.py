@@ -162,9 +162,9 @@ def test_recipes_endpoint():
 
 @pytest.fixture
 def presets_dir(tmp_path, monkeypatch):
-    import generator_api as api
+    import storage
     d = tmp_path / "presets" / "user"
-    monkeypatch.setattr(api, "PRESETS_DIR", d)
+    monkeypatch.setattr(storage, "PRESETS_DIR", d)
     return d
 
 
@@ -310,8 +310,8 @@ def test_generate_song_rejects_empty():
 
 
 def test_save_and_reload_user_song(tmp_path, monkeypatch):
-    import generator_api as api
-    monkeypatch.setattr(api, "USER_SONGS_DIR", tmp_path)
+    import storage
+    monkeypatch.setattr(storage, "USER_SONGS_DIR", tmp_path)
     doc = {"title": "My Song", "tempo": 110,
            "defaults": {"key": "C", "mode": "major"},
            "sections": [{"name": "A", "repeat": 1, "keys": "C::maj7, G::7"}]}
@@ -326,13 +326,13 @@ def test_save_and_reload_user_song(tmp_path, monkeypatch):
 
 
 def test_user_song_path_traversal_rejected(tmp_path, monkeypatch):
-    import generator_api as api
+    import storage
     user_dir = tmp_path / "songs" / "user"
-    monkeypatch.setattr(api, "USER_SONGS_DIR", user_dir)
+    monkeypatch.setattr(storage, "USER_SONGS_DIR", user_dir)
     doc = {"title": "x", "sections": [{"name": "A", "keys": "C::maj7"}]}
     # Call the API function directly: HTTP clients normalise "../" out of the
     # URL before it reaches the route, so this is the case the guard is for.
-    saved = api.save_user_song("../../evil", doc)
+    saved = storage.save_user_song("../../evil", doc)
     assert saved["name"] == "evil"  # slugified, stays inside USER_SONGS_DIR
     assert (user_dir / "evil.yml").exists()
     assert not (tmp_path / "evil.yml").exists()
@@ -341,7 +341,7 @@ def test_user_song_path_traversal_rejected(tmp_path, monkeypatch):
 
 def test_list_songs_reads_block_scalar_description(tmp_path, monkeypatch):
     # A folded (``description: >``) description used to list as just ">".
-    import generator_api as api
+    import storage
     songs = tmp_path / "songs"
     songs.mkdir()
     (songs / "folded.yml").write_text(
@@ -351,9 +351,9 @@ def test_list_songs_reads_block_scalar_description(tmp_path, monkeypatch):
         "  continued on a second line.\n"
         "sections:\n  - {name: A, keys: 'C::maj7'}\n")
     (songs / "broken.yml").write_text("title: [unclosed\n")
-    monkeypatch.setattr(api, "SONGS_DIR", songs)
-    monkeypatch.setattr(api, "USER_SONGS_DIR", songs / "user")
-    by_name = {s["name"]: s for s in api.list_songs()}
+    monkeypatch.setattr(storage, "SONGS_DIR", songs)
+    monkeypatch.setattr(storage, "USER_SONGS_DIR", songs / "user")
+    by_name = {s["name"]: s for s in storage.list_songs()}
     assert by_name["folded"]["title"] == "Folded: A Song"
     assert by_name["folded"]["description"] == (
         "First line of the description, continued on a second line.")

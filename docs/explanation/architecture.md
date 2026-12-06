@@ -78,9 +78,18 @@ Key entry points:
 - **`arrangement.py`** → core. The arrangement layer: a *song* is global settings
   plus an ordered list of *sections*, each rendered through the core and
   concatenated into one evolving piece. Driven by YAML song files (`songs/*.yml`).
-- **`generator_api.py`** → core, params, flat_render, arrangement. The
-  **programmatic API seam** — the in-process entry point the web backend and
-  tests build on, sharing one render path with the CLI.
+- **The web layer** — what the web backend builds on, one module per job:
+  - **`generator_api.py`** → params, flat_render, arrangement and the modules
+    below. The **API seam**: `generate(spec)` / `validate(spec)` /
+    `generate_song(doc)`, in memory, sharing one render path with the CLI.
+  - **`param_schema.py`** → params. Spec ↔ CLI flags by introspection, and
+    the UI's parameter list (`HIDDEN_PARAMS`, `PARAM_ANNOTATIONS`).
+  - **`results.py`** → mtheory. The result types and their serializer.
+  - **`generation_errors.py`** → errors, percussion. `GenerationError` and
+    the classifier that adds a code and a suggestion to every failure.
+  - **`token_inspect.py`** → tokens, percussion. `parse_keys` / `parse_perc`:
+    tokens described for the editors' chip strips.
+  - **`storage.py`** → params. Songs, presets and theory demos on disk.
 - **`music_generator.py`** → params, flat_render, arrangement. The **CLI**:
   parses `argv`, renders a song or the flat path, writes the `.mid` plus its
   manifest under `output/`, updates the master catalog. Nothing imports it.
@@ -111,8 +120,8 @@ Key entry points:
   Run via `python chord_reference.py` or `make chords`.
 
 ### Web instrument
-- **`webapp/backend/`** (FastAPI: `app.py`) — wraps `generator_api` to serve
-  generation over HTTP. `inproc.py` drives the same app in-process (no socket,
+- **`webapp/backend/`** (FastAPI: `app.py`) — serves the web layer over
+  HTTP. `inproc.py` drives the same app in-process (no socket,
   no threads) for the browser build.
 - **`webapp/frontend/`** (React + Vite: `App.jsx`, `HarmonyEditor.jsx`,
   `PercEditor.jsx`, `controls.jsx`) — the instrument UI.
@@ -135,9 +144,13 @@ Key entry points:
 Inside the core, imports flow strictly upward through the engine layers:
 
 ```
-front ends    music_generator (CLI)    webapp backend ──► generator_api
-                     │                        │                │
-                     └──────────┬─────────────┴────────────────┘
+front ends    music_generator (CLI)    webapp backend (app, inproc)
+                     │                        │
+                     │                        ▼
+web layer            │         generator_api ──► param_schema, results,
+                     │                │          generation_errors
+                     │                │     token_inspect, storage
+                     └──────────┬─────┘
                                 ▼
 render paths     flat_render         arrangement ──► lead, melody, feel
                      │    params          │
@@ -152,11 +165,13 @@ base                       mtheory ───────────────
 
 (Arrows point at what a module imports.)
 
-**Three invariants**, checked by `tests/test_architecture.py`:
+**Four invariants**, checked by `tests/test_architecture.py`:
 1. **No import cycles**, counting imports inside functions.
 2. **Front ends sit on top.** Nothing imports the CLI; only the web backend
    imports `generator_api`. The engine never imports a front end.
-3. **An import inside a function needs a stated reason** (e.g. numpy loading
+3. **The web layer sits above the engine.** Only the web layer and the
+   backend import its modules; the engine never does.
+4. **An import inside a function needs a stated reason** (e.g. numpy loading
    on the first audio request). Otherwise imports go at the top, where the
    dependency is visible.
 

@@ -124,8 +124,8 @@ def test_arrangement_spec_carries_swing_and_pan():
 
 
 def test_api_schema_exposes_swing_and_pan():
-    import generator_api as api
-    schema = {p["name"]: p for p in api.parameter_schema()}
+    import param_schema
+    schema = {p["name"]: p for p in param_schema.parameter_schema()}
     assert schema["swing"]["group"] == "Dynamics"
     assert schema["swing"]["control"] == "knob"
     assert schema["pan_spread"]["max"] == 1

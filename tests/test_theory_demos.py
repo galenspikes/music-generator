@@ -11,9 +11,10 @@ import mido
 import pytest
 
 import generator_api as api
+import storage
 from params import build_parser
 
-DEMOS = api.list_demos()
+DEMOS = storage.list_demos()
 BY_NAME = {d["name"]: d for d in DEMOS}
 NAMES = ["C", "Db", "D", "Eb", "E", "F", "Gb", "G", "Ab", "A", "Bb", "B"]
 
@@ -41,7 +42,7 @@ def _bass_line(mid: mido.MidiFile, n: int) -> list[str]:
 
 
 def test_demo_file_is_well_formed():
-    raw = json.loads(api.THEORY_DEMOS_PATH.read_text(encoding="utf-8"))["demos"]
+    raw = json.loads(storage.THEORY_DEMOS_PATH.read_text(encoding="utf-8"))["demos"]
     slugs = [d["slug"] for d in raw]
     assert len(slugs) == len(set(slugs)) == len(DEMOS) > 0
     for d in raw:

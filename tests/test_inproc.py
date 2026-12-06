@@ -23,8 +23,8 @@ import fastapi.dependencies.utils  # noqa: E402
 import fastapi.routing  # noqa: E402
 import starlette.concurrency  # noqa: E402
 
-import generator_api as api  # noqa: E402
 import inproc  # noqa: E402
+import storage  # noqa: E402
 
 
 @pytest.fixture
@@ -35,7 +35,7 @@ def browser(monkeypatch, tmp_path):
         if hasattr(module, "run_in_threadpool"):
             monkeypatch.setattr(module, "run_in_threadpool", module.run_in_threadpool)
     for name in ("PRESETS_DIR", "USER_SONGS_DIR"):
-        monkeypatch.setattr(api, name, getattr(api, name))
+        monkeypatch.setattr(storage, name, getattr(storage, name))
     inproc.use_inline_threadpool()
     inproc.configure_storage(tmp_path / "data")
     return tmp_path / "data"

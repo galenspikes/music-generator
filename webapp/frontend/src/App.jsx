@@ -43,7 +43,7 @@ const SEED_OVERRIDES = {
 
 const pretty = (name) => name.replace(/_/g, " ");
 
-// Mirrors generator_api.slugify() — good enough for a client-side preview and
+// Mirrors storage.slugify() — good enough for a client-side preview and
 // for URL-encoding; the server has final say on the actual saved filename.
 const slugify = (text) => {
   const s = (text || "").trim().toLowerCase()
@@ -52,7 +52,7 @@ const slugify = (text) => {
 };
 
 // The reserved preset name the app boots into, if the user has saved one —
-// see generator_api.HOME_PRESET_NAME.
+// see storage.HOME_PRESET_NAME.
 const HOME_PRESET = "home";
 
 // Split a generation error into a short user-facing line and an optional raw

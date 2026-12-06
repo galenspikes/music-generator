@@ -4,6 +4,8 @@
   imports included, so a cycle can't hide inside a function body).
 - Front ends sit on top: nothing imports the CLI, and only the web backend
   imports the API seam.
+- The web layer (the API seam and its neighbours) sits above the engine: the
+  engine never imports it.
 - A function-level import of a repo module needs a reason, listed below.
 """
 
@@ -22,6 +24,11 @@ FRONT_ENDS = {
     "app": {"inproc"},                   # the FastAPI app, driven in-process
     "inproc": set(),
 }
+
+# The web-facing layer: these modules serve the web backend, and only
+# modules of this layer import them.
+WEB_LAYER = {"app", "inproc", "generator_api", "generation_errors", "param_schema",
+             "results", "storage", "token_inspect"}
 
 # (importer, imported): why the import is inside a function
 DEFERRED_IMPORTS = {
@@ -89,6 +96,15 @@ def test_front_ends_are_only_imported_from_above():
            for importer, targets in sorted(graph.items())
            for target in sorted(targets)
            if target in FRONT_ENDS and importer not in FRONT_ENDS[target]]
+    assert not bad, "\n".join(bad)
+
+
+def test_engine_does_not_import_the_web_layer():
+    graph, _ = _imports()
+    bad = [f"{importer} imports {target}"
+           for importer, targets in sorted(graph.items())
+           for target in sorted(targets)
+           if target in WEB_LAYER and importer not in WEB_LAYER]
     assert not bad, "\n".join(bad)
 
 
