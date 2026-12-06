@@ -3,7 +3,8 @@ transforms)."""
 
 import pytest
 
-import music_generator as mg
+from composition import build_progression
+from tokens import key_roots
 import melody as M
 
 
@@ -51,8 +52,8 @@ def test_parse_errors(bad):
 # --------------------------------------------------------------------------
 
 def _seq(keys: str):
-    roots = mg.key_roots("ostinato", keys)
-    return mg.build_progression(roots, ["triads"], "roundrobin",
+    roots = key_roots("ostinato", keys)
+    return build_progression(roots, ["triads"], "roundrobin",
                                 max_chords=len(roots))
 
 

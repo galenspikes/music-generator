@@ -18,6 +18,7 @@ arrangement, generator_api) can raise these without dependency cycles.
 """
 
 __all__ = [
+    "SpecError",
     "TokenSyntaxError",
     "InvalidKeyError",
     "InvalidRecipeError",
@@ -92,3 +93,15 @@ class EmptyTokenError(TokenSyntaxError):
 
     error_type = "invalid_syntax"
     code = "ERR_SYNTAX_002"
+
+
+class SpecError(ValueError):
+    """A generation spec was invalid as a whole (bad ``--voice-instrument``
+    syntax, ``--vamp`` combined with a contradicting flag, …) — as opposed to
+    a malformed token, which raises a :class:`TokenSyntaxError`. Raised by
+    the shared, disk-free builders so they stay free of any front end's error
+    convention: the CLI turns it into a clean ``argparse`` exit, the web API
+    into a structured ``GenerationError``."""
+
+    error_type = "invalid_argument"
+    code = "ERR_ARG_003"

@@ -6,6 +6,10 @@ Tests CLI argument parsing, argument normalization, output paths, and rendering 
 import pytest
 
 import music_generator as M
+from events import _swing_time, apply_swing
+from flat_render import build_flat_midi
+from midiout import MidiOut
+from params import apply_arg_normalization, build_parser, load_key_presets
 
 
 class TestBuildParser:
@@ -13,12 +17,12 @@ class TestBuildParser:
 
     def test_build_parser_returns_parser(self):
         """build_parser() returns an ArgumentParser."""
-        parser = M.build_parser()
-        assert isinstance(parser, type(M.build_parser()))
+        parser = build_parser()
+        assert isinstance(parser, type(build_parser()))
 
     def test_parser_has_chord_args(self):
         """Parser includes chord/harmony arguments."""
-        parser = M.build_parser()
+        parser = build_parser()
         dests = {a.dest for a in parser._actions}
         assert "keys" in dests
         assert "chords" in dests
@@ -28,7 +32,7 @@ class TestBuildParser:
 
     def test_parser_has_percussion_args(self):
         """Parser includes percussion arguments."""
-        parser = M.build_parser()
+        parser = build_parser()
         dests = {a.dest for a in parser._actions}
         assert "perc_main" in dests
         assert "perc_interrupters" in dests
@@ -36,7 +40,7 @@ class TestBuildParser:
 
     def test_parser_has_output_args(self):
         """Parser includes output and control arguments."""
-        parser = M.build_parser()
+        parser = build_parser()
         dests = {a.dest for a in parser._actions}
         assert "seconds" in dests
         assert "out" in dests
@@ -45,13 +49,13 @@ class TestBuildParser:
 
     def test_parser_has_arrangement_arg(self):
         """Parser includes song arrangement argument."""
-        parser = M.build_parser()
+        parser = build_parser()
         dests = {a.dest for a in parser._actions}
         assert "song" in dests
 
     def test_parse_minimal_args(self):
         """Parser handles minimal valid arguments."""
-        parser = M.build_parser()
+        parser = build_parser()
         args = parser.parse_args([])
         assert args is not None
         # Should have defaults
@@ -60,25 +64,25 @@ class TestBuildParser:
 
     def test_parse_args_with_keys(self):
         """Parser handles --keys argument."""
-        parser = M.build_parser()
+        parser = build_parser()
         args = parser.parse_args(["--keys", "C,G,D"])
         assert args.keys == "C,G,D"
 
     def test_parse_args_with_percussion(self):
         """Parser handles percussion arguments."""
-        parser = M.build_parser()
+        parser = build_parser()
         args = parser.parse_args(["--perc-main", "qbeg,qbceg"])
         assert args.perc_main == "qbeg,qbceg"
 
     def test_parse_args_with_voicing(self):
         """Parser handles voicing options."""
-        parser = M.build_parser()
+        parser = build_parser()
         args = parser.parse_args(["--voicing", "dense"])
         assert args.voicing == "dense"
 
     def test_parse_args_with_split_stems(self):
         """Parser handles --split-stems flag."""
-        parser = M.build_parser()
+        parser = build_parser()
         args1 = parser.parse_args(["--split-stems"])
         assert args1.split_stems is True
 
@@ -87,13 +91,13 @@ class TestBuildParser:
 
     def test_parse_args_with_song(self):
         """Parser handles --song argument."""
-        parser = M.build_parser()
+        parser = build_parser()
         args = parser.parse_args(["--song", "songs/example.yml"])
         assert args.song == "songs/example.yml"
 
     def test_parse_args_with_seed(self):
         """Parser handles --seed for deterministic generation."""
-        parser = M.build_parser()
+        parser = build_parser()
         args = parser.parse_args(["--seed", "42"])
         assert args.seed == 42
 
@@ -103,54 +107,54 @@ class TestApplyArgNormalization:
 
     def test_normalization_returns_bool(self):
         """apply_arg_normalization returns boolean."""
-        parser = M.build_parser()
+        parser = build_parser()
         args = parser.parse_args([])
-        result = M.apply_arg_normalization(args)
+        result = apply_arg_normalization(args)
         assert isinstance(result, bool)
 
     def test_normalization_valid_args(self):
         """Normalization succeeds with valid arguments."""
-        parser = M.build_parser()
+        parser = build_parser()
         args = parser.parse_args(["--keys", "C::maj7", "--seconds", "4"])
-        result = M.apply_arg_normalization(args)
+        result = apply_arg_normalization(args)
         # Returns True only if counterpoint style forced split_stems
         assert isinstance(result, bool)
 
     def test_normalization_sets_defaults(self):
         """Normalization applies default values."""
-        parser = M.build_parser()
+        parser = build_parser()
         args = parser.parse_args([])
-        M.apply_arg_normalization(args)
+        apply_arg_normalization(args)
         assert args.bpm > 0
         assert args.seconds > 0
         assert hasattr(args, "out")
 
     def test_normalization_with_random_roots(self):
         """Normalization handles --random-roots flag."""
-        parser = M.build_parser()
+        parser = build_parser()
         args = parser.parse_args(["--random-roots"])
-        M.apply_arg_normalization(args)
+        apply_arg_normalization(args)
         assert args.random_roots is True
 
     def test_normalization_with_full_progression(self):
         """Normalization handles --full-progression flag."""
-        parser = M.build_parser()
+        parser = build_parser()
         args = parser.parse_args(["--full-progression"])
-        M.apply_arg_normalization(args)
+        apply_arg_normalization(args)
         assert args.full_progression is True
 
     def test_normalization_with_bpm(self):
         """Normalization validates BPM."""
-        parser = M.build_parser()
+        parser = build_parser()
         args = parser.parse_args(["--bpm", "140"])
-        M.apply_arg_normalization(args)
+        apply_arg_normalization(args)
         assert args.bpm == 140
 
     def test_normalization_with_instrument(self):
         """Normalization handles instrument argument."""
-        parser = M.build_parser()
+        parser = build_parser()
         args = parser.parse_args(["--instrument", "piano"])
-        M.apply_arg_normalization(args)
+        apply_arg_normalization(args)
         assert args.instrument == "piano"
 
 
@@ -207,14 +211,14 @@ class TestSwingTiming:
     def test_swing_time_zero_swing(self):
         """Zero swing doesn't change timing."""
         t = 1.0
-        result = M._swing_time(t, 0.0)
+        result = _swing_time(t, 0.0)
         assert result == pytest.approx(t)
 
     def test_swing_time_positive_swing(self):
         """Positive swing affects timing."""
         t = 1.0
-        result_no_swing = M._swing_time(t, 0.0)
-        result_swing = M._swing_time(t, 0.3)
+        result_no_swing = _swing_time(t, 0.0)
+        result_swing = _swing_time(t, 0.3)
         # Result should be different (doesn't have to be specific value)
         # but should be reasonable
         assert abs(result_swing - result_no_swing) >= 0.0
@@ -222,7 +226,7 @@ class TestSwingTiming:
     def test_swing_time_bounds(self):
         """Swing calculation produces valid results."""
         t = 1.0
-        result = M._swing_time(t, 0.5)
+        result = _swing_time(t, 0.5)
         assert isinstance(result, float)
         assert result >= 0.0
 
@@ -233,19 +237,19 @@ class TestApplySwing:
     def test_apply_swing_empty_list(self):
         """apply_swing handles empty event list."""
         events = []
-        result = M.apply_swing(events, 0.3)
+        result = apply_swing(events, 0.3)
         assert result == []
 
     def test_apply_swing_zero_swing(self):
         """Zero swing doesn't modify events."""
         events = [(0.0, 1, 64, 127), (1.0, 1, 65, 127)]
-        result = M.apply_swing(events, 0.0)
+        result = apply_swing(events, 0.0)
         assert result == events
 
     def test_apply_swing_preserves_structure(self):
         """apply_swing preserves event structure."""
         events = [(0.0, 1, 64, 127), (0.5, 1, 65, 127)]
-        result = M.apply_swing(events, 0.2)
+        result = apply_swing(events, 0.2)
         assert len(result) == len(events)
         # Event structure should be preserved
         for event in result:
@@ -257,41 +261,41 @@ class TestBuildFlatMidi:
 
     def test_build_flat_midi_minimal(self):
         """build_flat_midi works with minimal arguments."""
-        parser = M.build_parser()
+        parser = build_parser()
         args = parser.parse_args(["--keys", "C::maj7", "--seconds", "2"])
-        M.apply_arg_normalization(args)
-        midi, meta = M.build_flat_midi(args)
+        apply_arg_normalization(args)
+        midi, meta = build_flat_midi(args)
         assert midi is not None
         assert isinstance(meta, dict)
 
     def test_build_flat_midi_returns_midi_and_meta(self):
         """build_flat_midi returns MidiOut and metadata."""
-        parser = M.build_parser()
+        parser = build_parser()
         args = parser.parse_args(["--keys", "C::maj7,G::7"])
-        M.apply_arg_normalization(args)
-        midi, meta = M.build_flat_midi(args)
-        assert isinstance(midi, M.MidiOut)
+        apply_arg_normalization(args)
+        midi, meta = build_flat_midi(args)
+        assert isinstance(midi, MidiOut)
         assert isinstance(meta, dict)
 
     def test_build_flat_midi_metadata_has_keys(self):
         """Metadata includes important fields."""
-        parser = M.build_parser()
+        parser = build_parser()
         args = parser.parse_args(["--keys", "C::maj7"])
-        M.apply_arg_normalization(args)
-        midi, meta = M.build_flat_midi(args)
+        apply_arg_normalization(args)
+        midi, meta = build_flat_midi(args)
         # Should have some metadata fields
         assert len(meta) > 0
 
     def test_build_flat_midi_deterministic(self):
         """build_flat_midi is deterministic with same seed."""
-        parser = M.build_parser()
+        parser = build_parser()
         args1 = parser.parse_args(["--keys", "C::maj7", "--seed", "42", "--seconds", "2"])
         args2 = parser.parse_args(["--keys", "C::maj7", "--seed", "42", "--seconds", "2"])
-        M.apply_arg_normalization(args1)
-        M.apply_arg_normalization(args2)
+        apply_arg_normalization(args1)
+        apply_arg_normalization(args2)
 
-        midi1, meta1 = M.build_flat_midi(args1)
-        midi2, meta2 = M.build_flat_midi(args2)
+        midi1, meta1 = build_flat_midi(args1)
+        midi2, meta2 = build_flat_midi(args2)
 
         # MIDI should have same structure and duration
         assert len(midi1.to_bytes()) > 0
@@ -300,34 +304,34 @@ class TestBuildFlatMidi:
 
     def test_build_flat_midi_random_roots(self):
         """build_flat_midi works with --random-roots."""
-        parser = M.build_parser()
+        parser = build_parser()
         args = parser.parse_args(["--random-roots", "--seconds", "2"])
-        M.apply_arg_normalization(args)
-        midi, meta = M.build_flat_midi(args)
+        apply_arg_normalization(args)
+        midi, meta = build_flat_midi(args)
         assert midi is not None
 
     def test_build_flat_midi_full_progression(self):
         """build_flat_midi works with --full-progression."""
-        parser = M.build_parser()
+        parser = build_parser()
         args = parser.parse_args(["--keys", "C,G,D", "--full-progression", "--seconds", "4"])
-        M.apply_arg_normalization(args)
-        midi, meta = M.build_flat_midi(args)
+        apply_arg_normalization(args)
+        midi, meta = build_flat_midi(args)
         assert midi is not None
 
     def test_build_flat_midi_with_voicing_satb(self):
         """build_flat_midi works with different voicing modes."""
-        parser = M.build_parser()
+        parser = build_parser()
         args = parser.parse_args(["--keys", "C::maj7", "--voicing", "satb"])
-        M.apply_arg_normalization(args)
-        midi, meta = M.build_flat_midi(args)
+        apply_arg_normalization(args)
+        midi, meta = build_flat_midi(args)
         assert midi is not None
 
     def test_build_flat_midi_with_voicing_dense(self):
         """build_flat_midi works with dense voicing."""
-        parser = M.build_parser()
+        parser = build_parser()
         args = parser.parse_args(["--keys", "C::maj7", "--voicing", "dense"])
-        M.apply_arg_normalization(args)
-        midi, meta = M.build_flat_midi(args)
+        apply_arg_normalization(args)
+        midi, meta = build_flat_midi(args)
         assert midi is not None
 
 
@@ -336,7 +340,7 @@ class TestIntegration:
 
     def test_parse_and_normalize_flow(self):
         """Full parsing and normalization flow."""
-        parser = M.build_parser()
+        parser = build_parser()
         args = parser.parse_args([
             "--keys", "C::maj7,A::min7",
             "--instrument", "piano",
@@ -344,7 +348,7 @@ class TestIntegration:
             "--seconds", "4",
             "--perc-main", "qbeg",
         ])
-        result = M.apply_arg_normalization(args)
+        result = apply_arg_normalization(args)
         # Returns bool (True if counterpoint forced split_stems)
         assert isinstance(result, bool)
         assert args.keys == "C::maj7,A::min7"
@@ -352,32 +356,32 @@ class TestIntegration:
 
     def test_build_flat_midi_with_percussion(self):
         """build_flat_midi with percussion arguments."""
-        parser = M.build_parser()
+        parser = build_parser()
         args = parser.parse_args([
             "--keys", "C::maj7",
             "--perc-main", "qbeg,qbceg",
             "--seconds", "2",
         ])
-        M.apply_arg_normalization(args)
-        midi, meta = M.build_flat_midi(args)
+        apply_arg_normalization(args)
+        midi, meta = build_flat_midi(args)
         assert midi is not None
 
     def test_build_flat_midi_with_humanization(self):
         """build_flat_midi with humanization modes."""
-        parser = M.build_parser()
+        parser = build_parser()
         args = parser.parse_args([
             "--keys", "C::maj7",
             "--velocity-mode-chords", "human",
             "--velocity-mode-drums", "random",
             "--seconds", "2",
         ])
-        M.apply_arg_normalization(args)
-        midi, meta = M.build_flat_midi(args)
+        apply_arg_normalization(args)
+        midi, meta = build_flat_midi(args)
         assert midi is not None
 
     def test_build_flat_midi_with_all_options(self):
         """build_flat_midi with comprehensive options."""
-        parser = M.build_parser()
+        parser = build_parser()
         args = parser.parse_args([
             "--keys", "C::maj7,G::7",
             "--instrument", "strings",
@@ -392,8 +396,8 @@ class TestIntegration:
             "--velocity-mode-drums", "human",
             "--seed", "42",
         ])
-        M.apply_arg_normalization(args)
-        midi, meta = M.build_flat_midi(args)
+        apply_arg_normalization(args)
+        midi, meta = build_flat_midi(args)
         assert midi is not None
         assert midi.bpm == 120
 
@@ -403,21 +407,21 @@ class TestKeyPresetLoading:
 
     def test_load_key_presets_returns_dict(self):
         """load_key_presets returns a dictionary."""
-        presets = M.load_key_presets()
+        presets = load_key_presets()
         assert isinstance(presets, dict)
 
     def test_load_key_presets_cache(self):
         """load_key_presets caches results on subsequent calls."""
         # First call loads
-        presets1 = M.load_key_presets()
+        presets1 = load_key_presets()
         # Second call should be cached
-        presets2 = M.load_key_presets()
+        presets2 = load_key_presets()
         assert presets1 is presets2  # Same object
 
     def test_load_key_presets_force_reload(self):
         """load_key_presets with force_reload=True reloads."""
-        presets1 = M.load_key_presets()
-        presets2 = M.load_key_presets(force_reload=True)
+        presets1 = load_key_presets()
+        presets2 = load_key_presets(force_reload=True)
         # Reload reads the same file, so contents stay equivalent
         assert isinstance(presets2, dict)
         assert presets2 == presets1
@@ -457,9 +461,9 @@ class TestGmInstrumentMapping:
 
     def test_write_manifest_creates_file(self):
         """write_manifest creates a manifest file."""
-        parser = M.build_parser()
+        parser = build_parser()
         args = parser.parse_args(["--out", "test_manifest"])
-        M.apply_arg_normalization(args)
+        apply_arg_normalization(args)
         # Just verify it doesn't raise for basic case
         assert args.out == "test_manifest"
 
@@ -487,7 +491,7 @@ class TestSwingAndTiming:
     def test_swing_time_calculation(self):
         """_swing_time calculates swing timing."""
         # _swing_time(t: float, s: float) -> float
-        result = M._swing_time(0.5, 0.2)
+        result = _swing_time(0.5, 0.2)
         assert isinstance(result, float)
 
     def test_apply_swing_to_events(self):
@@ -495,14 +499,14 @@ class TestSwingAndTiming:
         # apply_swing takes events list and swing amount
         # Events format: (kind, when, dur, payload)
         events = [("chord", 0.0, 0.5, [])]
-        result = M.apply_swing(events, 0.2)
+        result = apply_swing(events, 0.2)
         assert isinstance(result, list)
 
     def test_pan_position_spread(self):
         """Pan position calculation with spread."""
-        parser = M.build_parser()
+        parser = build_parser()
         args = parser.parse_args(["--pan-spread", "0.8"])
-        M.apply_arg_normalization(args)
+        apply_arg_normalization(args)
         # Pan spread should be clamped to [0, 1]
         assert 0 <= args.pan_spread <= 1
 
@@ -512,33 +516,33 @@ class TestSpecBuilding:
 
     def test_spec_has_required_keys(self):
         """Generated spec includes required keys."""
-        parser = M.build_parser()
+        parser = build_parser()
         args = parser.parse_args(["--keys", "C::maj7"])
-        M.apply_arg_normalization(args)
-        midi, meta = M.build_flat_midi(args)
+        apply_arg_normalization(args)
+        midi, meta = build_flat_midi(args)
         assert midi is not None
 
     def test_spec_with_chord_interrupters(self):
         """Spec handles chord interrupters."""
-        parser = M.build_parser()
+        parser = build_parser()
         args = parser.parse_args([
             "--keys", "C::maj7",
             "--chord-interrupters", "qc", "qr", "qc"
         ])
-        M.apply_arg_normalization(args)
-        midi, meta = M.build_flat_midi(args)
+        apply_arg_normalization(args)
+        midi, meta = build_flat_midi(args)
         assert midi is not None
 
     def test_spec_with_different_voicings(self):
         """Spec handles all voicing modes."""
         for voicing in ["satb", "dense"]:
-            parser = M.build_parser()
+            parser = build_parser()
             args = parser.parse_args([
                 "--keys", "C::maj7",
                 "--voicing", voicing
             ])
-            M.apply_arg_normalization(args)
-            midi, meta = M.build_flat_midi(args)
+            apply_arg_normalization(args)
+            midi, meta = build_flat_midi(args)
             assert midi is not None
 
 
@@ -547,36 +551,36 @@ class TestArgNormalizationEdgeCases:
 
     def test_normalization_with_no_percussion(self):
         """Normalization handles no percussion flag."""
-        parser = M.build_parser()
+        parser = build_parser()
         args = parser.parse_args(["--no-perc"])
-        M.apply_arg_normalization(args)
+        apply_arg_normalization(args)
         # perc_main should be None or empty
         assert args.perc_main is None or args.perc_main == ""
 
     def test_normalization_with_bass_style(self):
         """Normalization preserves bass style."""
-        parser = M.build_parser()
+        parser = build_parser()
         args = parser.parse_args(["--bass-style", "none"])
-        M.apply_arg_normalization(args)
+        apply_arg_normalization(args)
         assert args.bass_style == "none"
 
     def test_normalization_satb_style(self):
         """Normalization handles satb-style."""
-        parser = M.build_parser()
+        parser = build_parser()
         args = parser.parse_args(["--satb-style", "static"])
-        M.apply_arg_normalization(args)
+        apply_arg_normalization(args)
         assert args.satb_style == "static"
 
     def test_normalization_split_stems(self):
         """Normalization handles split stems."""
-        parser = M.build_parser()
+        parser = build_parser()
         args = parser.parse_args(["--split-stems"])
-        M.apply_arg_normalization(args)
+        apply_arg_normalization(args)
         assert args.split_stems is True
 
     def test_normalization_no_split_stems(self):
         """Normalization handles --no-split-stems."""
-        parser = M.build_parser()
+        parser = build_parser()
         args = parser.parse_args(["--no-split-stems"])
-        M.apply_arg_normalization(args)
+        apply_arg_normalization(args)
         assert args.split_stems is False

@@ -1,11 +1,12 @@
 """Tests for dense voicing (sound every chord tone, not just 4)."""
 
-import music_generator as mg
+from tokens import parse_colon_key_token
+from voicing import realize_dense
 
 
 def _chord(sym):
-    c = mg.parse_colon_key_token(sym)
-    return c, mg.realize_dense(c.root_pc, list(c.pcs), c.bass_pc)
+    c = parse_colon_key_token(sym)
+    return c, realize_dense(c.root_pc, list(c.pcs), c.bass_pc)
 
 
 def test_dense_sounds_all_pitch_classes_of_a_13th():

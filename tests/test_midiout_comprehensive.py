@@ -9,7 +9,7 @@ import random
 import mido
 import pytest
 
-import music_generator as M
+from mtheory import CHORD_CH
 from midiout import MidiOut, VOICE_PAN_POS
 from percussion import PercHit
 
@@ -138,7 +138,7 @@ class TestChordTrackAccess:
         out = MidiOut(bpm=120, split_stems=False)
         assert "ensemble" in out.chord_channels
         # Should be on CHORD_CH channel
-        assert out.chord_channels["ensemble"] == M.CHORD_CH
+        assert out.chord_channels["ensemble"] == CHORD_CH
 
 
 class TestMidiFileGeneration:

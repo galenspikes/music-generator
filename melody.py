@@ -21,9 +21,8 @@ import re
 from collections import Counter
 from dataclasses import dataclass
 
-import music_generator as mg
+from mtheory import DUR_MAP, clamp_to_range, nearest_in_register
 
-DUR_MAP = mg.DUR_MAP  # w h q e s t
 
 # Scale interval sets (semitones from the tonic).
 SCALES: dict[str, list[int]] = {
@@ -244,7 +243,7 @@ def realize_melody(notes: list[MelodyNote],
                 shift = _root_degree_in_scale(root, key_pc, scale)
                 eff = _shift_degree(note, shift)
         target = _degree_pc(eff, key_pc, scale) + 12 * base_octave
-        note = mg.clamp_to_range(mg.nearest_in_register(target, lo, hi), lo, hi)
+        note = clamp_to_range(nearest_in_register(target, lo, hi), lo, hi)
         out.append((when, dur, note))
         when += dur
     return out

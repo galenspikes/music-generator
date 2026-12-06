@@ -2,7 +2,7 @@
 
 *Explanation — a single trace of how input becomes sound, with the real code
 touchpoints. The high-level version is in [architecture.md](architecture.md); this
-is the step-by-step. File references point into `music_generator.py`.*
+is the step-by-step, with links to the module each step lives in.*
 
 ## The pipeline
 
@@ -28,17 +28,17 @@ into the same core.
 ### 2. Expand operators
 `*N` and `[...]*N` are expanded **first**, before any sub-language parses
 (`parse_repetition_token` / `parse_chain_repetition`,
-[music_generator.py:1369](https://github.com/galenspikes/music-generator/blob/main/music_generator.py)). `[C,G]*2` becomes
+[tokens.py](https://github.com/galenspikes/music-generator/blob/main/tokens.py)). `[C,G]*2` becomes
 `C,G,C,G`. After this step the engine only sees flat token lists.
 
 ### 3. Parse to structures
 Each sub-language has its own parser, all producing plain data:
 
 - **Chords** → `ChordDef` via `parse_colon_key_token`
-  ([music_generator.py:786](https://github.com/galenspikes/music-generator/blob/main/music_generator.py)).
+  ([tokens.py](https://github.com/galenspikes/music-generator/blob/main/tokens.py)).
   `C::maj9` → `root_pc=0`, `pcs=(0,2,4,7,11)` (C D E G B), `bass_pc=None`.
 - **Percussion** → `(beats, [PercHit…])` via `parse_single_token`
-  ([music_generator.py:1184](https://github.com/galenspikes/music-generator/blob/main/music_generator.py)).
+  ([percussion_tokens.py](https://github.com/galenspikes/music-generator/blob/main/percussion_tokens.py)).
   `ebg` → `(0.5, [PercHit(note=36), PercHit(note=42)])` — a kick and a closed hat
   together; `er` → `(0.5, [])`, an eighth rest.
 - **Melody** (if `--melody`) → scale-degree notes via `parse_melody`
@@ -48,24 +48,25 @@ At this point a chord is still just a set of pitch classes — no register, no v
 
 ### 4. Realize
 - **Harmony:** each `ChordDef` is voiced into SATB by `realize_SATB`
-  ([music_generator.py:1538](https://github.com/galenspikes/music-generator/blob/main/music_generator.py)), which splits guide vs.
+  ([voicing.py](https://github.com/galenspikes/music-generator/blob/main/voicing.py)), which splits guide vs.
   color tones and calls `pick_soprano`
-  ([music_generator.py:861](https://github.com/galenspikes/music-generator/blob/main/music_generator.py)) for a voice-led top line.
+  (same module) for a voice-led top line.
   `C::maj9` → bass C3, tenor E4, alto D4, soprano B3. See
   [how harmony works](how-harmony-works.md).
 - **Percussion:** each cycle, `choose_perc_pattern`
-  ([music_generator.py:1170](https://github.com/galenspikes/music-generator/blob/main/music_generator.py)) plays the main pattern or
+  ([percussion_timeline.py](https://github.com/galenspikes/music-generator/blob/main/percussion_timeline.py)) plays the main pattern or
   substitutes a fill with probability `fill_rate`. Per-hit `prob`/`flam`/`vel` apply
   to the chosen pattern. See [how percussion works](how-percussion-works.md).
 
 ### 5. Assemble the timeline
 Voices, percussion, and any melody are merged into one ordered list of events
-(`build_chord_timeline`, [music_generator.py:1746](https://github.com/galenspikes/music-generator/blob/main/music_generator.py), and
-its percussion counterpart), sized to `--seconds` (or the section/song length). The
+(`build_chord_timeline` in [composition.py](https://github.com/galenspikes/music-generator/blob/main/composition.py), and its percussion
+counterpart in [percussion_timeline.py](https://github.com/galenspikes/music-generator/blob/main/percussion_timeline.py)), sized to `--seconds` (or the section/song length). The
 last chord sustains to fill any remainder.
 
 ### 6. Write MIDI
-The event timeline is written to `output/midi/<slug>/…`. Stems are split by default
+`render_events` ([events.py](https://github.com/galenspikes/music-generator/blob/main/events.py)) applies swing and dispatches the events onto a
+`MidiOut` ([midiout.py](https://github.com/galenspikes/music-generator/blob/main/midiout.py)), which is written to `output/midi/<slug>/…`. Stems are split by default
 (`--split-stems`) so each voice/percussion part is separable. This `.mid` is the
 engine's actual product — everything after is optional audio.
 

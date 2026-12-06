@@ -2,7 +2,12 @@
 
 import pytest
 
-import music_generator as mg
+from composition import build_chord_timeline
+from events import render_events
+from midiout import MidiOut
+from mtheory import DUR_MAP, resolve_instrument
+from percussion import get_drum_map
+from tokens import key_roots
 import arrangement as A
 
 
@@ -61,7 +66,7 @@ def test_build_events_timeline():
     assert all(w in (0.0, 4.0) for w, _ in progs)
 
     # section b soprano should be 'strings', bass channel default epiano-era
-    saw = mg.resolve_instrument("strings")
+    saw = resolve_instrument("strings")
     assert (4.0, ("soprano", saw)) in progs
 
     # events are time-sorted with tempo/program before notes at the same beat
@@ -150,13 +155,13 @@ def test_build_chord_timeline_prev_sop_seeds_first_voicing():
 
 def test_build_events_threads_prev_sop_between_sections(monkeypatch):
     calls = []
-    orig = mg.build_chord_timeline
+    orig = build_chord_timeline
 
     def spy(*args, **kwargs):
         calls.append(kwargs.get("prev_sop"))
         return orig(*args, **kwargs)
 
-    monkeypatch.setattr(mg, "build_chord_timeline", spy)
+    monkeypatch.setattr(A, "build_chord_timeline", spy)
     spec = A.build_spec(RAW)
     A.build_events(spec)
     assert len(calls) == 2
@@ -201,12 +206,11 @@ def test_transition_crash_added_at_next_section_downbeat():
     }
     spec = A.build_spec(raw)
     events, total = A.build_events(spec)
-    crash_note = mg.get_drum_map()["j"]
+    crash_note = get_drum_map()["j"]
     crash_hits = [(w, h) for k, w, _, h in events
                   if k == "drum" for hit in h if hit.note == crash_note
                   for _ in [None]]
     assert any(w == pytest.approx(4.0) for w, _ in crash_hits)
-
 
 
 # --- Thread 1d: dynamics arc (per-section intensity) ----------------------
@@ -260,7 +264,6 @@ def test_dynamics_scales_perc_fill_rate():
 
 
 def test_render_events_intensity_at_scales_velocity(tmp_path):
-    import music_generator as mgen
     quiet_out = str(tmp_path / "quiet.mid")
     loud_out = str(tmp_path / "loud.mid")
 
@@ -268,9 +271,9 @@ def test_render_events_intensity_at_scales_velocity(tmp_path):
         return [("chord", 0.0, 1.0, (60, 64, 67, 48))]
 
     for out_path, factor in ((quiet_out, 0.4), (loud_out, 1.0)):
-        midi = mgen.MidiOut(120, out_path, vel_mode_chords="uniform",
+        midi = MidiOut(120, out_path, vel_mode_chords="uniform",
                             split_stems=True)
-        mgen.render_events(midi, make_events(), intensity_at=lambda w: factor)
+        render_events(midi, make_events(), intensity_at=lambda w: factor)
         midi.flush_to_end(1.0, 0.0, 1.0)
         midi.save()
 
@@ -283,15 +286,14 @@ def test_render_events_intensity_at_scales_velocity(tmp_path):
     assert max_velocity(quiet_out) < max_velocity(loud_out)
 
 
-
 # --- Thread 1e: `length: {seconds}` target ---------------------------------
 
 def _spec_seconds(spec: A.SongSpec) -> float:
     """Total real-world duration of a spec's sections, from beats + tempo."""
     total = 0.0
     for sec in spec.sections:
-        chord_len = mg.DUR_MAP[sec["chord_length"]]
-        seq_len = len(mg.key_roots("ostinato", sec["keys"]))
+        chord_len = DUR_MAP[sec["chord_length"]]
+        seq_len = len(key_roots("ostinato", sec["keys"]))
         beats = A._section_beats(sec, seq_len, chord_len)
         total += beats * 60.0 / sec["tempo"]
     return total
@@ -327,7 +329,6 @@ def test_length_seconds_respects_per_section_tempo():
     spec = A.build_spec(raw)
     assert _spec_seconds(spec) == pytest.approx(8.0)
     assert len(spec.sections) == 2  # one full pass + a trimmed loop
-
 
 
 # --- Thread 4c: per-section mix/FX (reverb/chorus CC) ----------------------
@@ -378,8 +379,7 @@ def test_mix_vol_and_pan_emit_cc7_and_cc10():
 
 
 def test_render_events_dispatches_cc_to_midiout(monkeypatch):
-    import music_generator as mgen
-    midi = mgen.MidiOut(120, split_stems=True)
+    midi = MidiOut(120, split_stems=True)
     calls = []
     monkeypatch.setattr(midi, "control_change_at",
                         lambda voice, control, value, when: calls.append(
@@ -391,10 +391,9 @@ def test_render_events_dispatches_cc_to_midiout(monkeypatch):
         ("cc", 2.0, 0.0, ("bass", 91, 64)),
         ("cc", 2.0, 0.0, ("drums", 93, 32)),
     ]
-    mgen.render_events(midi, events)
+    render_events(midi, events)
     assert ("voice", "bass", 91, 64, 2.0) in calls
     assert ("drums", 93, 32, 2.0) in calls
-
 
 
 # --- Thread 3 v2: bass locked to kick + ghost notes ------------------------
@@ -450,7 +449,7 @@ def test_perc_ghost_rate_fills_empty_slots():
     spec = A.build_spec(raw)
     events, _ = A.build_events(spec)
     drum_hits = [h for k, _, _, h in events if k == "drum"]
-    snare_note = mg.get_drum_map()["c"]
+    snare_note = get_drum_map()["c"]
     ghost_hits = [h for hits in drum_hits for h in hits
                  if h.note == snare_note and h.vel_offset < 0]
     assert len(ghost_hits) == 2  # both rests filled at rate=1.0
@@ -462,7 +461,6 @@ def test_perc_ghost_rate_zero_is_default_noop():
     for k, _, _, h in events:
         if k == "drum":
             assert all(hit.vel_offset >= 0 for hit in h)
-
 
 
 # --- Thread 2: lead/hook generator (5th voice) ------------------------------
@@ -490,7 +488,7 @@ def test_lead_section_emits_lead_voice_and_program():
     assert lead_notes
     # lead only plays in the chorus (beats 8..16)
     assert all(8.0 <= w < 16.0 for w, _ in lead_notes)
-    sax = mg.resolve_instrument("sax")
+    sax = resolve_instrument("sax")
     assert ("program", 8.0, 0.0, ("lead", sax)) in events
 
 
@@ -544,6 +542,6 @@ def test_transition_crash_skipped_on_last_section():
     }
     spec = A.build_spec(raw)
     events, total = A.build_events(spec)
-    crash_note = mg.get_drum_map()["j"]
+    crash_note = get_drum_map()["j"]
     assert not any(hit.note == crash_note for k, _, _, h in events
                   if k == "drum" for hit in h)

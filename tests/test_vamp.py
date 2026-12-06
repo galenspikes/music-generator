@@ -17,6 +17,7 @@ import pytest
 
 import generator_api as api
 import music_generator as mg
+from params import apply_vamp, build_parser, cli_set_predicate
 
 DRUM_CH = 9
 
@@ -40,7 +41,7 @@ def _api_midi(spec: dict) -> mido.MidiFile:
 def test_apply_vamp_doctest():
     runner = doctest.DocTestRunner()
     for test in doctest.DocTestFinder().find(
-            mg.apply_vamp, "apply_vamp", globs={"apply_vamp": mg.apply_vamp}):
+            apply_vamp, "apply_vamp", globs={"apply_vamp": apply_vamp}):
         runner.run(test)
     assert runner.tries > 0 and runner.failures == 0
 
@@ -87,13 +88,13 @@ def test_vamp_hidden_from_web_controls():
 
 
 def test_cli_set_predicate_counts_explicit_default_values():
-    ap = mg.build_parser()
+    ap = build_parser()
     argv = ["--vamp", "C::maj7", "--satb-style", "block"]  # block is the default
     args = ap.parse_args(argv)
-    is_set = mg.cli_set_predicate(ap, args, argv)
+    is_set = cli_set_predicate(ap, args, argv)
     assert is_set("satb_style") and is_set("vamp")
     assert not is_set("no_perc")
-    mg.apply_vamp(args, is_set)
+    apply_vamp(args, is_set)
     assert args.satb_style == "block"               # explicit choice kept
     assert args.no_perc is True and args.keys == "C::maj7"
 

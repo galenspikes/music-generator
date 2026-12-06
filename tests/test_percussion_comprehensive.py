@@ -8,7 +8,8 @@ import random
 
 import pytest
 
-import music_generator as M
+from flat_render import build_flat_midi
+from params import apply_arg_normalization, build_parser
 from percussion import (
     PercHit,
     PercStage,
@@ -254,13 +255,13 @@ class TestBuildPercFromArgs:
 
     def test_build_perc_from_args_basic(self):
         """Basic perc-main argument builds percussion."""
-        args = M.build_parser().parse_args([
+        args = build_parser().parse_args([
             '--keys', 'C::maj7',
             '--perc-main', 'qbeg,qbceg',
             '--bpm', '120',
             '--seconds', '8',
         ])
-        M.apply_arg_normalization(args)
+        apply_arg_normalization(args)
         perc_plan = build_perc_from_args(args)
         assert isinstance(perc_plan, PercPlan)
         assert perc_plan.main is not None
@@ -268,24 +269,24 @@ class TestBuildPercFromArgs:
 
     def test_build_perc_from_args_with_modifiers(self):
         """Percussion modifiers in tokens are parsed."""
-        args = M.build_parser().parse_args([
+        args = build_parser().parse_args([
             '--keys', 'C::maj7',
             '--perc-main', 'qb[vel=10],qe[prob=0.8]g',
             '--bpm', '120',
             '--seconds', '4',
         ])
-        M.apply_arg_normalization(args)
+        apply_arg_normalization(args)
         perc_plan = build_perc_from_args(args)
         assert isinstance(perc_plan, PercPlan)
 
     def test_build_perc_from_args_no_perc(self):
         """No percussion argument is handled gracefully."""
-        args = M.build_parser().parse_args([
+        args = build_parser().parse_args([
             '--keys', 'C::maj7',
             '--bpm', '120',
             '--seconds', '4',
         ])
-        M.apply_arg_normalization(args)
+        apply_arg_normalization(args)
         perc_plan = build_perc_from_args(args)
         assert isinstance(perc_plan, PercPlan)
 
@@ -295,22 +296,22 @@ class TestPercussionIntegration:
 
     def test_perc_renders_without_error(self):
         """Percussion integrates with full render."""
-        args = M.build_parser().parse_args([
+        args = build_parser().parse_args([
             '--keys', 'C::maj7, G::7',
             '--perc-main', 'qbeg,qbceg',
             '--bpm', '120',
             '--seconds', '4',
             '--no-play',
         ])
-        M.apply_arg_normalization(args)
-        midi, meta = M.build_flat_midi(args)
+        apply_arg_normalization(args)
+        midi, meta = build_flat_midi(args)
         assert midi is not None
         # Should have percussion metadata
         assert 'perc_stages_declared' in meta
 
     def test_perc_with_fill_rate(self):
         """Percussion fill rate applies."""
-        args = M.build_parser().parse_args([
+        args = build_parser().parse_args([
             '--keys', 'C::maj7',
             '--perc-main', 'qbeg',
             '--perc-interrupters', 'qbceg',
@@ -319,13 +320,13 @@ class TestPercussionIntegration:
             '--seconds', '8',
             '--no-play',
         ])
-        M.apply_arg_normalization(args)
-        midi, meta = M.build_flat_midi(args)
+        apply_arg_normalization(args)
+        midi, meta = build_flat_midi(args)
         assert midi is not None
 
     def test_perc_humanization(self):
         """Percussion velocity humanization applies."""
-        args = M.build_parser().parse_args([
+        args = build_parser().parse_args([
             '--keys', 'C::maj7',
             '--perc-main', 'qbeg',
             '--velocity-mode-drums', 'human',
@@ -333,8 +334,8 @@ class TestPercussionIntegration:
             '--seconds', '4',
             '--no-play',
         ])
-        M.apply_arg_normalization(args)
-        midi, meta = M.build_flat_midi(args)
+        apply_arg_normalization(args)
+        midi, meta = build_flat_midi(args)
         assert midi is not None
 
 
@@ -343,25 +344,25 @@ class TestPercussionEdgeCases:
 
     def test_single_drum_repeats(self):
         """Single drum in pattern repeats."""
-        args = M.build_parser().parse_args([
+        args = build_parser().parse_args([
             '--keys', 'C::maj7',
             '--perc-main', 'qb',
             '--bpm', '120',
             '--seconds', '4',
         ])
-        M.apply_arg_normalization(args)
+        apply_arg_normalization(args)
         perc_plan = build_perc_from_args(args)
         assert isinstance(perc_plan, PercPlan)
 
     def test_rest_only_pattern(self):
         """Pattern with only rests works."""
-        args = M.build_parser().parse_args([
+        args = build_parser().parse_args([
             '--keys', 'C::maj7',
             '--perc-main', 'qr',
             '--bpm', '120',
             '--seconds', '4',
         ])
-        M.apply_arg_normalization(args)
+        apply_arg_normalization(args)
         perc_plan = build_perc_from_args(args)
         assert isinstance(perc_plan, PercPlan)
 

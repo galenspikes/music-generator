@@ -11,16 +11,20 @@ import mido
 import pytest
 
 import music_generator as mg
+from errors import SpecError
+from flat_render import build_flat_midi
+from midiout import MidiOut
+from params import apply_arg_normalization, build_parser, song_overrides_from_args
 
 
 def _flat_args(**over):
-    args = mg.build_parser().parse_args([])
+    args = build_parser().parse_args([])
     args.keys = "C::maj7, A::min9, D::min7, G::13"
     args.seconds = 8
     args.bpm = 120
     for k, v in over.items():
         setattr(args, k, v)
-    mg.apply_arg_normalization(args)
+    apply_arg_normalization(args)
     return args
 
 
@@ -32,7 +36,7 @@ def _notes(midifile):
 # --- build_parser --------------------------------------------------------------
 
 def test_build_parser_exposes_core_flags():
-    parser = mg.build_parser()
+    parser = build_parser()
     dests = {a.dest for a in parser._actions}
     for flag in ("keys", "random_roots", "full_progression", "chords", "bpm",
                  "instrument", "perc_main", "split_stems", "voicing", "seconds"):
@@ -41,7 +45,7 @@ def test_build_parser_exposes_core_flags():
 
 def test_build_parser_defaults_are_complete():
     # parse_args([]) must succeed (nothing required) and fill every dest.
-    ns = mg.build_parser().parse_args([])
+    ns = build_parser().parse_args([])
     assert ns.random_roots is False
     assert ns.full_progression is False
     assert ns.split_stems is True  # set via set_defaults
@@ -51,7 +55,7 @@ def test_build_parser_defaults_are_complete():
 # --- MidiOut in-memory ---------------------------------------------------------
 
 def test_midiout_to_bytes_is_valid_midi():
-    midi, _meta = mg.build_flat_midi(_flat_args())
+    midi, _meta = build_flat_midi(_flat_args())
     data = midi.to_bytes()
     assert data[:4] == b"MThd"
     # round-trips back through mido with notes
@@ -60,7 +64,7 @@ def test_midiout_to_bytes_is_valid_midi():
 
 
 def test_midiout_save_without_path_raises():
-    out = mg.MidiOut(120, None)
+    out = MidiOut(120, None)
     with pytest.raises(ValueError):
         out.save()
 
@@ -68,15 +72,15 @@ def test_midiout_save_without_path_raises():
 # --- build_flat_midi -----------------------------------------------------------
 
 def test_build_flat_midi_returns_midiout_and_meta():
-    midi, meta = mg.build_flat_midi(_flat_args())
-    assert isinstance(midi, mg.MidiOut)
+    midi, meta = build_flat_midi(_flat_args())
+    assert isinstance(midi, MidiOut)
     assert "chord_family_preview_first16" in meta
     assert "perc_stages_declared" in meta
 
 
 def test_build_flat_midi_writes_nothing_to_output(tmp_path):
     before = set(glob.glob(str(mg.MIDI_DIR / "**" / "*.mid"), recursive=True))
-    mg.build_flat_midi(_flat_args())
+    build_flat_midi(_flat_args())
     after = set(glob.glob(str(mg.MIDI_DIR / "**" / "*.mid"), recursive=True))
     assert before == after  # disk-free
 
@@ -84,14 +88,14 @@ def test_build_flat_midi_writes_nothing_to_output(tmp_path):
 def test_build_flat_midi_seeded_is_deterministic():
     import random
     random.seed(7)
-    a = mg.build_flat_midi(_flat_args(seconds=10))[0].to_bytes()
+    a = build_flat_midi(_flat_args(seconds=10))[0].to_bytes()
     random.seed(7)
-    b = mg.build_flat_midi(_flat_args(seconds=10))[0].to_bytes()
+    b = build_flat_midi(_flat_args(seconds=10))[0].to_bytes()
     assert a == b
 
 
 def test_build_flat_midi_dense_merges_voices():
-    midi, _ = mg.build_flat_midi(_flat_args(voicing="dense"))
+    midi, _ = build_flat_midi(_flat_args(voicing="dense"))
     # dense disables split stems -> a single melodic track (+ drums track)
     melodic = [t for t in midi.mid.tracks
                if any(m.type == "note_on" for m in t)]
@@ -101,28 +105,28 @@ def test_build_flat_midi_dense_merges_voices():
 # --- apply_arg_normalization ---------------------------------------------------
 
 def test_normalization_counterpoint_forces_split_stems():
-    args = mg.build_parser().parse_args([])
+    args = build_parser().parse_args([])
     args.satb_style = "counterpoint"
     args.split_stems = False
-    forced = mg.apply_arg_normalization(args)
+    forced = apply_arg_normalization(args)
     assert args.split_stems is True
     assert forced is True
 
 
 def test_normalization_dense_disables_split_stems():
-    args = mg.build_parser().parse_args([])
+    args = build_parser().parse_args([])
     args.voicing = "dense"
     args.split_stems = True
-    mg.apply_arg_normalization(args)
+    apply_arg_normalization(args)
     assert args.split_stems is False
 
 
 def test_normalization_clamps_counterpoint_probs():
-    args = mg.build_parser().parse_args([])
+    args = build_parser().parse_args([])
     args.satb_style = "counterpoint"
     args.counterpoint_suspension_prob = 5.0   # out of range
     args.counterpoint_anticipation_prob = -2.0
-    mg.apply_arg_normalization(args)
+    apply_arg_normalization(args)
     assert 0.0 <= args.counterpoint_suspension_prob <= 1.0
     assert 0.0 <= args.counterpoint_anticipation_prob <= 1.0
 
@@ -131,23 +135,23 @@ def test_normalization_clamps_counterpoint_probs():
 
 def test_build_flat_midi_bad_voice_instrument_raises_specerror():
     args = _flat_args(voice_instrument=["bogus"])  # missing VOICE=NAME
-    with pytest.raises(mg.SpecError):
-        mg.build_flat_midi(args)
+    with pytest.raises(SpecError):
+        build_flat_midi(args)
 
 
 def test_specerror_is_ordinary_exception_not_systemexit():
     # SystemExit derives from BaseException (not Exception); SpecError must be a
     # plain Exception so the API's `except Exception` catch-all classifies it.
-    assert issubclass(mg.SpecError, Exception)
-    assert not issubclass(mg.SpecError, SystemExit)
+    assert issubclass(SpecError, Exception)
+    assert not issubclass(SpecError, SystemExit)
 
 
 # --- song_overrides_from_args: one builder, two front-end semantics ------------
 
 def test_song_overrides_include_all_forces_ui_values():
-    args = mg.build_parser().parse_args(
+    args = build_parser().parse_args(
         ["--bpm", "111", "--instrument", "organ", "--no-perc"])
-    ov = mg.song_overrides_from_args(args, lambda *a: True)
+    ov = song_overrides_from_args(args, lambda *a: True)
     assert ov["tempo"] == 111
     assert ov["instrument"] == "organ"
     assert ov["perc"]["main"] == ""          # --no-perc -> explicit silence
@@ -155,13 +159,13 @@ def test_song_overrides_include_all_forces_ui_values():
 
 
 def test_song_overrides_none_set_preserves_yaml_defaults():
-    args = mg.build_parser().parse_args([])
+    args = build_parser().parse_args([])
     # CLI semantics: nothing the user set -> no overrides, YAML defaults win.
-    assert mg.song_overrides_from_args(args, lambda *a: False) == {}
+    assert song_overrides_from_args(args, lambda *a: False) == {}
 
 
 def test_song_overrides_only_set_flag_contributes():
-    args = mg.build_parser().parse_args(["--bpm", "90"])
+    args = build_parser().parse_args(["--bpm", "90"])
     only_bpm = lambda dest, *flags: dest == "bpm"  # noqa: E731
-    ov = mg.song_overrides_from_args(args, only_bpm)
+    ov = song_overrides_from_args(args, only_bpm)
     assert ov == {"tempo": 90}

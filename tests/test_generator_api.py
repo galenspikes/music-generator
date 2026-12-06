@@ -10,6 +10,8 @@ import pytest
 
 import generator_api as api
 import music_generator as mg
+from mtheory import DRUM_CH
+from params import build_parser
 
 
 def _midi_notes(data: bytes):
@@ -64,10 +66,10 @@ def test_generate_song_no_perc_silences_drums():
     # the arrangement, so a song always kept its own YAML drum pattern
     # regardless of what the UI asked for.
     with_drums = api.generate({"song": "songs/kiss.yml"})
-    assert any(m.channel == mg.DRUM_CH for m in _midi_notes(with_drums.midi))
+    assert any(m.channel == DRUM_CH for m in _midi_notes(with_drums.midi))
 
     silenced = api.generate({"song": "songs/kiss.yml", "no_perc": True})
-    assert not any(m.channel == mg.DRUM_CH for m in _midi_notes(silenced.midi))
+    assert not any(m.channel == DRUM_CH for m in _midi_notes(silenced.midi))
 
 
 def test_generate_bad_recipe_raises():
@@ -277,7 +279,7 @@ def test_schema_covers_every_parser_flag_except_hidden_baggage():
     # (controllability-audit.md): mode, process/fugue, CLI/render plumbing.
     schema = api.parameter_schema()
     schema_names = {p["name"] for p in schema}
-    parser_dests = {a.dest for a in mg.build_parser()._actions
+    parser_dests = {a.dest for a in build_parser()._actions
                     if a.dest != "help"}
     assert schema_names == parser_dests - api.HIDDEN_PARAMS
     assert schema_names.isdisjoint(api.HIDDEN_PARAMS)
@@ -286,7 +288,7 @@ def test_schema_covers_every_parser_flag_except_hidden_baggage():
 def test_hidden_params_still_work_as_spec_keys():
     # Hidden from the rack, but not actually removed: the CLI and song YAML
     # still use these, so they must remain valid namespace attributes.
-    ns = vars(mg.build_parser().parse_args([]))
+    ns = vars(build_parser().parse_args([]))
     for name in api.HIDDEN_PARAMS:
         assert name in ns
 
@@ -317,7 +319,7 @@ def test_schema_has_no_dead_fluidsynth_controls():
 def test_schema_names_are_valid_spec_keys():
     # every schema name must be a real attribute on the parsed namespace,
     # so the frontend can round-trip values straight into a generate() spec.
-    ns = vars(mg.build_parser().parse_args([]))
+    ns = vars(build_parser().parse_args([]))
     for p in api.parameter_schema():
         assert p["name"] in ns
 
