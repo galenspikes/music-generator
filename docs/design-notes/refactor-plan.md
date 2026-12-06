@@ -136,7 +136,7 @@ sweep on public functions that still lack one.
 - **4.1 Catalog: finished + documented.** `update_master_catalog` now guards
   against a malformed/legacy catalog shape; `query_catalog.py` resolves its path
   script-relative (works from any CWD), tolerates missing/None fields in every
-  view, and has a top-level error guard. Covered by `tests/test_catalog.py` and
+  view, and has a top-level error guard. Covered by `tests/test_music_generator.py` and
   documented in the README.
 - **4.2 Helper scripts: removed.** Deleted `cleanup_audio.py`,
   `recreate_audio.py`, and `view_logs.py` (untested, undocumented, overlapping

@@ -1,0 +1,231 @@
+"""storage: songs, presets and theory demos on disk, as the web app lists,
+loads and saves them. Every name that reaches the filesystem is slugified and
+checked, so a name from an HTTP path can't escape its directory.
+
+The directories are module globals; these tests point them at temp folders."""
+
+import json
+
+import pytest
+import yaml
+
+import storage
+from storage import StorageError
+
+
+@pytest.fixture
+def presets_dir(tmp_path, monkeypatch):
+    d = tmp_path / "presets" / "user"
+    monkeypatch.setattr(storage, "PRESETS_DIR", d)
+    return d
+
+
+@pytest.fixture
+def songs(tmp_path, monkeypatch):
+    """Empty built-in and user song folders; returns a writer for either."""
+    builtin, user = tmp_path / "songs", tmp_path / "songs" / "user"
+    builtin.mkdir()
+    monkeypatch.setattr(storage, "SONGS_DIR", builtin)
+    monkeypatch.setattr(storage, "USER_SONGS_DIR", user)
+
+    def write(name, doc, *, user_song=False):
+        folder = user if user_song else builtin
+        folder.mkdir(exist_ok=True)
+        text = doc if isinstance(doc, str) else yaml.safe_dump(doc)
+        (folder / f"{name}.yml").write_text(text)
+        return folder / f"{name}.yml"
+    return write
+
+
+SECTION = {"name": "A", "keys": "C::maj7"}
+
+
+# --- names ------------------------------------------------------------------------
+
+@pytest.mark.parametrize("name, slug", [
+    ("four_organs", "four_organs"),      # song filenames round-trip unchanged
+    ("Kiss", "kiss"),
+    ("My Cool Groove!", "my-cool-groove"),
+    ("Test!@#$%Preset", "test-preset"),
+    ("  spaced  ", "spaced"),
+    ("--a--b--", "a-b"),
+    ("", "untitled"),
+    ("!!!", "untitled"),
+    ("../../../etc/passwd", "etc-passwd"),
+])
+def test_slugify(name, slug):
+    assert storage.slugify(name) == slug
+
+
+# --- songs ------------------------------------------------------------------------
+
+class TestSongs:
+    def test_the_bundled_songs_list_with_titles(self):
+        by_name = {s["name"]: s for s in storage.list_songs()}
+        assert by_name["kiss"]["title"].startswith("Kiss On My List")
+        assert by_name["kiss"]["user"] is False
+
+    def test_user_songs_list_first_and_shadow_built_ins(self, songs):
+        songs("b", {"title": "Bravo"})
+        songs("a", {"title": "Alpha"})
+        songs("b", {"title": "My Bravo"}, user_song=True)
+        assert [(s["title"], s["user"]) for s in storage.list_songs()] == [
+            ("My Bravo", True), ("Alpha", False)]
+
+    def test_a_listing_reads_real_yaml(self, songs):
+        songs("folded", "title: 'Quoted: Title'\ndescription: >\n  spans\n  lines\n")
+        (song,) = storage.list_songs()
+        assert (song["title"], song["description"]) == ("Quoted: Title", "spans lines")
+
+    @pytest.mark.parametrize("text", ["title: [unclosed", "- a list"])
+    def test_an_unreadable_song_still_lists_under_its_filename(self, songs, text):
+        songs("odd", text)
+        assert storage.list_songs() == [
+            {"name": "odd", "title": "odd", "description": "", "user": False}]
+
+    def test_load_song_flattens_the_document_into_a_play_spec(self, songs):
+        path = songs("tune", {
+            "tempo": 96, "soundfont": "x.sf2",
+            "defaults": {
+                "instrument": "epiano", "voices": {"bass": 33, "soprano": "vox"},
+                "bass": {"style": "octaves", "step": 0.5}, "satb": "arpeggio",
+                "chord_length": "h",
+                "perc": {"main": "qb", "interrupters": ["qc"], "fill_rate": 0.2}},
+            "sections": [{"name": "A", "keys": "C, F", "repeat": 2},
+                         {"name": "B", "keys": "G"}, {"name": "C"}],
+        })
+        assert storage.load_song("tune") == {
+            "song": str(path), "bpm": 96, "sf2": "x.sf2", "instrument": "epiano",
+            "voice_instrument": ["bass=33", "soprano=vox"],
+            "bass_style": "octaves", "bass_step": 0.5, "satb_style": "arpeggio",
+            "chord_len": "h", "perc_main": "qb", "perc_interrupters": ["qc"],
+            "perc_fill_rate": 0.2, "keys": "C, F, C, F, G",
+        }
+
+    def test_a_bare_song_is_just_its_path(self, songs):
+        path = songs("bare", {"title": "Bare"})
+        assert storage.load_song("bare") == {"song": str(path)}
+
+    def test_load_song_raw_is_the_whole_document(self, songs):
+        doc = {"title": "Raw", "sections": [SECTION]}
+        songs("raw", doc)
+        assert storage.load_song_raw("raw") == doc
+
+    def test_a_non_mapping_song_reads_as_empty(self, songs):
+        songs("list", "- a\n- b\n")
+        assert storage.load_song_raw("list") == {}
+
+    @pytest.mark.parametrize("load", [storage.load_song, storage.load_song_raw])
+    def test_a_missing_or_broken_song_is_a_storage_error(self, songs, load):
+        songs("broken", "title: [unclosed")
+        with pytest.raises(StorageError, match="not found"):
+            load("nope")
+        with pytest.raises(StorageError, match="Failed to parse"):
+            load("broken")
+
+    def test_a_saved_user_song_shadows_the_built_in(self, songs):
+        songs("tune", {"title": "Built-in", "sections": [SECTION]})
+        doc = {"title": "Mine", "sections": [SECTION]}
+        saved = storage.save_user_song("Tune", doc)
+        assert (saved["name"], saved["user"]) == ("tune", True)
+        assert storage.load_song_raw("tune") == doc
+
+    @pytest.mark.parametrize("doc", [{}, {"sections": []}, "not a song"])
+    def test_a_user_song_needs_a_section(self, songs, doc):
+        with pytest.raises(StorageError, match="at least one section"):
+            storage.save_user_song("x", doc)
+
+    def test_a_user_song_cannot_be_written_outside_its_folder(self, songs, tmp_path):
+        saved = storage.save_user_song("../../evil", {"sections": [SECTION]})
+        assert saved["name"] == "evil"
+        assert not (tmp_path / "evil.yml").exists()
+
+
+# --- presets ----------------------------------------------------------------------
+
+class TestPresets:
+    def test_save_load_list_delete(self, presets_dir):
+        saved = storage.save_preset("My Groove", {"keys": "C::maj7"}, title="My Groove",
+                                    description="warm")
+        assert (presets_dir / "my-groove.json").exists()  # the name is slugified
+        assert storage.load_preset("my groove") == {"keys": "C::maj7"}
+        assert storage.list_presets() == [{"name": "my-groove", "title": "My Groove",
+                                           "description": "warm", "saved": saved["saved"]}]
+        storage.delete_preset("My Groove")
+        assert storage.list_presets() == []
+        with pytest.raises(StorageError, match="not found"):
+            storage.load_preset("my-groove")
+
+    def test_the_title_defaults_to_the_name(self, presets_dir):
+        assert storage.save_preset("plain", {})["title"] == "plain"
+
+    def test_deleting_a_missing_preset_is_fine(self, presets_dir):
+        storage.delete_preset("never-existed")
+
+    def test_unreadable_presets_are_skipped_in_the_list(self, presets_dir):
+        storage.save_preset("good", {})
+        (presets_dir / "broken.json").write_text("{not json")
+        (presets_dir / "list.json").write_text("[1, 2]")
+        assert [p["name"] for p in storage.list_presets()] == ["good"]
+
+    @pytest.mark.parametrize("text, match", [
+        ("{not json", "Failed to load"), ("[1, 2]", "not a preset file")])
+    def test_an_unreadable_preset_is_a_storage_error(self, presets_dir, text, match):
+        presets_dir.mkdir(parents=True)
+        (presets_dir / "bad.json").write_text(text)
+        with pytest.raises(StorageError, match=match):
+            storage.load_preset("bad")
+
+    def test_an_unserializable_spec_is_a_storage_error(self, presets_dir):
+        with pytest.raises(StorageError, match="Failed to save"):
+            storage.save_preset("x", {"keys": object()})
+
+    def test_a_preset_cannot_be_written_outside_its_folder(self, presets_dir, tmp_path):
+        storage.save_preset("../../escaped", {"keys": "C"})
+        assert not (tmp_path / "escaped.json").exists()
+        assert [p.name for p in presets_dir.glob("*.json")] == ["escaped.json"]
+
+    def test_a_traversal_name_reads_nothing(self, presets_dir):
+        with pytest.raises(StorageError, match="not found"):
+            storage.load_preset("../../../etc/passwd")
+
+    def test_saving_the_home_preset_designates_the_home(self, presets_dir):
+        assert storage.has_home_preset() is False
+        storage.save_preset(storage.HOME_PRESET_NAME, {"keys": "C::maj7"})
+        assert storage.has_home_preset() is True
+
+
+# --- theory demos -----------------------------------------------------------------
+
+class TestDemos:
+    @pytest.fixture
+    def demos_file(self, tmp_path, monkeypatch):
+        path = tmp_path / "demos.json"
+        monkeypatch.setattr(storage, "THEORY_DEMOS_PATH", path)
+        monkeypatch.setattr(storage, "_DEMOS_CACHE", None)
+
+        def write(*args_lists):
+            path.write_text(json.dumps({"demos": [
+                {"slug": f"d{i}", "title": f"Demo {i}", "category": "c",
+                 "description": "d", "args": args}
+                for i, args in enumerate(args_lists)]}))
+        return write
+
+    def test_a_demos_spec_is_its_non_default_flags(self, demos_file):
+        demos_file(["--keys", "C::maj7", "--bpm", "90"])
+        (demo,) = storage.list_demos()
+        assert demo == {"name": "d0", "title": "Demo 0", "category": "c",
+                        "description": "d", "args": ["--keys", "C::maj7", "--bpm", "90"],
+                        "spec": {"keys": "C::maj7", "bpm": 90}}
+
+    def test_demos_are_read_once_and_handed_out_as_copies(self, demos_file):
+        demos_file(["--bpm", "90"])
+        first = storage.list_demos()
+        first[0]["spec"]["bpm"] = 1
+        demos_file(["--bpm", "100"])  # not re-read
+        assert storage.list_demos()[0]["spec"] == {"bpm": 90}
+
+    def test_a_demo_with_bad_flags_is_a_storage_error(self, demos_file):
+        demos_file(["--no-such-flag"])
+        with pytest.raises(StorageError, match="Invalid demo arguments"):
+            storage.list_demos()

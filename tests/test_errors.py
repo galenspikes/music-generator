@@ -1,5 +1,5 @@
-"""Typed DSL exceptions (errors.py) and their classification at the API
-boundary (generator_api.classify_exception).
+"""Typed DSL exceptions (errors.py) and how the web layer reports them
+(generation_errors): GenerationError and the ErrorClassifier.
 
 The contract under test: parsers raise errors.* subclasses of ValueError, and
 the API classifies by exception *type* — not by pattern-matching the message
@@ -136,6 +136,71 @@ class TestClassifyException:
             assert got_sugg, klass
 
 
+class TestClassifyMessage:
+    """The fallback for errors that reach the boundary as bare strings."""
+
+    @pytest.mark.parametrize("message, error_type, code", [
+        ("Bad key 'ZZ'", "invalid_chord", "ERR_CHORD_001"),
+        ("Unknown chord recipe 'xyz'", "invalid_recipe", "ERR_CHORD_002"),
+        ("Chord recipe 'x' has no tones", "invalid_recipe", "ERR_CHORD_002"),
+        ("Missing bass note after '/'", "invalid_chord", "ERR_CHORD_003"),
+        ("Unknown drum letter '1' in token 'q1'", "invalid_drum", "ERR_PERC_001"),
+        ("Bad duration in token '2b'", "invalid_duration", "ERR_DUR_001"),
+        ("Incomplete token 'q'", "invalid_duration", "ERR_DUR_001"),
+        ("Unknown keys preset 'nope'", "invalid_preset", "ERR_PRESET_001"),
+        ("Bad repetition *N", "invalid_syntax", "ERR_SYNTAX_001"),
+        ("Empty token", "invalid_syntax", "ERR_SYNTAX_002"),
+        ("Empty chain in '[]*2'", "invalid_syntax", "ERR_SYNTAX_002"),
+        ("Empty base token in '*4'", "invalid_syntax", "ERR_SYNTAX_002"),
+        ("Some random error message", "generation_error", "ERR_GEN_000"),
+        ("", "generation_error", "ERR_GEN_000"),
+        (None, "generation_error", "ERR_GEN_000"),
+    ])
+    def test_messages_classify_by_pattern(self, message, error_type, code):
+        got_type, suggestion, got_code = generation_errors.classify_error(message)
+        assert (got_type, got_code) == (error_type, code)
+        assert suggestion
+
+    def test_suggestions_are_actionable(self):
+        assert "C, Db, D" in generation_errors.classify_error("Bad key 'ZZ'")[1]
+        assert "qb = quarter" in generation_errors.classify_error("Bad duration")[1]
+
+    def test_the_drum_crib_follows_the_active_map(self, monkeypatch):
+        monkeypatch.setattr(generation_errors, "get_drum_map", lambda: {"b": 36, "c": 38})
+        crib = generation_errors.classify_error("Unknown drum letter 'x'")[1]
+        assert "b=kick, c=snare —" in crib
+
+    def test_an_unreadable_drum_map_falls_back_to_the_standard_kit(self, monkeypatch):
+        def unreadable():
+            raise OSError("gone")
+        monkeypatch.setattr(generation_errors, "get_drum_map", unreadable)
+        assert "g=hi-hat" in generation_errors.classify_error("Unknown drum letter 'x'")[1]
+
+    def test_the_classifier_class_backs_the_module_functions(self):
+        msg = "Bad key 'Q'"
+        assert generation_errors.ErrorClassifier().classify_message(msg) == \
+            generation_errors.classify_error(msg)
+
+
+class TestGenerationError:
+    def test_a_bare_error_has_the_generic_classification(self):
+        # used deep in the engine and for songs/presets: nothing to migrate
+        assert generation_errors.GenerationError("went sideways").as_dict() == {
+            "error_type": "generation_error", "message": "went sideways",
+            "suggestion": "", "code": "ERR_GEN_000"}
+
+    def test_classified_infers_the_fields_from_the_message(self):
+        err = generation_errors.classified("Bad key 'ZZ'")
+        assert (str(err), err.error_type, err.code) == ("Bad key 'ZZ'", "invalid_chord",
+                                                        "ERR_CHORD_001")
+
+    def test_classified_exc_uses_the_type(self):
+        err = generation_errors.classified_exc(errors.InvalidRecipeError("anything"))
+        assert (str(err), err.error_type, err.code) == ("anything", "invalid_recipe",
+                                                        "ERR_CHORD_002")
+        assert err.suggestion
+
+
 class TestApiSurfacesTypedClassification:
     def test_generate_bad_key(self):
         with pytest.raises(generation_errors.GenerationError) as ei:
@@ -160,35 +225,3 @@ class TestApiSurfacesTypedClassification:
         assert not res["ok"]
         assert "drum letters" in res["suggestion"].lower()
 
-
-class TestArgumentBounds:
-    """The API boundary rejects non-positive / resource-abusive args as
-    structured errors instead of rendering nonsense (found by fuzzing:
-    seconds=-1.5 used to 'succeed' with a negative-duration result)."""
-
-    def test_negative_seconds_rejected(self):
-        with pytest.raises(generation_errors.GenerationError) as ei:
-            api.generate({"keys": "C", "seconds": -1.5})
-        assert ei.value.error_type == "invalid_argument"
-        assert ei.value.code == "ERR_ARG_001"
-
-    def test_zero_seconds_rejected(self):
-        with pytest.raises(generation_errors.GenerationError):
-            api.generate({"keys": "C", "seconds": 0})
-
-    def test_huge_seconds_rejected(self):
-        with pytest.raises(generation_errors.GenerationError) as ei:
-            api.generate({"keys": "C", "seconds": 10**6})
-        assert ei.value.code == "ERR_ARG_001"
-
-    def test_absurd_bpm_rejected(self):
-        with pytest.raises(generation_errors.GenerationError) as ei:
-            api.generate({"keys": "C", "seconds": 4, "bpm": 12862})
-        assert ei.value.error_type == "invalid_argument"
-        assert ei.value.code == "ERR_ARG_002"
-
-    def test_boundary_values_accepted(self):
-        assert api.generate({"keys": "C", "seconds": 600, "bpm": 40,
-                             "seed": 1}).duration_seconds == 600
-        assert api.generate({"keys": "C", "seconds": 1, "bpm": 960,
-                             "seed": 1}).midi

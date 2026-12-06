@@ -1,8 +1,6 @@
-"""Comprehensive tests for voicing module.
-
-Tests SATB voice leading, dense voicing, bass lines, arpeggios, and counterpoint.
-Covers voice range assignment, register management, and note selection algorithms.
-"""
+"""voicing: SATB voice leading, dense voicing, bass lines, arpeggios and
+counterpoint. Mostly the invariants every realisation keeps: notes stay in
+their voice's range and on the chord's pitch classes."""
 
 import random
 
@@ -62,13 +60,6 @@ class TestDecorativeStep:
             result = V._decorative_step(50, voice)
             lo, hi = VOICE_RANGE_MAP[voice]
             assert lo <= result <= hi
-
-    def test_decorative_step_different_from_original(self):
-        """Tries to produce different note when possible."""
-        # High soprano - should move down
-        result = V._decorative_step(85, "soprano")
-        # Result might equal input if no other option, but usually different
-        assert isinstance(result, int)
 
     def test_decorative_step_low_note(self):
         """Low note finds nearby step."""
@@ -250,14 +241,6 @@ class TestPickInPartRange:
         result = V.pick_in_part_range(60, 48, 84, None)
         assert result == 60
 
-    def test_pick_in_part_range_finds_nearest_octave(self):
-        """Finds nearest octave of note."""
-        # 36 is closer to its own octave than to the range
-        result = V.pick_in_part_range(36, 48, 84, None)
-        # Nearest octaves are 36, 48, 24
-        # 36 is closest to target 36
-        assert isinstance(result, int)
-
     def test_pick_in_part_range_prefers_close_octave(self):
         """Prefers octave closest to target."""
         # 60 is in range, so should return it
@@ -285,14 +268,6 @@ class TestPickInPartRange:
 
 class TestRecenterIfNeeded:
     """Test voice recentering for balanced spacing."""
-
-    def test_recenter_if_needed_balanced(self):
-        """Balanced voicing unchanged."""
-        sop, alto, tenor, bass = 72, 60, 55, 48
-        result = V.recenter_if_needed(sop, alto, tenor, bass)
-        # Should return tuple of 4 notes
-        assert len(result) == 4
-        assert all(isinstance(n, int) for n in result)
 
     def test_recenter_if_needed_all_voices(self):
         """Result has notes in each voice range."""
@@ -390,13 +365,6 @@ class TestRealizeSATB:
 class TestRealizeDense:
     """Test dense voicing (all chord tones)."""
 
-    def test_realize_dense_produces_notes(self):
-        """Produces list of notes."""
-        chord_pcs = [0, 4, 7]  # C major
-        result = V.realize_dense(0, chord_pcs)
-        assert isinstance(result, list)
-        assert len(result) >= 1
-
     def test_realize_dense_in_range(self):
         """All notes in specified range."""
         chord_pcs = [0, 4, 7]
@@ -438,26 +406,18 @@ class TestRealizeDense:
 class TestBuildBassLine:
     """Test bass line generation."""
 
-    def test_build_bass_line_returns_list(self):
-        """Returns list of (time, duration, note) tuples."""
-        timeline = [(0.0, 1.0, (60, 64, 67, 48))]
-        result = V.build_bass_line(timeline)
-        assert isinstance(result, list)
-
     def test_build_bass_line_empty_timeline(self):
         """Empty timeline returns empty list."""
         result = V.build_bass_line([])
         assert result == []
 
     def test_build_bass_line_event_structure(self):
-        """Events have correct structure (time, duration, note)."""
+        """Events are (time, duration, note), covering the chord."""
         timeline = [(0.0, 1.0, (60, 64, 67, 48))]
         result = V.build_bass_line(timeline, style="root")
-        for event in result:
-            assert len(event) == 3
-            assert isinstance(event[0], float)  # time
-            assert isinstance(event[1], float)  # duration
-            assert isinstance(event[2], int)    # note
+        assert result and all(len(event) == 3 for event in result)
+        assert result[0][0] == 0.0
+        assert sum(dur for _, dur, _ in result) == 1.0
 
     def test_build_bass_line_in_range(self):
         """Bass notes are in bass range."""
@@ -472,22 +432,9 @@ class TestBuildBassLine:
         result = V.build_bass_line(timeline, style="none")
         assert result == []
 
-    def test_build_bass_line_different_styles(self):
-        """Works with different styles."""
-        timeline = [(0.0, 1.0, (60, 64, 67, 48))]
-        for style in V.BASS_STYLES:
-            result = V.build_bass_line(timeline, style=style)
-            assert isinstance(result, list)
-
 
 class TestBuildArpeggioEvents:
     """Test arpeggio event generation."""
-
-    def test_build_arpeggio_events_returns_list(self):
-        """Returns list of events."""
-        timeline = [(0.0, 1.0, (60, 64, 67, 48))]
-        result = V.build_arpeggio_events(timeline, 0.25)
-        assert isinstance(result, list)
 
     def test_build_arpeggio_events_event_structure(self):
         """Events have correct structure (voice, time, duration, note)."""
@@ -528,17 +475,7 @@ class TestBuildCounterpointLines:
         """Produces lines for all voices."""
         timeline = [(0.0, 1.0, (60, 64, 67, 48))]
         result = V.build_counterpoint_lines(timeline, 0.5, 0.2, 0.1)
-        assert isinstance(result, dict)
-        for voice in VOICE_ORDER:
-            assert voice in result
-
-    def test_build_counterpoint_lines_returns_dict(self):
-        """Returns dict mapping voice names to event lists."""
-        timeline = [(0.0, 1.0, (60, 64, 67, 48))]
-        result = V.build_counterpoint_lines(timeline, 0.5, 0.2, 0.1)
-        for voice, line in result.items():
-            assert voice in VOICE_ORDER
-            assert isinstance(line, list)
+        assert set(result) == set(VOICE_ORDER)
 
     def test_build_counterpoint_lines_event_structure(self):
         """Line events have (start, duration, note) structure."""
@@ -563,33 +500,11 @@ class TestBuildCounterpointLines:
     def test_build_counterpoint_lines_empty_timeline(self):
         """Empty timeline returns empty lines."""
         result = V.build_counterpoint_lines([], 0.5, 0.2, 0.1)
-        for voice, line in result.items():
-            assert isinstance(line, list)
+        assert all(line == [] for line in result.values())
 
 
 class TestIntegration:
     """Integration tests for voicing operations."""
-
-    def test_satb_realization_progression(self):
-        """Realize multiple chords with voice leading."""
-        chords = [
-            ([0, 4, 7], 0),      # C major
-            ([2, 6, 9], 2),      # D minor
-            ([4, 8, 11], 4),     # E minor
-            ([5, 9, 0], 5),      # F major
-        ]
-        prev_sop = None
-        for chord_pcs, root in chords:
-            result = V.realize_SATB(prev_sop, root, chord_pcs)
-            assert len(result) == 4
-            prev_sop = result[0]
-
-    def test_dense_voicing_multiple_chords(self):
-        """Dense voicing for chord sequence."""
-        for root_pc in [0, 7, 2]:  # C, G, D
-            chord_pcs = [root_pc, (root_pc + 4) % 12, (root_pc + 7) % 12]
-            result = V.realize_dense(root_pc, chord_pcs)
-            assert len(result) > 0
 
     def test_voice_range_consistency(self):
         """All voice operations respect range constraints."""
@@ -602,22 +517,3 @@ class TestIntegration:
             stepped = V._decorative_step(50, voice)
             assert lo <= stepped <= hi
 
-    def test_full_voicing_pipeline(self):
-        """Full pipeline: SATB + bass + arpeggios + counterpoint."""
-        timeline = [(0.0, 1.0, (60, 64, 67, 48))]
-
-        # Realize SATB
-        satb = V.realize_SATB(None, 0, [0, 4, 7])
-        assert len(satb) == 4
-
-        # Build bass line
-        bass = V.build_bass_line(timeline, style="root")
-        assert isinstance(bass, list)
-
-        # Build arpeggios
-        arps = V.build_arpeggio_events(timeline, 0.5)
-        assert isinstance(arps, list)
-
-        # Build counterpoint
-        lines = V.build_counterpoint_lines(timeline, 0.5, 0.2, 0.1)
-        assert isinstance(lines, dict)

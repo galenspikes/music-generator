@@ -148,7 +148,8 @@ make format    # apply ruff's safe autofixes
 make check     # lint + test — run before committing
 ```
 
-The token DSL is pinned by `tests/test_tokens.py`, and `tests/test_integration.py`
+The token DSL is pinned by `tests/test_tokens.py` (chords) and
+`tests/test_percussion_tokens.py` (percussion), and `tests/test_integration.py`
 exercises every render mode end to end. Run `make check` before and after any change,
 and update [docs/reference/token-grammar.md](docs/reference/token-grammar.md) when the grammar changes.
 See [docs/how-to/set-up-for-development.md](docs/how-to/set-up-for-development.md) for the full dev walkthrough.
