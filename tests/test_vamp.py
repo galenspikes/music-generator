@@ -15,11 +15,11 @@ from collections import defaultdict
 import mido
 import pytest
 
-import generator_api as api
-import generation_errors
-import param_schema
+from musicgen.web import generator_api as api
+from musicgen.web import generation_errors
+from musicgen.web import param_schema
 import music_generator as mg
-from params import apply_vamp, build_parser, cli_set_predicate
+from musicgen.params import apply_vamp, build_parser, cli_set_predicate
 
 DRUM_CH = 9
 

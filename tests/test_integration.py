@@ -11,7 +11,7 @@ import mido
 import pytest
 
 import music_generator as mg
-from mtheory import DRUM_CH
+from musicgen.notes import DRUM_CH
 
 OUT = mg.MIDI_DIR
 

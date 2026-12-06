@@ -1,6 +1,6 @@
 """Demo library smoke tests.
 
-Every song (``songs/*.yml``) and every preset (``library/song_cookbook.py``)
+Every song (``songs/*.yml``) and every preset (``tools/song_cookbook.py``)
 must render to a valid, non-empty MIDI. Plus a regression guard for the
 arrangement renderer: ``--song`` must honour a song's authored tempo/length and
 not clobber the YAML ``defaults`` with argparse defaults (``--bpm 120``,
@@ -8,7 +8,6 @@ not clobber the YAML ``defaults`` with argparse defaults (``--bpm 120``,
 """
 
 import glob
-import importlib.util
 import shutil
 import sys
 from pathlib import Path
@@ -16,8 +15,9 @@ from pathlib import Path
 import mido
 import pytest
 
-import arrangement as arr
+from musicgen import arrangement as arr
 import music_generator as mg
+from tools.song_cookbook import SONG_COOKBOOK
 
 OUT = mg.MIDI_DIR
 REPO = Path(__file__).resolve().parent.parent
@@ -25,16 +25,9 @@ SONG_FILES = sorted((REPO / "songs").glob("*.yml"))
 KISS = REPO / "songs" / "kiss.yml"
 
 
-def _load_cookbook():
-    path = REPO / "library" / "song_cookbook.py"
-    spec = importlib.util.spec_from_file_location("song_cookbook", path)
-    module = importlib.util.module_from_spec(spec)
-    assert spec.loader is not None
-    spec.loader.exec_module(module)
-    return module
 
 
-COOKBOOK = _load_cookbook().SONG_COOKBOOK
+COOKBOOK = SONG_COOKBOOK
 
 
 def _run(argv):

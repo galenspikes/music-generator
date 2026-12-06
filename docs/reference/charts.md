@@ -2,7 +2,7 @@
 
 Curated from old scratch files (`misc/scratch`, `misc/scratch2`, `misc/scratch.sh`)
 before they were removed. These are the **named / annotated keepers** — the ones
-worth turning into real `song_cookbook.py` entries. The full unedited scratch
+worth turning into real `tools/song_cookbook.py` entries. The full unedited scratch
 files remain recoverable from git history.
 
 > **Goal note (from scratch2):** "generative music… I would like to release some

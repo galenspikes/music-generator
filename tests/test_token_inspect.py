@@ -5,7 +5,7 @@ says what is wrong and where."""
 
 import pytest
 
-from token_inspect import parse_keys, parse_perc
+from musicgen.web.token_inspect import parse_keys, parse_perc
 
 
 def chord(token):

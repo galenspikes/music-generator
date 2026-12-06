@@ -1,7 +1,7 @@
 # Token grammar reference
 
 The single source of truth for the mini-languages used on the command line.
-Behavior here is pinned by `tests/test_tokens.py` (chord tokens),
+Behavior here is pinned by `tests/test_chord_tokens.py` (chord tokens),
 `tests/test_percussion_tokens.py` (percussion tokens) and `tests/test_melody.py`
 (melody tokens).
 

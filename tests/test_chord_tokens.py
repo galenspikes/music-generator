@@ -1,0 +1,193 @@
+"""The chord-token language (musicgen.chord_tokens): one colon token
+``root[:inversion][:recipe][/bass]``, the ``*N`` repetition and ``[..]*N``
+chain operators, and the expansion of a ``--keys`` list into keys.
+
+These pin the grammar documented in docs/reference/token-grammar.md: run them
+whenever a parser changes. The percussion tokens have their own file,
+test_percussion_tokens.py; property-based checks live in
+test_tokens_properties.py."""
+
+import pytest
+
+from musicgen.errors import (
+    EmptyTokenError, InvalidBassError, InvalidKeyError, InvalidRecipeError, InvalidRepetitionError,
+    TokenSyntaxError)
+from musicgen.notes import ChordDef
+from musicgen.chord_tokens import (
+    key_roots, parse_chain_repetition, parse_colon_key_token, parse_repetition_token)
+
+C, Db, D, Eb, E, F, Gb, G, Ab, A, Bb, B = range(12)
+
+CIRCLE = ["C", "G", "D", "A", "E", "B", "Gb", "Db", "Ab", "Eb", "Bb", "F"]
+
+
+# --- one colon token ------------------------------------------------------------
+
+@pytest.mark.parametrize("token, root, pcs, bass", [
+    # the recipe defaults to the root's quality
+    ("C::", C, (C, E, G), None),
+    ("C:", C, (C, E, G), None),
+    ("Am::", A, (C, E, A), None),
+    # an explicit recipe; pitch classes come back sorted
+    ("C::maj7", C, (C, E, G, B), None),
+    ("D::min7", D, (C, D, F, A), None),
+    ("Am::maj", A, (Db, E, A), None),    # the recipe wins over the 'm'
+    # accidentals
+    ("C#::maj", Db, (Db, F, Ab), None),
+    ("Db::maj", Db, (Db, F, Ab), None),
+    ("Bb::maj", Bb, (D, F, Bb), None),
+    # an inversion puts that chord tone in the bass, wrapping past the top
+    ("C:0:maj", C, (C, E, G), C),
+    ("C:1:maj", C, (C, E, G), E),
+    ("C:2:maj", C, (C, E, G), G),
+    ("C:3:maj", C, (C, E, G), C),
+    ("Bbm:1:min7", Bb, (Db, F, Ab, Bb), Db),
+    # a slash bass: a chord tone, or any note at all (a pedal)
+    ("C::maj/G", C, (C, E, G), G),
+    ("G::maj/C", G, (D, G, B), C),
+    ("C::maj/F#", C, (C, E, G), Gb),
+    ("C:1:maj/G", C, (C, E, G), G),      # the slash bass wins over the inversion
+    # whitespace around the parts is ignored
+    (" C :: maj / G ", C, (C, E, G), G),
+])
+def test_a_colon_token_is_a_chord(token, root, pcs, bass):
+    assert parse_colon_key_token(token) == ChordDef(root_pc=root, pcs=pcs, bass_pc=bass, label=token.strip())
+
+
+@pytest.mark.parametrize("token", ["C", "Am", "F#m", ""])
+def test_a_token_without_a_colon_is_not_a_colon_token(token):
+    assert parse_colon_key_token(token) is None
+
+
+@pytest.mark.parametrize("bad, error, match", [
+    (":::", TokenSyntaxError, "Too many"),
+    ("C:1:maj:x", TokenSyntaxError, "Too many"),
+    ("::", TokenSyntaxError, "Missing root"),
+    (" :1:maj", TokenSyntaxError, "Missing root"),
+    ("C:x:maj", TokenSyntaxError, "Bad inversion"),
+    ("C::bogus", InvalidRecipeError, "Unknown chord recipe"),
+    ("C::maj/", InvalidBassError, "Missing bass"),
+    ("C::maj/H", InvalidBassError, "Bad slash bass"),
+    ("H::maj", InvalidKeyError, "Bad key 'H'"),
+])
+def test_malformed_colon_tokens_raise(bad, error, match):
+    with pytest.raises(error, match=match):
+        parse_colon_key_token(bad)
+
+
+def test_colon_token_errors_are_value_errors():
+    # Callers (the CLI, the web layer's error classifier) catch ValueError.
+    for error in (TokenSyntaxError, InvalidRecipeError, InvalidBassError,
+                  InvalidRepetitionError, EmptyTokenError, InvalidKeyError):
+        assert issubclass(error, ValueError)
+
+
+# --- repetition: token*N ---------------------------------------------------------
+
+@pytest.mark.parametrize("token, expected", [
+    ("C", ("C", 1)),
+    ("C*1", ("C", 1)),
+    ("Am*3", ("Am", 3)),
+    ("C::maj7*4", ("C::maj7", 4)),
+    ("C:1:maj/G*2", ("C:1:maj/G", 2)),
+    (" G * 16 ", ("G", 16)),
+])
+def test_repetition_splits_the_token_from_its_count(token, expected):
+    assert parse_repetition_token(token) == expected
+
+
+@pytest.mark.parametrize("bad, error, match", [
+    ("C*2*3", InvalidRepetitionError, "Bad repetition syntax"),
+    ("C*", InvalidRepetitionError, "Bad repetition count"),
+    ("C*x", InvalidRepetitionError, "Bad repetition count"),
+    ("C*0", InvalidRepetitionError, "must be >= 1"),
+    # the count check must not be swallowed by the int() parse's except clause
+    ("C*-1", InvalidRepetitionError, "must be >= 1"),
+    ("*4", EmptyTokenError, "Empty base"),
+    (" *4", EmptyTokenError, "Empty base"),
+])
+def test_malformed_repetitions_raise(bad, error, match):
+    with pytest.raises(error, match=match):
+        parse_repetition_token(bad)
+
+
+# --- chains: [a,b,...]*N ----------------------------------------------------------
+
+@pytest.mark.parametrize("token, expected", [
+    ("[C,G]*2", (["C", "G"], 2)),
+    ("[C, F , G]*1", (["C", "F", "G"], 1)),
+    ("[A:1:maj*2,B::min]*3", (["A:1:maj*2", "B::min"], 3)),  # members keep their own *N
+    ("[C,,G]*2", (["C", "G"], 2)),                           # empty members are skipped
+    ("[C,G*4", (["C", "G"], 4)),                             # the closing bracket is optional
+])
+def test_a_chain_is_its_members_and_a_count(token, expected):
+    assert parse_chain_repetition(token) == expected
+
+
+@pytest.mark.parametrize("bad, error, match", [
+    ("A*3", InvalidRepetitionError, "must start with bracket"),
+    ("[A,B]", InvalidRepetitionError, r"must have \*N count"),
+    ("[A,B]*x", InvalidRepetitionError, r"must have \*N count"),
+    ("[A,B]*0", InvalidRepetitionError, "must be >= 1"),
+    ("[]*2", EmptyTokenError, "Empty chain"),
+    ("[ , ]*2", EmptyTokenError, "Empty chain"),
+])
+def test_malformed_chains_raise(bad, error, match):
+    with pytest.raises(error, match=match):
+        parse_chain_repetition(bad)
+
+
+# --- key_roots: expanding --keys --------------------------------------------------
+
+def ostinato(keys):
+    return key_roots("ostinato", keys)
+
+
+@pytest.mark.parametrize("keys, expected", [
+    ("C", ["C"]),
+    ("C,F,G", ["C", "F", "G"]),
+    (" C , ,F ", ["C", "F"]),                                  # blanks are skipped
+    ("C,Am*3,G", ["C", "A", "A", "A", "G"]),
+    ("[C,G]*2,Am", ["C", "G", "C", "G", "A"]),
+    ("[C,G*2]*2", ["C", "G", "G", "C", "G", "G"]),             # repetition inside a chain
+    ("[C,F]*2,[G,Am]*1,D*2", ["C", "F", "C", "F", "G", "A", "D", "D"]),
+    # colon tokens are validated and kept verbatim
+    ("C::maj7,Bbm:1:min7", ["C::maj7", "Bbm:1:min7"]),
+    ("[C::maj7,G::7]*2", ["C::maj7", "G::7", "C::maj7", "G::7"]),
+])
+def test_key_roots_expands_repetitions_and_chains(keys, expected):
+    assert ostinato(keys) == expected
+
+
+@pytest.mark.parametrize("keys, expected", [
+    ("C#,D#,F#,G#,A#", ["Db", "Eb", "Gb", "Ab", "Bb"]),  # sharps to the project's flats
+    ("Gm,F#m,Ebmin", ["G", "Gb", "Eb"]),                 # the minor marker is dropped
+    ("C♯,G♭", ["Db", "Gb"]),                             # unicode accidentals
+    ("c,bb,f#", ["C", "Bb", "Gb"]),                      # any case
+    ("GBm,Gbm,F#M", ["Gb", "Gb", "Gb"]),                 # an uppercase accidental too
+])
+def test_key_roots_normalizes_bare_roots(keys, expected):
+    # Bare roots carry no quality: that comes from --chords.
+    assert ostinato(keys) == expected
+
+
+@pytest.mark.parametrize("keys, error, match", [
+    ("C,Zz,G", InvalidKeyError, "Bad key 'Zz'"),
+    ("C,H", InvalidKeyError, "Bad key"),
+    ("C::bogus", InvalidRecipeError, "Unknown chord recipe"),
+    ("C*0", InvalidRepetitionError, "must be >= 1"),
+    # a chain's error keeps its type and names the chain
+    ("[C,Zz]*2", InvalidKeyError, r"Invalid chain repetition '\[C,Zz\]\*2'.*Bad key"),
+    ("[C,G]*0", InvalidRepetitionError, "Invalid chain repetition"),
+    ("[C,G]", InvalidRepetitionError, "Invalid chain repetition"),
+])
+def test_key_roots_rejects_bad_keys(keys, error, match):
+    with pytest.raises(error, match=match):
+        ostinato(keys)
+
+
+@pytest.mark.parametrize("mode, keys", [
+    ("ostinato", None), ("ostinato", ""), ("mixed", "C,F,G"), ("complete", None),
+])
+def test_without_ostinato_keys_the_keys_walk_the_circle_of_fifths(mode, keys):
+    assert key_roots(mode, keys) == CIRCLE

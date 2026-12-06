@@ -39,7 +39,7 @@ for how to run them. Run them after any frontend change.
 ## 3. Conventions worth knowing
 
 - **Parser changes require test verification.** Never change a parser without running the
-  token tests (`tests/test_tokens.py`, `tests/test_percussion_tokens.py`,
+  token tests (`tests/test_chord_tokens.py`, `tests/test_percussion_tokens.py`,
   `tests/test_melody.py`), and update
   [../reference/token-grammar.md](../reference/token-grammar.md) if the grammar
   changes.

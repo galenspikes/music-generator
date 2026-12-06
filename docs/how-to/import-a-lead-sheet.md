@@ -9,7 +9,7 @@ This is a **workflow**, not a CLI command: Claude Code reads the PDF directly (i
 Read tool handles PDFs natively — born-digital or scanned), fills in a small
 intermediate chart, and calls `leadsheet.ir_to_song_yml` to emit the file. The
 deterministic parts — chord-symbol mapping and YAML emission — are real, tested
-code (`leadsheet.py`); reading the page is the one step that's necessarily a model,
+code (`musicgen/leadsheet.py`); reading the page is the one step that's necessarily a model,
 not a parser, since chord charts come as messy scans as often as clean text.
 
 ## The steps

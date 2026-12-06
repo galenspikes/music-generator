@@ -10,9 +10,9 @@ import json
 import mido
 import pytest
 
-import generator_api as api
-import storage
-from params import build_parser
+from musicgen.web import generator_api as api
+from musicgen.web import storage
+from musicgen.params import build_parser
 
 DEMOS = storage.list_demos()
 BY_NAME = {d["name"]: d for d in DEMOS}

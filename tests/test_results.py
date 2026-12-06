@@ -7,9 +7,10 @@ import io
 import mido
 import pytest
 
-from midiout import MidiOut
-from results import (GenerationResult, ResultSerializer, TrackInfo, ValidationResult,
-                     envelope_from_bytes, result_from_bytes, result_from_midi)
+from musicgen.midiout import MidiOut
+from musicgen.web.results import (
+    GenerationResult, ResultSerializer, TrackInfo, ValidationResult, envelope_from_bytes,
+    result_from_bytes, result_from_midi)
 
 
 def midi_bytes(*tracks, tempo=500_000):

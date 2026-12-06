@@ -42,7 +42,7 @@ the map. Key entry points:
 
 ## Conventions
 - Commit/push only when asked; one logical change per commit; keep tests green.
-- Never edit a parser without running the token tests (`tests/test_tokens.py`,
+- Never edit a parser without running the token tests (`tests/test_chord_tokens.py`,
   `tests/test_percussion_tokens.py`, `tests/test_melody.py`), and update
   `docs/reference/token-grammar.md` if the grammar changes.
 - Big binaries (SoundFonts) and generated output are never committed.

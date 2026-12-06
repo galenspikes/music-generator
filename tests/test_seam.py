@@ -11,10 +11,10 @@ import mido
 import pytest
 
 import music_generator as mg
-from errors import SpecError
-from flat_render import build_flat_midi
-from midiout import MidiOut
-from params import apply_arg_normalization, build_parser, song_overrides_from_args
+from musicgen.errors import SpecError
+from musicgen.flat_render import build_flat_midi
+from musicgen.midiout import MidiOut
+from musicgen.params import apply_arg_normalization, build_parser, song_overrides_from_args
 
 
 def _flat_args(**over):

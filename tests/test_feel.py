@@ -2,8 +2,8 @@
 
 import pytest
 
-import arrangement as A
-import feel
+from musicgen import arrangement as A
+from musicgen import feel
 
 
 def test_expand_feel_known_names():

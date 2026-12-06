@@ -5,9 +5,9 @@ docs/design-notes/controllability-audit.md: repeating an unchanged chord used
 to reshuffle the soprano between two chord tones on every hit.
 """
 
-from composition import build_chord_timeline
-from mtheory import ChordDef
-from params import build_parser
+from musicgen.composition import build_chord_timeline
+from musicgen.notes import ChordDef
+from musicgen.params import build_parser
 
 # Cmaj7: root C, pcs {C, E, G, B}
 CMAJ7 = ChordDef(root_pc=0, pcs=(0, 4, 7, 11))

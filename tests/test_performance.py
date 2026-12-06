@@ -11,8 +11,8 @@ Run with ``-s`` to see the measured numbers.
 import statistics
 import time
 
-import generator_api as api
-import param_schema
+from musicgen.web import generator_api as api
+from musicgen.web import param_schema
 
 MEDIAN_BUDGET_S = 0.4  # review target is 0.1s; 4x headroom for slow CI
 

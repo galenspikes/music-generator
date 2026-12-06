@@ -2,7 +2,7 @@
 # https://github.com/galenspikes/music-generator
 """FastAPI backend for the Music Generator web instrument.
 
-Thin HTTP layer over ``generator_api`` — the in-process seam. The engine is
+Thin HTTP layer over ``musicgen.web.generator_api`` — the in-process seam. The engine is
 driven through a typed call (spec in, structured result out), not a subprocess
 or a ``sys.argv`` hack. Endpoints:
 
@@ -42,14 +42,11 @@ REPO_ROOT = pathlib.Path(__file__).resolve().parents[2]
 if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 
-import generator_api  # noqa: E402
-import param_schema  # noqa: E402
-import storage  # noqa: E402
-import token_inspect  # noqa: E402
-import leadsheet  # noqa: E402
-import leadsheet_extract  # noqa: E402
-from generation_errors import GenerationError  # noqa: E402
-from mtheory import GM_ALIASES, GM_CATALOG  # noqa: E402
+from library.chord_recipes import CHORD_RECIPES, recipe_catalog  # noqa: E402
+from musicgen import leadsheet, leadsheet_extract  # noqa: E402
+from musicgen.instruments import GM_ALIASES, GM_CATALOG  # noqa: E402
+from musicgen.web import generator_api, param_schema, storage, token_inspect  # noqa: E402
+from musicgen.web.generation_errors import GenerationError  # noqa: E402
 
 app = FastAPI(title="Music Generator", version="0.2.0")
 
@@ -72,11 +69,7 @@ def health() -> dict:
 
 @app.get("/api/vocab")
 def vocab() -> dict:
-    try:
-        from library.chord_recipes import CHORD_RECIPES
-        recipes = sorted(CHORD_RECIPES)
-    except Exception:
-        recipes = []
+    recipes = sorted(CHORD_RECIPES)
     drums, grooves, perc_lib = {}, [], ""
     try:
         lib_path = REPO_ROOT / "library" / "percussion_library.json"
@@ -133,7 +126,7 @@ def generate_audio(req: SpecRequest) -> Response:
         result = generator_api.generate(req.spec)
     except GenerationError as exc:
         raise HTTPException(status_code=422, detail=exc.as_dict()) from exc
-    import synth  # numpy-backed; imported on first use so startup doesn't pay for it
+    from musicgen import synth  # numpy-backed; imported on first use so startup doesn't pay for it
 
     wav = synth.render_wav(result.midi)
     return Response(content=wav, media_type="audio/wav",
@@ -380,7 +373,6 @@ def get_doc(slug: str) -> dict:
 
 @app.get("/api/recipes")
 def recipes() -> dict:
-    from library.chord_recipes import recipe_catalog
     return {"recipes": recipe_catalog()}
 
 

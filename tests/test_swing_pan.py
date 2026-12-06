@@ -4,8 +4,8 @@ These are real generator parameters — they change the emitted MIDI, not just
 the browser preview — so the tests assert on the serialized event stream.
 """
 
-from events import _swing_time, apply_swing, render_events
-from midiout import MidiOut, VOICE_PAN_POS
+from musicgen.events import _swing_time, apply_swing, render_events
+from musicgen.midiout import MidiOut, VOICE_PAN_POS
 
 
 # --- swing --------------------------------------------------------------------
@@ -114,7 +114,7 @@ def test_voice_pan_positions_are_symmetric():
 # --- wiring: arrangement + API surface ---------------------------------------
 
 def test_arrangement_spec_carries_swing_and_pan():
-    import arrangement as arr
+    from musicgen import arrangement as arr
     raw = {"title": "t", "tempo": 120,
            "defaults": {"key": "C", "mode": "major", "swing": 0.3,
                         "pan_spread": 0.7},
@@ -124,7 +124,7 @@ def test_arrangement_spec_carries_swing_and_pan():
 
 
 def test_api_schema_exposes_swing_and_pan():
-    import param_schema
+    from musicgen.web import param_schema
     schema = {p["name"]: p for p in param_schema.parameter_schema()}
     assert schema["swing"]["group"] == "Dynamics"
     assert schema["swing"]["control"] == "knob"
@@ -134,7 +134,7 @@ def test_api_schema_exposes_swing_and_pan():
 def test_api_song_pan_reaches_midi():
     import io
     import mido
-    import generator_api as api
+    from musicgen.web import generator_api as api
     res = api.generate({"song": "songs/kiss.yml", "pan_spread": 0.8})
     mid = mido.MidiFile(file=io.BytesIO(res.midi))
     pan_channels = {msg.channel for tr in mid.tracks for msg in tr

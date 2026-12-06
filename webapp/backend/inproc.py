@@ -22,7 +22,7 @@ import shutil
 from pathlib import Path
 
 import app as backend
-import storage
+from musicgen.web import storage
 
 
 def use_inline_threadpool() -> None:

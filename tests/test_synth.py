@@ -11,8 +11,8 @@ import numpy as np
 import pytest
 from fastapi.testclient import TestClient
 
-import generator_api as api
-import synth
+from musicgen.web import generator_api as api
+from musicgen import synth
 from webapp.backend.app import app
 
 client = TestClient(app)

@@ -9,8 +9,8 @@ import json
 import pytest
 import yaml
 
-import storage
-from storage import StorageError
+from musicgen.web import storage
+from musicgen.web.storage import StorageError
 
 
 @pytest.fixture

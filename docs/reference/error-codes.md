@@ -7,7 +7,7 @@ with a concrete fix. The web API returns these in the error payload
 (`GenerationError.as_dict()`); editors use them for inline feedback.
 
 Classification is by exception type: parsers raise the typed exceptions in
-`errors.py`, and `generation_errors.classify_exception()` reads the class's
+`musicgen/errors.py`, and `generation_errors.classify_exception()` reads the class's
 `error_type`/`code` and looks up the suggestion. Errors that arrive as bare
 message strings (deep engine raises, `argparse` exits) fall back to
 message-pattern matching in `generation_errors.classify_error()`.
@@ -38,7 +38,7 @@ message-pattern matching in `generation_errors.classify_error()`.
 - **`error_type` is for UI routing** (which editor to highlight);
   **`code` is for programmatic handling and support** ("what exactly
   failed").
-- **Adding a new error**: subclass `TokenSyntaxError` in `errors.py` with
+- **Adding a new error**: subclass `TokenSyntaxError` in `musicgen/errors.py` with
   fresh `error_type`/`code`, add its suggestion to
-  the `ErrorClassifier` registry in `generation_errors.py`, document it here, and pin it in
+  the `ErrorClassifier` registry in `musicgen/web/generation_errors.py`, document it here, and pin it in
   `tests/test_errors.py`.

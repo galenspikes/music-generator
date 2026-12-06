@@ -15,10 +15,10 @@ import random
 import threading
 from concurrent.futures import ThreadPoolExecutor
 
-import generator_api as api
-import token_inspect
-import mtheory
-import percussion
+from musicgen.web import generator_api as api
+from musicgen.web import token_inspect
+from musicgen.recipes import CHORD_RECIPES_PATH, RecipeCache
+from musicgen.percussion.drum_map import get_drum_map, set_active_drum_map
 
 
 # A small arrangement exercising the song path's randomness: fills,
@@ -129,7 +129,7 @@ class TestConcurrentGeneration:
 
 class TestThreadSafeCaches:
     def test_recipe_cache_concurrent_cold_start(self):
-        cache = mtheory.RecipeCache(mtheory.CHORD_RECIPES_PATH)
+        cache = RecipeCache(CHORD_RECIPES_PATH)
         results = []
         barrier = threading.Barrier(8)
 
@@ -154,13 +154,13 @@ class TestThreadSafeCaches:
 
         def reader():
             while not stop.is_set():
-                m = percussion.get_drum_map()
+                m = get_drum_map()
                 if not isinstance(m, dict) or "b" not in m:
                     errors_seen.append(m)
 
         def writer():
             while not stop.is_set():
-                percussion.set_active_drum_map(None)
+                set_active_drum_map(None)
 
         threads = [threading.Thread(target=reader) for _ in range(4)]
         threads += [threading.Thread(target=writer) for _ in range(2)]

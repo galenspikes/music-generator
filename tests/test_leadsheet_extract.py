@@ -8,8 +8,8 @@ of tests generate a real PDF (via reportlab, dev-only) and drive
 real MIDI render — proving the whole pipeline, not just the parsing.
 """
 
-import leadsheet as ls
-import leadsheet_extract as le
+from musicgen import leadsheet as ls
+from musicgen import leadsheet_extract as le
 import pytest
 
 reportlab = pytest.importorskip("reportlab")
@@ -176,7 +176,7 @@ def test_full_pipeline_pdf_to_song_yml_to_midi(tmp_path):
     yml_path = tmp_path / "song.yml"
     yml_path.write_text(yml_text, encoding="utf-8")
 
-    import arrangement as arr
+    from musicgen import arrangement as arr
     spec = arr.load_spec(str(yml_path), vel_mode_chords="uniform",
                          vel_mode_drums="uniform")
     out = str(tmp_path / "song.mid")

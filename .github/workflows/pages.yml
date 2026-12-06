@@ -22,7 +22,7 @@ on:
       - ".github/workflows/pages.yml"
       # the in-browser apps bundle the engine, so engine changes redeploy them
       - "webapp/**"
-      - "*.py"
+      - "musicgen/**"
       - "config.json"
       - "library/**"
       - "songs/**"

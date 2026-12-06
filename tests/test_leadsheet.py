@@ -6,9 +6,9 @@ feeds directly into it.
 
 import pytest
 
-import arrangement as arr
-import leadsheet as ls
-import tokens as tk
+from musicgen import arrangement as arr
+from musicgen import leadsheet as ls
+from musicgen import chord_tokens as tk
 
 # Every row of the plan's documented mapping table (leadsheet-import-plan.md
 # Stage 3), plus common real-world variants.

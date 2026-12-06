@@ -15,10 +15,10 @@ import logging
 import mido
 import pytest
 
-import generator_api as api
+from musicgen.web import generator_api as api
 import music_generator as mg
-from generation_errors import GenerationError
-from mtheory import DRUM_CH
+from musicgen.web.generation_errors import GenerationError
+from musicgen.notes import DRUM_CH
 
 FLAT = {"keys": "C::maj7, A::min9, G::13", "seconds": 8, "bpm": 120, "seed": 1}
 KISS = "songs/kiss.yml"
@@ -168,7 +168,7 @@ class TestGenerateErrors:
         assert str(failure({})) == "invalid arguments"
 
     def test_a_failure_is_logged_with_the_spec_hash(self, caplog):
-        with caplog.at_level(logging.ERROR, logger="generator_api"):
+        with caplog.at_level(logging.ERROR, logger="musicgen.web.generator_api"):
             failure({"keys": "ZZ"})
         (record,) = caplog.records
         assert "code=ERR_CHORD_001" in record.getMessage()

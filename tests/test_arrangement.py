@@ -2,13 +2,14 @@
 
 import pytest
 
-from composition import build_chord_timeline
-from events import render_events
-from midiout import MidiOut
-from mtheory import DUR_MAP, resolve_instrument
-from percussion import get_drum_map
-from tokens import key_roots
-import arrangement as A
+from musicgen.composition import build_chord_timeline
+from musicgen.events import render_events
+from musicgen.midiout import MidiOut
+from musicgen.notes import DUR_MAP
+from musicgen.instruments import resolve_instrument
+from musicgen.percussion.drum_map import get_drum_map
+from musicgen.chord_tokens import key_roots
+from musicgen import arrangement as A
 
 
 RAW = {
@@ -140,9 +141,9 @@ def test_expand_form_bad_entry_errors():
 # --- Thread 1b: cross-section voice-leading continuity --------------------
 
 def test_build_chord_timeline_prev_sop_seeds_first_voicing():
-    from mtheory import ChordDef
-    import composition as C
-    from voicing import realize_SATB
+    from musicgen.notes import ChordDef
+    from musicgen import composition as C
+    from musicgen.voicing import realize_SATB
 
     chord = ChordDef(root_pc=0, pcs=(0, 4, 7))
     tl_seeded = C.build_chord_timeline([chord], beats_total=1.0,
@@ -179,10 +180,11 @@ def test_parse_transition_fill_units():
 
 
 def test_apply_transition_fill_replaces_tail():
-    import percussion as P
-    main = P.quantize_to_grid(P.parse_pattern("qk,qk,qk,qk"))
-    fill = P.quantize_to_grid(P.parse_pattern("er,er,er,er,er,er,er,er"))
-    drum_tl = P.build_drum_timeline_with_fills(main, None, 4.0, 0.0)
+    from musicgen.percussion.timeline import build_drum_timeline_with_fills
+    from musicgen.percussion.tokens import parse_pattern, quantize_to_grid
+    main = quantize_to_grid(parse_pattern("qk,qk,qk,qk"))
+    fill = quantize_to_grid(parse_pattern("er,er,er,er,er,er,er,er"))
+    drum_tl = build_drum_timeline_with_fills(main, None, 4.0, 0.0)
 
     out = A._apply_transition_fill(drum_tl, 4.0, "1bar", main, [fill])
 
@@ -514,7 +516,7 @@ def test_lead_render_puts_notes_on_lead_channel(tmp_path):
     out = str(tmp_path / "song.mid")
     A.render(spec, out)
     import mido
-    from mtheory import LEAD_CH
+    from musicgen.notes import LEAD_CH
     mid = mido.MidiFile(out)
     lead_notes = [m for tr in mid.tracks for m in tr
                   if m.type == "note_on" and m.velocity > 0

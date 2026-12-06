@@ -1,4 +1,4 @@
-"""The percussion token language (percussion_tokens): one token
+"""The percussion token language (musicgen.percussion.tokens): one token
 ``<duration><drum letters>[modifiers]``, comma-separated patterns, grid
 quantisation, chord-interrupter motifs and pocket specs.
 
@@ -7,11 +7,11 @@ whenever a parser changes."""
 
 import pytest
 
-from errors import EmptyTokenError, InvalidDrumLetterError, InvalidDurationError
-from percussion_map import get_drum_map
-from percussion_tokens import (GRID_STEP, PercHit, parse_chord_interrupters,
-                               parse_many_patterns, parse_pattern, parse_pocket_spec,
-                               parse_single_token, quantize_to_grid)
+from musicgen.errors import EmptyTokenError, InvalidDrumLetterError, InvalidDurationError
+from musicgen.percussion.drum_map import get_drum_map
+from musicgen.percussion.tokens import (
+    GRID_STEP, PercHit, parse_chord_interrupters, parse_many_patterns, parse_pattern,
+    parse_pocket_spec, parse_single_token, quantize_to_grid)
 
 DM = get_drum_map()
 KICK, SNARE, CLOSED_HAT = DM["b"], DM["c"], DM["g"]

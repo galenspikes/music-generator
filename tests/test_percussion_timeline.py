@@ -1,4 +1,4 @@
-"""Drum timelines (percussion_timeline): choosing main vs fill patterns,
+"""Drum timelines (musicgen.percussion.timeline): choosing main vs fill patterns,
 unrolling them over time (flat, with fills, in stages), the timeline
 transforms (pocket, ghost notes, kick onsets), and the PercPlan built from
 CLI arguments."""
@@ -7,13 +7,13 @@ import random
 
 import pytest
 
-from params import build_parser
-from percussion_map import get_drum_map
-from percussion_timeline import (PercStage, add_ghost_notes, apply_pocket,
-                                 build_drum_segment, build_drum_timeline_from_main,
-                                 build_drum_timeline_stages, build_drum_timeline_with_fills,
-                                 build_perc_from_args, choose_perc_pattern, kick_onsets)
-from percussion_tokens import PercHit, parse_pattern, quantize_to_grid
+from musicgen.params import build_parser
+from musicgen.percussion.drum_map import get_drum_map
+from musicgen.percussion.timeline import (
+    PercStage, add_ghost_notes, apply_pocket, build_drum_segment, build_drum_timeline_from_main,
+    build_drum_timeline_stages, build_drum_timeline_with_fills, build_perc_from_args,
+    choose_perc_pattern, kick_onsets)
+from musicgen.percussion.tokens import PercHit, parse_pattern, quantize_to_grid
 
 KICK = PercHit(note=36)
 SNARE = PercHit(note=38)

@@ -1,7 +1,7 @@
 """Arrangement melody wiring: a section `melody` puts a real monophonic tune on
 the soprano channel and suppresses the SATB soprano (the arpeggio/block top)."""
 
-import arrangement as arr
+from musicgen import arrangement as arr
 
 
 def _sop(events):
