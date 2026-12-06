@@ -78,7 +78,7 @@ FluidSynth (→ WAV) and ffmpeg (loudness normalize / boost), landing audio unde
 ## Why this shape
 
 The strict left-to-right flow — *parse to data, realize, assemble, emit* — is what
-lets the token tests (`tests/test_tokens.py`) pin the parsers in isolation and the
+lets the token tests (`tests/test_tokens.py`, `tests/test_percussion_tokens.py`) pin the parsers in isolation and the
 integration tests exercise each mode end to end. It also keeps the two render paths (the
 flat ostinato loop and the multi-section arrangement) as different *front ends* that
 converge on the same event-timeline → MIDI back end.

@@ -273,7 +273,9 @@ def build_parser() -> argparse.ArgumentParser:
     ap.add_argument("--perc-interrupter-keys",
                     dest="perc_intr_keys",
                     nargs="*",
-                    default=None)
+                    default=None,
+                    help="Percussion-library groove keys whose fills join the "
+                         "interrupters (e.g. funk:4/4:med)")
     ap.add_argument("--perc-stages",
                     nargs="*",
                     default=None,
