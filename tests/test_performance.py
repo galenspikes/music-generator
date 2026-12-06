@@ -12,6 +12,7 @@ import statistics
 import time
 
 import generator_api as api
+import param_schema
 
 MEDIAN_BUDGET_S = 0.4  # review target is 0.1s; 4x headroom for slow CI
 
@@ -49,6 +50,6 @@ class TestGenerationPerformance:
     def test_parameter_schema_is_fast(self):
         """The UI fetches the schema at boot; keep it well under a frame
         budget's worth of work."""
-        med = _median_seconds(api.parameter_schema, runs=10)
+        med = _median_seconds(param_schema.parameter_schema, runs=10)
         print(f"\nparameter_schema median: {med * 1000:.1f}ms")
         assert med < 0.1

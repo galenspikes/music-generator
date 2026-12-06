@@ -1,0 +1,301 @@
+# Music Generator — Copyright (c) 2026 Galen Spikes. MIT License.
+# https://github.com/galenspikes/music-generator
+"""Songs, presets and theory demos on disk: what the web app lists, loads and
+saves. Every name that reaches the filesystem goes through :func:`slugify`
+and :func:`_safe_path_for`, so a name from an HTTP path can't escape its
+directory.
+
+The directories are module globals: the in-browser backend points
+``PRESETS_DIR`` and ``USER_SONGS_DIR`` at its persistent storage at startup
+(``inproc.configure_storage``), and tests point them at temp directories.
+"""
+
+from __future__ import annotations
+
+import json
+import re
+import threading
+from datetime import datetime
+from pathlib import Path
+
+import yaml
+
+from params import build_parser
+
+
+class StorageError(Exception):
+    """A song or preset could not be found, read or written."""
+
+
+REPO_ROOT = Path(__file__).resolve().parent
+SONGS_DIR = REPO_ROOT / "songs"
+USER_SONGS_DIR = SONGS_DIR / "user"          # songs saved from the web Song editor
+PRESETS_DIR = REPO_ROOT / "presets" / "user"
+
+_SLUG_UNSAFE_RE = re.compile(r"[^a-z0-9_-]+")
+_SLUG_DASH_RUN_RE = re.compile(r"-{2,}")
+
+
+def slugify(name: str) -> str:
+    """Turn arbitrary text into a filesystem-safe identifier: lowercase,
+    ``[a-z0-9_-]+``, no leading/trailing hyphens or repeated hyphens.
+
+    Every preset/song name that reaches the filesystem goes through this —
+    it's the only thing standing between a name coming from an HTTP path
+    parameter and a path-traversal write (``../../etc/passwd``), since a raw
+    ``PRESETS_DIR / f"{name}.json"`` does not resolve or reject ``..``
+    segments. Underscores are kept literal (not folded to ``-``) so this is
+    idempotent for existing ``songs/*.yml`` filenames like
+    ``four_organs`` / ``girl_from_ipanema`` — a raw name already in that form
+    round-trips unchanged, so it's safe to apply on every read as well as
+    every write.
+    """
+    slug = _SLUG_UNSAFE_RE.sub("-", name.strip().lower())
+    slug = _SLUG_DASH_RUN_RE.sub("-", slug).strip("-")
+    return slug or "untitled"
+
+
+def _safe_path_for(directory: Path, name: str, suffix: str) -> Path:
+    """Slugify ``name`` and join it to ``directory``, then verify the result
+    can't have escaped (defense in depth on top of slugify's character
+    restriction)."""
+    path = directory / f"{slugify(name)}{suffix}"
+    if path.resolve().parent != directory.resolve():
+        raise StorageError(f"Invalid name '{name}'")
+    return path
+
+
+def _song_path(name: str) -> Path | None:
+    """Resolve a song name to its .yml, user songs shadowing built-ins.
+    Goes through :func:`_safe_path_for`, so a name from an HTTP path can't
+    escape the songs directories."""
+    for base in (USER_SONGS_DIR, SONGS_DIR):
+        p = _safe_path_for(base, name, ".yml")
+        if p.exists():
+            return p
+    return None
+
+
+def list_songs() -> list[dict]:
+    """List all available songs — built-ins plus user songs (which shadow a
+    built-in of the same name and are flagged ``user: True``).
+
+    Title/description come from a real YAML parse, so block scalars
+    (``description: >`` spanning several lines) and quoted values read
+    correctly. An unparseable file still lists, under its filename."""
+    by_name: dict[str, dict] = {}
+    for base, is_user in ((SONGS_DIR, False), (USER_SONGS_DIR, True)):
+        if not base.exists():
+            continue
+        for yml in sorted(base.glob("*.yml")):
+            title, description = yml.stem, ""
+            try:
+                data = yaml.safe_load(yml.read_text(encoding="utf-8"))
+            except (OSError, yaml.YAMLError):
+                data = None
+            if isinstance(data, dict):
+                title = str(data.get("title") or title).strip()
+                description = " ".join(str(data.get("description") or "").split())
+            by_name[yml.stem] = {
+                "name": yml.stem, "title": title,
+                "description": description, "user": is_user,
+            }
+    return sorted(by_name.values(), key=lambda s: (not s["user"], s["title"].lower()))
+
+
+def _read_song(name: str) -> tuple[Path, dict]:
+    """A song's path and its parsed document (``{}`` if it isn't a mapping)."""
+    path = _song_path(name)
+    if path is None:
+        raise StorageError(f"Song '{name}' not found")
+    try:
+        data = yaml.safe_load(path.read_text(encoding="utf-8"))
+    except (OSError, yaml.YAMLError) as e:
+        raise StorageError(f"Failed to parse song '{name}': {e}") from e
+    return path, data if isinstance(data, dict) else {}
+
+
+def load_song(name: str) -> dict:
+    """Load a song YAML and return all params (defaults + derived)."""
+    song_path, song_data = _read_song(name)
+
+    spec = {"song": str(song_path)}
+
+    # Extract top-level song properties
+    if "tempo" in song_data:
+        spec["bpm"] = song_data["tempo"]
+    if "soundfont" in song_data:
+        spec["sf2"] = song_data["soundfont"]
+
+    # Extract defaults section
+    defaults = song_data.get("defaults", {})
+    if "instrument" in defaults:
+        spec["instrument"] = defaults["instrument"]
+    if "voices" in defaults:
+        voices = defaults["voices"]
+        if voices:
+            voice_instrument = []
+            for voice, instr in voices.items():
+                voice_instrument.append(f"{voice}={instr}")
+            spec["voice_instrument"] = voice_instrument
+
+    bass_cfg = defaults.get("bass", {})
+    if isinstance(bass_cfg, dict):
+        if "style" in bass_cfg:
+            spec["bass_style"] = bass_cfg["style"]
+        if "step" in bass_cfg:
+            spec["bass_step"] = bass_cfg["step"]
+
+    if "satb" in defaults:
+        spec["satb_style"] = defaults["satb"]
+    if "chord_length" in defaults:
+        spec["chord_len"] = defaults["chord_length"]
+
+    perc_cfg = defaults.get("perc", {})
+    if isinstance(perc_cfg, dict):
+        if "main" in perc_cfg:
+            spec["perc_main"] = perc_cfg["main"]
+        if "interrupters" in perc_cfg:
+            spec["perc_interrupters"] = perc_cfg["interrupters"]
+        if "fill_rate" in perc_cfg:
+            spec["perc_fill_rate"] = perc_cfg["fill_rate"]
+
+    # Extract chord progression from sections
+    sections = song_data.get("sections", [])
+    if sections:
+        keys_list = []
+        for section in sections:
+            section_keys = section.get("keys", "")
+            if section_keys:
+                reps = section.get("repeat", 1)
+                for _ in range(reps):
+                    keys_list.append(section_keys)
+        if keys_list:
+            spec["keys"] = ", ".join(keys_list)
+
+    return spec
+
+
+def load_song_raw(name: str) -> dict:
+    """Return the raw song document (title, tempo, defaults, sections) for the
+    Song editor — the full arrangement, not the flattened play spec."""
+    return _read_song(name)[1]
+
+
+def save_user_song(name: str, data: dict) -> dict:
+    """Write a song document to songs/user/<slug>.yml. User songs shadow a
+    built-in of the same name; built-ins are never overwritten."""
+    if not isinstance(data, dict) or not data.get("sections"):
+        raise StorageError("A song needs at least one section.")
+    USER_SONGS_DIR.mkdir(parents=True, exist_ok=True)
+    path = _safe_path_for(USER_SONGS_DIR, str(name), ".yml")
+    slug = path.stem
+    path.write_text(yaml.safe_dump(data, sort_keys=False, allow_unicode=True),
+                    encoding="utf-8")
+    return {"name": slug, "path": str(path), "user": True}
+
+
+THEORY_DEMOS_PATH = REPO_ROOT / "library" / "theory_demos.json"
+_DEMOS_LOCK = threading.Lock()
+_DEMOS_CACHE: list[dict] | None = None
+
+
+def _spec_from_cli_args(argv: list[str]) -> dict:
+    """Parse CLI flags into a web spec holding only the non-default values,
+    so the UI can lay it over the engine's defaults. Raises StorageError
+    on flags the parser rejects."""
+    ap = build_parser()
+    try:
+        ns = ap.parse_args([str(a) for a in argv])
+    except SystemExit as exc:
+        raise StorageError(f"Invalid demo arguments: {argv}") from exc
+    return {dest: value for dest, value in vars(ns).items()
+            if value != ap.get_default(dest)}
+
+
+def list_demos() -> list[dict]:
+    """The bundled theory demos (library/theory_demos.json): one short render
+    per harmonic idea. Each entry carries its CLI ``args`` and the equivalent
+    ``spec`` (non-default values only) for the webapp. Read once, cached."""
+    global _DEMOS_CACHE
+    with _DEMOS_LOCK:
+        if _DEMOS_CACHE is None:
+            raw = json.loads(THEORY_DEMOS_PATH.read_text(encoding="utf-8"))
+            _DEMOS_CACHE = [
+                {"name": d["slug"], "title": d["title"],
+                 "category": d["category"], "description": d["description"],
+                 "args": list(d["args"]), "spec": _spec_from_cli_args(d["args"])}
+                for d in raw["demos"]
+            ]
+        return [dict(d, spec=dict(d["spec"])) for d in _DEMOS_CACHE]
+
+
+def list_presets() -> list[dict]:
+    """List user presets with metadata."""
+    presets = []
+    PRESETS_DIR.mkdir(parents=True, exist_ok=True)
+    for preset_file in sorted(PRESETS_DIR.glob("*.json")):
+        try:
+            data = json.loads(preset_file.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            continue  # an unreadable preset is skipped, not fatal to the list
+        if not isinstance(data, dict):
+            continue
+        presets.append({
+            "name": preset_file.stem,
+            "title": data.get("title", preset_file.stem),
+            "description": data.get("description", ""),
+            "saved": data.get("saved", ""),
+        })
+    return presets
+
+
+def load_preset(name: str) -> dict:
+    """Load a user preset and return the spec."""
+    preset_path = _safe_path_for(PRESETS_DIR, name, ".json")
+    if not preset_path.exists():
+        raise StorageError(f"Preset '{name}' not found")
+
+    try:
+        data = json.loads(preset_path.read_text(encoding="utf-8"))
+    except (OSError, ValueError) as e:
+        raise StorageError(f"Failed to load preset '{name}': {e}") from e
+    if not isinstance(data, dict):
+        raise StorageError(f"Failed to load preset '{name}': not a preset file")
+    return data.get("spec", {})
+
+
+def save_preset(name: str, spec: dict, title: str = "", description: str = "") -> dict:
+    """Save a user preset with metadata."""
+    PRESETS_DIR.mkdir(parents=True, exist_ok=True)
+    preset_path = _safe_path_for(PRESETS_DIR, name, ".json")
+
+    data = {
+        "title": title or name,
+        "description": description,
+        "spec": spec,
+        "saved": datetime.now().isoformat(),
+    }
+
+    try:
+        preset_path.write_text(json.dumps(data, indent=2), encoding="utf-8")
+    except (OSError, TypeError, ValueError) as e:
+        raise StorageError(f"Failed to save preset '{name}': {e}") from e
+    return data
+
+
+def delete_preset(name: str) -> None:
+    """Delete a user preset. No-op (not an error) if it doesn't exist."""
+    preset_path = _safe_path_for(PRESETS_DIR, name, ".json")
+    preset_path.unlink(missing_ok=True)
+
+
+# The reserved preset name the app tries to boot into (docs/design-notes/
+# ui-homework.md: "the home, or a user-defined home preset" instead of always
+# the same hardcoded demo). Saving a preset under this name is how a user
+# designates their home; it's just a preset like any other otherwise.
+HOME_PRESET_NAME = "home"
+
+
+def has_home_preset() -> bool:
+    return _safe_path_for(PRESETS_DIR, HOME_PRESET_NAME, ".json").exists()

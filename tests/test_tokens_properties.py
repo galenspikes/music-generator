@@ -15,7 +15,7 @@ import string
 from hypothesis import given, settings
 from hypothesis import strategies as st
 
-import generator_api as api
+import token_inspect
 import mtheory
 import percussion
 import tokens
@@ -100,7 +100,7 @@ class TestChordTokenProperties:
     @given(text=garbage_text)
     @settings(max_examples=300)
     def test_parse_keys_api_never_raises(self, text):
-        res = api.parse_keys(text)
+        res = token_inspect.parse_keys(text)
         assert isinstance(res, dict)
         assert isinstance(res["ok"], bool)
         if not res["ok"]:
@@ -137,7 +137,7 @@ class TestPercTokenProperties:
     @given(text=garbage_text)
     @settings(max_examples=300)
     def test_parse_perc_api_never_raises(self, text):
-        res = api.parse_perc(text)
+        res = token_inspect.parse_perc(text)
         assert isinstance(res, dict)
         assert isinstance(res["ok"], bool)
 

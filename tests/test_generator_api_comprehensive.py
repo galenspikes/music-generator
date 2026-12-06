@@ -7,6 +7,11 @@ spec validation, generation, parameter schemas, and token parsing.
 import pytest
 
 import generator_api as api
+import generation_errors
+import param_schema
+import results
+import storage
+import token_inspect
 
 
 class TestGenerationError:
@@ -14,7 +19,7 @@ class TestGenerationError:
 
     def test_creation_with_message_only(self):
         """GenerationError can be created with just a message."""
-        err = api.GenerationError("Something went wrong")
+        err = generation_errors.GenerationError("Something went wrong")
         assert str(err) == "Something went wrong"
         assert err.error_type == "generation_error"
         assert err.code == "ERR_GEN_000"
@@ -22,7 +27,7 @@ class TestGenerationError:
 
     def test_creation_with_fields(self):
         """GenerationError supports error_type, code, and suggestion."""
-        err = api.GenerationError(
+        err = generation_errors.GenerationError(
             "Bad key",
             error_type="invalid_key",
             code="ERR_KEY_001",
@@ -34,7 +39,7 @@ class TestGenerationError:
 
     def test_as_dict(self):
         """as_dict() returns structured error information."""
-        err = api.GenerationError(
+        err = generation_errors.GenerationError(
             "Invalid chord",
             error_type="chord_error",
             suggestion="Try maj7, min7, 7",
@@ -52,7 +57,7 @@ class TestTrackInfoAndResults:
 
     def test_track_info_creation(self):
         """TrackInfo holds index, name, program, channel, notes."""
-        info = api.TrackInfo(
+        info = results.TrackInfo(
             index=0,
             name="Soprano",
             program=0,
@@ -65,7 +70,7 @@ class TestTrackInfoAndResults:
 
     def test_generation_result_creation(self):
         """GenerationResult holds MIDI data and metadata."""
-        result = api.GenerationResult(
+        result = results.GenerationResult(
             midi=b"test",
             tracks=[],
             duration_seconds=4.0,
@@ -78,13 +83,13 @@ class TestTrackInfoAndResults:
 
     def test_validation_result_creation(self):
         """ValidationResult indicates success or error."""
-        result = api.ValidationResult(ok=True, error=None)
+        result = results.ValidationResult(ok=True, error=None)
         assert result.ok is True
         assert result.error is None
 
     def test_validation_result_with_error(self):
         """ValidationResult can carry error details."""
-        result = api.ValidationResult(
+        result = results.ValidationResult(
             ok=False,
             error="Bad spec",
             suggestion="Check your input"
@@ -98,25 +103,25 @@ class TestParseKeys:
 
     def test_parse_keys_simple_roots(self):
         """parse_keys handles simple root list like 'C,G,D'."""
-        result = api.parse_keys("C,G,D", mode="ostinato")
+        result = token_inspect.parse_keys("C,G,D", mode="ostinato")
         assert isinstance(result, dict)
         # Should have keys with root/octave/inversion info
         assert len(result) > 0
 
     def test_parse_keys_with_colon_tokens(self):
         """parse_keys handles colon tokens like 'C::maj7,G::7'."""
-        result = api.parse_keys("C::maj7,G::7", mode="ostinato")
+        result = token_inspect.parse_keys("C::maj7,G::7", mode="ostinato")
         assert isinstance(result, dict)
 
     def test_parse_keys_invalid_root_returns_error(self):
         """Invalid root letter returns error in result."""
-        result = api.parse_keys("Z::maj7", mode="ostinato")
+        result = token_inspect.parse_keys("Z::maj7", mode="ostinato")
         assert result.get("ok") is False
         assert result.get("error") is not None
 
     def test_parse_keys_arrangement_mode(self):
         """parse_keys works with arrangement mode."""
-        result = api.parse_keys("C,G", mode="arrangement")
+        result = token_inspect.parse_keys("C,G", mode="arrangement")
         assert isinstance(result, dict)
 
 
@@ -125,17 +130,17 @@ class TestParsePerc:
 
     def test_parse_perc_basic_pattern(self):
         """parse_perc handles basic drum patterns."""
-        result = api.parse_perc("qbeg,qbceg", kind="drums")
+        result = token_inspect.parse_perc("qbeg,qbceg", kind="drums")
         assert isinstance(result, dict)
 
     def test_parse_perc_with_modifiers(self):
         """parse_perc handles modifiers like [vel=10,prob=0.8]."""
-        result = api.parse_perc("qb[vel=10],qe[prob=0.8]g", kind="drums")
+        result = token_inspect.parse_perc("qb[vel=10],qe[prob=0.8]g", kind="drums")
         assert isinstance(result, dict)
 
     def test_parse_perc_invalid_token_returns_error(self):
         """Invalid percussion token returns error in result."""
-        result = api.parse_perc("invalid_perc", kind="drums")
+        result = token_inspect.parse_perc("invalid_perc", kind="drums")
         assert result.get("ok") is False
         assert result.get("error") is not None
 
@@ -151,7 +156,7 @@ class TestValidate:
             "bpm": "120",
         }
         result = api.validate(spec)
-        assert isinstance(result, api.ValidationResult)
+        assert isinstance(result, results.ValidationResult)
         # Minimal spec should be valid
         assert result.ok is True
 
@@ -183,7 +188,7 @@ class TestValidate:
             "seconds": "4",
         }
         result = api.validate(spec)
-        assert isinstance(result, api.ValidationResult)
+        assert isinstance(result, results.ValidationResult)
 
 
 class TestGenerate:
@@ -198,7 +203,7 @@ class TestGenerate:
             "no-play": "true",
         }
         result = api.generate(spec)
-        assert isinstance(result, api.GenerationResult)
+        assert isinstance(result, results.GenerationResult)
         assert result.midi is not None
         assert len(result.midi) > 0
         assert result.duration_seconds == pytest.approx(2.0)
@@ -320,7 +325,7 @@ class TestGenerate:
             "keys": "Z::invalid",
             "seconds": "2",
         }
-        with pytest.raises(api.GenerationError):
+        with pytest.raises(generation_errors.GenerationError):
             api.generate(spec)
 
 
@@ -331,8 +336,7 @@ class TestEnvelopeFromBytes:
         """envelope_from_bytes function exists and is callable."""
         # This is a minimal test - the function works on rendered audio
         # For this unit test, we're just checking the function exists
-        assert hasattr(api, 'envelope_from_bytes')
-        assert callable(api.envelope_from_bytes)
+        assert callable(results.envelope_from_bytes)
 
 
 class TestClassifyError:
@@ -340,21 +344,21 @@ class TestClassifyError:
 
     def test_classify_error_bad_key(self):
         """Classifies 'Bad key' errors."""
-        err_type, suggestion, code = api.classify_error("Bad key 'ZZ'")
+        err_type, suggestion, code = generation_errors.classify_error("Bad key 'ZZ'")
         assert err_type is not None
         assert code is not None
 
     def test_classify_error_unknown_drum(self):
         """Classifies unknown drum letter errors."""
-        err_type, suggestion, code = api.classify_error(
+        err_type, suggestion, code = generation_errors.classify_error(
             "Unknown drum letter 'x' in token 'qx'"
         )
         assert err_type is not None
 
     def test_classified_returns_generation_error(self):
         """_classified() wraps errors in GenerationError."""
-        err = api._classified("Bad key 'ZZ'")
-        assert isinstance(err, api.GenerationError)
+        err = generation_errors.classified("Bad key 'ZZ'")
+        assert isinstance(err, generation_errors.GenerationError)
 
 
 class TestIntegration:
@@ -426,69 +430,69 @@ class TestErrorClassification:
 
     def test_classify_bad_key(self):
         """Recognizes invalid chord root."""
-        error_type, suggestion, code = api.classify_error("Bad key 'ZZ'")
+        error_type, suggestion, code = generation_errors.classify_error("Bad key 'ZZ'")
         assert error_type == "invalid_chord"
         assert "C, Db, D" in suggestion
         assert code == "ERR_CHORD_001"
 
     def test_classify_unknown_recipe(self):
         """Recognizes unknown chord recipe."""
-        error_type, suggestion, code = api.classify_error("Unknown chord recipe 'xyz'")
+        error_type, suggestion, code = generation_errors.classify_error("Unknown chord recipe 'xyz'")
         assert error_type == "invalid_recipe"
         assert code == "ERR_CHORD_002"
 
     def test_classify_missing_bass_note(self):
         """Recognizes missing slash chord bass."""
-        error_type, suggestion, code = api.classify_error("Missing bass note")
+        error_type, suggestion, code = generation_errors.classify_error("Missing bass note")
         assert error_type == "invalid_chord"
         assert code == "ERR_CHORD_003"
 
     def test_classify_unknown_drum_letter(self):
         """Recognizes invalid percussion letter."""
-        error_type, suggestion, code = api.classify_error("Unknown drum letter 'x'")
+        error_type, suggestion, code = generation_errors.classify_error("Unknown drum letter 'x'")
         assert error_type == "invalid_drum"
         assert code == "ERR_PERC_001"
 
     def test_classify_bad_duration(self):
         """Recognizes invalid duration specification."""
-        error_type, suggestion, code = api.classify_error("Bad duration in token 'x'")
+        error_type, suggestion, code = generation_errors.classify_error("Bad duration in token 'x'")
         assert error_type == "invalid_duration"
         assert "qb = quarter" in suggestion
         assert code == "ERR_DUR_001"
 
     def test_classify_incomplete_token(self):
         """Recognizes incomplete percussion token."""
-        error_type, suggestion, code = api.classify_error("Incomplete token")
+        error_type, suggestion, code = generation_errors.classify_error("Incomplete token")
         assert error_type == "invalid_duration"
         assert code == "ERR_DUR_001"
 
     def test_classify_repetition_error(self):
         """Recognizes repetition syntax errors."""
-        error_type, suggestion, code = api.classify_error("Bad repetition *N")
+        error_type, suggestion, code = generation_errors.classify_error("Bad repetition *N")
         assert error_type == "invalid_syntax"
         assert code == "ERR_SYNTAX_001"
 
     def test_classify_empty_token(self):
         """Recognizes empty tokens."""
-        error_type, suggestion, code = api.classify_error("Empty token")
+        error_type, suggestion, code = generation_errors.classify_error("Empty token")
         assert error_type == "invalid_syntax"
         assert code == "ERR_SYNTAX_002"
 
     def test_classify_empty_chain(self):
         """Recognizes empty chains."""
-        error_type, suggestion, code = api.classify_error("Empty chain")
+        error_type, suggestion, code = generation_errors.classify_error("Empty chain")
         assert error_type == "invalid_syntax"
         assert code == "ERR_SYNTAX_002"
 
     def test_classify_unknown_message(self):
         """Unknown error messages get generic classification."""
-        error_type, suggestion, code = api.classify_error("Some random error message")
+        error_type, suggestion, code = generation_errors.classify_error("Some random error message")
         assert error_type == "generation_error"
         assert code == "ERR_GEN_000"
 
     def test_classify_none_message(self):
         """None message is handled safely."""
-        error_type, suggestion, code = api.classify_error(None)
+        error_type, suggestion, code = generation_errors.classify_error(None)
         assert error_type == "generation_error"
         assert code == "ERR_GEN_000"
 
@@ -498,13 +502,13 @@ class TestParameterSchema:
 
     def test_parameter_schema_returns_list(self):
         """parameter_schema() returns a list of parameter specs."""
-        schema = api.parameter_schema()
+        schema = param_schema.parameter_schema()
         assert isinstance(schema, list)
         assert len(schema) > 0
 
     def test_parameter_spec_has_required_fields(self):
         """Each parameter spec is a dict with at least name and kind."""
-        schema = api.parameter_schema()
+        schema = param_schema.parameter_schema()
         for param in schema:
             assert isinstance(param, dict)
             required = {"name", "kind"}
@@ -512,7 +516,7 @@ class TestParameterSchema:
 
     def test_schema_entries_have_required_fields(self):
         """Each schema entry has name, kind, and help."""
-        schema = api.parameter_schema()
+        schema = param_schema.parameter_schema()
         for entry in schema:
             assert "name" in entry
             assert "kind" in entry or "choices" in entry
@@ -520,19 +524,19 @@ class TestParameterSchema:
 
     def test_schema_keys_parameter(self):
         """Keys parameter is in schema."""
-        schema = api.parameter_schema()
+        schema = param_schema.parameter_schema()
         names = [s["name"] for s in schema]
         assert "keys" in names
 
     def test_schema_seconds_parameter(self):
         """Seconds parameter is in schema."""
-        schema = api.parameter_schema()
+        schema = param_schema.parameter_schema()
         names = [s["name"] for s in schema]
         assert "seconds" in names
 
     def test_schema_bpm_parameter(self):
         """BPM parameter is in schema."""
-        schema = api.parameter_schema()
+        schema = param_schema.parameter_schema()
         names = [s["name"] for s in schema]
         assert "bpm" in names
 
@@ -542,12 +546,12 @@ class TestSongManagement:
 
     def test_list_songs_returns_list(self):
         """list_songs() returns a list."""
-        songs = api.list_songs()
+        songs = storage.list_songs()
         assert isinstance(songs, list)
 
     def test_list_songs_structure(self):
         """Each song has name and title fields."""
-        songs = api.list_songs()
+        songs = storage.list_songs()
         if songs:
             for song in songs:
                 assert "name" in song
@@ -555,18 +559,18 @@ class TestSongManagement:
 
     def test_load_song_with_valid_name(self):
         """load_song() can load a valid song."""
-        songs = api.list_songs()
+        songs = storage.list_songs()
         if songs:
             song_name = songs[0]["name"]
-            song = api.load_song(song_name)
+            song = storage.load_song(song_name)
             assert song is not None
             assert isinstance(song, dict)
 
     def test_load_song_returns_dict(self):
         """load_song() returns a dictionary spec."""
-        songs = api.list_songs()
+        songs = storage.list_songs()
         if songs:
-            song = api.load_song(songs[0]["name"])
+            song = storage.load_song(songs[0]["name"])
             assert isinstance(song, dict)
 
 
@@ -575,12 +579,12 @@ class TestPresetManagement:
 
     def test_list_presets_returns_list(self):
         """list_presets() returns a list."""
-        presets = api.list_presets()
+        presets = storage.list_presets()
         assert isinstance(presets, list)
 
     def test_list_presets_structure(self):
         """Each preset has name and title."""
-        presets = api.list_presets()
+        presets = storage.list_presets()
         if presets:
             for preset in presets:
                 assert "name" in preset
@@ -592,30 +596,30 @@ class TestPresetManagement:
         name = "test_preset_xyz"
 
         try:
-            api.save_preset(name, spec, title="Test Preset")
-            loaded = api.load_preset(name)
+            storage.save_preset(name, spec, title="Test Preset")
+            loaded = storage.load_preset(name)
 
             assert loaded is not None
             assert isinstance(loaded, dict)
         finally:
-            api.delete_preset(name)
+            storage.delete_preset(name)
 
     def test_delete_preset(self):
         """Can delete a preset."""
         spec = {"keys": "C::maj", "seconds": "1"}
         name = "test_delete_xyz"
 
-        api.save_preset(name, spec)
-        api.delete_preset(name)
+        storage.save_preset(name, spec)
+        storage.delete_preset(name)
 
         # Verify it's gone by checking list
-        presets = api.list_presets()
+        presets = storage.list_presets()
         names = [p["name"] for p in presets]
         assert name not in names
 
     def test_has_home_preset(self):
         """has_home_preset() returns boolean."""
-        result = api.has_home_preset()
+        result = storage.has_home_preset()
         assert isinstance(result, bool)
 
     def test_save_preset_with_description(self):
@@ -624,13 +628,13 @@ class TestPresetManagement:
         name = "test_desc_xyz"
 
         try:
-            api.save_preset(name, spec, title="Title",
+            storage.save_preset(name, spec, title="Title",
                             description="Test description")
-            loaded = api.load_preset(name)
+            loaded = storage.load_preset(name)
 
             assert loaded is not None
         finally:
-            api.delete_preset(name)
+            storage.delete_preset(name)
 
 
 class TestEnvelopeExtraction:
@@ -642,7 +646,7 @@ class TestEnvelopeExtraction:
         spec = {"keys": "C::maj7", "seconds": "1"}
         result = api.generate(spec)
 
-        envelope = api.envelope_from_bytes(result.midi, result.duration_seconds)
+        envelope = results.envelope_from_bytes(result.midi, result.duration_seconds)
         assert isinstance(envelope, list)
         assert len(envelope) > 0
         assert all(isinstance(x, (int, float)) for x in envelope)
@@ -652,7 +656,7 @@ class TestEnvelopeExtraction:
         spec = {"keys": "C::maj7", "seconds": "1"}
         result = api.generate(spec)
 
-        envelope = api.envelope_from_bytes(result.midi, result.duration_seconds, buckets=30)
+        envelope = results.envelope_from_bytes(result.midi, result.duration_seconds, buckets=30)
         assert len(envelope) == 30
 
 
@@ -661,17 +665,17 @@ class TestSlugify:
 
     def test_slugify_simple_name(self):
         """Slugify converts to lowercase."""
-        slug = api.slugify("Test Preset")
+        slug = storage.slugify("Test Preset")
         assert slug == slug.lower()
 
     def test_slugify_removes_spaces(self):
         """Slugify handles spaces."""
-        slug = api.slugify("My Test Preset")
+        slug = storage.slugify("My Test Preset")
         assert " " not in slug
 
     def test_slugify_removes_special_chars(self):
         """Slugify removes special characters."""
-        slug = api.slugify("Test!@#$%Preset")
+        slug = storage.slugify("Test!@#$%Preset")
         # Slugify produces a valid identifier/slug
         assert isinstance(slug, str)
         assert len(slug) > 0
@@ -683,10 +687,10 @@ class TestApiClasses:
 
     def test_parameter_schema_class_backs_facade(self):
         """parameter_schema() and a fresh ParameterSchema agree."""
-        assert api.ParameterSchema().specs() == api.parameter_schema()
+        assert param_schema.ParameterSchema().specs() == param_schema.parameter_schema()
 
     def test_coerce_scalars_and_lists(self):
-        schema = api.ParameterSchema()
+        schema = param_schema.ParameterSchema()
         actions = schema.actions_by_dest()
         assert schema.coerce(actions["bpm"], "120") == 120
         assert schema.coerce(actions["seconds"], "8") == 8.0
@@ -694,18 +698,18 @@ class TestApiClasses:
         assert schema.coerce(actions["perc_interrupters"], "") == []
 
     def test_namespace_from_spec_ignores_unknown_keys(self):
-        args = api.ParameterSchema().namespace_from_spec(
+        args = param_schema.ParameterSchema().namespace_from_spec(
             {"bpm": 90, "not_a_real_flag": 1})
         assert args.bpm == 90
         assert not hasattr(args, "not_a_real_flag")
 
     def test_error_classifier_class_backs_facade(self):
-        clf = api.ErrorClassifier()
+        clf = generation_errors.ErrorClassifier()
         msg = "Bad key 'Q'"
-        assert clf.classify_message(msg) == api.classify_error(msg)
+        assert clf.classify_message(msg) == generation_errors.classify_error(msg)
 
     def test_result_serializer_channel_name(self):
-        ser = api.ResultSerializer()
+        ser = results.ResultSerializer()
         assert ser.channel_name(None) is None
         assert ser.channel_name(9) == "drums"
         assert ser.channel_name(0) == "soprano"
@@ -713,7 +717,7 @@ class TestApiClasses:
     def test_result_serializer_from_bytes_roundtrip(self):
         """result_from_bytes rebuilds tracks/duration/envelope from raw MIDI."""
         res = api.generate({"keys": "C, G", "seconds": 4})
-        rebuilt = api.ResultSerializer().result_from_bytes(res.midi, "song")
+        rebuilt = results.ResultSerializer().result_from_bytes(res.midi, "song")
         assert rebuilt.mode == "song"
         assert rebuilt.duration_seconds > 0
         assert [t.as_dict() for t in rebuilt.tracks] == \

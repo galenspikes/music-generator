@@ -7,10 +7,10 @@ with a concrete fix. The web API returns these in the error payload
 (`GenerationError.as_dict()`); editors use them for inline feedback.
 
 Classification is by exception type: parsers raise the typed exceptions in
-`errors.py`, and `generator_api.classify_exception()` reads the class's
+`errors.py`, and `generation_errors.classify_exception()` reads the class's
 `error_type`/`code` and looks up the suggestion. Errors that arrive as bare
 message strings (deep engine raises, `argparse` exits) fall back to
-message-pattern matching in `generator_api.classify_error()`.
+message-pattern matching in `generation_errors.classify_error()`.
 
 ## Registry
 
@@ -28,7 +28,7 @@ message-pattern matching in `generator_api.classify_error()`.
 | `ERR_ARG_001` | `invalid_argument` | — (raised structured at the API boundary) | `seconds` out of the API's 0–600 range (non-positive or resource-abusive). | Pick a length from 1 to 600 seconds. |
 | `ERR_ARG_002` | `invalid_argument` | — (raised structured at the API boundary) | `bpm` out of the API's 1–960 range. | Pick a tempo between 40 and 300 BPM. |
 | `ERR_ARG_003` | `invalid_argument` | `SpecError` | The spec as a whole is invalid: malformed `--voice-instrument`, `--vamp` with a contradicting flag. | The message names the setting. |
-| `ERR_SONG_001` | `invalid_song` | — (raised structured at the API boundary) | A song document from the Song editor with no sections. | Add a section with some chords. |
+| `ERR_SONG_001` | `invalid_song` | — (raised structured at the API boundary) | A song document sent to Generate & Play with no sections. | Add a section with some chords. |
 | `ERR_GEN_000` | `generation_error` | — (unclassified fallback) | Anything the registry doesn't recognise. | Points at the token grammar doc. |
 
 ## Conventions
@@ -40,5 +40,5 @@ message-pattern matching in `generator_api.classify_error()`.
   failed").
 - **Adding a new error**: subclass `TokenSyntaxError` in `errors.py` with
   fresh `error_type`/`code`, add its suggestion to
-  `generator_api._EXC_SUGGESTIONS`, document it here, and pin it in
+  the `ErrorClassifier` registry in `generation_errors.py`, document it here, and pin it in
   `tests/test_errors.py`.

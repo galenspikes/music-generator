@@ -102,7 +102,12 @@ music-generator/
   voicing.py              # SATB / dense / bass / arpeggio / counterpoint voicing
   midiout.py              # MidiOut — the mido-backed MIDI writer
   composition.py          # progressions, chord families, harmony timelines
-  generator_api.py        # in-process API seam shared by the CLI and webapp
+  generator_api.py        # in-process API seam for the web app: generate / validate
+  param_schema.py         # spec <-> CLI flags; the UI's parameter list
+  results.py              # generation result types (MIDI + track info + envelope)
+  generation_errors.py    # GenerationError + error codes and suggestions
+  token_inspect.py        # chord/percussion tokens described for the editors
+  storage.py              # songs, presets, theory demos on disk
   arrangement.py          # YAML song-file arrangements
   leadsheet.py             # lead-sheet chord-symbol -> token DSL, IR -> song.yml
   leadsheet_extract.py     # PDF -> chart IR extraction (text-layer PDFs)
