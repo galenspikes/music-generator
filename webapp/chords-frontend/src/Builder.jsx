@@ -283,10 +283,7 @@ export default function Builder({
   };
 
   // Driven by `blocks`/`segments` (via buildProgrammedSteps), not
-  // `parsed.chords` directly — an empty `keys` string is a quirky special case
-  // server-side (mg.key_roots("") returns a default 12-chord demo circle
-  // rather than []), which would otherwise make an empty builder look like it
-  // has something to play.
+  // `parsed.chords` directly, so each step keeps its block's play mode.
   const programmedSteps = buildProgrammedSteps();
 
   // Play (or restart) the whole progression. `loopFlag` decides whether it
