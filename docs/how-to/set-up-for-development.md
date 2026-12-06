@@ -38,11 +38,10 @@ Run `make help` to list every target.
   token tests (`tests/test_tokens.py`), and update
   [../reference/token-grammar.md](../reference/token-grammar.md) if the grammar
   changes.
-- **Keep the layering intact.** The engine is split into dependency-ordered
-  modules (`mtheory` → `percussion`/`tokens`/`voicing`/`midiout` → `composition` →
-  `music_generator`); a module imports only layers above it, and satellites
-  (`arrangement`, `lead`, `melody`, `generator_api`) import the core,
-  never the reverse. See [../explanation/architecture.md](../explanation/architecture.md).
+- **Keep the layering intact.** Modules import only layers below them, with
+  no cycles, and nothing imports a front end (`music_generator`,
+  `generator_api`, the web backend). `tests/test_architecture.py` enforces
+  this. See [../explanation/architecture.md](../explanation/architecture.md).
 - **Tests are the contract.** `tests/test_integration.py` renders every mode
   end-to-end; keep it green through refactors.
 - **Commit hygiene.** One logical change per commit; commit/push only when asked.
@@ -51,5 +50,5 @@ Run `make help` to list every target.
 
 Ruff is configured for high-signal rules (pyflakes + the pycodestyle error
 classes) in `pyproject.toml`. Line length (`E501`) is intentionally not enforced.
-`music_generator.py` re-exports the engine via star imports on purpose, so `F403`
-is ignored there — that's the documented backward-compat seam, not an oversight.
+There are no per-file exemptions. The import-structure rules (no cycles, front
+ends on top) are tests, not lint: see `tests/test_architecture.py`.

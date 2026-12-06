@@ -64,18 +64,15 @@ explicit context passing — expect keyword-only *additions*:
 - `midiout.MidiOut` (constructor + `chord_block`, `dense_block`,
   `drums_block`, `play_voice_note`, `save`, `write_stems`)
 - `percussion.build_perc_from_args` and the `build_drum_timeline_*` family
-- `music_generator.build_flat_midi(args)`, `build_parser()`,
-  `apply_arg_normalization(args)`, `song_overrides_from_args(args, include)`
+- `flat_render.build_flat_midi(args)`
+- `params.build_parser()`, `apply_vamp(args, is_set)`,
+  `apply_arg_normalization(args)`, `resolve_keys_preset(args)`,
+  `song_overrides_from_args(args, include)`
 - `arrangement.load_spec(path, ...)`, `arrangement.render(spec, out)`
-- `music_generator.SpecError`
+- `errors.SpecError`
 
-## Re-exports through `music_generator`
-
-`music_generator` star-re-exports every engine module's `__all__`, so
-`mg.build_harmony_events`, `mg.parse_single_token`, `mg.MidiOut` etc. all
-work. **Guaranteed**: every name listed above stays reachable both from its
-home module and through `music_generator`. Anything else you find on `mg`
-(logging setup, path constants, manifest helpers) is internal.
+Import each name from the module that defines it. `music_generator` is the
+CLI only and re-exports nothing.
 
 ## Internal — do not build on
 

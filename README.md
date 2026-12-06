@@ -90,7 +90,11 @@ Output from CLI generation lands in `output/{midi,audio,metadata}/<slug>/`
 
 ```
 music-generator/
-  music_generator.py     # CLI + orchestration; re-exports the engine below
+  music_generator.py     # the CLI: parse argv, render, write output/ + manifest
+  params.py               # the parameter set (CLI flags = API schema) + spec resolution
+  flat_render.py          # the flat render path: one chart + groove, looped
+  events.py               # the event stream and its dispatch onto MidiOut
+  errors.py               # typed exceptions with machine-readable codes
   mtheory.py              # note/pitch tables, key parsing, chord recipes (base layer)
   theory.py                # pitch-class set analysis (Forte numbers, prime forms) for chord_reference.py
   tokens.py               # chord token DSL (colon chords, repetition, key expansion)

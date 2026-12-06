@@ -30,17 +30,17 @@ progression** (from `--keys`, or a shuffled/complete circle-of-fifths) and an
 
 ## Module map
 
-The core is a **layered set of engine modules** with a thin CLI/orchestration
-shell on top, surrounded by **satellites**. Within the core, a module imports
-only modules *above* it in the layering (no cycles). `music_generator.py`
-re-exports every public name (star imports), so callers that reach through
-`music_generator` (`mg.build_harmony_events`, etc.) keep working.
+The core is a **layered set of engine modules**, surrounded by **satellites**,
+with the **front ends** (the CLI, the API seam, the web backend) on top. A
+module imports only modules *below* it in the layering: no cycles, and nothing
+imports a front end. Import a name from the module that defines it; there are
+no re-export shims. `tests/test_architecture.py` enforces these rules.
 
 ### Core (layered engine)
 
 | Module | Responsibility | Depends on |
 |---|---|---|
-| **`errors.py`** | Typed DSL exceptions (`TokenSyntaxError` and subclasses, all `ValueError`s) carrying machine-readable `error_type`/`code`, so the API boundary classifies errors by `isinstance` instead of message regexes. Import-free. | — (base layer) |
+| **`errors.py`** | Typed exceptions, all `ValueError`s carrying a machine-readable `error_type`/`code` so the API boundary classifies errors by `isinstance` instead of message regexes: `TokenSyntaxError` and subclasses (a malformed token) and `SpecError` (an invalid spec as a whole). Import-free. | — (base layer) |
 | **`mtheory.py`** | Note/pitch-class tables, duration + GM instrument maps, voice ranges + channels, `ChordDef`, key parsing, register helpers, chord-recipe loader. | errors |
 | **`theory.py`** | Pitch-class set analysis for the chord recipes: normal/prime form, interval-class vector, Forte number, consonance rating, character flags (symmetry, quartal, whole-tone/octatonic subsets). Feeds `chord_reference.py`'s generated reference; distinct from `mtheory.py` (which is note/instrument plumbing, not set theory). | mtheory |
 | **`percussion.py`** | Façade re-exporting the three percussion layers: **`percussion_map.py`** (active drum map load/set/get), **`percussion_tokens.py`** (the token DSL, `PercHit`, grid quantisation, pocket specs), **`percussion_timeline.py`** (`PercStage`/`PercPlan`, drum-timeline builders, `build_perc_from_args`). Import through the façade unless you want one layer. | mtheory |
@@ -48,7 +48,9 @@ re-exports every public name (star imports), so callers that reach through
 | **`voicing.py`** | `realize_SATB`, `realize_dense`, `build_bass_line`, `build_arpeggio_events`, `build_counterpoint_lines` + voice-leading helpers. | mtheory |
 | **`midiout.py`** | The `MidiOut` writer — mido-backed Type-1 serializer with stem splitting, humanisation, drum/chord scheduling. | mtheory, percussion_tokens |
 | **`composition.py`** | `build_progression` + chord-family pickers, `build_chord_timeline`, `build_dense_timeline`, `build_harmony_events`. | mtheory, tokens, voicing |
-| **`music_generator.py`** | CLI/`main`, manifest + master catalog, `render_events`/`resolve_out_path`, project paths, logging setup; re-exports all of the above. | everything above |
+| **`events.py`** | The event stream every render path produces (`(kind, when, dur, payload)`): swing, and `render_events`, which dispatches events onto a `MidiOut`. | midiout |
+| **`params.py`** | The parameter set (`build_parser`, also the web API's schema source) and spec resolution shared by every front end: `--vamp`, guardrails (`apply_arg_normalization`), key presets, song overrides, the CLI's "was this flag set?" predicate. | errors, mtheory, voicing |
+| **`flat_render.py`** | `build_flat_midi`: one chord chart + one groove looped to a length, the non-song render path. | composition, events, midiout, percussion, tokens |
 
 Key entry points:
 
@@ -76,8 +78,12 @@ Key entry points:
 - **`arrangement.py`** → core. The arrangement layer: a *song* is global settings
   plus an ordered list of *sections*, each rendered through the core and
   concatenated into one evolving piece. Driven by YAML song files (`songs/*.yml`).
-- **`generator_api.py`** → core. The **programmatic API seam** — the in-process
-  entry point the web UI and tests build on, sharing one render path with the CLI.
+- **`generator_api.py`** → core, params, flat_render, arrangement. The
+  **programmatic API seam** — the in-process entry point the web backend and
+  tests build on, sharing one render path with the CLI.
+- **`music_generator.py`** → params, flat_render, arrangement. The **CLI**:
+  parses `argv`, renders a song or the flat path, writes the `.mid` plus its
+  manifest under `output/`, updates the master catalog. Nothing imports it.
 - **`synth.py`** → (leaf, mido + numpy). In-process MIDI→WAV synthesis for the
   web preview path (`POST /api/audio`): additive harmonics per GM family plus
   synthesized drums — no FluidSynth binary, no SoundFont. Production-quality
@@ -129,28 +135,30 @@ Key entry points:
 Inside the core, imports flow strictly upward through the engine layers:
 
 ```
-errors                               (base: no local deps)
-   ▲
-mtheory
-   ▲     ▲       ▲        ▲
-tokens percussion voicing │
-   ▲     ▲       ▲        │
-   │   midiout   │        │
-   └─────┴───────┴──► composition
-                          ▲
-                   music_generator     (CLI shell; re-exports the engine)
-                          ▲
-      ┌───────────────────┼───────────────────┐
-   melody           arrangement          generator_api
-                                                ▲
-                                        webapp backend ──► webapp frontend
+front ends    music_generator (CLI)    webapp backend ──► generator_api
+                     │                        │                │
+                     └──────────┬─────────────┴────────────────┘
+                                ▼
+render paths     flat_render         arrangement ──► lead, melody, feel
+                     │    params          │
+                     └────────┬───────────┘
+                              ▼
+engine        composition ──► tokens, voicing      events ──► midiout
+                              │                               │
+                          percussion (map, tokens, timeline)  │
+                              ▼                               ▼
+base                       mtheory ──────────────────────► errors
 ```
 
-**Two invariants:**
-1. *Within the core*, a module imports only layers above it — `mtheory` at the
-   base, `composition` near the top, `music_generator` on top. No cycles.
-2. *Across the boundary*, satellites may import the core; the core must never
-   import a satellite.
+(Arrows point at what a module imports.)
+
+**Three invariants**, checked by `tests/test_architecture.py`:
+1. **No import cycles**, counting imports inside functions.
+2. **Front ends sit on top.** Nothing imports the CLI; only the web backend
+   imports `generator_api`. The engine never imports a front end.
+3. **An import inside a function needs a stated reason** (e.g. numpy loading
+   on the first audio request). Otherwise imports go at the top, where the
+   dependency is visible.
 
 Keep it that way — it's what lets each layer be tested and reasoned about in
 isolation.
@@ -182,7 +190,7 @@ isolation.
 
 The flat (non-arrangement) path always produces a core event timeline; a flag
 combination only decides *which chord roots feed it*, in `build_flat_midi`
-(`music_generator.py`):
+(`flat_render.py`):
 
 - **default** — `--keys` is honored and cycled to fill the piece (the token
   grammar applies). With no `--keys`, falls back to a shuffled circle-of-fifths.
