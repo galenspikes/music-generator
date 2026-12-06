@@ -9,6 +9,8 @@ chord or percussion token, turn a knob, and hear it instantly.
   Generation happens in memory; the API returns MIDI plus structured stem info.
 - **`frontend/`** — React + Vite. The control surface is generated from the
   engine's own parameter schema, so it always reflects the full feature set.
+  `App.jsx` wires the hooks in `src/hooks/` (state) to one component per tab;
+  `backend.js` holds the calls to `/api`.
 - **`chords-frontend/`** — **ChordBuilder** (powered by Music Generator), a
   separate, standalone, installable (PWA) instrument focused purely on chord
   progressions: a tap-driven builder (no typing tokens or numbers —
