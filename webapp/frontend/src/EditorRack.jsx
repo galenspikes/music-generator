@@ -1,0 +1,80 @@
+// Music Generator — Copyright (c) 2026 Galen Spikes. MIT License.
+import React, { useMemo } from "react";
+import Param from "./Param.jsx";
+import { useMediaQuery } from "./hooks/useMediaQuery.js";
+
+const GROUP_ORDER = [
+  "Engine", "Harmony", "Voicing", "Bass", "Melody",
+  "Percussion", "Dynamics", "Render", "More",
+];
+
+// Patchbay-style accent per rack module.
+const GROUP_ACCENT = {
+  Engine: "#46e0d0", Harmony: "#a98cff", Voicing: "#6aa8ff", Bass: "#ffb454",
+  Melody: "#5ad17f", Percussion: "#ff6b9d", Dynamics: "#46c8e0",
+  Render: "#9aa4b8", More: "#9aa4b8",
+};
+
+/** The Editor tab: every parameter, in one rack panel per group. On phones
+ *  only the picked group's panel shows, with a module picker to switch.
+ *
+ *  `view` = { collapsed: {group: bool}, module } is kept by the caller, so it
+ *  survives switching tabs. `ctx` carries what the special editors need:
+ *  { vocab, preview }. */
+export default function EditorRack({ params, spec, setField, view, onViewChange, ctx }) {
+  const isPhone = useMediaQuery("(max-width: 640px)");
+  const grouped = useMemo(() => {
+    const by = {};
+    for (const p of params) (by[p.group] ||= []).push(p);
+    return GROUP_ORDER.filter((g) => by[g]).map((g) => [g, by[g]]);
+  }, [params]);
+
+  const toggle = (group) =>
+    onViewChange((v) => ({ ...v, collapsed: { ...v.collapsed, [group]: !v.collapsed[group] } }));
+  const pick = (group) => onViewChange((v) => ({ ...v, module: group }));
+
+  return (
+    <>
+      <main className="modules">
+        {grouped.filter(([group]) => !isPhone || group === view.module).map(([group, ps]) => (
+          <Panel key={group} group={group} accent={GROUP_ACCENT[group] || "#9aa4b8"}
+            collapsed={!!view.collapsed[group]} onToggle={() => toggle(group)}>
+            {ps.map((p) => (
+              <Param key={p.name} param={p} value={spec[p.name]} onChange={setField(p.name)} ctx={ctx} />
+            ))}
+          </Panel>
+        ))}
+      </main>
+
+      {isPhone && (
+        <div className="module-picker">
+          <div className="module-picker-handle" />
+          <div className="module-picker-grid">
+            {grouped.map(([group]) => (
+              <button
+                key={group}
+                className={`module-picker-btn ${view.module === group ? "active" : ""}`}
+                onClick={() => pick(group)}
+              >
+                {group}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+    </>
+  );
+}
+
+function Panel({ group, accent, collapsed, onToggle, children }) {
+  return (
+    <section className="panel" style={{ "--accent": accent }}>
+      <div className="panel-head" onClick={onToggle}>
+        <span className="panel-led" />
+        <span className="panel-name">{group}</span>
+        <span className="panel-chevron">{collapsed ? "▸" : "▾"}</span>
+      </div>
+      {!collapsed && <div className="panel-body">{children}</div>}
+    </section>
+  );
+}

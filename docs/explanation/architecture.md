@@ -114,8 +114,15 @@ Key entry points:
 - **`webapp/backend/`** (FastAPI: `app.py`) — wraps `generator_api` to serve
   generation over HTTP. `inproc.py` drives the same app in-process (no socket,
   no threads) for the browser build.
-- **`webapp/frontend/`** (React + Vite: `App.jsx`, `HarmonyEditor.jsx`,
-  `PercEditor.jsx`, `controls.jsx`) — the instrument UI.
+- **`webapp/frontend/`** (React + Vite) — the instrument UI. `App.jsx` only
+  wires state to the page. The state lives in hooks (`src/hooks/`):
+  `usePatch` (the spec and every way to load or reset it), `useLibrary`,
+  `useGeneration` (rendering takes into the player), `useSoundBank`,
+  `useInstrumentPreview` and the shortcut/welcome hooks. Each tab is its own
+  component (`ListenDeck`, `LibraryPage`, `EditorRack` → `Param`,
+  `SongEditor`, `Docs`), and the token editors are `HarmonyEditor.jsx`,
+  `PercEditor.jsx` and `controls.jsx`. `backend.js` holds the calls to
+  `/api`.
 - **`webapp/shared/browser-engine/`** — the serverless build: a Web Worker runs
   the engine and `app.py` under Pyodide, and the page's `fetch("/api/...")`
   calls are routed to it, so the React code and every endpoint are the same as

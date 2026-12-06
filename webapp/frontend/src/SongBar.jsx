@@ -1,0 +1,25 @@
+// Music Generator — Copyright (c) 2026 Galen Spikes. MIT License.
+import React, { useRef } from "react";
+
+/** The bar above the deck: what's loaded, and the patch actions. */
+export default function SongBar({ title, onNew, onSave, onReset, onExport, onImport }) {
+  const fileRef = useRef(null); // hidden <input type=file> behind Import
+  return (
+    <div className="songbar">
+      <span className="song-current">{title}</span>
+      <div className="song-actions">
+        <button className="btn-new" onClick={onNew}>+ New</button>
+        <button className="btn-save" onClick={onSave}>Save</button>
+        <button className="btn-ghost" title="Reset all controls to defaults"
+          onClick={onReset}>⟲ Reset</button>
+        <button className="btn-ghost" title="Export these settings as a JSON file"
+          onClick={onExport}>⤓ Export</button>
+        <button className="btn-ghost" title="Import settings from a JSON file"
+          onClick={() => fileRef.current && fileRef.current.click()}>⤒ Import</button>
+        <input ref={fileRef} type="file" accept="application/json,.json"
+          style={{ display: "none" }}
+          onChange={(e) => { onImport(e.target.files?.[0]); e.target.value = ""; }} />
+      </div>
+    </div>
+  );
+}

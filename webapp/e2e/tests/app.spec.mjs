@@ -99,6 +99,8 @@ test("the first visit shows the welcome, once", async ({ page }) => {
   await expect(welcome).toBeVisible();
   await page.keyboard.press("Escape");
   await expect(welcome).toHaveCount(0);
+  // Escape counts as seeing it (not only the 8 s auto-dismiss).
+  expect(await page.evaluate(() => localStorage.getItem("mg_seen_welcome"))).toBe("1");
   await bootApp(page, "/app/");
   await expect(page.locator(".tabbar")).toBeVisible();
   await expect(welcome).toHaveCount(0);
