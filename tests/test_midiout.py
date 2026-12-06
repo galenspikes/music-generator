@@ -6,9 +6,10 @@ import io
 import mido
 import pytest
 
-from midiout import VOICE_PAN_POS, MidiOut
-from mtheory import CHORD_CH, DRUM_CH, LEAD_CH, resolve_instrument
-from percussion import PercHit
+from musicgen.midiout import VOICE_PAN_POS, MidiOut
+from musicgen.notes import CHORD_CH, DRUM_CH, LEAD_CH
+from musicgen.instruments import resolve_instrument
+from musicgen.percussion.tokens import PercHit
 
 SATB = ("soprano", "alto", "tenor", "bass")
 

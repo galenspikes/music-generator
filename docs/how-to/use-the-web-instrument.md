@@ -112,7 +112,7 @@ The hosted Space runs this exact app; to run it yourself from a checkout, with t
 project venv and Node installed:
 
 ```bash
-# backend — FastAPI over generator_api.py (in-process generation)
+# backend — FastAPI over musicgen/web/generator_api.py (in-process generation)
 PYTHONPATH=$PWD venv/bin/uvicorn app:app --app-dir webapp/backend --port 8753
 
 # frontend — React + Vite
@@ -121,7 +121,7 @@ cd webapp/frontend && npm install && npm run dev
 
 The Vite dev server proxies `/api` to the backend; open the printed localhost URL.
 
-**How it's wired:** the backend is a thin FastAPI layer over `generator_api.py` (the
+**How it's wired:** the backend is a thin FastAPI layer over `musicgen/web/generator_api.py` (the
 in-process seam — generation happens in memory and returns MIDI plus stem info); the
 frontend's control surface is generated from the engine's own parameter schema, so it
 always reflects the full feature set. The chord and percussion token editors write the

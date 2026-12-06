@@ -18,13 +18,13 @@ import sys
 from datetime import datetime, timezone
 from pathlib import Path
 
-import arrangement
-from errors import SpecError, TokenSyntaxError
-from flat_render import build_flat_midi
-from params import (apply_arg_normalization, apply_vamp, build_parser,
-                    cli_set_predicate, resolve_keys_preset,
-                    song_overrides_from_args)
-from percussion import set_active_drum_map
+from musicgen import arrangement
+from musicgen.errors import SpecError, TokenSyntaxError
+from musicgen.flat_render import build_flat_midi
+from musicgen.params import (
+    apply_arg_normalization, apply_vamp, build_parser, cli_set_predicate, resolve_keys_preset,
+    song_overrides_from_args)
+from musicgen.percussion.drum_map import set_active_drum_map
 
 log = logging.getLogger("music_generator")
 

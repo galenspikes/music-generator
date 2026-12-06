@@ -8,22 +8,11 @@ import random
 
 import pytest
 
-from composition import (
-    build_progression,
-    build_chord_timeline,
-    build_harmony_events,
-    circle_of_fifths_sequence,
-    make_triad,
-    make_seventh,
-    make_ninth,
-    make_extended_chord,
-    make_quartal,
-    fill_chords_to_end,
-    invert_chord,
-    next_mode_picker,
-    compute_max_gap_beats,
-)
-from mtheory import ChordDef, pc
+from musicgen.composition import (
+    build_progression, build_chord_timeline, build_harmony_events, circle_of_fifths_sequence,
+    make_triad, make_seventh, make_ninth, make_extended_chord, make_quartal, fill_chords_to_end,
+    invert_chord, next_mode_picker, compute_max_gap_beats)
+from musicgen.notes import ChordDef, pc
 
 
 class TestChordBuilders:

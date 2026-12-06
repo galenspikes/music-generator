@@ -5,11 +5,9 @@ their voice's range and on the chord's pitch classes."""
 import random
 
 
-import voicing as V
-from mtheory import (
-    ALTO_RANGE, BASS_RANGE, SOP_RANGE, TENOR_RANGE,
-    VOICE_ORDER, VOICE_RANGE_MAP
-)
+from musicgen import voicing as V
+from musicgen.notes import (
+    ALTO_RANGE, BASS_RANGE, SOP_RANGE, TENOR_RANGE, VOICE_ORDER, VOICE_RANGE_MAP)
 
 
 class TestSnapNoteToPcs:

@@ -1,12 +1,7 @@
 """The chord-reference generator: every recipe categorised, analysed, cited."""
 
-import sys
-from pathlib import Path
-
-sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "library"))
-
-import chord_reference as cr
-from chord_recipes import CHORD_RECIPES
+from library.chord_recipes import CHORD_RECIPES
+from tools import chord_reference as cr
 
 
 def test_build_catalog_covers_every_recipe_once():

@@ -44,11 +44,11 @@ demo: ## Play the flagship demo (Kiss On My List) — the "press demo" button
 
 .PHONY: gallery
 gallery: ## Render the demo highlight set to committable MIDI (site/assets/midi)
-	$(PY) render_gallery.py
+	$(PY) -m tools.render_gallery
 
 .PHONY: chords
 chords: ## Regenerate the chord-recipe reference (site/chords.html + docs table)
-	$(PY) chord_reference.py
+	$(PY) -m tools.chord_reference
 
 .PHONY: webapp
 webapp: ## Run the web editor backend (edit every parameter live and hear it)

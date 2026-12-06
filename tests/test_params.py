@@ -7,9 +7,9 @@ import json
 
 import pytest
 
-import params
-from errors import InvalidPresetError
-from params import load_key_presets, resolve_keys_preset
+from musicgen import params
+from musicgen.errors import InvalidPresetError
+from musicgen.params import load_key_presets, resolve_keys_preset
 
 
 @pytest.fixture

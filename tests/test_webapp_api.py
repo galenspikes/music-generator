@@ -162,7 +162,7 @@ def test_recipes_endpoint():
 
 @pytest.fixture
 def presets_dir(tmp_path, monkeypatch):
-    import storage
+    from musicgen.web import storage
     d = tmp_path / "presets" / "user"
     monkeypatch.setattr(storage, "PRESETS_DIR", d)
     return d
@@ -310,7 +310,7 @@ def test_generate_song_rejects_empty():
 
 
 def test_save_and_reload_user_song(tmp_path, monkeypatch):
-    import storage
+    from musicgen.web import storage
     monkeypatch.setattr(storage, "USER_SONGS_DIR", tmp_path)
     doc = {"title": "My Song", "tempo": 110,
            "defaults": {"key": "C", "mode": "major"},
@@ -326,7 +326,7 @@ def test_save_and_reload_user_song(tmp_path, monkeypatch):
 
 
 def test_user_song_path_traversal_rejected(tmp_path, monkeypatch):
-    import storage
+    from musicgen.web import storage
     user_dir = tmp_path / "songs" / "user"
     monkeypatch.setattr(storage, "USER_SONGS_DIR", user_dir)
     doc = {"title": "x", "sections": [{"name": "A", "keys": "C::maj7"}]}
@@ -341,7 +341,7 @@ def test_user_song_path_traversal_rejected(tmp_path, monkeypatch):
 
 def test_list_songs_reads_block_scalar_description(tmp_path, monkeypatch):
     # A folded (``description: >``) description used to list as just ">".
-    import storage
+    from musicgen.web import storage
     songs = tmp_path / "songs"
     songs.mkdir()
     (songs / "folded.yml").write_text(

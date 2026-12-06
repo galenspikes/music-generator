@@ -3,9 +3,9 @@ transforms)."""
 
 import pytest
 
-from composition import build_progression
-from tokens import key_roots
-import melody as M
+from musicgen.composition import build_progression
+from musicgen.chord_tokens import key_roots
+from musicgen import melody as M
 
 
 # --------------------------------------------------------------------------

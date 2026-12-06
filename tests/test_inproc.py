@@ -24,7 +24,7 @@ import fastapi.routing  # noqa: E402
 import starlette.concurrency  # noqa: E402
 
 import inproc  # noqa: E402
-import storage  # noqa: E402
+from musicgen.web import storage  # noqa: E402
 
 
 @pytest.fixture

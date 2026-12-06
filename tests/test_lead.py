@@ -4,8 +4,8 @@ import random
 
 import pytest
 
-import lead as L
-from mtheory import ChordDef
+from musicgen import lead as L
+from musicgen.notes import ChordDef
 
 # Two-chord vamp: C major and G major, 8 beats each -> a 16-beat section.
 CMAJ = ChordDef(root_pc=0, pcs=(0, 4, 7))

@@ -94,6 +94,10 @@ modules (`mtheory` → `percussion`/`tokens`/`voicing`/`midiout` → `compositio
 All 163 tests stayed green through every extraction (one module per commit,
 each verified with the suite plus a functional render). See the up-to-date map
 and layering in [../explanation/architecture.md](../explanation/architecture.md).
+*(Since December 2026 these modules live in the `musicgen/` package under new
+names: `mtheory` became `musicgen.notes`/`instruments`/`recipes`, `tokens` became
+`musicgen.chord_tokens`, `percussion` became `musicgen.percussion`. The table
+below keeps the names of the time.)*
 
 Decisions (locked, and how they landed): **re-export for backward compat** — the
 slim `music_generator.py` does `from <mod> import *` (each module defines

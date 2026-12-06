@@ -1,8 +1,8 @@
 """Tests for the independent bass-line generator (build_bass_line)."""
 
-from composition import build_harmony_events
-from mtheory import BASS_RANGE
-from voicing import BASS_STYLES, build_bass_line
+from musicgen.composition import build_harmony_events
+from musicgen.notes import BASS_RANGE
+from musicgen.voicing import BASS_STYLES, build_bass_line
 
 LO, HI = BASS_RANGE
 

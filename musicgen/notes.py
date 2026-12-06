@@ -1,0 +1,103 @@
+# Music Generator — Copyright (c) 2026 Galen Spikes. MIT License.
+# https://github.com/galenspikes/music-generator
+"""Notes, keys and voices: the base layer every other engine module stands on.
+
+Note names and pitch classes, key-name parsing, token durations, the
+:class:`ChordDef` value a chord token parses to, and the four SATB voices
+(order, ranges, MIDI channels) with the helpers that keep a note in a
+voice's register. Depends only on :mod:`musicgen.errors`.
+"""
+from dataclasses import dataclass
+
+from musicgen.errors import EmptyTokenError, InvalidKeyError
+
+
+@dataclass(frozen=True)
+class ChordDef:
+    root_pc: int
+    pcs: tuple[int, ...]
+    bass_pc: int | None = None
+    label: str | None = None
+
+
+# Channel constants
+CHORD_CH = 0
+DRUM_CH = 9  # GM percussion = channel 10
+LEAD_CH = 4  # optional lead/hook voice (SATB stems occupy 0-3)
+
+BASS_RANGE = (28, 55)  # E1–G3  (keeps foundation deep but not muddy)
+TENOR_RANGE = (43, 67)  # G2–G4  (gives strong mid-low movement)
+ALTO_RANGE = (50, 76)  # D3–E5  (bridges mid to high)
+SOP_RANGE = (60, 91)  # C4–G6  (lets top voice soar and scream)
+
+VOICE_ORDER = ("soprano", "alto", "tenor", "bass")
+VOICE_RANGE_MAP = {
+    "soprano": SOP_RANGE,
+    "alto": ALTO_RANGE,
+    "tenor": TENOR_RANGE,
+    "bass": BASS_RANGE,
+}
+
+# -------- Key parsing --------
+NOTE_TO_PC = {
+    "C": 0,
+    "B#": 0,
+    "C#": 1,
+    "Db": 1,
+    "D": 2,
+    "D#": 3,
+    "Eb": 3,
+    "E": 4,
+    "Fb": 4,
+    "F": 5,
+    "E#": 5,
+    "F#": 6,
+    "Gb": 6,
+    "G": 7,
+    "G#": 8,
+    "Ab": 8,
+    "A": 9,
+    "A#": 10,
+    "Bb": 10,
+    "B": 11,
+    "Cb": 11,
+}
+
+DUR_MAP = {"w": 4.0, "h": 2.0, "q": 1.0, "e": 0.5, "s": 0.25, "t": 0.125}
+
+
+def parse_key_name(kname: str) -> tuple[int, bool]:
+    """
+    Parse a key token like 'C', 'Eb', 'F#', 'Gm', 'Bbm', 'F#m'.
+    Returns (pitch_class, is_minor).
+    Raises ValueError on bad input.
+    """
+    s = kname.strip()
+    if not s:
+        raise EmptyTokenError("Empty key name")
+    is_minor = s.endswith("m")
+    core = s[:-1] if is_minor else s
+    core = core.replace("♭", "b").replace("♯", "#")
+    if core not in NOTE_TO_PC:
+        raise InvalidKeyError(f"Bad key '{kname}'")
+    return NOTE_TO_PC[core], is_minor
+
+
+def clamp_to_range(n: int, lo: int, hi: int) -> int:
+    while n < lo:
+        n += 12
+    while n > hi:
+        n -= 12
+    return n
+
+
+def nearest_in_register(target: int, lo: int, hi: int) -> int:
+    c = clamp_to_range(target, lo, hi)
+    candidates = [c, c + 12, c - 12]
+    return min(candidates,
+               key=lambda x: (abs(x - target), 0 if lo <= x <= hi else 1e9))
+
+
+def pc(name: str) -> int:
+    return NOTE_TO_PC[name]
+

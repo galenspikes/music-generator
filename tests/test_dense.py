@@ -1,7 +1,7 @@
 """Tests for dense voicing (sound every chord tone, not just 4)."""
 
-from tokens import parse_colon_key_token
-from voicing import realize_dense
+from musicgen.chord_tokens import parse_colon_key_token
+from musicgen.voicing import realize_dense
 
 
 def _chord(sym):

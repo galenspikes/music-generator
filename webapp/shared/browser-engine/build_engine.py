@@ -3,8 +3,9 @@
 
 Writes into OUT_DIR (a built frontend's dist folder):
 
-- ``engine.zip`` — the tracked Python engine, the FastAPI app and the data
-  it reads (chord library, songs, seed presets, docs for the Docs tab).
+- ``engine.zip`` — the engine package (``musicgen/``), the FastAPI app and
+  the data they read (chord library, songs, seed presets, docs for the Docs
+  tab). The CLI and the developer tools stay out.
   Taken from ``git ls-files``, so untracked files (personal presets,
   SoundFonts, output) never ship. The pure-Python PyPI dependencies are
   vendored in under ``_vendor/`` (downloaded here at build time), so starting
@@ -43,12 +44,14 @@ VENDOR_DIR = "_vendor"
 
 
 def wanted(path: str) -> bool:
-    """Is a tracked file part of the engine bundle?"""
+    """Is a tracked file part of the engine bundle? The engine package, the
+    backend that serves it, and the data they read; not the CLI, the audio
+    wrapper or the developer tools, which never run in the browser."""
     parts = path.split("/")
     top = parts[0]
-    if len(parts) == 1:                      # the engine's root modules
-        return path.endswith(".py") or path == "config.json"
-    if top == "library":
+    if top == "musicgen":
+        return path.endswith(".py")
+    if top == "library":                     # chord recipes, percussion, presets data
         return len(parts) == 2
     if top == "songs":
         return len(parts) == 2 and path.endswith(".yml")

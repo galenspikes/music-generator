@@ -21,52 +21,52 @@ Follow `--keys "C::maj9, A::min11"` with `--perc-main "ebg, er"`:
 
 ### 1. Input
 Tokens arrive from the CLI (`--keys`, `--perc-main`), a YAML song (`--song`,
-[arrangement.py](https://github.com/galenspikes/music-generator/blob/main/arrangement.py)), or the API
-([generator_api.py](https://github.com/galenspikes/music-generator/blob/main/generator_api.py), used by the web UI). All three funnel
+[musicgen/arrangement.py](https://github.com/galenspikes/music-generator/blob/main/musicgen/arrangement.py)), or the API
+([musicgen/web/generator_api.py](https://github.com/galenspikes/music-generator/blob/main/musicgen/web/generator_api.py), used by the web UI). All three funnel
 into the same core.
 
 ### 2. Expand operators
 `*N` and `[...]*N` are expanded **first**, before any sub-language parses
 (`parse_repetition_token` / `parse_chain_repetition`,
-[tokens.py](https://github.com/galenspikes/music-generator/blob/main/tokens.py)). `[C,G]*2` becomes
+[musicgen/chord_tokens.py](https://github.com/galenspikes/music-generator/blob/main/musicgen/chord_tokens.py)). `[C,G]*2` becomes
 `C,G,C,G`. After this step the engine only sees flat token lists.
 
 ### 3. Parse to structures
 Each sub-language has its own parser, all producing plain data:
 
 - **Chords** → `ChordDef` via `parse_colon_key_token`
-  ([tokens.py](https://github.com/galenspikes/music-generator/blob/main/tokens.py)).
+  ([musicgen/chord_tokens.py](https://github.com/galenspikes/music-generator/blob/main/musicgen/chord_tokens.py)).
   `C::maj9` → `root_pc=0`, `pcs=(0,2,4,7,11)` (C D E G B), `bass_pc=None`.
 - **Percussion** → `(beats, [PercHit…])` via `parse_single_token`
-  ([percussion_tokens.py](https://github.com/galenspikes/music-generator/blob/main/percussion_tokens.py)).
+  ([musicgen/percussion/tokens.py](https://github.com/galenspikes/music-generator/blob/main/musicgen/percussion/tokens.py)).
   `ebg` → `(0.5, [PercHit(note=36), PercHit(note=42)])` — a kick and a closed hat
   together; `er` → `(0.5, [])`, an eighth rest.
 - **Melody** (if `--melody`) → scale-degree notes via `parse_melody`
-  ([melody.py](https://github.com/galenspikes/music-generator/blob/main/melody.py)).
+  ([musicgen/melody.py](https://github.com/galenspikes/music-generator/blob/main/musicgen/melody.py)).
 
 At this point a chord is still just a set of pitch classes — no register, no voicing.
 
 ### 4. Realize
 - **Harmony:** each `ChordDef` is voiced into SATB by `realize_SATB`
-  ([voicing.py](https://github.com/galenspikes/music-generator/blob/main/voicing.py)), which splits guide vs.
+  ([musicgen/voicing.py](https://github.com/galenspikes/music-generator/blob/main/musicgen/voicing.py)), which splits guide vs.
   color tones and calls `pick_soprano`
   (same module) for a voice-led top line.
   `C::maj9` → bass C3, tenor E4, alto D4, soprano B3. See
   [how harmony works](how-harmony-works.md).
 - **Percussion:** each cycle, `choose_perc_pattern`
-  ([percussion_timeline.py](https://github.com/galenspikes/music-generator/blob/main/percussion_timeline.py)) plays the main pattern or
+  ([musicgen/percussion/timeline.py](https://github.com/galenspikes/music-generator/blob/main/musicgen/percussion/timeline.py)) plays the main pattern or
   substitutes a fill with probability `fill_rate`. Per-hit `prob`/`flam`/`vel` apply
   to the chosen pattern. See [how percussion works](how-percussion-works.md).
 
 ### 5. Assemble the timeline
 Voices, percussion, and any melody are merged into one ordered list of events
-(`build_chord_timeline` in [composition.py](https://github.com/galenspikes/music-generator/blob/main/composition.py), and its percussion
-counterpart in [percussion_timeline.py](https://github.com/galenspikes/music-generator/blob/main/percussion_timeline.py)), sized to `--seconds` (or the section/song length). The
+(`build_chord_timeline` in [musicgen/composition.py](https://github.com/galenspikes/music-generator/blob/main/musicgen/composition.py), and its percussion
+counterpart in [musicgen/percussion/timeline.py](https://github.com/galenspikes/music-generator/blob/main/musicgen/percussion/timeline.py)), sized to `--seconds` (or the section/song length). The
 last chord sustains to fill any remainder.
 
 ### 6. Write MIDI
-`render_events` ([events.py](https://github.com/galenspikes/music-generator/blob/main/events.py)) applies swing and dispatches the events onto a
-`MidiOut` ([midiout.py](https://github.com/galenspikes/music-generator/blob/main/midiout.py)), which is written to `output/midi/<slug>/…`. Stems are split by default
+`render_events` ([musicgen/events.py](https://github.com/galenspikes/music-generator/blob/main/musicgen/events.py)) applies swing and dispatches the events onto a
+`MidiOut` ([musicgen/midiout.py](https://github.com/galenspikes/music-generator/blob/main/musicgen/midiout.py)), which is written to `output/midi/<slug>/…`. Stems are split by default
 (`--split-stems`) so each voice/percussion part is separable. This `.mid` is the
 engine's actual product — everything after is optional audio.
 
@@ -78,7 +78,7 @@ FluidSynth (→ WAV) and ffmpeg (loudness normalize / boost), landing audio unde
 ## Why this shape
 
 The strict left-to-right flow — *parse to data, realize, assemble, emit* — is what
-lets the token tests (`tests/test_tokens.py`, `tests/test_percussion_tokens.py`) pin the parsers in isolation and the
+lets the token tests (`tests/test_chord_tokens.py`, `tests/test_percussion_tokens.py`) pin the parsers in isolation and the
 integration tests exercise each mode end to end. It also keeps the two render paths (the
 flat ostinato loop and the multi-section arrangement) as different *front ends* that
 converge on the same event-timeline → MIDI back end.

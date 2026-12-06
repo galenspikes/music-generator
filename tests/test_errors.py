@@ -7,13 +7,13 @@ string — so rewording a message can never break its classification.
 """
 import pytest
 
-import errors
-import generator_api as api
-import generation_errors
-import token_inspect
-import mtheory
-import percussion
-import tokens
+from musicgen import errors
+from musicgen.web import generator_api as api
+from musicgen.web import generation_errors
+from musicgen.web import token_inspect
+from musicgen.notes import parse_key_name
+from musicgen.percussion.tokens import parse_single_token
+from musicgen import chord_tokens
 
 
 class TestHierarchy:
@@ -32,59 +32,59 @@ class TestHierarchy:
 class TestParsersRaiseTypedErrors:
     def test_bad_key_bare_root(self):
         with pytest.raises(errors.InvalidKeyError):
-            tokens.key_roots("ostinato", "ZZ")
+            chord_tokens.key_roots("ostinato", "ZZ")
 
     def test_bad_key_name(self):
         with pytest.raises(errors.InvalidKeyError):
-            mtheory.parse_key_name("Q#x")
+            parse_key_name("Q#x")
 
     def test_empty_key_name(self):
         with pytest.raises(errors.EmptyTokenError):
-            mtheory.parse_key_name("   ")
+            parse_key_name("   ")
 
     def test_unknown_recipe(self):
         with pytest.raises(errors.InvalidRecipeError):
-            tokens.parse_colon_key_token("C::nosuchrecipe")
+            chord_tokens.parse_colon_key_token("C::nosuchrecipe")
 
     def test_missing_slash_bass(self):
         with pytest.raises(errors.InvalidBassError):
-            tokens.parse_colon_key_token("C::maj7/")
+            chord_tokens.parse_colon_key_token("C::maj7/")
 
     def test_bad_slash_bass(self):
         with pytest.raises(errors.InvalidBassError):
-            tokens.parse_colon_key_token("C::maj7/ZZ")
+            chord_tokens.parse_colon_key_token("C::maj7/ZZ")
 
     def test_bad_repetition_count(self):
         with pytest.raises(errors.InvalidRepetitionError):
-            tokens.parse_repetition_token("C*abc")
+            chord_tokens.parse_repetition_token("C*abc")
 
     def test_empty_repetition_base(self):
         with pytest.raises(errors.EmptyTokenError):
-            tokens.parse_repetition_token("*3")
+            chord_tokens.parse_repetition_token("*3")
 
     def test_chain_without_bracket(self):
         with pytest.raises(errors.InvalidRepetitionError):
-            tokens.parse_chain_repetition("C,G*2")
+            chord_tokens.parse_chain_repetition("C,G*2")
 
     def test_empty_chain(self):
         with pytest.raises(errors.EmptyTokenError):
-            tokens.parse_chain_repetition("[]*2")
+            chord_tokens.parse_chain_repetition("[]*2")
 
     def test_bad_duration_letter(self):
         with pytest.raises(errors.InvalidDurationError):
-            percussion.parse_single_token("xk")
+            parse_single_token("xk")
 
     def test_incomplete_perc_token(self):
         with pytest.raises(errors.InvalidDurationError):
-            percussion.parse_single_token("q")
+            parse_single_token("q")
 
     def test_unknown_drum_letter(self):
         with pytest.raises(errors.InvalidDrumLetterError):
-            percussion.parse_single_token("q!")
+            parse_single_token("q!")
 
     def test_empty_perc_token(self):
         with pytest.raises(errors.EmptyTokenError):
-            percussion.parse_single_token("   ")
+            parse_single_token("   ")
 
 
 class TestClassifyException:

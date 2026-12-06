@@ -8,7 +8,7 @@ Two kinds of demo live in the repo:
 
 - **Songs** — full multi-section arrangements in `songs/*.yml` (the "press
   demo" tunes). The flagship is **Kiss On My List**.
-- **Presets** — capability showcases in `library/song_cookbook.py` that demo
+- **Presets** — capability showcases in `tools/song_cookbook.py` that demo
   the things a song file can't: dense/exotic voicing, counterpoint, and
   evolving percussion.
 
@@ -20,11 +20,11 @@ venv/bin/python music_generator.py --song songs/kiss.yml --out kiss --no-play
 ./play_music --sf2 SoundFonts/arachno.sf2 --song songs/isnt_she_lovely.yml
 ```
 
-A preset's args live in `library/song_cookbook.py`; run one directly:
+A preset's args live in `tools/song_cookbook.py`; run one directly:
 
 ```bash
 venv/bin/python -c "
-from library.song_cookbook import resolve_recipe, format_command
+from tools.song_cookbook import resolve_recipe, format_command
 _, payload = resolve_recipe('dense_colors')
 print(format_command(payload['args']))
 "
@@ -61,9 +61,9 @@ several (the lament's A–G–F–E bass, D♭7 as the tritone sub of G7, …).
 A browser-playable gallery (rendered MIDI, no SoundFont needed) is the
 [showcase site](https://galenspikes.github.io/music-generator/), built from
 `site/` in the repo — regenerate it with `make gallery`
-(runs `render_gallery.py`).
+(runs `python -m tools.render_gallery`).
 
-Add your own preset to `library/song_cookbook.py`:
+Add your own preset to `tools/song_cookbook.py`:
 
 ```python
 "my_style": {

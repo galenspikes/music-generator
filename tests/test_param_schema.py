@@ -5,9 +5,10 @@ build_parser, so the UI can never silently drop a real control."""
 
 import pytest
 
-import param_schema
-from param_schema import HIDDEN_PARAMS, ParameterSchema, namespace_from_spec, parameter_schema
-from params import build_parser
+from musicgen.web import param_schema
+from musicgen.web.param_schema import (
+    HIDDEN_PARAMS, ParameterSchema, namespace_from_spec, parameter_schema)
+from musicgen.params import build_parser
 
 DEFAULTS = vars(build_parser().parse_args([]))
 SCHEMA = {p["name"]: p for p in parameter_schema()}
