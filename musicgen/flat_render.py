@@ -16,6 +16,7 @@ from musicgen.composition import (
     fill_chords_to_end, next_mode_picker, truncate_timeline_to)
 from musicgen.errors import SpecError
 from musicgen.events import render_events
+from musicgen.ground import HOME
 from musicgen.midiout import MidiOut
 from musicgen.notes import DUR_MAP, VOICE_ORDER
 from musicgen.instruments import resolve_instrument
@@ -46,11 +47,11 @@ def build_flat_midi(args, rng=None,
     ``random`` module and the process-global active drum map, so the seeded
     CLI behaviour is unchanged.
 
-    Root selection: ``--keys`` (a user-authored chart) is used by default,
-    cycled to fill the piece. ``--random-roots`` ignores ``--keys`` and instead
-    shuffles a circle-of-fifths each run. ``--full-progression`` plays the
-    roots through once with no repeats/looping, instead of the default cycle
-    (applies to either ``--keys`` or the circle-of-fifths fallback).
+    Root selection: ``--keys`` (a user-authored chart), cycled to fill the
+    piece; without it, the ground state's home chord. ``--random-roots``
+    ignores ``--keys`` and instead shuffles a circle-of-fifths each run.
+    ``--full-progression`` plays the roots through once with no
+    repeats/looping, instead of the default cycle.
     """
     r = rng or random
     tpb = 480
@@ -61,13 +62,8 @@ def build_flat_midi(args, rng=None,
         roots = key_roots("complete", None)
         r.shuffle(roots)
         max_ch = 9999
-    elif args.keys:
-        roots = key_roots("ostinato", args.keys)
-        max_ch = None if args.full_progression else 9999
     else:
-        roots = key_roots("complete", None)
-        if not args.full_progression:
-            r.shuffle(roots)
+        roots = key_roots("ostinato", (args.keys or "").strip() or HOME.keys)
         max_ch = None if args.full_progression else 9999
 
     seq = build_progression(roots, args.chords, args.chords_order,

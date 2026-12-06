@@ -53,24 +53,22 @@ options:
                         When set, section-based rendering is used and most
                         other flags are ignored.
   --keys KEYS           Comma list of keys/chords (e.g.
-                        'C::maj7,F::maj7,G::13'). Honored by default and
-                        cycled to fill the piece. Ignored if --random-roots is
-                        set.
+                        'C::maj7,F::maj7,G::13'), cycled to fill the piece.
+                        Without it the home chord (C::maj7) is held. Ignored
+                        if --random-roots is set.
   --random-roots        Shuffle a circle-of-fifths for the chord roots each
                         run, ignoring --keys. Loops to fill the piece.
-  --full-progression    Play the roots through once with no looping/repeats,
-                        instead of cycling — either your --keys chart or,
-                        without --keys, a full circle-of-fifths walk.
+  --full-progression    Play the --keys chart through once with no
+                        looping/repeats, instead of cycling it (with --random-
+                        roots: one shuffled circle-of-fifths walk).
   --keys-preset KEYS_PRESET
                         Name of preset from library/keys_presets.json
   --vamp CHORDS         Hold a chord (or a short vamp) literally, e.g. --vamp
-                        C::maj7. Shorthand for --keys CHORDS --satb-style
-                        static --no-perc with no chord interrupters: the same
-                        voicing sounds on every hit, nothing added. Any of
-                        those you set yourself still wins (e.g. add --perc-
-                        main ... for drums). Not combinable with --song,
-                        --keys, --random-roots, --full-progression or --keys-
-                        preset.
+                        C::maj7: the home with these chords, the same voicing
+                        on every hit and nothing added. Other flags still
+                        apply (e.g. add --perc-main ... for drums). Not
+                        combinable with --song, --keys, --random-roots,
+                        --full-progression or --keys-preset.
   --chords {chromatic-mediants,extended-chords,triads,sevenths,ninths,quartal,sus,add6,lyd-dom} [{chromatic-mediants,extended-chords,triads,sevenths,ninths,quartal,sus,add6,lyd-dom} ...]
                         Chord families to use.
   --chords-order {random,roundrobin}
@@ -101,10 +99,11 @@ options:
   --chord-interrupters [CHORD_INTERRUPTERS ...]
                         Motifs like "ec,er,sc" (multiple allowed)
   --satb-style {block,static,counterpoint,arpeggio}
-                        Voicing style for SATB harmony: block chords (re-
-                        voices each hit), static (freezes the voicing across
-                        an unchanged chord — no wobble), or
-                        counterpoint/arpeggio lines.
+                        Voicing style for SATB harmony: static (the default:
+                        voice-leads between chords and holds the voicing
+                        across an unchanged chord), block (also re-voices a
+                        repeated chord each hit), or counterpoint/arpeggio
+                        lines.
   --voicing {satb,dense}
                         satb = 4-voice voicing (default). dense = sound EVERY
                         chord tone spread across the register (full
@@ -120,13 +119,15 @@ options:
                         Probability per voice that a chord change introduces
                         an anticipation (0–1).
   --perc-main PERC_MAIN
-                        Pattern like "qk,eh,esh,er". Pass "" for silence.
+                        Pattern like "qk,eh,esh,er". Default: no drums.
   --no-perc             Silence percussion entirely (same as --perc-main '').
   --perc-interrupters [PERC_INTERRUPTERS ...]
                         Motifs like "sh,sh,skh,sh" ...
   --perc-lib PERC_LIB
   --perc-main-key PERC_MAIN_KEY
   --perc-interrupter-keys [PERC_INTR_KEYS ...]
+                        Percussion-library groove keys whose fills join the
+                        interrupters (e.g. funk:4/4:med)
   --perc-stages [PERC_STAGES ...]
                         Sequential percussion stages like
                         '16:sh,sh,skh,sh|qk,er,qs,er' or '@grooveA'.
@@ -147,7 +148,7 @@ options:
                         Delay-only; applied after the pattern is built.
   --perc-fill-rate PERC_FILL_RATE
                         0–1. Probability a *percussion* interrupter replaces
-                        the main pattern. Default=0.20.
+                        the main pattern. Default=0.00.
   --velocity-mode-chords {uniform,random,human}
                         Chord velocity behaviour: uniform, random, or
                         humanised

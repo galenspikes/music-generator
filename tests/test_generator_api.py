@@ -20,7 +20,10 @@ import music_generator as mg
 from musicgen.web.generation_errors import GenerationError
 from musicgen.notes import DRUM_CH
 
-FLAT = {"keys": "C::maj7, A::min9, G::13", "seconds": 8, "bpm": 120, "seed": 1}
+# Drums with fills, so a take has something for the seed to decide.
+FLAT = {"keys": "C::maj7, A::min9, G::13", "seconds": 8, "bpm": 120, "seed": 1,
+        "perc_main": "qk, eh, qs, eh", "perc_interrupters": ["qk,er,qs,er"],
+        "perc_fill_rate": 0.5}
 KISS = "songs/kiss.yml"
 
 
@@ -47,7 +50,7 @@ class TestGenerateFlat:
 
     @pytest.mark.parametrize("extra, mode", [
         ({"random_roots": True}, "random-roots"),
-        ({"keys": ""}, "random-roots"),            # no keys means random roots too
+        ({"keys": ""}, "progression"),             # no keys holds the home chord
         ({"full_progression": True}, "full-progression"),
     ])
     def test_the_mode_names_the_kind_of_take(self, extra, mode):

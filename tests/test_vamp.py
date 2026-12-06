@@ -91,14 +91,13 @@ def test_vamp_hidden_from_web_controls():
 
 def test_cli_set_predicate_counts_explicit_default_values():
     ap = build_parser()
-    argv = ["--vamp", "C::maj7", "--satb-style", "block"]  # block is the default
+    argv = ["--vamp", "C::maj7", "--satb-style", "static"]  # static is the default
     args = ap.parse_args(argv)
     is_set = cli_set_predicate(ap, args, argv)
     assert is_set("satb_style") and is_set("vamp")
     assert not is_set("no_perc")
     apply_vamp(args, is_set)
-    assert args.satb_style == "block"               # explicit choice kept
-    assert args.no_perc is True and args.keys == "C::maj7"
+    assert args.keys == "C::maj7"
 
 
 def test_cli_vamp_end_to_end():

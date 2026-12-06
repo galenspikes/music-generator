@@ -104,7 +104,7 @@ everything we do to that stasis."* When you say the Cmaj7 vamp is what the app
 
 | The idea | In the engine today | Honest status |
 |---|---|---|
-| ground state / tonic / home | the (planned) `vamp`; a held literal chord | **partly** — the engine couldn't render its own home until `vamp`; tracked in the [audit](../design-notes/literal-mode-workflow-audit.md) |
+| ground state / tonic / home | `musicgen/ground.py`: `HOME` is what every render starts from, and what plays when nothing is asked for | **yes** — one Cmaj7, straight eighths, e-piano, 120 bpm, voiced once, no drums; every default reads it (December 2026) |
 | deviation as a controllable force | `fill_rate`, interrupters, `--perc-stages` | **yes** — but the amount is *stochastic*, not *shaped* |
 | tension = distance from home | — | **no** — there is no model of tonal distance; chords are picked from families ([ADR-0002](decisions/0002-named-chord-recipes.md)), not pulled toward a tonic |
 | resolution / cadence | — | **no** — progressions do not currently *aim* anywhere; they cycle |

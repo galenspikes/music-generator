@@ -52,7 +52,7 @@ a faithful static stack, but it isn't the default and drops voice independence.
 |---|---|---|
 | `satb` voicing (default) | the chord you set is re-voiced every hit (the wobble) | **Fixed for `--satb-style static`** (above); `block` still wobbles by design (voice-leading is the point of `block`). |
 | `chords` + `chords_order=random` | bare roots get engine-chosen qualities. Colon tokens (`C::maj7`) bypass this and *are* faithful. | Open — literal tokens already faithful; family-based selection is unchanged. |
-| `perc_fill_rate=0.2` | fills fire unbidden even when none are wanted | Open — the *default* fill rate is unchanged; only the "explicit empty means off" bug (above) shipped. Lowering the default is a separate, more opinionated call (see GroundState note below). |
+| `perc_fill_rate=0.2` | fills fire unbidden even when none are wanted | **Fixed (2026-12-06)** — the default is 0 and there is no default fill vocabulary (`musicgen/ground.py`). |
 
 ## ✂️ Baggage — not instrument controls (cut from the surface)
 
@@ -71,13 +71,10 @@ knobs in the webapp's Render panel with zero effect on anything. Removed the
 flags themselves (not just hidden from the UI) — see
 [ui-ux-roadmap.md](ui-ux-roadmap.md) Thread C.
 
-**Not done in this pass:** the single-source-of-truth `GroundState` config (I4) —
-i.e. actually flipping the *default* rest-state to neutral (no groove, no fill,
-unless asked) rather than just making neutral *reachable*. Per the user's own
-[ui-homework.md](ui-homework.md), the exact home content is still a placeholder
-they intend to tune by ear before it's locked in as a default — so this pass
-fixes the mechanism (every "off" is now reachable) without changing what
-existing renders produce when nothing is specified.
+**Done later (2026-12-06):** the single-source-of-truth `GroundState` config
+(I4), `musicgen/ground.py`. The default rest-state is now neutral: a held Cmaj7
+on straight eighths, e-piano, 120 bpm, static voicing, no drums, no fills.
+The acceptance test below is `tests/test_ground.py`.
 
 ## ✅ Already controllable — keep
 

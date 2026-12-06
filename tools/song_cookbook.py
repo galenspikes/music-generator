@@ -90,6 +90,7 @@ SONG_COOKBOOK: Dict[str, Dict[str, object]] = {
             "48:eb,eg,ec,eg,eb,eg,ec,eg",
             "48:eb,eig,ec,eg,eb,eg,ec,eig|sb,sc,sb,sc,eg,eg",
             "48:sb,sg,sc,sg,sb,sg,sc,sg|sb,sb,sc,sc,st,st,su,sj|ec,ec,ec,ec,qj",
+            "--perc-interrupters", "qk,er,qs,er",   # the fills of stages 1-2
             "--perc-fill-curve", "0.0:0.6",
             "--velocity-mode-drums", "human",
             "--bpm", "104",

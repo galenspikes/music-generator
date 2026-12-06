@@ -116,23 +116,23 @@ instrument-first product over a shared engine. Consequences for this plan:
 
 ## Remediation plan (phased)
 
-Sequenced by dependency and by value-per-effort. Status: **all Proposed.**
+Sequenced by dependency and by value-per-effort. Status: **Phase 0 done (2026-12-06); the rest Proposed.**
 
 ### Phase 0 — Reach the home *(cheap, high value, fixes real bugs)*
-**Closes:** I1, I2, I3 (shipped 2026-07-04) · I4 (not yet) → A1 (partial).
+**Closes:** I1, I2, I3 (shipped 2026-07-04) · I4 (shipped 2026-12-06) → A1.
 **Spec:** [controllability-audit.md](controllability-audit.md).
 - ✅ Treat an explicit empty `--perc-main ""` as **silence**; add `--no-perc`.
 - ✅ Respect an explicit empty interrupter list (don't force `"qk,er,qs,er"`).
 - ✅ Add `bass-style none`, and a `--satb-style static` that freezes the voicing
   across an unchanged chord (closes the wobble leak, not originally scoped to I1-I4
   but the same "faithful home" work).
-- **Not yet:** define a single **`GroundState`** config — the one source of truth
-  for "what plays when nothing is said," made *neutral* by default (a held chord on
-  the pulse, no forced groove), with argparse + arrangement defaults wired to it.
-  What shipped makes every "off" state *reachable*; it does not change what an
-  unspecified render produces today. Deferred because the exact home content is
-  still a user-tuned placeholder (see [ui-homework.md](ui-homework.md)) — flipping
-  the shipped default is a separate, more opinionated call once that's settled.
+- ✅ **`GroundState`** (`musicgen/ground.py`, 2026-12-06): the one source of
+  truth for "what plays when nothing is said," and it is neutral: a held Cmaj7
+  on straight eighths, e-piano, 120 bpm, static voicing, bass on the root, no
+  drums, no fills. The CLI's flag defaults, the song format's `BASE_DEFAULTS` and
+  the percussion fallback read it. The user chose this home (the stasis of
+  [stasis-and-function](../explanation/stasis-and-function.md)); demos and the web
+  app's first-load patch set their own sound on top.
 - **Outcome so far:** the literal **`--vamp`** primitive the
   [literal-mode audit](literal-mode-workflow-audit.md) asked for shipped
   (2026-12-05): `--vamp C::maj7` = `--keys C::maj7 --satb-style static --no-perc`,

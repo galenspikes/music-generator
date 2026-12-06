@@ -55,8 +55,8 @@ Requires split stems.
 ## SATB styles
 
 ```bash
---satb-style block                                  # block chords (default)
---satb-style static                                 # freezes the voicing across an unchanged chord (no wobble)
+--satb-style static                                 # voice-leads, holds the voicing on a repeated chord (default)
+--satb-style block                                  # also re-voices a repeated chord each hit (the wobble)
 --satb-style counterpoint --counterpoint-step 0.25  # counterpoint lines
 --satb-style arpeggio --counterpoint-step 0.125     # arpeggiated patterns
 ```

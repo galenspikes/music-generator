@@ -68,7 +68,7 @@ def choose_perc_pattern(main, interrupters, fill_rate):
     return main                              # the groove, most cycles
 ```
 
-Each cycle, with probability `fill_rate` (default 0.20), the main beat is replaced
+Each cycle, with probability `fill_rate` (default 0: the home has no fills), the main beat is replaced
 by a random interrupter — a fill. It's **substitution, not addition**: the
 interrupter takes the slot rather than layering on top, so one die-roll per cycle
 keeps the groove rhythmically intact. `fill_rate` is the knob with the clearest

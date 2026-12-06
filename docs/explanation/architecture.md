@@ -11,7 +11,7 @@ a **harmony/voicing engine** turns chord tokens into voice-led SATB parts; a
 **percussion engine** turns drum tokens into hits; these are assembled into a
 timeline of **MIDI events** and written to a `.mid` file. An optional **render**
 step turns MIDI into normalized audio via FluidSynth + ffmpeg. A **chord
-progression** (from `--keys`, or a shuffled/complete circle-of-fifths) and an
+progression** (from `--keys`, else the home chord; or a shuffled circle-of-fifths) and an
 **arrangement** (a YAML song of sections) sit on top of the same core.
 
 ```
@@ -46,6 +46,7 @@ these rules.
 |---|---|---|
 | **`errors`** | Typed exceptions, all `ValueError`s carrying a machine-readable `error_type`/`code` so the API boundary classifies errors by `isinstance` instead of message regexes: `TokenSyntaxError` and subclasses (a malformed token) and `SpecError` (an invalid spec as a whole). Import-free. | — (base layer) |
 | **`paths`** | Where the engine's data lives: `library/`, `songs/`, `presets/`. | — |
+| **`ground`** | The ground state `HOME`: what plays when nothing is asked for (one Cmaj7, straight eighths, e-piano, 120 bpm, static voicing, no drums). The one definition the CLI flag defaults, the song format's `BASE_DEFAULTS` and the percussion fallback all read. | — |
 | **`notes`** | Note names and pitch classes, key-name parsing, token durations, `ChordDef`, the four voices' order, ranges and MIDI channels, register helpers. | errors |
 | **`instruments`** | General MIDI: the short aliases (`epiano`), the 128-program catalog grouped into families, `resolve_instrument`. | — |
 | **`recipes`** | The chord-recipe catalog, loaded once from `library/chord_recipes.py`. | paths |
@@ -241,11 +242,10 @@ combination only decides *which chord roots feed it*, in `build_flat_midi`
 (`flat_render.py`):
 
 - **default** — `--keys` is honored and cycled to fill the piece (the token
-  grammar applies). With no `--keys`, falls back to a shuffled circle-of-fifths.
+  grammar applies). With no `--keys`, the ground state's home chord is held.
 - **`--random-roots`** — shuffles a circle-of-fifths each run, ignoring `--keys`.
 - **`--full-progression`** — plays the roots through once with no
-  looping/repeats, instead of cycling — either the `--keys` chart or, without
-  `--keys`, a full circle-of-fifths walk.
+  looping/repeats, instead of cycling.
 - **`--song`** — a YAML arrangement sequences multiple sections, each a core
   render, instead of the flat path above.
 

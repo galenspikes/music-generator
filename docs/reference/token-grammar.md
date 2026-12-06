@@ -22,8 +22,10 @@ Two flags change how roots are chosen instead:
 - `--random-roots` → `--keys` is **ignored**; the engine shuffles a
   circle-of-fifths default and chooses chord qualities from `--chords`.
 - `--full-progression` → plays the roots through once with no
-  looping/repeats — your `--keys` chart, or the circle-of-fifths walk if
-  `--keys` is empty.
+  looping/repeats.
+
+With no `--keys` at all, the engine holds the home chord (`C::maj7`, see
+`musicgen/ground.py`).
 
 ### 1a. Bare roots
 A plain note name, optionally minor. Quality comes from `--chords`/`--chords-order`.
