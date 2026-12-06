@@ -1,5 +1,5 @@
 # Stage 1: build the Vite frontend
-FROM node:20-slim AS frontend-build
+FROM node:22-slim AS frontend-build
 WORKDIR /build
 COPY webapp/frontend/package*.json ./
 RUN npm ci
@@ -9,7 +9,7 @@ RUN npm run build
 
 # Stage 1b: build the standalone Chord Recipes instrument (separate PWA scope,
 # mounted by the backend at /chords — see webapp/backend/app.py).
-FROM node:20-slim AS chords-frontend-build
+FROM node:22-slim AS chords-frontend-build
 WORKDIR /build
 COPY webapp/chords-frontend/package*.json ./
 RUN npm ci
