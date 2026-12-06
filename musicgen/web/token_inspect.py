@@ -124,6 +124,9 @@ def parse_keys(keys: str, mode: str = "ostinato") -> dict:
     offending top-level token.
     """
     keys = keys or ""
+    if not keys.strip():
+        # Nothing typed is an empty chart, not key_roots' default circle.
+        return {"ok": True, "chords": [], "segments": [], "total": 0, "error": None}
     try:
         expanded = key_roots(mode, keys)
         chords = [_describe_token(t) for t in expanded]

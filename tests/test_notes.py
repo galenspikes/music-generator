@@ -88,13 +88,15 @@ def test_clamp_to_range_moves_by_octaves(note, expected):
 
 @pytest.mark.parametrize("target, expected", [
     (60, 60), (48, 48), (72, 72),   # in the register: unchanged
-    (10, 46), (29, 41), (40, 40),   # below it
-    (90, 78), (100, 76),            # above it
+    (10, 58), (29, 53), (40, 52),   # below it: its lowest octave inside
+    (73, 61), (90, 66), (100, 64),  # above it: its highest octave inside
 ])
-def test_nearest_in_register_is_the_clamped_notes_octave_nearest_the_target(
-        target, expected):
-    # Distance wins over the register (candidates are the clamped note and an
-    # octave either side), so the result can land outside it: callers that
-    # need the register clamp afterwards.
+def test_nearest_in_register_stays_in_the_register(target, expected):
     assert nearest_in_register(target, 48, 72) == expected
     assert expected % 12 == target % 12
+
+
+@pytest.mark.parametrize("target, expected", [(42, 66), (66, 66), (69, 57)])
+def test_a_register_too_narrow_for_the_pitch_class_gets_its_nearest_octave(target, expected):
+    # F# (and A) don't fit in 60..64: the result is the octave closest to it.
+    assert nearest_in_register(target, 60, 64) == expected

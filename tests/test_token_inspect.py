@@ -59,6 +59,13 @@ def test_chords_are_the_expanded_chart_and_total_counts_them():
     assert r["total"] == 6
 
 
+@pytest.mark.parametrize("keys", ["", "   ", None])
+def test_an_empty_chart_has_no_chords(keys):
+    # Not key_roots' fallback circle of fifths: an empty editor plays nothing.
+    assert parse_keys(keys) == {"ok": True, "chords": [], "segments": [], "total": 0,
+                                "error": None}
+
+
 def test_segments_keep_the_charts_top_level_structure():
     (single, group) = parse_keys("C::maj7*2, [A, G]*16")["segments"]
     assert (single["type"], single["label"], single["reps"]) == ("chord", "Cmaj7", 2)

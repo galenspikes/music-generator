@@ -92,10 +92,14 @@ def clamp_to_range(n: int, lo: int, hi: int) -> int:
 
 
 def nearest_in_register(target: int, lo: int, hi: int) -> int:
+    """``target``'s pitch class, in the octave inside [lo, hi] nearest ``target``.
+
+    Only when the register is too narrow to hold that pitch class at all does
+    the result fall outside it (as close to it as the pitch class allows).
+    """
     c = clamp_to_range(target, lo, hi)
     candidates = [c, c + 12, c - 12]
-    return min(candidates,
-               key=lambda x: (abs(x - target), 0 if lo <= x <= hi else 1e9))
+    return min(candidates, key=lambda x: (max(lo - x, x - hi, 0), abs(x - target)))
 
 
 def pc(name: str) -> int:
