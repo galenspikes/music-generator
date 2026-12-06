@@ -311,8 +311,10 @@
       "slug": "circle-of-fifths",
       "title": "Circle of Fifths",
       "category": "Motion & Devices",
-      "description": "No chart given: the engine walks the whole circle of fifths (C–G–D–A…), once, back to C.",
+      "description": "The whole circle of fifths (C–G–D–A…), once around, a seventh chord on each root.",
       "args": [
+        "--keys",
+        "C, G, D, A, E, B, Gb, Db, Ab, Eb, Bb, F",
         "--full-progression",
         "--chords",
         "sevenths",

@@ -167,10 +167,9 @@ def main_of(text):
 
 
 class TestPlanFromArgs:
-    def test_defaults_are_a_hat_groove_with_a_fill(self):
+    def test_unset_is_the_home_no_drums_and_no_fills(self):
         p = plan()
-        assert p.main == main_of("sh,sh,sh,sh")
-        assert p.interrupters == [main_of("qk,er,qs,er")]
+        assert (p.main, p.interrupters) == ([], [])
         assert (p.stages, p.fill_curve) == (None, None)
 
     def test_perc_main_is_parsed_and_quantized(self):
@@ -192,7 +191,7 @@ class TestPlanFromArgs:
         assert p.interrupters == [main_of("sh,er,skh,sh,er,skh"), main_of("skh,er,sh,er,sh")]
 
     def test_an_unknown_groove_keeps_the_default(self):
-        assert plan("--perc-main-key", "no-such-groove").main == main_of("sh,sh,sh,sh")
+        assert plan("--perc-main-key", "no-such-groove").main == []
 
     def test_interrupter_keys_add_their_grooves_fills(self):
         p = plan("--perc-interrupters", "qb", "--perc-interrupter-keys", "funk:4/4:med")

@@ -197,7 +197,7 @@ def _generate_impl(spec: dict) -> GenerationResult:
     midi, _meta = build_flat_midi(args, rng=rng, drum_map=drum_map)
     if args.full_progression:
         result_mode = "full-progression"
-    elif args.random_roots or not args.keys:
+    elif args.random_roots:
         result_mode = "random-roots"
     else:
         result_mode = "progression"

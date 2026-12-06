@@ -18,12 +18,13 @@ import sys
 import threading
 
 from musicgen.errors import InvalidPresetError, SpecError
+from musicgen.ground import HOME
 from musicgen.notes import DUR_MAP
 from musicgen.paths import LIBRARY_DIR
 from musicgen.voicing import BASS_STYLES
 
 __all__ = [
-    "KEY_PRESETS_PATH", "VAMP_DEFAULTS",
+    "KEY_PRESETS_PATH",
     "load_key_presets", "resolve_keys_preset", "build_parser", "apply_vamp",
     "cli_set_predicate", "apply_arg_normalization", "song_overrides_from_args",
 ]
@@ -140,9 +141,9 @@ def build_parser() -> argparse.ArgumentParser:
         "--keys",
         type=str,
         default=None,
-        help="Comma list of keys/chords (e.g. 'C::maj7,F::maj7,G::13'). "
-        "Honored by default and cycled to fill the piece. Ignored if "
-        "--random-roots is set.")
+        help="Comma list of keys/chords (e.g. 'C::maj7,F::maj7,G::13'), "
+        "cycled to fill the piece. Without it the home chord "
+        f"({HOME.keys}) is held. Ignored if --random-roots is set.")
     ap.add_argument(
         "--random-roots",
         action="store_true",
@@ -151,9 +152,9 @@ def build_parser() -> argparse.ArgumentParser:
     ap.add_argument(
         "--full-progression",
         action="store_true",
-        help="Play the roots through once with no looping/repeats, instead "
-        "of cycling — either your --keys chart or, without --keys, a full "
-        "circle-of-fifths walk.")
+        help="Play the --keys chart through once with no looping/repeats, "
+        "instead of cycling it (with --random-roots: one shuffled "
+        "circle-of-fifths walk).")
     ap.add_argument("--keys-preset",
                     type=str,
                     default=None,
@@ -163,11 +164,10 @@ def build_parser() -> argparse.ArgumentParser:
         type=str,
         default=None,
         metavar="CHORDS",
-        help="Hold a chord (or a short vamp) literally, e.g. --vamp C::maj7. "
-        "Shorthand for --keys CHORDS --satb-style static --no-perc with no "
-        "chord interrupters: the same voicing sounds on every hit, nothing "
-        "added. Any of those you set yourself still wins (e.g. add "
-        "--perc-main ... for drums). Not combinable with --song, --keys, "
+        help="Hold a chord (or a short vamp) literally, e.g. --vamp C::maj7: "
+        "the home with these chords, the same voicing on every hit and "
+        "nothing added. Other flags still apply (e.g. add --perc-main ... "
+        "for drums). Not combinable with --song, --keys, "
         "--random-roots, --full-progression or --keys-preset.")
     ap.add_argument("--chords",
                     nargs="+",
@@ -185,7 +185,7 @@ def build_parser() -> argparse.ArgumentParser:
     ap.add_argument(
         "--instrument",
         type=str,
-        default="piano",
+        default=HOME.instrument,
         help="GM program: name alias (e.g., 'strings', 'flute') or 0–127")
     ap.add_argument(
         "--voice-instrument",
@@ -198,7 +198,7 @@ def build_parser() -> argparse.ArgumentParser:
     ap.add_argument(
         "--bass-style",
         choices=list(BASS_STYLES),
-        default="follow",
+        default=HOME.bass_style,
         help="Bass line generator: 'follow' (bass tracks the SATB voicing), "
         "'none' (no bass voice at all — in SATB voicing that drops the "
         "chord's lowest voice, usually its root), or an independent line: root, "
@@ -215,25 +215,26 @@ def build_parser() -> argparse.ArgumentParser:
         help="Lock the independent bass line's timing to the drum pattern's "
         "kick hits instead of the even --bass-step subdivision (pitch pattern "
         "is unchanged). Requires --bass-style other than 'follow'/'none'.")
-    ap.add_argument("--bpm", type=int, default=120)
+    ap.add_argument("--bpm", type=int, default=HOME.bpm)
     ap.add_argument("--chord-length",
                     dest="chord_len",
                     choices=list(DUR_MAP.keys()),
-                    default="e")
+                    default=HOME.chord_len)
     ap.add_argument("--chord-interrupters",
                     nargs="*",
                     default=[],
                     help='Motifs like "ec,er,sc" (multiple allowed)')
     ap.add_argument("--satb-style",
                     choices=["block", "static", "counterpoint", "arpeggio"],
-                    default="block",
-                    help="Voicing style for SATB harmony: block chords (re-voices "
-                    "each hit), static (freezes the voicing across an unchanged "
-                    "chord — no wobble), or counterpoint/arpeggio lines.")
+                    default=HOME.satb_style,
+                    help="Voicing style for SATB harmony: static (the default: "
+                    "voice-leads between chords and holds the voicing across an "
+                    "unchanged chord), block (also re-voices a repeated chord "
+                    "each hit), or counterpoint/arpeggio lines.")
     ap.add_argument(
         "--voicing",
         choices=["satb", "dense"],
-        default="satb",
+        default=HOME.voicing,
         help="satb = 4-voice voicing (default). dense = sound EVERY chord tone "
         "spread across the register (full 11ths/13ths, quartal, clusters, "
         "mystic/messiaen) on one timbre — for rich, colorful harmony.")
@@ -260,7 +261,7 @@ def build_parser() -> argparse.ArgumentParser:
     ap.add_argument("--perc-main",
                     type=str,
                     default=None,
-                    help='Pattern like "qk,eh,esh,er". Pass "" for silence.')
+                    help='Pattern like "qk,eh,esh,er". Default: no drums.')
     ap.add_argument("--no-perc",
                     action="store_true",
                     help="Silence percussion entirely (same as --perc-main '').")
@@ -307,9 +308,10 @@ def build_parser() -> argparse.ArgumentParser:
     ap.add_argument(
         "--perc-fill-rate",
         type=float,
-        default=0.20,
+        default=HOME.perc_fill_rate,
         help=
-        "0–1. Probability a *percussion* interrupter replaces the main pattern. Default=0.20."
+        "0–1. Probability a *percussion* interrupter replaces the main pattern. "
+        f"Default={HOME.perc_fill_rate:.2f}."
     )
     ap.set_defaults(split_stems=True)
     ap.add_argument("--velocity-mode-chords",
@@ -323,9 +325,10 @@ def build_parser() -> argparse.ArgumentParser:
     ap.add_argument(
         "--chord-fill-rate",
         type=float,
-        default=0.00,
+        default=HOME.chord_fill_rate,
         help=
-        "0–1. Probability a *chord* interrupter replaces the straight chord slice. Default=0.00."
+        "0–1. Probability a *chord* interrupter replaces the straight chord slice. "
+        f"Default={HOME.chord_fill_rate:.2f}."
     )
     ap.add_argument("--seconds", type=float, default=60.0)
     ap.add_argument("--out", type=str, default="out")
@@ -369,31 +372,25 @@ def build_parser() -> argparse.ArgumentParser:
     return ap
 
 
-VAMP_DEFAULTS: dict = {"satb_style": "static", "chord_interrupters": []}
-_VAMP_PERC_DESTS = ("no_perc", "perc_main", "perc_main_key", "perc_stages")
-
-
 def apply_vamp(args, is_set) -> None:
     """Expand ``--vamp CHORDS`` in place: the literal "just hold this" call.
 
-    Sets ``keys`` to CHORDS, freezes the voicing (``satb_style static``), and
-    silences percussion and chord interrupters — so one chord sounds as the
-    same stack on every hit, with nothing generated around it. The chord's
-    own SATB bass voice is kept (``--bass-style none`` would drop its root).
+    Sets ``keys`` to CHORDS. Everything else a vamp wants (a static voicing,
+    no drums, no interrupters) is the ground state already (musicgen.ground),
+    so other flags apply as usual; what this adds is refusing flags that pick
+    the chords some other way.
 
     ``is_set(dest) -> bool`` says whether the caller explicitly set a flag
-    (CLI: it's in argv; API: it's in the spec); explicit settings always win.
+    (CLI: it's in argv; API: it's in the spec).
     Raises :class:`SpecError` for flags that contradict a literal vamp.
     No-op when ``args.vamp`` is unset. Shared by the CLI and the web API.
 
     >>> import argparse
     >>> a = argparse.Namespace(vamp="C::maj7", song=None, keys=None,
-    ...     random_roots=False, full_progression=False, keys_preset=None,
-    ...     satb_style="block", chord_interrupters=["qk"], no_perc=False,
-    ...     perc_main=None, perc_main_key=None, perc_stages=None)
+    ...     random_roots=False, full_progression=False, keys_preset=None)
     >>> apply_vamp(a, lambda dest: False)
-    >>> (a.keys, a.satb_style, a.chord_interrupters, a.no_perc)
-    ('C::maj7', 'static', [], True)
+    >>> a.keys
+    'C::maj7'
     """
     vamp = (getattr(args, "vamp", None) or "").strip()
     if not vamp:
@@ -410,11 +407,6 @@ def apply_vamp(args, is_set) -> None:
             f"--vamp holds one literal chord sequence; it can't be combined "
             f"with {', '.join(conflicts)}.")
     args.keys = vamp
-    for dest, value in VAMP_DEFAULTS.items():
-        if not is_set(dest):
-            setattr(args, dest, list(value) if isinstance(value, list) else value)
-    if not any(is_set(d) for d in _VAMP_PERC_DESTS):
-        args.no_perc = True
 
 
 def cli_set_predicate(ap, args, argv=None):

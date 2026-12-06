@@ -3,7 +3,8 @@ import { useState } from "react";
 import { loadPresetSpec, loadSongSpec } from "../backend.js";
 import { downloadAs, slugify } from "../util.js";
 
-// First-load overrides on top of the schema defaults: a good-sounding start.
+// First-load overrides on top of the schema defaults (the engine's ground state,
+// musicgen/ground.py): a good-sounding start.
 export const SEED_OVERRIDES = {
   keys: "C::maj7, A::min9, D::min7, G::13",
   instrument: "epiano",
@@ -14,6 +15,8 @@ export const SEED_OVERRIDES = {
   chords_order: "roundrobin",
   bass_style: "root",
   perc_main: "qb, eg, qc, eg",
+  perc_interrupters: ["qk,er,qs,er"],
+  perc_fill_rate: 0.2,
 };
 
 const schemaDefaults = (params) => Object.fromEntries(params.map((p) => [p.name, p.default]));

@@ -12,6 +12,7 @@ import json
 import random
 from dataclasses import dataclass, replace
 
+from musicgen.ground import HOME
 from musicgen.paths import LIBRARY_DIR
 from musicgen.percussion.drum_map import get_drum_map
 from musicgen.percussion.tokens import PercHit, parse_pattern, quantize_to_grid
@@ -357,11 +358,12 @@ def build_perc_from_args(args, drum_map: dict[str, int] | None = None) -> PercPl
     if getattr(args, "perc_fill_curve", None):
         fill_curve = parse_fill_curve(args.perc_fill_curve)
 
+    # Unset means the ground state's: no drums, no fills.
     if plan_main is None:
-        plan_main = parse_main("sh,sh,sh,sh")
+        plan_main = parse_main(HOME.perc_main) if HOME.perc_main else []
 
     if plan_intr is None:
-        plan_intr = parse_intr_list(["qk,er,qs,er"])
+        plan_intr = parse_intr_list(list(HOME.perc_interrupters))
 
     return PercPlan(
         main=plan_main,

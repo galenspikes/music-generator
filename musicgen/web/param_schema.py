@@ -183,7 +183,8 @@ PARAM_ANNOTATIONS: dict[str, dict] = {
     "keys": {"group": "Harmony", "control": "text", "multiline": True,
              "help": "The chord progression, in the token grammar (e.g. "
                      "'C::maj7, A::min9, D::min7, G::13'). The heart of the patch. "
-                     "Cycled to fill the piece; ignored if Random Roots is on."},
+                     "Cycled to fill the piece; empty holds the home chord (Cmaj7). "
+                     "Ignored if Random Roots is on."},
     "keys_preset": {"group": "Harmony", "control": "text"},
     "random_roots": {"group": "Harmony", "control": "bool",
                      "help": "Ignore Keys and shuffle a circle-of-fifths for the "

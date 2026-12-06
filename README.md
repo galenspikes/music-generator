@@ -95,6 +95,7 @@ music-generator/
   play_music              # thin shim over render.py
   musicgen/               # the engine: everything the CLI and the web app run on
     errors.py             #   typed exceptions with machine-readable codes
+    ground.py             #   the home: what plays when nothing is asked for
     notes.py              #   note names, keys, durations, ChordDef, voice ranges
     instruments.py        #   General MIDI catalog, aliases, resolve_instrument
     recipes.py            #   the chord-recipe catalog (library/chord_recipes.py)

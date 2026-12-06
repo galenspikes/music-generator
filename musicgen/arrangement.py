@@ -30,6 +30,7 @@ from musicgen import lead as leadgen
 from musicgen import melody as mel
 from musicgen.composition import build_chord_timeline, build_harmony_events, build_progression
 from musicgen.events import render_events
+from musicgen.ground import HOME
 from musicgen.midiout import MidiOut
 from musicgen.notes import DUR_MAP, SOP_RANGE, VOICE_ORDER, parse_key_name
 from musicgen.instruments import resolve_instrument
@@ -42,23 +43,25 @@ from musicgen.chord_tokens import key_roots
 
 BEATS_PER_BAR = 4.0  # v1 assumes 4/4 for `bars`-based section lengths
 
-# Song-level defaults. A section (and the song's own `defaults:` block) overrides
-# these via a deep merge.
+# Song-level defaults: the ground state (musicgen.ground) in the song format's
+# names, plus song-only settings. A section (and the song's own `defaults:`
+# block) overrides these via a deep merge.
 BASE_DEFAULTS: dict = {
-    "instrument": "piano",
+    "instrument": HOME.instrument,
     "voices": {},                       # voice name -> instrument
     # lock_kick: True times the independent bass line to the drum pattern's
     # kick hits instead of the even 'step' subdivision (needs style != follow/none)
-    "bass": {"style": "follow", "step": 0.5, "lock_kick": False},
-    "satb": "block",                    # block | static | arpeggio | counterpoint
-    "chord_length": "h",
-    "tempo": 120,
+    "bass": {"style": HOME.bass_style, "step": 0.5, "lock_kick": False},
+    "satb": HOME.satb_style,            # static | block | arpeggio | counterpoint
+    "chord_length": HOME.chord_len,
+    "tempo": HOME.bpm,
     "chords": ["triads", "sevenths"],   # families for bare roots (colon tokens ignore)
     "chords_order": "roundrobin",
     # ghost_rate: probability of filling an empty drum slot with a low-velocity
     # ghost hit (ghost_note: a drum-map letter, default 'c' = snare);
     # pocket: {letter: delay_beats} lays those drums back, e.g. {c: 0.03}
-    "perc": {"main": "qb,qc,qb,qc", "interrupters": [], "fill_rate": 0.0,
+    "perc": {"main": HOME.perc_main, "interrupters": list(HOME.perc_interrupters),
+             "fill_rate": HOME.perc_fill_rate,
              "ghost_rate": 0.0, "ghost_note": "c", "pocket": {}},
     "counterpoint": {"step": 0.25, "suspension_prob": 0.0,
                      "anticipation_prob": 0.0},
