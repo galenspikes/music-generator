@@ -9,6 +9,8 @@ SoundFonts/
 webapp/frontend/dist/
 webapp/chords-frontend/dist/
 webapp/*/dist-browser/
+webapp/e2e/test-results/
+webapp/e2e/playwright-report/
 node_modules/
 
 # --- Packaged / exported artifacts (regenerable; often huge) ---
