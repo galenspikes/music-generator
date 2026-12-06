@@ -11,7 +11,7 @@ import mido
 import pytest
 
 import generator_api as api
-import music_generator as mg
+from params import build_parser
 
 DEMOS = api.list_demos()
 BY_NAME = {d["name"]: d for d in DEMOS}
@@ -52,7 +52,7 @@ def test_demo_file_is_well_formed():
 @pytest.mark.parametrize("name", sorted(BY_NAME))
 def test_every_demo_renders(name):
     demo = BY_NAME[name]
-    mg.build_parser().parse_args(demo["args"])  # CLI-runnable as written
+    build_parser().parse_args(demo["args"])  # CLI-runnable as written
     mid = _midi(name)
     notes = [m for t in mid.tracks for m in t if m.type == "note_on" and m.velocity > 0]
     assert notes and mid.length > 0

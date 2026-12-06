@@ -28,7 +28,14 @@ import errors
 import feel as feelmod
 import lead as leadgen
 import melody as mel
-import music_generator as mg
+from composition import build_chord_timeline, build_harmony_events, build_progression
+from events import render_events
+from midiout import MidiOut
+from mtheory import DUR_MAP, SOP_RANGE, VOICE_ORDER, parse_key_name, resolve_instrument
+from percussion import (PercHit, add_ghost_notes, apply_pocket, build_drum_segment,
+                        build_drum_timeline_with_fills, get_drum_map, kick_onsets,
+                        parse_many_patterns, parse_pattern, parse_pocket_spec)
+from tokens import key_roots
 
 BEATS_PER_BAR = 4.0  # v1 assumes 4/4 for `bars`-based section lengths
 
@@ -156,8 +163,8 @@ def _extend_to_length(sections: list[dict], target_seconds: float) -> list[dict]
             remaining = target_seconds - elapsed
             if remaining <= 1e-9:
                 break
-            chord_len = mg.DUR_MAP[sec["chord_length"]]
-            seq_len = len(mg.key_roots("ostinato", sec["keys"]))
+            chord_len = DUR_MAP[sec["chord_length"]]
+            seq_len = len(key_roots("ostinato", sec["keys"]))
             sec_beats = _section_beats(sec, seq_len, chord_len)
             tempo = float(sec["tempo"])
             sec_seconds = sec_beats * 60.0 / tempo if tempo > 0 else 0.0
@@ -253,7 +260,7 @@ def build_spec(raw: dict,
         if not merged.get("keys"):
             raise ValueError(
                 f"Section '{merged['name']}' is missing 'keys'.")
-        if merged["chord_length"] not in mg.DUR_MAP:
+        if merged["chord_length"] not in DUR_MAP:
             raise ValueError(
                 f"Section '{merged['name']}': bad chord_length "
                 f"'{merged['chord_length']}'.")
@@ -293,8 +300,8 @@ def _pocket_offsets(cfg, drum_map: dict[str, int] | None = None) -> dict[int, fl
     Accepts the YAML mapping form ({c: 0.03}) or the CLI spec string
     ("c:0.03,d:0.02" — how --perc-pocket arrives via song overrides)."""
     if isinstance(cfg, str):
-        return mg.parse_pocket_spec(cfg, drum_map=drum_map)
-    drum_map = drum_map or mg.get_drum_map()
+        return parse_pocket_spec(cfg, drum_map=drum_map)
+    drum_map = drum_map or get_drum_map()
     out: dict[int, float] = {}
     for letter, beats in dict(cfg).items():
         key = str(letter).lower()
@@ -340,7 +347,7 @@ def _apply_transition_fill(drum_tl: list[tuple[float, float, list]],
         w, d, h = kept[-1]
         kept[-1] = (w, cut - w, h)
     fill_pat = (rng or random).choice(intr_pats) if intr_pats else main_pat
-    fill_tl = mg.build_drum_segment(cut, fill_beats, fill_pat, None, 0.0)
+    fill_tl = build_drum_segment(cut, fill_beats, fill_pat, None, 0.0)
     return kept + fill_tl
 
 
@@ -358,7 +365,7 @@ def _section_key(sec: dict, seq: list) -> tuple[int, str]:
     kname = sec.get("key")
     mode = sec.get("mode")
     if kname:
-        pc, is_minor = mg.parse_key_name(str(kname))
+        pc, is_minor = parse_key_name(str(kname))
         return pc, (mode or ("minor" if is_minor else "major"))
     ikey, imode = mel.infer_key(seq)
     return ikey, (mode or imode)
@@ -410,12 +417,12 @@ def build_events(spec: SongSpec, rng=None,
 
     for sec_idx, sec in enumerate(spec.sections):
         start = cursor
-        chord_len = mg.DUR_MAP[sec["chord_length"]]
-        roots = mg.key_roots("ostinato", sec["keys"])
-        seq = mg.build_progression(roots, sec["chords"], sec["chords_order"],
+        chord_len = DUR_MAP[sec["chord_length"]]
+        roots = key_roots("ostinato", sec["keys"])
+        seq = build_progression(roots, sec["chords"], sec["chords_order"],
                                    max_chords=len(roots), rng=rng)
         sec_beats = _section_beats(sec, len(seq), chord_len)
-        chord_tl = mg.build_chord_timeline(seq, sec_beats, chord_len,
+        chord_tl = build_chord_timeline(seq, sec_beats, chord_len,
                                            static=(sec["satb"] == "static"),
                                            prev_sop=prev_sop,
                                            bass_anchor=bass_anchor,
@@ -426,10 +433,10 @@ def build_events(spec: SongSpec, rng=None,
 
         # tempo + per-voice programs at the boundary
         events.append(("tempo", start, 0.0, int(sec["tempo"])))
-        default_prog = mg.resolve_instrument(str(sec["instrument"]))
+        default_prog = resolve_instrument(str(sec["instrument"]))
         voices = sec.get("voices") or {}
-        for voice in mg.VOICE_ORDER:
-            prog = (mg.resolve_instrument(str(voices[voice]))
+        for voice in VOICE_ORDER:
+            prog = (resolve_instrument(str(voices[voice]))
                     if voice in voices else default_prog)
             events.append(("program", start, 0.0, (voice, prog)))
 
@@ -450,23 +457,23 @@ def build_events(spec: SongSpec, rng=None,
         # separately, at render time, via intensity_lookup).
         perc = sec.get("perc") or {}
         intensity = float((sec.get("dynamics") or {}).get("intensity", 1.0))
-        main_pat = (mg.parse_pattern(perc["main"], drum_map)
+        main_pat = (parse_pattern(perc["main"], drum_map)
                     if perc.get("main") else [])
-        intr = mg.parse_many_patterns(perc.get("interrupters") or [],
+        intr = parse_many_patterns(perc.get("interrupters") or [],
                                       drum_map) or None
         fill_rate = max(0.0, min(1.0, float(perc.get("fill_rate", 0.0)) * intensity))
-        drum_tl = mg.build_drum_timeline_with_fills(
+        drum_tl = build_drum_timeline_with_fills(
             main_pat, intr, sec_beats, fill_rate, rng=rng)
 
         ghost_rate = float(perc.get("ghost_rate", 0.0))
         if ghost_rate > 0.0:
-            ghost_note = (drum_map or mg.get_drum_map()).get(
+            ghost_note = (drum_map or get_drum_map()).get(
                 str(perc.get("ghost_note", "c")).lower(), 38)
-            drum_tl = mg.add_ghost_notes(drum_tl, rate=ghost_rate,
+            drum_tl = add_ghost_notes(drum_tl, rate=ghost_rate,
                                          note=ghost_note, rng=rng)
         pocket_cfg = perc.get("pocket")
         if pocket_cfg:
-            drum_tl = mg.apply_pocket(drum_tl,
+            drum_tl = apply_pocket(drum_tl,
                                       _pocket_offsets(pocket_cfg, drum_map))
 
         # transition: replace the section's tail with a fill, and/or crash
@@ -480,16 +487,16 @@ def build_events(spec: SongSpec, rng=None,
         for when, dur, hits in drum_tl:
             events.append(("drum", when + start, dur, hits))
         if transition.get("crash") and not is_last:
-            crash_note = (drum_map or mg.get_drum_map()).get("j", 49)
+            crash_note = (drum_map or get_drum_map()).get("j", 49)
             events.append(("drum", start + sec_beats, 0.0,
-                          [mg.PercHit(note=crash_note)]))
+                          [PercHit(note=crash_note)]))
 
         # harmony + bass (shared builder), offset onto the global timeline
         bass = sec["bass"]
         cp = sec["counterpoint"]
-        bass_kick_times = (mg.kick_onsets(drum_tl)
+        bass_kick_times = (kick_onsets(drum_tl)
                            if bass.get("lock_kick") else None)
-        h_events, _ = mg.build_harmony_events(
+        h_events, _ = build_harmony_events(
             chord_tl,
             satb_style=sec["satb"],
             bass_style=bass.get("style", "follow"),
@@ -511,7 +518,7 @@ def build_events(spec: SongSpec, rng=None,
         for ev in h_events:
             if ev[0] == "chord":
                 _, when, dur, notes = ev
-                for voice, note in zip(mg.VOICE_ORDER, notes):
+                for voice, note in zip(VOICE_ORDER, notes):
                     if has_melody and voice == "soprano":
                         continue
                     events.append(("voice", when, dur, (voice, note)))
@@ -530,7 +537,7 @@ def build_events(spec: SongSpec, rng=None,
                 chord_roots = (_chord_root_spans(seq, chord_len, sec_beats)
                                if relative == "chord" else None)
                 reps = max(1, int(math.ceil(sec_beats / mel_beats)))
-                lo, hi = mg.SOP_RANGE
+                lo, hi = SOP_RANGE
                 realized = mel.realize_melody(
                     mel_notes * reps, key_pc, mode, base_octave=5,
                     lo=lo, hi=hi, relative=relative, chord_roots=chord_roots)
@@ -554,7 +561,7 @@ def build_events(spec: SongSpec, rng=None,
                 rests=float(lead_cfg.get("rests", 0.3)),
                 register=str(lead_cfg.get("register", "high")),
                 rng=rng)
-            lead_prog = mg.resolve_instrument(
+            lead_prog = resolve_instrument(
                 str(lead_cfg.get("instrument", "sax")))
             events.append(("program", start, 0.0, ("lead", lead_prog)))
             for when, dur, note in lead_events:
@@ -577,8 +584,8 @@ def intensity_lookup(spec: SongSpec):
     spans: list[tuple[float, float]] = []
     cursor = 0.0
     for sec in spec.sections:
-        chord_len = mg.DUR_MAP[sec["chord_length"]]
-        seq_len = len(mg.key_roots("ostinato", sec["keys"]))
+        chord_len = DUR_MAP[sec["chord_length"]]
+        seq_len = len(key_roots("ostinato", sec["keys"]))
         sec_beats = _section_beats(sec, seq_len, chord_len)
         intensity = float((sec.get("dynamics") or {}).get("intensity", 1.0))
         spans.append((cursor + sec_beats, intensity))
@@ -604,7 +611,7 @@ def render(spec: SongSpec, out_path: str, stems: bool = False, rng=None,
     """
     events, total = build_events(spec, rng=rng, drum_map=drum_map)
 
-    midi = mg.MidiOut(spec.tempo, out_path,
+    midi = MidiOut(spec.tempo, out_path,
                       vel_mode_chords=spec.vel_mode_chords,
                       vel_mode_drums=spec.vel_mode_drums,
                       split_stems=True,
@@ -613,7 +620,7 @@ def render(spec: SongSpec, out_path: str, stems: bool = False, rng=None,
                       with_lead=spec.with_lead,
                       rng=rng)
 
-    _t_ch, t_dr, _vmax = mg.render_events(midi, events,
+    _t_ch, t_dr, _vmax = render_events(midi, events,
                                           intensity_at=intensity_lookup(spec))
     midi.flush_to_end(total, t_dr, total)
     midi.save()

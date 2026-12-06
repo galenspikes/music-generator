@@ -4,7 +4,7 @@ These are real generator parameters — they change the emitted MIDI, not just
 the browser preview — so the tests assert on the serialized event stream.
 """
 
-import music_generator as mg
+from events import _swing_time, apply_swing, render_events
 from midiout import MidiOut, VOICE_PAN_POS
 
 
@@ -16,7 +16,7 @@ def _soprano_onsets(swing):
     midi = MidiOut(120, None, split_stems=True, swing=swing)
     events = [("voice", 0.0, 0.5, ("soprano", 60)),
               ("voice", 0.5, 0.5, ("soprano", 62))]
-    mg.render_events(midi, events)
+    render_events(midi, events)
     midi.flush_to_end(1.0, 0.0, 1.0)
     ch0 = midi.chord_channels["soprano"]
     onsets, cursor = [], 0.0
@@ -32,9 +32,9 @@ def _soprano_onsets(swing):
 
 def test_swing_helper_keeps_beat_boundaries():
     # Whole-beat positions are fixed points; only the interior "and" moves.
-    assert mg._swing_time(0.0, 0.4) == 0.0
-    assert mg._swing_time(1.0, 0.4) == 1.0
-    assert mg._swing_time(2.0, 0.4) == 2.0
+    assert _swing_time(0.0, 0.4) == 0.0
+    assert _swing_time(1.0, 0.4) == 1.0
+    assert _swing_time(2.0, 0.4) == 2.0
 
 
 def test_swing_delays_the_offbeat():
@@ -53,7 +53,7 @@ def test_swing_zero_is_identity():
 
 def test_apply_swing_recomputes_durations():
     # start+end both warped so durations stay consistent with warped positions
-    warped = mg.apply_swing([("voice", 0.5, 0.5, ("soprano", 60))], 0.4)
+    warped = apply_swing([("voice", 0.5, 0.5, ("soprano", 60))], 0.4)
     _, when, dur, _ = warped[0]
     assert abs(when - 0.7) < 1e-6
     assert abs((when + dur) - 1.0) < 1e-6  # lands exactly on the next beat

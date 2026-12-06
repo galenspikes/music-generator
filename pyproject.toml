@@ -11,9 +11,3 @@ extend-exclude = ["webapp/frontend", "SoundFonts", "output"]
 # real bugs. Line-length (E501) is intentionally not enforced — the codebase has
 # some long, readable lines and wrapping them adds noise, not clarity.
 select = ["E4", "E7", "E9", "F", "W"]
-
-[tool.ruff.lint.per-file-ignores]
-# music_generator.py deliberately re-exports the engine modules via star imports
-# (F403) so callers reaching through `mg.*` keep working — see its module
-# docstring and docs/explanation/architecture.md.
-"music_generator.py" = ["F403"]

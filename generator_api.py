@@ -18,7 +18,7 @@ extracted from ``main`` so the CLI and this seam drive one code path per mode:
 ``build_flat_midi`` (the ostinato loop) and ``song_overrides_from_args`` (the
 arrangement override dict — the CLI and API pass different ``include``
 predicates but share the builder). Invalid specs raise
-``mg.SpecError`` rather than the CLI's ``SystemExit``. Generation is safe to run
+``SpecError`` rather than the CLI's ``SystemExit``. Generation is safe to run
 concurrently without a lock: every request gets its own drum map and (when
 seeded) its own ``random.Random``, and the engine's remaining process-global
 caches are read-only and lock-protected. See tests/test_concurrency.py.
@@ -38,9 +38,16 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 import mido
-import errors
-import music_generator as mg
 
+import arrangement
+import errors
+from errors import SpecError
+from flat_render import build_flat_midi
+from mtheory import DRUM_CH, DUR_MAP, VOICE_ORDER, parse_key_name
+from params import (apply_arg_normalization, apply_vamp, build_parser, resolve_keys_preset,
+                    song_overrides_from_args)
+from percussion import DEFAULT_PERC_LIB, get_drum_map, load_drum_map_from, parse_single_token
+from tokens import key_roots, parse_colon_key_token
 
 
 class GenerationError(RuntimeError):
@@ -88,7 +95,7 @@ def _drum_letter_crib() -> str:
               ("i", "open-hat"), ("k", "ride"), ("j", "crash"),
               ("s", "tom"), ("f", "clap")]
     try:
-        dm = mg.get_drum_map() or {}
+        dm = get_drum_map() or {}
     except (OSError, ValueError, KeyError):
         # get_drum_map may lazily load the percussion library from disk:
         # a missing/unreadable file (OSError), malformed JSON (ValueError),
@@ -104,8 +111,8 @@ class ErrorClassifier:
 
     Two strategies, in order of preference:
 
-    - **typed dispatch**: :class:`errors.TokenSyntaxError` subclasses carry
-      ``error_type``/``code`` on the class; the suggestion registry here adds
+    - **typed dispatch**: :class:`errors.TokenSyntaxError` subclasses and
+      :class:`errors.SpecError` carry ``error_type``/``code`` on the class; the suggestion registry here adds
       the human fix. Suggestions live in this layer (not on the exceptions)
       because they need runtime context — the active drum map, the friendly
       root list. Registry values are callables so the drum crib reflects the
@@ -144,13 +151,16 @@ class ErrorClassifier:
                 "nothing after it."),
             errors.TokenSyntaxError: lambda: (
                 "Check the chord and percussion tokens against Docs → Token grammar."),
+            errors.SpecError: lambda: (
+                "Two settings contradict each other or one is malformed — the "
+                "message names it."),
         }
 
     def classify_exception(self, exc: BaseException) -> tuple[str, str, str]:
         """Typed dispatch when possible; message matching otherwise. A new
         exception subclass without its own registry entry inherits the
         nearest ancestor's suggestion via the MRO walk."""
-        if isinstance(exc, errors.TokenSyntaxError):
+        if isinstance(exc, (errors.TokenSyntaxError, errors.SpecError)):
             for klass in type(exc).__mro__:
                 fn = self._suggestions.get(klass)
                 if fn is not None:
@@ -289,7 +299,7 @@ class ParameterSchema:
     spec dict into an ``argparse.Namespace`` the engine accepts
     (:meth:`namespace_from_spec`); **outbound**, describing every
     controllable flag as a UI-renderable spec (:meth:`specs`). Defaults and
-    types always come from ``mg.build_parser()`` itself, so the API never
+    types always come from ``build_parser()`` itself, so the API never
     hand-maintains a parallel list of flags.
 
     Presentation metadata (rack group, control kind, ranges) comes from the
@@ -299,7 +309,7 @@ class ParameterSchema:
     """
 
     def actions_by_dest(self) -> dict[str, argparse.Action]:
-        return {a.dest: a for a in mg.build_parser()._actions if a.dest != "help"}
+        return {a.dest: a for a in build_parser()._actions if a.dest != "help"}
 
     @staticmethod
     def coerce(action: argparse.Action | None, value):
@@ -324,7 +334,7 @@ class ParameterSchema:
     def namespace_from_spec(self, spec: dict) -> argparse.Namespace:
         """Start from the parser's full set of defaults, then apply spec
         overrides. Unknown keys are ignored rather than erroring (a 500)."""
-        args = mg.build_parser().parse_args([])
+        args = build_parser().parse_args([])
         actions = self.actions_by_dest()
         for key, value in (spec or {}).items():
             if not hasattr(args, key):
@@ -340,10 +350,10 @@ class ParameterSchema:
         instrument control; HIDDEN_PARAMS is the one deliberate exception.
         See docs/design-notes/controllability-audit.md.
         """
-        defaults = vars(mg.build_parser().parse_args([]))
+        defaults = vars(build_parser().parse_args([]))
         out: list[dict] = []
         seen: set[str] = set()
-        for action in mg.build_parser()._actions:
+        for action in build_parser()._actions:
             dest = action.dest
             if dest in ("help",) or dest in seen or dest in HIDDEN_PARAMS:
                 continue
@@ -428,9 +438,9 @@ class ResultSerializer:
     def channel_name(channel: int | None) -> str | None:
         if channel is None:
             return None
-        if channel == getattr(mg, "DRUM_CH", 9):
+        if channel == DRUM_CH:
             return "drums"
-        order = getattr(mg, "VOICE_ORDER", [])
+        order = VOICE_ORDER
         if 0 <= channel < len(order):
             return order[channel]
         return f"ch{channel}"
@@ -459,7 +469,7 @@ class ResultSerializer:
         # would be mislabeled "soprano" — call the lone harmony track
         # "ensemble" instead.
         melodic = [t for t in infos if t.name != "drums"]
-        if len(melodic) == 1 and melodic[0].name in getattr(mg, "VOICE_ORDER", []):
+        if len(melodic) == 1 and melodic[0].name in VOICE_ORDER:
             melodic[0].name = "ensemble"
         return infos
 
@@ -571,7 +581,7 @@ def generate(spec: dict) -> GenerationResult:
         err = _classified_exc(exc)
         _log_failure(spec, err, exc)
         raise err from exc
-    except mg.SpecError as exc:  # invalid spec (bad voice-instrument, …)
+    except SpecError as exc:  # invalid spec (bad voice-instrument, …)
         err = _classified_exc(exc)
         _log_failure(spec, err, exc)
         raise err from exc
@@ -637,28 +647,21 @@ def _generate_impl(spec: dict) -> GenerationResult:
     # --vamp: the literal "hold this chord" shorthand. A flag counts as set
     # when the caller put it in the spec (the webapp hides vamp, so this is
     # for API callers sending e.g. {"vamp": "C::maj7"}).
-    mg.apply_vamp(args, lambda dest: dest in spec)
+    apply_vamp(args, lambda dest: dest in spec)
 
-    if getattr(args, "keys_preset", None):
-        presets = mg.load_key_presets()
-        preset = presets.get(args.keys_preset)
-        if not preset:
-            raise errors.InvalidPresetError(
-                f"Unknown keys preset '{args.keys_preset}'")
-        args.keys = ",".join(preset)
+    resolve_keys_preset(args)
 
-    mg.apply_arg_normalization(args)
+    apply_arg_normalization(args)
     # Per-request context: a private drum map and (when seeded) a private
     # Random. random.Random(seed) yields the same stream random.seed(seed)
     # did, so seeded output is byte-identical to the old global-seeding path.
-    drum_map = mg.load_drum_map_from(
-        Path(args.perc_lib) if args.perc_lib else mg.DEFAULT_PERC_LIB)
+    drum_map = load_drum_map_from(
+        Path(args.perc_lib) if args.perc_lib else DEFAULT_PERC_LIB)
     rng = random.Random(args.seed) if args.seed is not None else None
 
     # ----- arrangement (YAML song): renders to disk; round-trip a temp file -----
     if args.song or song_yaml_text:
         import tempfile
-        import arrangement
 
         # Forward every UI param as an override so changes (bpm, instrument, …)
         # take effect. Unlike the CLI — which forwards only flags the user set,
@@ -666,7 +669,7 @@ def _generate_impl(spec: dict) -> GenerationResult:
         # explicit value, so the include predicate is always true. Params
         # load_song() doesn't extract (chords, chords_order) keep the YAML's own
         # defaults.
-        arr_overrides = mg.song_overrides_from_args(args, lambda *a: True)
+        arr_overrides = song_overrides_from_args(args, lambda dest: True)
 
         with tempfile.TemporaryDirectory(prefix="mg_song_") as tmp:
             song_path = args.song
@@ -684,7 +687,7 @@ def _generate_impl(spec: dict) -> GenerationResult:
 
     # ----- flat (chord progression) -----
     _check_bounds(args)  # songs use their own section lengths; flat only
-    midi, _meta = mg.build_flat_midi(args, rng=rng, drum_map=drum_map)
+    midi, _meta = build_flat_midi(args, rng=rng, drum_map=drum_map)
     if args.full_progression:
         result_mode = "full-progression"
     elif args.random_roots or not args.keys:
@@ -732,20 +735,20 @@ def _describe_token(tok: str) -> dict:
     if m:
         t = t[:m.start()].strip()
     if ":" not in t:  # bare root — quality comes from --chords families
-        pc, is_minor = mg.parse_key_name(t)
+        pc, is_minor = parse_key_name(t)
         return {
             "token": t, "label": _PCN[pc] + ("m" if is_minor else ""),
             "root": _PCN[pc], "recipe": "min" if is_minor else None,
             "inversion": None, "bass": None, "notes": [], "bare": True,
             "root_pc": pc, "pcs": [], "bass_pc": None,
         }
-    cd = mg.parse_colon_key_token(t)
+    cd = parse_colon_key_token(t)
     base, slash = (t.rsplit("/", 1) + [None])[:2] if "/" in t else (t, None)
     seg = [p.strip() for p in base.split(":")]
     root_part = seg[0]
     inv = seg[1] if len(seg) > 1 and seg[1] else None
     rec = seg[2] if len(seg) > 2 and seg[2] else None
-    root_pc, is_minor = mg.parse_key_name(root_part)
+    root_pc, is_minor = parse_key_name(root_part)
     recipe_name = rec or ("min" if is_minor else "maj")
     bass_name = _PCN[cd.bass_pc] if cd and cd.bass_pc is not None else None
     label = _PCN[root_pc] + recipe_name + (f"/{bass_name}" if bass_name else "")
@@ -800,7 +803,7 @@ def parse_keys(keys: str, mode: str = "ostinato") -> dict:
     """
     keys = keys or ""
     try:
-        expanded = mg.key_roots(mode, keys)
+        expanded = key_roots(mode, keys)
         chords = [_describe_token(t) for t in expanded]
         return {"ok": True, "chords": chords, "segments": _segment_keys(keys),
                 "total": len(chords), "error": None}
@@ -811,7 +814,7 @@ def parse_keys(keys: str, mode: str = "ostinato") -> dict:
             if not tok.strip():
                 continue
             try:
-                mg.key_roots(mode, tok)
+                key_roots(mode, tok)
             except Exception:
                 err_index = idx
                 err_span = [off, off + len(tok)]
@@ -845,7 +848,7 @@ REPO_ROOT = Path(__file__).resolve().parent
 
 def _describe_drum_token(tok: str, drum_map, note_labels: dict) -> dict:
     try:
-        beats, hits = mg.parse_single_token(tok, drum_map)
+        beats, hits = parse_single_token(tok, drum_map)
         return {
             "token": tok, "ok": True, "dur": tok.strip()[0].lower(),
             "beats": beats, "rest": len(hits) == 0,
@@ -859,13 +862,13 @@ def _describe_drum_token(tok: str, drum_map, note_labels: dict) -> dict:
 def _describe_chord_interrupt_token(tok: str) -> dict:
     t = tok.strip()
     ln = t[:1].lower()
-    if ln not in mg.DUR_MAP:
+    if ln not in DUR_MAP:
         return {"token": tok, "ok": False, "error": f"Bad duration in '{tok}'"}
     flag = t[1:].strip().lower()
     if flag not in ("c", "r"):
         return {"token": tok, "ok": False,
                 "error": f"Must end with c (chord) or r (rest): '{tok}'"}
-    return {"token": tok, "ok": True, "dur": ln, "beats": mg.DUR_MAP[ln],
+    return {"token": tok, "ok": True, "dur": ln, "beats": DUR_MAP[ln],
             "rest": flag == "r", "hits": [] if flag == "r" else ["chord"]}
 
 
@@ -878,7 +881,7 @@ def parse_perc(pattern: str, kind: str = "drums") -> dict:
     """
     pattern = pattern or ""
     note_labels = _drum_note_labels() if kind == "drums" else {}
-    drum_map = mg.get_drum_map() if kind == "drums" else None
+    drum_map = get_drum_map() if kind == "drums" else None
     tokens, first_err, suggestion = [], None, None
     # Split on commas but not inside [...] modifier blocks (e.g. qk[vel+10,prob0.5]).
     for raw, _off in _split_top_level(pattern):
@@ -1239,11 +1242,9 @@ def generate_song(raw: dict) -> GenerationResult:
     try:
         import tempfile
 
-        import arrangement
-
         song_spec = arrangement.build_spec(
             raw, vel_mode_chords="human", vel_mode_drums="human")
-        drum_map = mg.load_drum_map_from(mg.DEFAULT_PERC_LIB)
+        drum_map = load_drum_map_from(DEFAULT_PERC_LIB)
         with tempfile.TemporaryDirectory(prefix="mg_song_") as tmp:
             out = str(Path(tmp) / "song.mid")
             arrangement.render(song_spec, out, drum_map=drum_map)
@@ -1283,7 +1284,7 @@ def _spec_from_cli_args(argv: list[str]) -> dict:
     """Parse CLI flags into a web spec holding only the non-default values,
     so the UI can lay it over the engine's defaults. Raises GenerationError
     on flags the parser rejects."""
-    ap = mg.build_parser()
+    ap = build_parser()
     try:
         ns = ap.parse_args([str(a) for a in argv])
     except SystemExit as exc:

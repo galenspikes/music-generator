@@ -45,6 +45,7 @@ if str(REPO_ROOT) not in sys.path:
 import generator_api as api  # noqa: E402
 import leadsheet  # noqa: E402
 import leadsheet_extract  # noqa: E402
+from mtheory import GM_ALIASES, GM_CATALOG  # noqa: E402
 
 app = FastAPI(title="Music Generator", version="0.2.0")
 
@@ -82,18 +83,10 @@ def vocab() -> dict:
         perc_lib = str(lib_path)  # absolute, so groove lookups resolve server-side
     except Exception:
         pass
-    instruments = []
-    instrument_catalog = []
-    try:
-        import music_generator as mg
-        instruments = sorted(mg.GM_ALIASES.keys())
-        instrument_catalog = list(mg.GM_CATALOG)
-    except Exception:
-        pass
     return {"recipes": recipes, "drums": drums,
             "grooves": grooves, "perc_lib": perc_lib,
-            "instruments": instruments,
-            "instrument_catalog": instrument_catalog}
+            "instruments": sorted(GM_ALIASES),
+            "instrument_catalog": list(GM_CATALOG)}
 
 
 @app.get("/api/schema")

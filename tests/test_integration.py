@@ -11,6 +11,7 @@ import mido
 import pytest
 
 import music_generator as mg
+from mtheory import DRUM_CH
 
 OUT = mg.MIDI_DIR
 
@@ -107,7 +108,7 @@ def test_render_song_no_perc_silences_drums(slug, tmp_path):
     mid = mido.MidiFile(files[-1])
     drum_notes = [m for tr in mid.tracks for m in tr
                   if m.type == "note_on" and m.velocity > 0
-                  and m.channel == mg.DRUM_CH]
+                  and m.channel == DRUM_CH]
     assert not drum_notes
 
 

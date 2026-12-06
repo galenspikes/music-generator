@@ -1,6 +1,7 @@
 """Tests for MidiOut program assignment, incl. per-voice instruments."""
 
-import music_generator as M
+from midiout import MidiOut
+from mtheory import CHORD_CH, DRUM_CH, resolve_instrument
 
 
 def _program_changes_by_channel(midi):
@@ -14,23 +15,23 @@ def _program_changes_by_channel(midi):
 
 
 def test_split_stems_creates_four_voice_channels():
-    m = M.MidiOut(bpm=120, fname="x.mid", split_stems=True)
+    m = MidiOut(bpm=120, fname="x.mid", split_stems=True)
     # soprano/alto/tenor/bass -> channels 0..3
     assert m.chord_channels == {"soprano": 0, "alto": 1, "tenor": 2, "bass": 3}
 
 
 def test_set_program_applies_to_all_voices():
-    m = M.MidiOut(bpm=120, fname="x.mid", split_stems=True)
+    m = MidiOut(bpm=120, fname="x.mid", split_stems=True)
     m.set_program(4)  # epiano on every chord channel
     pc = _program_changes_by_channel(m)
     for ch in (0, 1, 2, 3):
         assert pc[ch] == 4
-    assert pc[M.DRUM_CH] == 0  # drum channel untouched
+    assert pc[DRUM_CH] == 0  # drum channel untouched
 
 
 def test_voice_instruments_override_only_named_voice():
-    m = M.MidiOut(bpm=120, fname="x.mid", split_stems=True)
-    bass = M.resolve_instrument("bass")  # GM 32
+    m = MidiOut(bpm=120, fname="x.mid", split_stems=True)
+    bass = resolve_instrument("bass")  # GM 32
     m.set_voice_programs({"bass": bass}, default_program=4)
     pc = _program_changes_by_channel(m)
     assert pc[m.chord_channels["soprano"]] == 4
@@ -40,8 +41,8 @@ def test_voice_instruments_override_only_named_voice():
 
 
 def test_voice_instruments_multiple():
-    m = M.MidiOut(bpm=120, fname="x.mid", split_stems=True)
-    saw, strings, bass = (M.resolve_instrument(n)
+    m = MidiOut(bpm=120, fname="x.mid", split_stems=True)
+    saw, strings, bass = (resolve_instrument(n)
                           for n in ("saw", "strings", "bass"))
     m.set_voice_programs({"soprano": saw, "bass": bass},
                          default_program=strings)
@@ -53,8 +54,8 @@ def test_voice_instruments_multiple():
 
 
 def test_ensemble_mode_single_channel_uses_default():
-    m = M.MidiOut(bpm=120, fname="x.mid", split_stems=False)
+    m = MidiOut(bpm=120, fname="x.mid", split_stems=False)
     # per-voice map is ignored structurally (one channel); default applies
     m.set_voice_programs({"bass": 32}, default_program=4)
     pc = _program_changes_by_channel(m)
-    assert pc[M.CHORD_CH] == 4
+    assert pc[CHORD_CH] == 4
