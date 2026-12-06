@@ -31,6 +31,8 @@ the map. Key entry points:
 - **Tests: `venv/bin/python -m pytest`** — run before AND after any change.
   The `tests/test_integration.py` smoke tests guard every render mode; the token
   tests pin the DSL. Treat them as the safety net for refactors.
+- **Frontend changes: run the browser tests** (`webapp/e2e/`, Playwright; see
+  `webapp/README.md` → Browser tests). The frontend has no unit tests.
 - Generate (MIDI only): `venv/bin/python music_generator.py --keys '...' --out NAME --no-play`
 - Web instrument: `./start-webapp` (builds the UI, serves UI + API on :8753); `./stop-webapp`.
 - Render audio: `./play_music --save-wav --sf2 SoundFonts/arachno.sf2 ... ` (thin
