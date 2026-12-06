@@ -32,20 +32,20 @@ test.describe("web instrument", () => {
     await bootApp(page, "/app/");
     await expect.poll(() => playerNotes(page)).toBeGreaterThan(0);
     const before = await player(page).evaluate((el) => el.src);
-    // The player fires "load" once the new take's notes and the soundfont
-    // samples it needs are in; on a cold cache the samples take a while.
-    const loaded = player(page).evaluate((el) =>
-      new Promise((resolve) => el.addEventListener("load", () => resolve(true), { once: true })));
     await page.getByRole("button", { name: /new take/i }).click();
     await expect.poll(() => player(page).evaluate((el) => el.src)).not.toBe(before);
     await expect(status(page)).toHaveText("ready");
-    await loaded;
 
-    await page.mouse.click(5, 5); // a user gesture, so Web Audio may start
-    await player(page).evaluate((el) => el.start());
+    // Play the way a listener does: the player's own button, which stays
+    // disabled until the new take's notes and soundfont samples are loaded
+    // (on a cold cache the samples take a while).
+    const play = player(page).locator("button.play");
+    await expect(play).toBeEnabled({ timeout: 90_000 });
+    await play.click();
     await expect.poll(() => player(page).evaluate((el) => el.currentTime))
       .toBeGreaterThan(0.5);
-    await player(page).evaluate((el) => el.stop());
+    await play.click(); // stop
+    await expect.poll(() => player(page).evaluate((el) => el.playing)).toBe(false);
   });
 
   test("every tab renders its content", async ({ page }) => {
