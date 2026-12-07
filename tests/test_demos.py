@@ -16,6 +16,7 @@ import mido
 import pytest
 
 from musicgen import arrangement as arr
+from musicgen.events import Note
 import music_generator as mg
 from tools.song_cookbook import SONG_COOKBOOK
 
@@ -150,8 +151,8 @@ def test_song_melody_is_monophonic(song):
     # A song that declares a melody must play it as a single soprano line — if
     # the SATB soprano weren't suppressed, melody + arpeggio would overlap.
     events, _ = arr.build_events(arr.load_spec(str(song)))
-    sop = sorted((w, d) for (k, w, d, p) in events
-                 if k == "voice" for (v, n) in [p] if v == "soprano")
+    sop = sorted((e.when, e.dur) for e in events
+                 if isinstance(e, Note) and e.voice == "soprano")
     assert all(sop[i][0] >= sop[i - 1][0] + sop[i - 1][1] - 1e-6
                for i in range(1, len(sop))), \
         f"{song.stem}: soprano not monophonic (melody doubled with SATB?)"

@@ -9,6 +9,7 @@ events (:func:`build_harmony_events`). Depends on notes, chord_tokens and voicin
 """
 import random
 
+from musicgen.events import CHORDS, BlockChord, Event, Note, lane_rests
 from musicgen.notes import ChordDef, parse_key_name, pc
 from musicgen.chord_tokens import parse_colon_key_token
 from musicgen.voicing import (
@@ -473,12 +474,13 @@ def build_harmony_events(
         when_offset: float = 0.0,
         logger=None,
         rng=None,
-) -> tuple[list[tuple[str, float, float, object]], float]:
+) -> list[Event]:
     """Turn a chord timeline into playable harmony + bass events.
 
     Shared by the flat single-render path and the arrangement orchestrator.
     `when_offset` shifts every event in time so a section can be placed on a
-    global timeline. Returns ``(events, end_beats)``.
+    global timeline. Each silence in the chord timeline (a written ``r`` in a
+    chord interrupter) comes out as a :class:`events.Rest` on the chord lane.
 
     `bass_kick_times` (kick-hit onsets from the section's own drum timeline,
     in the same beat coordinates as `chord_tl` — see
@@ -486,8 +488,8 @@ def build_harmony_events(
     to the kick instead of the even `bass_step` subdivision; see
     :func:`voicing.build_bass_line`.
     """
-    events: list[tuple[str, float, float, object]] = []
-    voice_max = when_offset
+    events: list[Event] = []
+    off = when_offset
 
     custom_bass = bass_style not in ("follow", None)
     if custom_bass and not split_stems:
@@ -503,41 +505,32 @@ def build_harmony_events(
                                                counterpoint_anticipation_prob,
                                                rng=rng)
         for voice, parts in voice_lines.items():
-            for when, dur, note in parts:
-                if dur <= 0.0:
-                    continue
-                events.append(("voice", when + when_offset, dur, (voice, note)))
-                voice_max = max(voice_max, when + when_offset + dur)
-    elif satb_style == "arpeggio":
-        for voice, start, dur, note in build_arpeggio_events(
-                chord_tl, counterpoint_step, rng=rng):
-            if dur <= 0.0:
+            if custom_bass and voice == "bass":
                 continue
-            events.append(("voice", start + when_offset, dur, (voice, note)))
-            voice_max = max(voice_max, start + when_offset + dur)
+            events += [Note(when + off, dur, voice, note)
+                       for when, dur, note in parts if dur > 0.0]
+    elif satb_style == "arpeggio":
+        events += [Note(start + off, dur, voice, note)
+                   for voice, start, dur, note in build_arpeggio_events(
+                       chord_tl, counterpoint_step, rng=rng)
+                   if dur > 0.0 and not (custom_bass and voice == "bass")]
     elif custom_bass:
         # block upper voices as per-voice events so the SATB bass is omitted
-        for when, dur, notes in chord_tl:
-            s, a, t, _b = notes
-            for vname, vnote in (("soprano", s), ("alto", a), ("tenor", t)):
-                events.append(("voice", when + when_offset, dur, (vname, vnote)))
-            voice_max = max(voice_max, when + when_offset + dur)
+        for when, dur, (s, a, t, _b) in chord_tl:
+            events += [Note(when + off, dur, "soprano", s),
+                       Note(when + off, dur, "alto", a),
+                       Note(when + off, dur, "tenor", t)]
     else:
-        for when, dur, notes in chord_tl:
-            events.append(("chord", when + when_offset, dur, notes))
-            voice_max = max(voice_max, when + when_offset + dur)
+        events += [BlockChord(when + off, dur, notes) for when, dur, notes in chord_tl]
 
-    if custom_bass:
-        # drop any SATB-generated bass, then lay down the independent bass line
-        # (bass_style == "none" drops it and stops here: no bass at all)
-        events = [
-            e for e in events if not (e[0] == "voice" and e[3][0] == "bass")
-        ]
-        if bass_style != "none":
-            bass_line = build_bass_line(chord_tl, bass_style, bass_step,
-                                        kick_times=bass_kick_times)
-            for when, dur, note in bass_line:
-                events.append(("voice", when + when_offset, dur, ("bass", note)))
-                voice_max = max(voice_max, when + when_offset + dur)
+    # a custom bass replaces the SATB bass ("none" drops it: no bass at all)
+    if custom_bass and bass_style != "none":
+        events += [Note(when + off, dur, "bass", note)
+                   for when, dur, note in build_bass_line(
+                       chord_tl, bass_style, bass_step, kick_times=bass_kick_times)]
 
-    return events, voice_max
+    if chord_tl:
+        end = max(when + dur for when, dur, _n in chord_tl)
+        events += lane_rests([(when + off, dur) for when, dur, _n in chord_tl],
+                             CHORDS, off, end + off)
+    return events

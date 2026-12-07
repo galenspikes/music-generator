@@ -284,9 +284,7 @@ class MidiOut:
                                when_beats: float) -> None:
         """Send a control-change on the drum channel at a beat offset (the
         percussion side of `control_change_at`)."""
-        delta = when_beats - self.dr_position
-        if delta > 0:
-            self.advance_dr(delta)
+        self._seek_drums(when_beats)
         self.tr_dr.append(
             Message('control_change', control=control,
                     value=max(0, min(127, int(value))), channel=DRUM_CH,
@@ -304,16 +302,22 @@ class MidiOut:
                 MetaMessage('text', text='', time=ticks))
         self.voice_positions[voice] = target_beats
 
-    def advance_ch(self, beats: float) -> None:
-        if beats <= 0:
-            return
-        for voice in self.chord_tracks.keys():
-            current = self.voice_positions.get(voice, 0.0)
-            self._seek_voice(voice, current + beats)
-
     def advance_dr(self, beats: float) -> None:
         self.tr_dr.append(MetaMessage('text', text='', time=self.ticks(beats)))
         self.dr_position += beats
+
+    def _seek_drums(self, when_beats: float) -> None:
+        """Move the drum track forward to ``when_beats`` (never back): the
+        drum side of ``_seek_voice``, so every drum write lands at its own
+        beat however the stream before it left the track."""
+        delta = when_beats - self.dr_position
+        if delta > 0:
+            self.advance_dr(delta)
+
+    def drum_rest(self, when_beats: float, beats: float) -> None:
+        """Silence on the drum track from ``when_beats`` for ``beats``."""
+        self._seek_drums(when_beats)
+        self.advance_dr(beats)
 
     @staticmethod
     def _clamp_velocity(val: float) -> int:
@@ -521,6 +525,7 @@ class MidiOut:
             beats, hits = parse_single_token("qbc")   # quarter: kick+snare
             out.drums_block(hits, beats, when_beats=0.0)
         """
+        self._seek_drums(when_beats)
         if not hits:
             self.advance_dr(beats)
             return
@@ -714,19 +719,14 @@ class MidiOut:
             first = False
             self.active_dr.discard(note)
 
-    def flush_to_end(self,
-                     chord_pos: float,
-                     drum_pos: float,
-                     end_beat: float) -> None:
-        """Advance tracks to end_beat, release notes, and close MIDI streams."""
+    def flush_to_end(self, end_beat: float) -> None:
+        """Advance every track to end_beat, release notes, and close the MIDI
+        streams."""
         for voice in self.chord_tracks.keys():
             current = self.voice_positions.get(voice, 0.0)
             if end_beat > current:
                 self._seek_voice(voice, end_beat)
-
-        drum_delta = max(0.0, end_beat - drum_pos)
-        if drum_delta > 0:
-            self.advance_dr(drum_delta)
+        self._seek_drums(end_beat)
 
         self._flush_active_chords()
         self._flush_active_drums()

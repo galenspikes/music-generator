@@ -15,7 +15,7 @@ from musicgen.composition import (
     build_chord_timeline, build_dense_timeline, build_harmony_events, build_progression,
     fill_chords_to_end, next_mode_picker, truncate_timeline_to)
 from musicgen.errors import SpecError
-from musicgen.events import render_events
+from musicgen.events import DenseChord, drum_events, render_events
 from musicgen.ground import HOME
 from musicgen.midiout import MidiOut
 from musicgen.notes import DUR_MAP, VOICE_ORDER
@@ -148,11 +148,10 @@ def build_flat_midi(args, rng=None,
     midi.set_voice_programs(voice_programs, program)
 
     if args.voicing == "dense":
-        dense_tl = build_dense_timeline(seq, beats_total, chord_len_beats)
-        events = [("densechord", w, d, notes) for (w, d, notes) in dense_tl]
-        voice_max = max((w + d for w, d, _ in dense_tl), default=0.0)
+        events = [DenseChord(w, d, tuple(notes))
+                  for w, d, notes in build_dense_timeline(seq, beats_total, chord_len_beats)]
     else:
-        events, voice_max = build_harmony_events(
+        events = build_harmony_events(
             chord_tl,
             satb_style=args.satb_style,
             bass_style=args.bass_style,
@@ -165,13 +164,10 @@ def build_flat_midi(args, rng=None,
             logger=log,
             rng=rng,
         )
+    events += drum_events(drum_tl, 0.0, beats_total)
 
-    for when, dur, hits in drum_tl:
-        events.append(("drum", when, dur, hits))
-
-    t_ch, t_dr, vmax = render_events(midi, events)
-    voice_max = max(voice_max, vmax)
-    midi.flush_to_end(max(t_ch, voice_max), t_dr, beats_total)
+    render_events(midi, events)
+    midi.flush_to_end(beats_total)
 
     meta = {
         "chord_family_preview_first16": preview_modes,

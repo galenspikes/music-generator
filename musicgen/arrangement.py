@@ -29,7 +29,9 @@ from musicgen import feel as feelmod
 from musicgen import lead as leadgen
 from musicgen import melody as mel
 from musicgen.composition import build_chord_timeline, build_harmony_events, build_progression
-from musicgen.events import render_events
+from musicgen.events import (
+    BlockChord, Control, DrumHits, Event, Note, Program, Tempo, drum_events, render_events,
+    sort_events)
 from musicgen.ground import HOME
 from musicgen.midiout import MidiOut
 from musicgen.notes import DUR_MAP, SOP_RANGE, VOICE_ORDER, parse_key_name
@@ -408,15 +410,16 @@ def build_events(spec: SongSpec, rng=None,
                  drum_map: dict[str, int] | None = None) -> tuple[list, float]:
     """Build the full, time-sorted event stream for the arrangement.
 
-    Event kinds: ('tempo', when, 0, bpm), ('program', when, 0, (voice, prog)),
-    ('voice', when, dur, (voice, note)), ('drum', when, dur, hits).
+    Every section states its tempo and programs at its first beat; harmony
+    is per-voice :class:`events.Note` (arrange always routes per voice); the
+    drum lane is :class:`events.DrumHits` and :class:`events.Rest` end to end.
     Returns (events, total_beats).
 
     ``rng`` (random.Random-like) and ``drum_map`` may be injected for
     hermetic, concurrency-safe rendering; they default to the global
     ``random`` module and the process-global active drum map.
     """
-    events: list = []
+    events: list[Event] = []
     cursor = 0.0
     prev_sop: int | None = None
     bass_anchor = 43
@@ -438,13 +441,13 @@ def build_events(spec: SongSpec, rng=None,
             bass_anchor = chord_tl[-1][2][3]
 
         # tempo + per-voice programs at the boundary
-        events.append(("tempo", start, 0.0, int(sec["tempo"])))
+        events.append(Tempo(start, int(sec["tempo"])))
         default_prog = resolve_instrument(str(sec["instrument"]))
         voices = sec.get("voices") or {}
         for voice in VOICE_ORDER:
             prog = (resolve_instrument(str(voices[voice]))
                     if voice in voices else default_prog)
-            events.append(("program", start, 0.0, (voice, prog)))
+            events.append(Program(start, voice, prog))
 
         # per-section mix/FX: volume (CC7), pan (CC10), reverb (CC91), chorus
         # (CC93), per voice or "drums" — spatial/level dynamics without
@@ -455,7 +458,7 @@ def build_events(spec: SongSpec, rng=None,
                 continue
             for key, control in mix_ccs.items():
                 if key in fx:
-                    events.append(("cc", start, 0.0, (target, control, int(fx[key]))))
+                    events.append(Control(start, target, control, int(fx[key])))
 
         # percussion — built before harmony/bass so a kick-locked bass line
         # (bass.lock_kick) can read this section's kick-hit onsets.
@@ -490,19 +493,17 @@ def build_events(spec: SongSpec, rng=None,
         if fill_spec and main_pat:
             drum_tl = _apply_transition_fill(drum_tl, sec_beats, fill_spec,
                                              main_pat, intr, rng=rng)
-        for when, dur, hits in drum_tl:
-            events.append(("drum", when + start, dur, hits))
+        events += drum_events(drum_tl, start, start + sec_beats)
         if transition.get("crash") and not is_last:
             crash_note = (drum_map or get_drum_map()).get("j", 49)
-            events.append(("drum", start + sec_beats, 0.0,
-                          [PercHit(note=crash_note)]))
+            events.append(DrumHits(start + sec_beats, 0.0, (PercHit(note=crash_note),)))
 
         # harmony + bass (shared builder), offset onto the global timeline
         bass = sec["bass"]
         cp = sec["counterpoint"]
         bass_kick_times = (kick_onsets(drum_tl)
                            if bass.get("lock_kick") else None)
-        h_events, _ = build_harmony_events(
+        h_events = build_harmony_events(
             chord_tl,
             satb_style=sec["satb"],
             bass_style=bass.get("style", "follow"),
@@ -519,18 +520,14 @@ def build_events(spec: SongSpec, rng=None,
         has_melody = bool(mel_text and str(mel_text).strip())
 
         # arrange always routes per-voice (so programs apply per voice); expand
-        # any block 'chord' events into the four voices. When a melody is set it
-        # takes over the soprano channel, so the SATB soprano is dropped here.
+        # any block chord into the four voices. When a melody is set it takes
+        # over the soprano channel, so the SATB soprano is dropped here.
         for ev in h_events:
-            if ev[0] == "chord":
-                _, when, dur, notes = ev
-                for voice, note in zip(VOICE_ORDER, notes):
-                    if has_melody and voice == "soprano":
-                        continue
-                    events.append(("voice", when, dur, (voice, note)))
-            elif has_melody and ev[0] == "voice" and ev[3][0] == "soprano":
-                continue
-            else:
+            if isinstance(ev, BlockChord):
+                events += [Note(ev.when, ev.dur, voice, note)
+                           for voice, note in zip(VOICE_ORDER, ev.notes)
+                           if not (has_melody and voice == "soprano")]
+            elif not (has_melody and isinstance(ev, Note) and ev.voice == "soprano"):
                 events.append(ev)
 
         # melody: a real tune on the soprano channel, tiled to fill the section
@@ -552,8 +549,7 @@ def build_events(spec: SongSpec, rng=None,
                         break
                     dur = min(dur, sec_beats - when)
                     if dur > 0:
-                        events.append(
-                            ("voice", start + when, dur, ("soprano", note)))
+                        events.append(Note(start + when, dur, "soprano", note))
 
         # lead: motif-based hook on its own channel (full SATB underneath)
         lead_cfg = sec.get("lead")
@@ -569,15 +565,13 @@ def build_events(spec: SongSpec, rng=None,
                 rng=rng)
             lead_prog = resolve_instrument(
                 str(lead_cfg.get("instrument", "sax")))
-            events.append(("program", start, 0.0, ("lead", lead_prog)))
-            for when, dur, note in lead_events:
-                events.append(("voice", start + when, dur, ("lead", note)))
+            events.append(Program(start, "lead", lead_prog))
+            events += [Note(start + when, dur, "lead", note)
+                       for when, dur, note in lead_events]
 
         cursor += sec_beats
 
-    priority = {"tempo": 0, "program": 1, "cc": 1, "voice": 2, "drum": 3}
-    events.sort(key=lambda e: (e[1], priority.get(e[0], 9)))
-    return events, cursor
+    return sort_events(events), cursor
 
 
 def intensity_lookup(spec: SongSpec):
@@ -626,9 +620,8 @@ def render(spec: SongSpec, out_path: str, stems: bool = False, rng=None,
                       with_lead=spec.with_lead,
                       rng=rng)
 
-    _t_ch, t_dr, _vmax = render_events(midi, events,
-                                          intensity_at=intensity_lookup(spec))
-    midi.flush_to_end(total, t_dr, total)
+    render_events(midi, events, intensity_at=intensity_lookup(spec))
+    midi.flush_to_end(total)
     midi.save()
     if stems:
         midi.write_stems(out_path)

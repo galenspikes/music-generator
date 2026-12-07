@@ -1,6 +1,7 @@
 """Tests for the independent bass-line generator (build_bass_line)."""
 
 from musicgen.composition import build_harmony_events
+from musicgen.events import Note
 from musicgen.notes import BASS_RANGE
 from musicgen.voicing import BASS_STYLES, build_bass_line
 
@@ -31,12 +32,10 @@ def test_bass_style_none_drops_satb_bass_entirely():
     # bass_style="none" must not just skip build_bass_line — it also has to
     # drop the SATB-generated bass note, so there's no bass at all (gap I3:
     # bass used to be mandatory even when nobody asked for it).
-    events, _end = build_harmony_events(TL, satb_style="block",
-                                          bass_style="none",
-                                          split_stems=True)
-    assert not any(e[0] == "voice" and e[3][0] == "bass" for e in events)
-    # the other three voices are still there
-    voices_present = {e[3][0] for e in events if e[0] == "voice"}
+    events = build_harmony_events(TL, satb_style="block", bass_style="none",
+                                  split_stems=True)
+    # no bass at all; the other three voices are still there
+    voices_present = {e.voice for e in events if isinstance(e, Note)}
     assert voices_present == {"soprano", "alto", "tenor"}
 
 
