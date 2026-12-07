@@ -140,3 +140,17 @@ def test_a_song_drum_lane_rests_through_a_section_without_drums():
     assert lane[-1] == Rest(8.0, 4.0, DRUMS)         # nor the outro...
     assert lane[-2].when == 8.0 and lane[-2].dur == 0.0  # ...after the crash into it
     _tiles(lane, 0.0, total)
+
+
+def test_a_chart_that_ends_on_a_written_rest_ends_silent(monkeypatch):
+    # every beat is "chord, rest" — so the piece ends on a rest: no chord is
+    # re-struck over it, and the drums are not cut short where the chords stop
+    events = _flat_events(monkeypatch, {"seconds": 2, "chord_interrupters": ["ec,er"],
+                                        "chord_fill_rate": 1.0, "perc_main": "eb"})
+    chord_lane = sorted((e for e in events if isinstance(e, BlockChord)
+                         or (isinstance(e, Rest) and e.lane == CHORDS)), key=lambda e: e.when)
+    assert chord_lane[-1] == Rest(3.5, 0.5, CHORDS)
+    _tiles(chord_lane, 0.0, 4.0)
+    drums = _drum_lane(events)
+    assert DrumHits(3.5, 0.125, drums[0].hits) in drums    # the kick under the last rest
+    _tiles(drums, 0.0, 4.0)

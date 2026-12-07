@@ -514,6 +514,7 @@ def build_events(spec: SongSpec, rng=None,
             counterpoint_anticipation_prob=float(cp.get("anticipation_prob", 0.0)),
             split_stems=True,
             when_offset=start,
+            end_beats=sec_beats,
             rng=rng,
         )
         mel_text = sec.get("melody")
