@@ -179,12 +179,21 @@ class TestTimeline:
                   if m.type == "set_tempo"]
         assert tempos == [(0, 120), (480, 140), (960, 100)]
 
-    def test_advance_ch_moves_every_voice_and_ignores_non_positive_beats(self):
-        out = MidiOut(bpm=120, split_stems=True)
-        out.advance_ch(2.0)
-        out.advance_ch(0.0)
-        out.advance_ch(-1.0)
-        assert out.voice_positions == {v: 2.0 for v in SATB}
+    def test_a_drum_step_lands_at_its_own_beat(self):
+        out = MidiOut(bpm=120)
+        out.drums_block([PercHit(note=36)], beats=0.5, when_beats=0.0)
+        out.drums_block([PercHit(note=38)], beats=0.5, when_beats=2.0)  # a gap
+        onsets = [(t, m.note) for t, m in absolute(out.tr_dr) if m.type == "note_on"]
+        assert onsets == [(0, 36), (out.ticks(2.0), 38)]
+        assert out.dr_position == 2.5
+
+    def test_a_drum_rest_holds_the_track_silent(self):
+        out = MidiOut(bpm=120)
+        out.drum_rest(1.0, 0.5)      # seeks to beat 1, then rests half a beat
+        out.drums_block([PercHit(note=36)], beats=0.5, when_beats=1.5)
+        assert out.dr_position == 2.0
+        onsets = [t for t, m in absolute(out.tr_dr) if m.type == "note_on"]
+        assert onsets == [out.ticks(1.5)]
 
     def test_advance_dr_moves_the_drum_cursor(self):
         out = MidiOut(bpm=120)
@@ -378,7 +387,7 @@ class TestOutput:
         out = MidiOut(bpm=120, split_stems=True)
         out.active_ch["soprano"].add(72)
         out.active_dr.add(36)
-        out.flush_to_end(chord_pos=0.0, drum_pos=0.0, end_beat=4.0)
+        out.flush_to_end(4.0)
         assert msgs(out.chord_tracks["soprano"], "note_off", note=72)
         assert msgs(out.tr_dr, "note_off", note=36)
         assert out.active_ch["soprano"] == set() and out.active_dr == set()
@@ -412,7 +421,7 @@ class TestStems:
         if kw.get("with_lead"):
             out.play_voice_note("lead", 76, 0.0, 1.0)
         out.drums_block([PercHit(note=36)], beats=1.0, when_beats=0.0)
-        out.flush_to_end(1.0, 1.0, 1.0)
+        out.flush_to_end(1.0)
         base = str(tmp_path / "song.mid")
         out.save(base)
         return out.write_stems(base)

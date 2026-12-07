@@ -8,6 +8,7 @@ import random
 
 import pytest
 
+from musicgen.events import CHORDS, BlockChord, Note, Rest
 from musicgen.composition import (
     build_progression, build_chord_timeline, build_harmony_events, circle_of_fifths_sequence,
     make_triad, make_seventh, make_ninth, make_extended_chord, make_quartal, fill_chords_to_end,
@@ -245,43 +246,48 @@ class TestFillChordsToEnd:
 
 
 class TestBuildHarmonyEvents:
-    """Test harmony event assembly from chord timeline."""
+    """Harmony events from a chord timeline: typed, and rests stated."""
 
-    def test_build_harmony_events_produces_events(self):
-        """build_harmony_events produces event tuples."""
-        chords = [ChordDef(root_pc=pc('C'), pcs=(0, 4, 7))]
-        timeline = build_chord_timeline(chords, beats_total=2.0, base_len_beats=1.0)
-        events, _end_beat = build_harmony_events(timeline, satb_style='block')
-        assert len(events) > 0
-        # Events are tuples with (event_type, when, dur, voicing) or similar
-        assert isinstance(events[0], tuple)
+    TL = build_chord_timeline([ChordDef(root_pc=pc('C'), pcs=(0, 4, 7))],
+                              beats_total=2.0, base_len_beats=1.0)
 
-    def test_build_harmony_events_with_different_bass_styles(self):
-        """build_harmony_events supports different bass styles."""
-        chords = [ChordDef(root_pc=pc('C'), pcs=(0, 4, 7))]
-        timeline = build_chord_timeline(chords, beats_total=2.0, base_len_beats=1.0)
-        events_follow, _ = build_harmony_events(timeline, satb_style='block', bass_style='follow')
-        events_none, _ = build_harmony_events(timeline, satb_style='block', bass_style='none')
-        # Both should produce events
-        assert len(events_follow) > 0
-        assert len(events_none) > 0
+    def test_block_style_is_one_block_chord_per_slice(self):
+        events = build_harmony_events(self.TL, satb_style='block')
+        assert [type(e) for e in events] == [BlockChord, BlockChord]
+        assert [(e.when, e.dur) for e in events] == [(0.0, 1.0), (1.0, 1.0)]
 
-    def test_build_harmony_events_satb_style_block(self):
-        """SATB block style produces chord events."""
-        chords = [ChordDef(root_pc=pc('C'), pcs=(0, 4, 7))]
-        timeline = build_chord_timeline(chords, beats_total=1.0, base_len_beats=1.0)
-        events, _end = build_harmony_events(timeline, satb_style='block')
-        assert len(events) > 0
+    def test_custom_bass_splits_the_block_into_voices(self):
+        events = build_harmony_events(self.TL, satb_style='block', bass_style='root',
+                                      bass_step=1.0)
+        assert all(isinstance(e, Note) for e in events)
+        assert {e.voice for e in events} == {"soprano", "alto", "tenor", "bass"}
 
-    def test_build_harmony_events_different_satb_styles(self):
-        """Different SATB styles produce events."""
+    def test_arpeggio_is_per_voice_notes(self):
+        events = build_harmony_events(self.TL, satb_style='arpeggio')
+        assert events and all(isinstance(e, Note) for e in events)
+
+    def test_when_offset_shifts_every_event(self):
+        events = build_harmony_events(self.TL, satb_style='block', when_offset=8.0)
+        assert [e.when for e in events] == [8.0, 9.0]
+
+    def test_a_gap_in_the_timeline_is_a_chord_rest(self):
+        notes = self.TL[0][2]
+        timeline = [(0.5, 0.5, notes), (1.5, 0.5, notes)]   # rests at 0 and 1
+        events = build_harmony_events(timeline, satb_style='block', when_offset=4.0)
+        rests = sorted((e.when, e.dur) for e in events if isinstance(e, Rest))
+        assert rests == [(4.0, 0.5), (5.0, 0.5)]
+        assert all(e.lane == CHORDS for e in events if isinstance(e, Rest))
+
+    def test_a_chord_interrupter_rest_comes_through(self):
+        import random
         chords = [ChordDef(root_pc=pc('C'), pcs=(0, 4, 7))]
-        timeline = build_chord_timeline(chords, beats_total=2.0, base_len_beats=1.0)
-        events_block, _ = build_harmony_events(timeline, satb_style='block')
-        events_arpegg, _ = build_harmony_events(timeline, satb_style='arpeggio')
-        # Both should have events
-        assert len(events_block) > 0
-        assert len(events_arpegg) > 0
+        timeline = build_chord_timeline(chords, beats_total=2.0, base_len_beats=1.0,
+                                        interrupters=[[(0.5, 'c'), (0.5, 'r')]],
+                                        chord_fill_rate=1.0, rng=random.Random(0))
+        events = build_harmony_events(timeline, satb_style='block')
+        # the written rest at 0.5 is stated; the one at 1.5 is overwritten by
+        # the sustain that fills a timeline to its end (fill_chords_to_end)
+        assert [(e.when, e.dur) for e in events if isinstance(e, Rest)] == [(0.5, 0.5)]
 
 
 class TestInvertChord:

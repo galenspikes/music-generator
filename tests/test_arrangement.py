@@ -3,7 +3,8 @@
 import pytest
 
 from musicgen.composition import build_chord_timeline
-from musicgen.events import render_events
+from musicgen.events import (
+    BlockChord, Control, DrumHits, Note, Program, Tempo, render_events)
 from musicgen.midiout import MidiOut
 from musicgen.notes import DUR_MAP
 from musicgen.instruments import resolve_instrument
@@ -58,11 +59,11 @@ def test_build_events_timeline():
     assert total == pytest.approx(20.0)
 
     # one tempo event per section, at the section start
-    tempos = [(w, v) for k, w, _, v in events if k == "tempo"]
+    tempos = [(e.when, e.bpm) for e in events if isinstance(e, Tempo)]
     assert tempos == [(0.0, 120), (4.0, 90)]
 
     # program events: 4 voices per section, all at section starts
-    progs = [(w, p) for k, w, _, p in events if k == "program"]
+    progs = [(e.when, (e.voice, e.program)) for e in events if isinstance(e, Program)]
     assert len(progs) == 8
     assert all(w in (0.0, 4.0) for w, _ in progs)
 
@@ -71,7 +72,7 @@ def test_build_events_timeline():
     assert (4.0, ("soprano", saw)) in progs
 
     # events are time-sorted with tempo/program before notes at the same beat
-    whens = [w for _, w, _, _ in events]
+    whens = [e.when for e in events]
     assert whens == sorted(whens)
 
 
@@ -209,10 +210,9 @@ def test_transition_crash_added_at_next_section_downbeat():
     spec = A.build_spec(raw)
     events, total = A.build_events(spec)
     crash_note = get_drum_map()["j"]
-    crash_hits = [(w, h) for k, w, _, h in events
-                  if k == "drum" for hit in h if hit.note == crash_note
-                  for _ in [None]]
-    assert any(w == pytest.approx(4.0) for w, _ in crash_hits)
+    crash_whens = [e.when for e in events if isinstance(e, DrumHits)
+                   for hit in e.hits if hit.note == crash_note]
+    assert any(w == pytest.approx(4.0) for w in crash_whens)
 
 
 # --- Thread 1d: dynamics arc (per-section intensity) ----------------------
@@ -261,7 +261,7 @@ def test_dynamics_scales_perc_fill_rate():
     # intensity 0.0 * fill_rate 0.5 => no interrupter fills should fire, so
     # every drum slot should be a plain quarter-note kick from the main
     # pattern (4 beats of section / 1 beat per main-pattern slot = 4)
-    drum_events = [e for e in events if e[0] == "drum"]
+    drum_events = [e for e in events if isinstance(e, DrumHits)]
     assert len(drum_events) == 4
 
 
@@ -270,13 +270,13 @@ def test_render_events_intensity_at_scales_velocity(tmp_path):
     loud_out = str(tmp_path / "loud.mid")
 
     def make_events():
-        return [("chord", 0.0, 1.0, (60, 64, 67, 48))]
+        return [BlockChord(0.0, 1.0, (60, 64, 67, 48))]
 
     for out_path, factor in ((quiet_out, 0.4), (loud_out, 1.0)):
         midi = MidiOut(120, out_path, vel_mode_chords="uniform",
                             split_stems=True)
         render_events(midi, make_events(), intensity_at=lambda w: factor)
-        midi.flush_to_end(1.0, 0.0, 1.0)
+        midi.flush_to_end(1.0)
         midi.save()
 
     import mido
@@ -347,7 +347,7 @@ def test_mix_emits_cc_events_per_voice_and_drums():
     }
     spec = A.build_spec(raw)
     events, _ = A.build_events(spec)
-    cc_events = {tuple(payload) for k, _, _, payload in events if k == "cc"}
+    cc_events = {(e.target, e.control, e.value) for e in events if isinstance(e, Control)}
     assert ("bass", 91, 40) in cc_events
     assert ("soprano", 93, 20) in cc_events
     assert ("drums", 91, 10) in cc_events
@@ -357,7 +357,7 @@ def test_mix_emits_cc_events_per_voice_and_drums():
 def test_mix_absent_emits_no_cc_events():
     spec = A.build_spec(RAW)  # no 'mix' anywhere
     events, _ = A.build_events(spec)
-    assert not any(k == "cc" for k, *_ in events)
+    assert not any(isinstance(e, Control) for e in events)
 
 
 def test_mix_vol_and_pan_emit_cc7_and_cc10():
@@ -373,7 +373,7 @@ def test_mix_vol_and_pan_emit_cc7_and_cc10():
     }
     spec = A.build_spec(raw)
     events, _ = A.build_events(spec)
-    cc_events = {tuple(payload) for k, _, _, payload in events if k == "cc"}
+    cc_events = {(e.target, e.control, e.value) for e in events if isinstance(e, Control)}
     assert ("bass", 7, 105) in cc_events
     assert ("bass", 10, 64) in cc_events
     assert ("soprano", 10, 84) in cc_events
@@ -389,10 +389,7 @@ def test_render_events_dispatches_cc_to_midiout(monkeypatch):
     monkeypatch.setattr(midi, "drum_control_change_at",
                         lambda control, value, when: calls.append(
                             ("drums", control, value, when)))
-    events = [
-        ("cc", 2.0, 0.0, ("bass", 91, 64)),
-        ("cc", 2.0, 0.0, ("drums", 93, 32)),
-    ]
+    events = [Control(2.0, "bass", 91, 64), Control(2.0, "drums", 93, 32)]
     render_events(midi, events)
     assert ("voice", "bass", 91, 64, 2.0) in calls
     assert ("drums", 93, 32, 2.0) in calls
@@ -415,8 +412,8 @@ def test_bass_lock_kick_aligns_bass_onsets_to_kick_hits():
     }
     spec = A.build_spec(raw)
     events, _ = A.build_events(spec)
-    bass_whens = sorted(w for k, w, _, payload in events
-                        if k == "voice" and payload[0] == "bass")
+    bass_whens = sorted(e.when for e in events
+                        if isinstance(e, Note) and e.voice == "bass")
     # "qb,qc,qb,qc" puts kicks on beats 0 and 2 (quarter-note pattern)
     assert bass_whens == [0.0, 2.0]
 
@@ -433,8 +430,8 @@ def test_bass_without_lock_kick_uses_even_step():
     }
     spec = A.build_spec(raw)
     events, _ = A.build_events(spec)
-    bass_whens = sorted(w for k, w, _, payload in events
-                        if k == "voice" and payload[0] == "bass")
+    bass_whens = sorted(e.when for e in events
+                        if isinstance(e, Note) and e.voice == "bass")
     assert bass_whens == [0.0, 1.0, 2.0, 3.0]
 
 
@@ -450,7 +447,7 @@ def test_perc_ghost_rate_fills_empty_slots():
     }
     spec = A.build_spec(raw)
     events, _ = A.build_events(spec)
-    drum_hits = [h for k, _, _, h in events if k == "drum"]
+    drum_hits = [e.hits for e in events if isinstance(e, DrumHits)]
     snare_note = get_drum_map()["c"]
     ghost_hits = [h for hits in drum_hits for h in hits
                  if h.note == snare_note and h.vel_offset < 0]
@@ -460,9 +457,9 @@ def test_perc_ghost_rate_fills_empty_slots():
 def test_perc_ghost_rate_zero_is_default_noop():
     spec = A.build_spec(RAW)  # no ghost_rate anywhere
     events, _ = A.build_events(spec)
-    for k, _, _, h in events:
-        if k == "drum":
-            assert all(hit.vel_offset >= 0 for hit in h)
+    for e in events:
+        if isinstance(e, DrumHits):
+            assert all(hit.vel_offset >= 0 for hit in e.hits)
 
 
 # --- Thread 2: lead/hook generator (5th voice) ------------------------------
@@ -485,13 +482,13 @@ def test_lead_section_emits_lead_voice_and_program():
     spec = A.build_spec(LEAD_RAW)
     assert spec.with_lead is True
     events, _ = A.build_events(spec)
-    lead_notes = [(w, p) for k, w, _, p in events
-                  if k == "voice" and p[0] == "lead"]
+    lead_notes = [(e.when, e.pitch) for e in events
+                  if isinstance(e, Note) and e.voice == "lead"]
     assert lead_notes
     # lead only plays in the chorus (beats 8..16)
     assert all(8.0 <= w < 16.0 for w, _ in lead_notes)
     sax = resolve_instrument("sax")
-    assert ("program", 8.0, 0.0, ("lead", sax)) in events
+    assert Program(8.0, "lead", sax) in events
 
 
 def test_lead_keeps_full_satb_underneath():
@@ -499,8 +496,8 @@ def test_lead_keeps_full_satb_underneath():
     random.seed(1)
     spec = A.build_spec(LEAD_RAW)
     events, _ = A.build_events(spec)
-    chorus_voices = {p[0] for k, w, _, p in events
-                     if k == "voice" and w >= 8.0}
+    chorus_voices = {e.voice for e in events
+                     if isinstance(e, Note) and e.when >= 8.0}
     assert {"soprano", "alto", "tenor", "bass", "lead"} <= chorus_voices
 
 
@@ -545,5 +542,5 @@ def test_transition_crash_skipped_on_last_section():
     spec = A.build_spec(raw)
     events, total = A.build_events(spec)
     crash_note = get_drum_map()["j"]
-    assert not any(hit.note == crash_note for k, _, _, h in events
-                  if k == "drum" for hit in h)
+    assert not any(hit.note == crash_note for e in events
+                  if isinstance(e, DrumHits) for hit in e.hits)

@@ -55,7 +55,7 @@ these rules.
 | **`voicing`** | `realize_SATB`, `realize_dense`, `build_bass_line`, `build_arpeggio_events`, `build_counterpoint_lines` + voice-leading helpers. | notes |
 | **`midiout`** | The `MidiOut` writer — mido-backed Type-1 serializer with stem splitting, humanisation, drum/chord scheduling. | notes, percussion.tokens |
 | **`composition`** | `build_progression` + chord-family pickers, `build_chord_timeline`, `build_dense_timeline`, `build_harmony_events`. | notes, chord_tokens, voicing |
-| **`events`** | The event stream every render path produces (`(kind, when, dur, payload)`): swing, and `render_events`, which dispatches events onto a `MidiOut`. | midiout |
+| **`events`** | The event stream every render path produces: the event types (`Tempo`, `Program`, `Control`, `Note`, `BlockChord`, `DenseChord`, `DrumHits`, and `Rest`, which states each lane's silences), swing, and `render_events`, which dispatches events onto a `MidiOut`. | midiout |
 | **`params`** | The parameter set (`build_parser`, also the web API's schema source) and spec resolution shared by every front end: `--vamp`, guardrails (`apply_arg_normalization`), key presets, song overrides, the CLI's "was this flag set?" predicate. | errors, notes, voicing |
 | **`flat_render`** | `build_flat_midi`: one chord chart + one groove looped to a length, the non-song render path. | composition, events, midiout, percussion, chord_tokens |
 

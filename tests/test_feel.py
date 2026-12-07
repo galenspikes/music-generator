@@ -4,6 +4,7 @@ import pytest
 
 from musicgen import arrangement as A
 from musicgen import feel
+from musicgen.events import DrumHits
 
 
 def test_expand_feel_known_names():
@@ -124,7 +125,7 @@ def test_pocket_from_feel_reaches_the_drum_timeline():
                       "feel": "laidback"}],
     })
     events, _ = A.build_events(spec)
-    snare_hits = [h for k, _, _, hits in events if k == "drum"
-                  for h in hits if h.note == 38]
+    snare_hits = [h for e in events if isinstance(e, DrumHits)
+                  for h in e.hits if h.note == 38]
     assert snare_hits
     assert all(h.timing_offset == pytest.approx(0.035) for h in snare_hits)

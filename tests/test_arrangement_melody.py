@@ -2,12 +2,12 @@
 the soprano channel and suppresses the SATB soprano (the arpeggio/block top)."""
 
 from musicgen import arrangement as arr
+from musicgen.events import Note
 
 
 def _sop(events):
-    notes = [(round(w, 3), round(d, 3), n)
-             for (k, w, d, p) in events if k == "voice"
-             for (v, n) in [p] if v == "soprano"]
+    notes = [(round(e.when, 3), round(e.dur, 3), e.pitch) for e in events
+             if isinstance(e, Note) and e.voice == "soprano"]
     notes.sort()
     return notes
 

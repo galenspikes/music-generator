@@ -49,7 +49,7 @@ Five invariants, drawn from the design conversations:
 |---|---|---|---|---|
 | **A1** | **No home is representable** | M2 → there is no "home" concept anywhere; defaults are scattered across argparse + hard-coded fallbacks | no ground-state object; [music_generator.py:2659](https://github.com/galenspikes/music-generator/blob/main/music_generator.py) | **Critical** |
 | **A2** | **Batch generator, not a live instrument** | M4 → pure offline render-to-file; the webapp is `POST spec → finished MIDI` | no transport/clock/stream/loop anywhere; [webapp/backend/app.py:111](https://github.com/galenspikes/music-generator/blob/main/webapp/backend/app.py) | **High** (generate-then-play is acceptable; always-running is a future enhancement, not a prerequisite) |
-| **A3** | **The atom isn't first-class** | M1 → duration vocab *is* unified, but events are not: three siloed builders merged late as string-tagged tuples; **rest is not an object** | `build_chord_timeline:1746` / `build_drum_timeline_*:1802+` / `_apply_melody`; events `("drum",…)`/`("densechord",…)` | **High** |
+| **A3** | **The atom isn't first-class** | M1 → duration vocab *is* unified, but events are not: three siloed builders merged late as string-tagged tuples; **rest is not an object** | *(was)* events `("drum",…)`/`("densechord",…)` dispatched by string; silence inferred from gaps by the renderer | **Resolved** (Phase 1) |
 | **A4** | **Deviation floats free of a home** | M3 → interrupters exist but anchored to nothing, *generated* not *modulated*, and *stochastic* not *shaped* | `fill_rate` flat probability; ADR-0006's own "non-repetition ≠ development"; no tonal-distance model | **High** |
 | **A5** | **No home/deviation structure in the control surface** | M5 → ~40 flat CLI flags / a YAML schema; compose strings, don't manipulate | `build_parser()`; webapp frontend early | **High** (UX/webapp) |
 | **A6** | **The lanes are blind to each other** | an ensemble responds to itself → chords, percussion, and melody are realized in *isolation* and merged blind; none can react to another (drums can't accent a chord change, comping can't answer the melody, register can't open as density rises) | separate builders concatenated in `build_flat_midi`; no shared state/clock the lanes read | **High** |
@@ -116,7 +116,7 @@ instrument-first product over a shared engine. Consequences for this plan:
 
 ## Remediation plan (phased)
 
-Sequenced by dependency and by value-per-effort. Status: **Phase 0 done (2026-12-06); the rest Proposed.**
+Sequenced by dependency and by value-per-effort. Status: **Phase 0 done (2026-12-06); Phase 1 done (2026-12-07); the rest Proposed.**
 
 ### Phase 0 — Reach the home *(cheap, high value, fixes real bugs)*
 **Closes:** I1, I2, I3 (shipped 2026-07-04) · I4 (shipped 2026-12-06) → A1.
@@ -142,13 +142,22 @@ Sequenced by dependency and by value-per-effort. Status: **Phase 0 done (2026-12
   (it rendered G-B-E, a rootless Cmaj7). `--vamp` keeps that voice.
 - **Effort:** small. **Risk:** low (guard with the smoke tests; defaults unchanged).
 
-### Phase 1 — Unify the atom
+### Phase 1 — Unify the atom ✅ DONE
 **Closes:** A3 (and lays the shared timeline that A6 needs).
 - One `Event` type (`kind=play|rest`, `dur`, `payload`); make **rest** explicit.
 - The three builders emit into one timeline; `render_events` consumes the unified
   stream. Fold into the [refactor plan](refactor-plan.md).
 - **Outcome:** the substrate M4 needs. **Effort:** medium (internal). **Risk:**
   medium — touches every render path; lean on `tests/test_integration.py`.
+- **As built (2026-12-07):** the one stream already existed (`musicgen/events.py`,
+  from the refactor); what changed is the atom. Events are small frozen types —
+  `Tempo`, `Program`, `Control`, `Note`, `BlockChord`, `DenseChord`, `DrumHits`,
+  `Rest` — not string-tagged tuples, so builders and tests ask `isinstance`
+  instead of `e[0] == "voice" and e[3][0] == "bass"`. Rest is a `Rest(lane)`:
+  each written rest token, each gap in the chord timeline, and any span with no
+  groove, so the drum lane tiles the piece end to end. `MidiOut` keeps every
+  track's position itself (drums now seek like voices do), so `render_events` is
+  a stateless dispatcher. Every curated demo, recipe and song renders identically.
 
 ### Phase 2 — Anchor and shape deviation
 **Closes:** A4, A6 — the shared tension/state signal *is* the **shared spine** the
