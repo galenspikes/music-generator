@@ -11,7 +11,7 @@ import pytest
 from musicgen.events import CHORDS, BlockChord, Note, Rest
 from musicgen.composition import (
     build_progression, build_chord_timeline, build_harmony_events, circle_of_fifths_sequence,
-    make_triad, make_seventh, make_ninth, make_extended_chord, make_quartal, fill_chords_to_end,
+    make_triad, make_seventh, make_ninth, make_extended_chord, make_quartal,
     invert_chord, next_mode_picker, compute_max_gap_beats)
 from musicgen.notes import ChordDef, pc
 
@@ -216,35 +216,6 @@ class TestBuildChordTimeline:
         assert end_beat == pytest.approx(0.5)
 
 
-class TestFillChordsToEnd:
-    """Test chord timeline extension to fill duration."""
-
-    def test_fill_chords_to_end_no_extension_needed(self):
-        """If timeline already reaches end, no change."""
-        timeline = [(0, 2.0, (60, 55, 48, 40))]
-        result = fill_chords_to_end(timeline, 2.0)
-        assert result == timeline
-
-    def test_fill_chords_to_end_extends_last_chord(self):
-        """Last chord is extended to beats_total."""
-        timeline = [(0, 1.0, (60, 55, 48, 40))]
-        result = fill_chords_to_end(timeline, 4.0)
-        assert len(result) == 2
-        assert result[-1] == (1.0, 3.0, (60, 55, 48, 40))
-
-    def test_fill_chords_to_end_does_not_mutate_input(self):
-        """Extension returns a new list; the caller's timeline is untouched."""
-        timeline = [(0, 1.0, (60, 55, 48, 40))]
-        result = fill_chords_to_end(timeline, 4.0)
-        assert timeline == [(0, 1.0, (60, 55, 48, 40))]
-        assert result is not timeline
-
-    def test_fill_chords_to_end_empty_returns_empty(self):
-        """Empty timeline stays empty."""
-        result = fill_chords_to_end([], 4.0)
-        assert result == []
-
-
 class TestBuildHarmonyEvents:
     """Harmony events from a chord timeline: typed, and rests stated."""
 
@@ -284,10 +255,13 @@ class TestBuildHarmonyEvents:
         timeline = build_chord_timeline(chords, beats_total=2.0, base_len_beats=1.0,
                                         interrupters=[[(0.5, 'c'), (0.5, 'r')]],
                                         chord_fill_rate=1.0, rng=random.Random(0))
-        events = build_harmony_events(timeline, satb_style='block')
-        # the written rest at 0.5 is stated; the one at 1.5 is overwritten by
-        # the sustain that fills a timeline to its end (fill_chords_to_end)
-        assert [(e.when, e.dur) for e in events if isinstance(e, Rest)] == [(0.5, 0.5)]
+        events = build_harmony_events(timeline, satb_style='block', end_beats=2.0)
+        # both written rests are stated, the one that ends the piece too: no
+        # chord is re-struck over it
+        assert [(e.when, e.dur) for e in events if isinstance(e, Rest)] == [(0.5, 0.5),
+                                                                          (1.5, 0.5)]
+        assert [(e.when, e.dur) for e in events if isinstance(e, BlockChord)] == [(0.0, 0.5),
+                                                                                (1.0, 0.5)]
 
 
 class TestInvertChord:

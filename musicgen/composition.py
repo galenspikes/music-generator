@@ -16,7 +16,6 @@ from musicgen.voicing import (
     build_arpeggio_events, build_bass_line, build_counterpoint_lines, realize_SATB, realize_dense)
 
 __all__ = [
-    "fill_chords_to_end",
     "make_triad",
     "make_seventh",
     "make_ninth",
@@ -27,7 +26,6 @@ __all__ = [
     "chromatic_mediant_from_key",
     "next_mode_picker",
     "compute_max_gap_beats",
-    "truncate_timeline_to",
     "invert_chord",
     "make_extended_chord",
     "circle_of_fifths_sequence",
@@ -74,22 +72,6 @@ def _apply_random_inversion(pc_root: int,
     inv = r.randint(0, max(0, lim))
     offs_inv = _invert_offsets(offs, inv)
     return _pcs_from_offsets(pc_root, offs_inv)
-
-
-def fill_chords_to_end(ch_tl, beats_total):
-    """If chord_tl ends early, sustain the last voiced chord to beats_total.
-
-    Returns a new list when an extension is needed; the input timeline is
-    never mutated. Use the return value.
-    """
-    if not ch_tl:
-        return ch_tl
-    end = max(when + dur for (when, dur, _notes) in ch_tl)
-    if end >= beats_total:
-        return ch_tl
-    _last_when, _last_dur, last_notes = ch_tl[-1]
-    gap = beats_total - end
-    return list(ch_tl) + [(end, gap, last_notes)]
 
 
 def make_triad(pc_root: int,
@@ -197,17 +179,6 @@ def compute_max_gap_beats(bpm: int, chord_len_beats: float) -> float:
     base = max(chord_len_beats,
                beats_for_0p9s)  # never less than one chord slice
     return max(0.5, min(base, 2.5))  # clamp to [0.5, 2.5] beats
-
-
-def truncate_timeline_to(tl, end_beats):
-    out = []
-    for when, dur, payload in tl:
-        if when >= end_beats:
-            break
-        ndur = min(dur, max(0.0, end_beats - when))
-        if ndur > 0.0:
-            out.append((when, ndur, payload))
-    return out
 
 
 def invert_chord(chord_pcs: list[int], inversion: int) -> list[int]:
@@ -368,10 +339,11 @@ def build_chord_timeline(
         rng=None,
 ) -> list[tuple[float, float, tuple[int, int, int, int]]]:
     """
-    Returns [(when_beats, dur_beats, (s,a,t,b))].
+    Returns [(when_beats, dur_beats, (s,a,t,b))]: the chords that sound.
     At each step, either place a straight chord slice of base_len_beats,
     or (with probability chord_fill_rate) place a random interrupter motif.
-    Truncates at beats_total and sustains the last chord to reach the end.
+    The steps run to beats_total (the last one cut short there); a written
+    rest (``r``) in a motif is a gap, wherever it falls — at the end too.
 
     `static=True` freezes the voicing across an unchanged chord: identical
     consecutive (root, pcs, bass) reuse the exact previous (s,a,t,b) instead of
@@ -425,13 +397,6 @@ def build_chord_timeline(
 
         i += 1
 
-    # sustain last chord to end if needed
-    if out:
-        end = max(when + dur for (when, dur, _n) in out)
-        if end < beats_total:
-            gap = beats_total - end
-            out.append((end, gap, out[-1][2]))
-
     return out
 
 
@@ -472,6 +437,7 @@ def build_harmony_events(
         counterpoint_anticipation_prob: float = 0.0,
         split_stems: bool = True,
         when_offset: float = 0.0,
+        end_beats: float | None = None,
         logger=None,
         rng=None,
 ) -> list[Event]:
@@ -480,7 +446,9 @@ def build_harmony_events(
     Shared by the flat single-render path and the arrangement orchestrator.
     `when_offset` shifts every event in time so a section can be placed on a
     global timeline. Each silence in the chord timeline (a written ``r`` in a
-    chord interrupter) comes out as a :class:`events.Rest` on the chord lane.
+    chord interrupter) comes out as a :class:`events.Rest` on the chord lane,
+    up to ``end_beats`` (the timeline's length, before the offset; default:
+    where its last chord ends).
 
     `bass_kick_times` (kick-hit onsets from the section's own drum timeline,
     in the same beat coordinates as `chord_tl` — see
@@ -529,8 +497,8 @@ def build_harmony_events(
                    for when, dur, note in build_bass_line(
                        chord_tl, bass_style, bass_step, kick_times=bass_kick_times)]
 
-    if chord_tl:
-        end = max(when + dur for when, dur, _n in chord_tl)
-        events += lane_rests([(when + off, dur) for when, dur, _n in chord_tl],
-                             CHORDS, off, end + off)
+    if end_beats is None:
+        end_beats = max((when + dur for when, dur, _n in chord_tl), default=0.0)
+    events += lane_rests([(when + off, dur) for when, dur, _n in chord_tl],
+                         CHORDS, off, end_beats + off)
     return events

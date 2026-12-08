@@ -13,7 +13,7 @@ import random
 
 from musicgen.composition import (
     build_chord_timeline, build_dense_timeline, build_harmony_events, build_progression,
-    fill_chords_to_end, next_mode_picker, truncate_timeline_to)
+    next_mode_picker)
 from musicgen.errors import SpecError
 from musicgen.events import DenseChord, drum_events, render_events
 from musicgen.ground import HOME
@@ -80,7 +80,6 @@ def build_flat_midi(args, rng=None,
                                     chord_fill_rate=args.chord_fill_rate,
                                     static=(args.satb_style == "static"),
                                     rng=rng)
-    chord_tl = fill_chords_to_end(chord_tl, beats_total)
 
     perc_plan = build_perc_from_args(args, drum_map=drum_map)
     main_pat = perc_plan.main
@@ -99,9 +98,6 @@ def build_flat_midi(args, rng=None,
     else:
         drum_tl = build_drum_timeline_from_main(main_pat, beats_total)
 
-    ch_end = 0.0 if not chord_tl else max(
-        when + dur for (when, dur, _n) in chord_tl)
-    drum_tl = truncate_timeline_to(drum_tl, ch_end)
 
     if args.perc_ghost_rate > 0.0:
         ghost_note = (drum_map or get_drum_map()).get(
@@ -161,6 +157,7 @@ def build_flat_midi(args, rng=None,
             counterpoint_suspension_prob=args.counterpoint_suspension_prob,
             counterpoint_anticipation_prob=args.counterpoint_anticipation_prob,
             split_stems=args.split_stems,
+            end_beats=beats_total,
             logger=log,
             rng=rng,
         )

@@ -63,8 +63,7 @@ them). Signatures are kept compatible, but they assume engine conventions
 explicit context passing — expect keyword-only *additions*:
 
 - `composition.build_progression`, `build_chord_timeline`,
-  `build_dense_timeline`, `build_harmony_events`, `fill_chords_to_end`,
-  `truncate_timeline_to`
+  `build_dense_timeline`, `build_harmony_events`
 - `voicing.realize_SATB`, `realize_dense`, `build_bass_line`,
   `build_arpeggio_events`, `build_counterpoint_lines`
 - `midiout.MidiOut` (constructor + `chord_block`, `dense_block`,
