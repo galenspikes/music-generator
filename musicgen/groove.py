@@ -75,7 +75,6 @@ def groove_spec(args, rng=None, max_seconds: float | None = None) -> SongSpec:
         vel_mode_chords=args.velocity_mode_chords,
         vel_mode_drums=args.velocity_mode_drums,
         sections=[section],
-        swing=args.swing,
         pan_spread=args.pan_spread,
         warnings=warnings,
         split_stems=args.split_stems,

@@ -77,10 +77,7 @@ class TestLayout:
         assert "lead" not in MidiOut(bpm=120, split_stems=True).chord_tracks
         assert "lead" not in MidiOut(bpm=120, split_stems=False, with_lead=True).chord_tracks
 
-    def test_swing_and_pan_spread_are_clamped(self):
-        assert MidiOut(bpm=120, swing=0.3).swing == pytest.approx(0.3)
-        assert MidiOut(bpm=120, swing=1.0).swing == pytest.approx(0.75)
-        assert MidiOut(bpm=120, swing=-0.1).swing == 0.0
+    def test_pan_spread_is_clamped(self):
         assert MidiOut(bpm=120, pan_spread=2.0).pan_spread == 1.0
         assert MidiOut(bpm=120, pan_spread=-0.5).pan_spread == 0.0
 

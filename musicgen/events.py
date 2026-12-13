@@ -16,7 +16,7 @@ from __future__ import annotations
 
 import math
 from dataclasses import dataclass, replace
-from typing import TYPE_CHECKING, Iterable, Union
+from typing import TYPE_CHECKING, Callable, Iterable, Union
 
 from musicgen.notes import VOICE_ORDER
 from musicgen.percussion.tokens import PercHit
@@ -179,24 +179,29 @@ def _swing_time(t: float, s: float) -> float:
     return b + 0.5 * (1.0 + s) + (f - 0.5) * (1.0 - s)
 
 
-def apply_swing(events: list[Event], s: float) -> list[Event]:
+def apply_swing(events: list[Event], swing_at: Callable[[float], float]) -> list[Event]:
     """Return ``events`` with every start (and end, to keep durations honest)
-    warped by :func:`_swing_time`. A no-op when ``s`` is zero."""
-    if not s:
-        return events
+    warped by :func:`_swing_time`.
+
+    ``swing_at(beat)`` gives the swing of each whole beat. A beat swings by one
+    amount from start to end and its edges stay put, so wherever the amount
+    changes, notes that met still meet. An event in straight beats is untouched.
+    """
     out = []
     for ev in events:
-        w0 = _swing_time(ev.when, s)
-        if isinstance(ev, _TIMED):
-            w1 = _swing_time(ev.when + ev.dur, s)
-            out.append(replace(ev, when=w0, dur=max(0.0, w1 - w0)))
-        else:
-            out.append(replace(ev, when=w0))
+        end = ev.when + ev.dur if isinstance(ev, _TIMED) else ev.when
+        s0, s1 = swing_at(math.floor(ev.when)), swing_at(math.floor(end))
+        if s0 or s1:
+            w0 = _swing_time(ev.when, s0)
+            ev = (replace(ev, when=w0, dur=max(0.0, _swing_time(end, s1) - w0))
+                  if isinstance(ev, _TIMED) else replace(ev, when=w0))
+        out.append(ev)
     return out
 
 
-def render_events(midi: MidiOut, events: list[Event], intensity_at=None) -> None:
-    """Write an event stream onto a MidiOut (swing applied, time-sorted).
+def render_events(midi: MidiOut, events: list[Event], intensity_at=None,
+                  swing_at=None) -> None:
+    """Write an event stream onto a MidiOut, time-sorted.
 
     Each event lands at its own ``when`` — MidiOut keeps every track's
     position — so the stream can be built in any order. Call
@@ -207,8 +212,11 @@ def render_events(midi: MidiOut, events: list[Event], intensity_at=None) -> None
     base 74 similarly, and drum hits via ``MidiOut.drums_block``'s
     ``vel_scale``. This is how a section's ``dynamics.intensity`` reaches the
     note-on velocities without every render path knowing about dynamics.
+
+    ``swing_at(beat)`` (default: straight) delays the off-beats of each beat, as
+    in :func:`apply_swing`.
     """
-    for ev in sort_events(apply_swing(events, getattr(midi, "swing", 0.0))):
+    for ev in sort_events(apply_swing(events, swing_at) if swing_at else events):
         intensity = intensity_at(ev.when) if intensity_at else 1.0
         match ev:
             case Note():

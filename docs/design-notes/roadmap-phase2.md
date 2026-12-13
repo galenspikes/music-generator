@@ -129,11 +129,12 @@ ear-tuning.
 **Goal:** the micro-timing/velocity life that makes heads nod.
 
 ### Ideas
-- **Swing/shuffle — SHIPPED (v1, global):** `--swing 0..0.75` warps off-beat
+- **Swing/shuffle — SHIPPED:** `--swing 0..0.75` warps off-beat
   subdivisions in `render_events` via `apply_swing`/`_swing_time` (0 = straight
-  eighths, 0.5 = triplet swing). It reads `MidiOut.swing`, so it applies to
+  eighths, 0.5 = triplet swing). It applies to
   every render path (flat, arrangement, fugue, process); songs set it under
-  `defaults: { swing: ... }`. *Still open: per-section swing.*
+  `defaults: { swing: ... }`. A section
+  can set its own (December 2026).
 - **Pocket / micro-timing — PARTIALLY SHIPPED (drums, delay-only):** the
   percussion token DSL gained a `[to+N]`/`[toN]` per-hit modifier
   (`PercHit.timing_offset`, applied in `MidiOut.drums_block`) that lays a hit
@@ -173,8 +174,8 @@ ear-tuning.
 
 **Resolved:** raw offsets *and* presets — the raw knobs shipped first (v2),
 presets are pure bundles of them, so anything a feel does can be reproduced
-or overridden knob-by-knob. *Still open:* per-section swing (swing remains
-song-global, so a per-section feel's swing component is ignored — documented).
+or overridden knob-by-knob. A section's feel brings its swing too
+(December 2026).
 
 **Effort:** was v1 small–medium; done through v3. **Risk:** preset values may
 want ear-tuning over time — they're one table in `feel.py`.
@@ -283,7 +284,7 @@ doubles as a showcase and a learning aid.
    channel, developed across the changes). v3 (phrase arcs, tension/release)
    remains.
 5. **Polish (smaller, can thread in anytime):** Thread 2 v3 (phrase arcs),
-   per-section swing, per-voice SATB micro-timing/early nudges, album batch
+   per-voice SATB micro-timing/early nudges, album batch
    rendering. (Thread 3 v3 feel presets — DONE.)
 
 Groove polish (Thread 3 v2+) threads in throughout.

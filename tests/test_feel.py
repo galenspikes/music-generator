@@ -62,7 +62,7 @@ def test_song_level_feel_sets_swing_and_perc():
         "defaults": {"feel": "swing", "chord_length": "q"},
         "sections": [{"name": "a", "bars": 1, "keys": "C::maj"}],
     })
-    assert spec.swing == pytest.approx(0.5)
+    assert spec.sections[0]["swing"] == pytest.approx(0.5)
     assert spec.sections[0]["perc"]["ghost_rate"] == pytest.approx(0.08)
 
 
@@ -73,7 +73,7 @@ def test_explicit_defaults_beat_the_feel():
                      "perc": {"ghost_rate": 0.5}},
         "sections": [{"name": "a", "bars": 1, "keys": "C::maj"}],
     })
-    assert spec.swing == pytest.approx(0.2)
+    assert spec.sections[0]["swing"] == pytest.approx(0.2)
     assert spec.sections[0]["perc"]["ghost_rate"] == pytest.approx(0.5)
 
 

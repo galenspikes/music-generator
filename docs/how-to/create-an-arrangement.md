@@ -336,10 +336,11 @@ sections:
 A feel is nothing but a bundle of the raw knobs (`swing`,
 `perc.ghost_rate`, `perc.pocket`, `bass.lock_kick` — see `musicgen/feel.py` for the
 exact values), applied *between* the engine defaults and your explicit
-settings: anything you write out yourself always wins over the preset. One
-caveat: swing is song-global, so a per-section `feel`'s swing amount is
-ignored — put the feel in `defaults` (or set `swing` there) when you want
-its swing.
+settings: anything you write out yourself always wins over the preset. A
+section's `feel` goes over the song's `defaults`.
+
+`swing` on its own works the same way: for the whole song under `defaults`, or
+in one section, where `swing: 0` plays straight in a swung song.
 
 ## The pattern
 

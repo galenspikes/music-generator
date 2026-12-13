@@ -282,7 +282,7 @@ _share = _number(0.0, 1.0)
 _mix = _group(dict.fromkeys(MIX_CONTROLS, _number(0, 127)))
 
 # These apply to the whole song, so only its ``defaults`` can set them.
-SONG_WIDE: dict[str, Check] = {name: _SHARED.pop(name) for name in ("swing", "pan_spread")}
+SONG_WIDE: dict[str, Check] = {"pan_spread": _SHARED.pop("pan_spread")}
 
 # What a section (or a block, or one form entry's overrides) can set.
 SECTION: dict[str, Check] = {
