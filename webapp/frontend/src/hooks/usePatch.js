@@ -39,14 +39,8 @@ export function usePatch({ params, library, pushToast, showTab }) {
 
   const setField = (name) => (value) => setSpec((s) => ({ ...s, [name]: value }));
 
-  // A spec of just the engine's own schema defaults. perc_lib is carried over
-  // from the live spec so library-groove lookups keep resolving server-side
-  // (it's an absolute path handed to us at boot, not a musical default).
-  const defaultsSpec = () => {
-    const base = schemaDefaults(params);
-    if (spec && spec.perc_lib) base.perc_lib = spec.perc_lib;
-    return base;
-  };
+  // A spec of just the engine's own schema defaults.
+  const defaultsSpec = () => schemaDefaults(params);
 
   // A new source: no song, or a song by name; any other source has a title.
   const setSource = (song, otherTitle = null) => {
@@ -55,11 +49,7 @@ export function usePatch({ params, library, pushToast, showTab }) {
   };
 
   /** The first patch, from the schema the app booted with. */
-  const initialize = (schema, percLib) => {
-    const overrides = { ...SEED_OVERRIDES };
-    if (percLib) overrides.perc_lib = percLib;
-    setSpec({ ...schemaDefaults(schema), ...overrides });
-  };
+  const initialize = (schema) => setSpec({ ...schemaDefaults(schema), ...SEED_OVERRIDES });
 
   const loadFailed = (name) => (e) => {
     console.log("Load failed:", e.message);
@@ -165,12 +155,13 @@ export function usePatch({ params, library, pushToast, showTab }) {
         const data = JSON.parse(String(reader.result));
         const controls = data.controls || data.spec || data;
         if (!controls || typeof controls !== "object") throw new Error("no controls in file");
-        // Accept only keys the schema knows, so an old or foreign file can't
-        // inject junk into the spec.
-        const known = new Set(params.map((p) => p.name));
+        // Accept only keys the schema knows (and the song, if the file is of
+        // one), so an old or foreign file can't inject junk into the spec.
+        const known = new Set([...params.map((p) => p.name), "song", "song_yaml"]);
         const clean = Object.fromEntries(Object.entries(controls).filter(([k]) => known.has(k)));
         if (Object.keys(clean).length === 0) throw new Error("no recognized controls");
-        setSpec((s) => ({ ...s, ...clean }));
+        // The file says what plays: a song loaded before it doesn't stay.
+        setSpec((s) => ({ ...s, song: null, song_yaml: null, ...clean }));
         setSource(null, data.name || "imported settings");
         showTab("listen");
         pushToast({ type: "success", message: `Imported: ${data.name || file.name}` });

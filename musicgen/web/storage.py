@@ -77,6 +77,27 @@ def _song_path(name: str) -> Path | None:
     return None
 
 
+def _song_ref(path: Path) -> str:
+    """How a spec names the song at ``path``: the same on every machine, so a
+    saved preset or an exported settings file works on another one."""
+    folder = "songs/user" if path.parent == USER_SONGS_DIR else "songs"
+    return f"{folder}/{path.name}"
+
+
+def song_file(ref: str) -> Path:
+    """The file for a spec's ``song``: a path (a relative one is inside the
+    repository), or else the library song of that name. The name is what's left
+    to go on for a user song in the browser, whose songs live elsewhere, and for
+    the full paths that presets saved before December 2026 hold."""
+    path = paths.REPO_ROOT / ref
+    if path.is_file():
+        return path
+    found = _song_path(path.stem)
+    if found is None:
+        raise StorageError(f"Song '{path.stem}' not found")
+    return found
+
+
 def list_songs() -> list[dict]:
     """List all available songs — built-ins plus user songs (which shadow a
     built-in of the same name and are flagged ``user: True``).
@@ -117,12 +138,12 @@ def _read_song(name: str) -> tuple[Path, dict]:
 
 
 def load_song(name: str) -> dict:
-    """Load a song YAML as a play spec: its path, the value it gives every
+    """Load a song YAML as a play spec: where it is, the value it gives every
     parameter that can override it, and its chords."""
     song_path, song_data = _read_song(name)
 
     try:
-        spec = {"song": str(song_path), **song_values(song_data)}
+        spec = {"song": _song_ref(song_path), **song_values(song_data)}
     except (AttributeError, TypeError, ValueError) as e:
         raise StorageError(f"Failed to read song '{name}': {e}") from e
     if "soundfont" in song_data:
@@ -230,7 +251,9 @@ def load_preset(name: str) -> dict:
         raise StorageError(f"Failed to load preset '{name}': {e}") from e
     if not isinstance(data, dict):
         raise StorageError(f"Failed to load preset '{name}': not a preset file")
-    spec = data.get("spec", {})
+    spec = data.get("spec") or {}
+    if spec.get("perc_lib") and not Path(spec["perc_lib"]).is_file():
+        spec = {k: v for k, v in spec.items() if k != "perc_lib"}  # from another machine
     return spec if data.get("version", 1) >= 2 else _upgrade_preset(spec)
 
 
@@ -247,11 +270,11 @@ def _upgrade_preset(spec: dict) -> dict:
     that had no effect on it, so it sounds as it did when it was saved."""
     try:
         text = spec.get("song_yaml") or (
-            Path(spec["song"]).read_text(encoding="utf-8") if spec.get("song") else None)
+            song_file(spec["song"]).read_text(encoding="utf-8") if spec.get("song") else None)
         if not text:
             return spec  # a groove: they always worked
         own = song_values(yaml.safe_load(text))
-    except (AttributeError, OSError, TypeError, ValueError, yaml.YAMLError):
+    except (AttributeError, OSError, StorageError, TypeError, ValueError, yaml.YAMLError):
         return spec  # no song to read: generating says what is wrong with it
     return {**spec, **{name: own[name] for name in _CONNECTED_IN_V2}}
 

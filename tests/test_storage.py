@@ -9,6 +9,7 @@ import json
 import pytest
 import yaml
 
+from musicgen import paths
 from musicgen.ground import HOME
 from musicgen.web import storage
 from musicgen.web.storage import StorageError
@@ -85,7 +86,7 @@ class TestSongs:
             {"name": "odd", "title": "odd", "description": "", "user": False}]
 
     def test_load_song_flattens_the_document_into_a_play_spec(self, songs):
-        path = songs("tune", {
+        songs("tune", {
             "tempo": 96, "soundfont": "x.sf2",
             "defaults": {
                 "instrument": "epiano", "voices": {"bass": 33, "soprano": "vox"},
@@ -96,7 +97,7 @@ class TestSongs:
                          {"name": "B", "keys": "G"}, {"name": "C"}],
         })
         assert storage.load_song("tune") == {
-            "song": str(path), "bpm": 96, "sf2": "x.sf2", "instrument": "epiano",
+            "song": "songs/tune.yml", "bpm": 96, "sf2": "x.sf2", "instrument": "epiano",
             "voice_instrument": ["bass=33", "soprano=vox"],
             "bass_style": "octaves", "bass_step": 0.5, "satb_style": "arpeggio",
             "chord_len": "h", "perc_main": "qb", "perc_interrupters": ["qc"],
@@ -117,11 +118,36 @@ class TestSongs:
         assert (spec["perc_ghost_rate"], spec["perc_pocket"]) == (0.22, "c:0.015,d:0.015")
 
     def test_a_bare_song_is_its_path_and_the_ground_state(self, songs):
-        path = songs("bare", {"title": "Bare"})
+        songs("bare", {"title": "Bare"})
         spec = storage.load_song("bare")
         assert (spec["song"], spec["bpm"], spec["instrument"], spec["perc_main"]) == (
-            str(path), HOME.bpm, HOME.instrument, "")
+            "songs/bare.yml", HOME.bpm, HOME.instrument, "")
         assert "keys" not in spec
+
+    @pytest.mark.parametrize("ref", [
+        "songs/tune.yml", "songs/user/tune.yml", "/Users/someone/repo/songs/tune.yml"])
+    def test_a_song_is_found_by_name_when_its_path_is_from_elsewhere(self, songs, ref):
+        path = songs("tune", {"sections": [SECTION]})
+        assert storage.song_file(ref) == path
+
+    def test_a_song_that_exists_is_found_by_its_path(self, songs, tmp_path):
+        songs("tune", {"sections": [SECTION]})
+        other = tmp_path / "tune.yml"
+        other.write_text("{}")
+        assert storage.song_file(str(other)) == other
+        assert storage.song_file("songs/kiss.yml") == paths.REPO_ROOT / "songs" / "kiss.yml"
+
+    def test_a_song_that_is_nowhere_is_a_storage_error(self, songs):
+        with pytest.raises(StorageError, match="Song 'gone' not found"):
+            storage.song_file("songs/gone.yml")
+
+    def test_loaded_songs_say_where_they_are_the_same_way_everywhere(self, monkeypatch, tmp_path):
+        # in the browser, user songs live outside the repository
+        monkeypatch.setattr(storage, "USER_SONGS_DIR", tmp_path)
+        (tmp_path / "mine.yml").write_text("sections: [{name: a, keys: C}]")
+        for name, ref in (("mine", "songs/user/mine.yml"), ("kiss", "songs/kiss.yml")):
+            assert storage.load_song(name)["song"] == ref
+            assert storage.song_file(ref).stem == name
 
     def test_a_song_with_bad_defaults_is_a_storage_error(self, songs):
         songs("odd", {"defaults": {"feel": "nope"}, "sections": [SECTION]})
@@ -239,6 +265,20 @@ class TestPresets:
     def test_a_traversal_name_reads_nothing(self, presets_dir):
         with pytest.raises(StorageError, match="not found"):
             storage.load_preset("../../../etc/passwd")
+
+    def test_a_percussion_library_from_another_machine_is_dropped(self, presets_dir, tmp_path):
+        here = tmp_path / "lib.json"
+        here.write_text("{}")
+        storage.save_preset("there", {"keys": "C", "perc_lib": "/Users/someone/lib.json"})
+        storage.save_preset("here", {"keys": "C", "perc_lib": str(here)})
+        assert storage.load_preset("there") == {"keys": "C"}
+        assert storage.load_preset("here")["perc_lib"] == str(here)
+
+    def test_the_bundled_preset_works_on_any_machine(self):
+        file = paths.PRESETS_DIR / "user" / "kiss-slow.json"
+        spec = json.loads(file.read_text(encoding="utf-8"))["spec"]
+        assert spec["song"] == "songs/kiss.yml"
+        assert not [v for v in spec.values() if isinstance(v, str) and v.startswith("/")]
 
     def test_saving_the_home_preset_designates_the_home(self, presets_dir):
         assert storage.has_home_preset() is False

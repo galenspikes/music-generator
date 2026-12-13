@@ -1,5 +1,6 @@
 // Music Generator — Copyright (c) 2026 Galen Spikes. MIT License.
 // The web instrument (/app/), running its engine in the browser.
+import { readFile } from "node:fs/promises";
 import { bootApp, expect, test } from "./fixtures.mjs";
 
 const status = (page) => page.locator(".statustext");
@@ -189,6 +190,44 @@ test.describe("web instrument", () => {
     await bootApp(page, "/app/");
     await page.locator(".tabbar .tab", { hasText: "Library" }).click();
     await expect(page.locator(".lib-row", { hasText: "E2E Groove" })).toBeVisible();
+  });
+
+  test("an imported settings file plays what's in it: a groove, or the song it came from", async ({ page }) => {
+    await bootApp(page, "/app/"); // the opening song
+    await expect.poll(() => playerNotes(page)).toBeGreaterThan(0);
+    const length = () => player(page).evaluate((el) => Math.round(el.noteSequence?.totalTime ?? 0));
+    const songLength = await length();
+    const importFile = (path) => page.locator(".song-actions input[type=file]").setInputFiles(path);
+
+    const downloading = page.waitForEvent("download");
+    await page.getByRole("button", { name: /Export/ }).click();
+    const exported = await (await downloading).path();
+    const { controls } = JSON.parse(await readFile(exported, "utf8"));
+    expect(controls.song).toBe("songs/kiss.yml"); // nothing tied to this machine
+
+    await importFile({
+      name: "groove.json", mimeType: "application/json",
+      buffer: Buffer.from(JSON.stringify({ name: "Groove", controls: { keys: "C::maj7", seconds: 8 } })),
+    });
+    await expect(page.locator(".song-current")).toContainText("Groove");
+    await expect.poll(length).toBeLessThan(10);
+
+    await importFile({
+      name: "song.json", mimeType: "application/json", buffer: await readFile(exported),
+    });
+    await expect.poll(length).toBe(songLength);
+  });
+
+  test("the bundled preset of a song plays", async ({ page }) => {
+    await bootApp(page, "/app/");
+    await page.locator(".tabbar .tab", { hasText: "Library" }).click();
+    const row = page.locator(".lib-row", { hasText: "kiss-slow" });
+    if (!(await row.isVisible())) await page.locator("summary", { hasText: "Presets" }).click();
+    await row.click();
+    await expect(page.locator(".toast-success")).toContainText("Loaded: kiss-slow");
+    await page.waitForTimeout(2000); // past the re-render delay, and a render
+    await expect(status(page)).toHaveText("ready");
+    await expect(page.locator(".toast-error")).toHaveCount(0);
   });
 
   test("an out-of-range setting plays at the nearest limit, and says so", async ({ page }) => {

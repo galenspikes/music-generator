@@ -192,6 +192,10 @@ class TestGenerateSong:
         assert (info.value.error_type, info.value.code) == ("invalid_song", "ERR_SONG_002")
         assert info.value.suggestion
 
+    def test_a_song_path_from_another_machine_plays_the_library_song(self):
+        elsewhere = {"song": "/Users/someone/music-generator/songs/kiss.yml", "seed": 3}
+        assert api.generate(elsewhere).midi == api.generate({"song": KISS, "seed": 3}).midi
+
     def test_the_length_bounds_do_not_apply_to_songs(self):
         assert api.generate({"song": KISS, "seconds": 10**6}).mode == "song"
 
@@ -249,7 +253,7 @@ class TestGenerateErrors:
         ({"keys": "C", "perc_main": "q9"}, "invalid_drum", "ERR_PERC_001"),
         ({"keys": "C", "voice_instrument": ["nonsense"]}, "invalid_argument", "ERR_ARG_003"),
         ({"keys_preset": "no-such-preset"}, "invalid_preset", "ERR_PRESET_001"),
-        ({"song": "songs/no-such-song.yml"}, "generation_error", "ERR_GEN_000"),
+        ({"song": "songs/no-such-song.yml"}, "invalid_song", "ERR_SONG_003"),
     ])
     def test_failures_are_classified(self, spec, error_type, code):
         err = failure({"seconds": 4, **spec})

@@ -3,7 +3,7 @@
   "description": "Kiss arrangement at 148 BPM with epiano",
   "spec": {
     "mode": "ostinato",
-    "song": "/Users/galenspikes/repos/music-generator/songs/kiss.yml",
+    "song": "songs/kiss.yml",
     "fugue": null,
     "fugue_countersubject": null,
     "process": null,
@@ -41,7 +41,6 @@
       "ebg,eg,ecg,eg, ebg,eg,ecg,ei",
       "sb,sc,sb,sc,sg,sg,sj"
     ],
-    "perc_lib": "/Users/galenspikes/repos/music-generator/library/percussion_library.json",
     "perc_main_key": null,
     "perc_intr_keys": null,
     "perc_stages": null,
