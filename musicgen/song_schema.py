@@ -44,9 +44,11 @@ __all__ = ["SONG", "DEFAULTS", "SECTION", "MIX_CONTROLS", "check_song",
 
 @dataclass
 class Report:
-    """What :func:`check_song` found: errors, and numbers it had to move."""
+    """What :func:`check_song` found: errors, and numbers it had to move.
+    ``library`` is the percussion library its grooves are looked up in."""
     problems: list[str] = field(default_factory=list)
     warnings: list[str] = field(default_factory=list)
+    library: str | None = None
 
 
 Check = Callable[[object, str, Report], object]
@@ -205,9 +207,10 @@ def _key(value, where, report):
 def _groove(value, where, report):
     if not isinstance(value, str):
         return _text(value, where, report)
-    if value not in library_grooves():
+    grooves = library_grooves(report.library)
+    if value not in grooves:
         report.problems.append(f"{where}: {value!r} isn't in the percussion library."
-                               f"{did_you_mean(value, library_grooves())}")
+                               f"{did_you_mean(value, grooves)}")
     return value
 
 
@@ -423,9 +426,11 @@ def _check_settings(values: dict, settings: dict[str, Check], prefix: str,
     return out
 
 
-def check_song(song: object) -> tuple[dict, list[str]]:
+def check_song(song: object, library: str | None = None) -> tuple[dict, list[str]]:
     """``song`` (a parsed song file) with every out-of-range number moved to its
     nearest limit, and a warning for each. ``song`` itself is left as it is.
+    ``library`` is the percussion library whose grooves it can name (default:
+    the bundled one).
 
     Raises :class:`errors.InvalidSongError` listing, one per line, every setting
     that doesn't exist or has a value it can't take.
@@ -440,7 +445,7 @@ follow, none, root, octaves, fifths, walking, arp. Did you mean 'walking'?
     """
     if not isinstance(song, dict):
         raise InvalidSongError("Song file must be a mapping at the top level.")
-    report = Report()
+    report = Report(library=library)
     checked = _check_settings(song, SONG, "", report)
     if report.problems:
         raise InvalidSongError("\n".join(report.problems))

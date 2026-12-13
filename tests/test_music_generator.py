@@ -125,6 +125,16 @@ def test_a_setting_that_cannot_be_read_is_one_line_naming_it(run, capsys, settin
     assert setting[1] in err or "'loud'" in err
 
 
+def test_a_song_and_a_groove_use_the_same_percussion_library(run, tmp_path):
+    library, song = tmp_path / "mine.json", tmp_path / "song.yml"
+    library.write_text('{"groups": {"mine": {"main": ["qb,qc"]}}}')
+    song.write_text("sections: [{name: a, keys: C, bars: 1}]")
+    for piece in (("--song", str(song)), ("--keys", "C", "--seconds", "2")):
+        plain, _ = run(*piece, "--seed", "1")
+        drums, _ = run(*piece, "--seed", "1", "--perc-lib", str(library), "--perc-main-key", "mine")
+        assert len(drums) > len(plain)
+
+
 def test_a_take_that_fails_leaves_nothing_behind(run, output):
     with pytest.raises(SystemExit):
         run("--keys", "C::nope")

@@ -303,7 +303,8 @@ sections:
     voicing: dense
 ```
 
-- **`perc.main_key`** plays a groove from `library/percussion_library.json` by
+- **`perc.main_key`** plays a groove from `library/percussion_library.json`
+  (or the one given with `--perc-lib`) by
   name, with its fills.
 - **`perc.stages`** change the drums within a section: each is
   `beats:groove|fill`. **`perc.fill_curve`** ramps how often fills come, from the

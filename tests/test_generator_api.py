@@ -167,6 +167,15 @@ class TestGenerateSong:
         silenced = api.generate({"song": KISS, "no_perc": True})
         assert not any(m.channel == DRUM_CH for m in notes(silenced.midi))
 
+    def test_a_song_takes_grooves_and_letters_from_the_library_asked_for(self, tmp_path):
+        library = tmp_path / "mine.json"
+        library.write_text('{"drum_map": {"b": 64}, "groups": {"mine": {"main": ["qb,qc"]}}}')
+        song = yaml.safe_dump({"sections": [
+            {"name": "A", "keys": "C", "bars": 1, "perc": {"main_key": "mine"}}]})
+        r = api.generate({"song_yaml": song, "perc_lib": str(library)})
+        assert {m.note for m in notes(r.midi) if m.channel == DRUM_CH} == {64, 38}
+        assert "'mine' isn't in the percussion library" in str(failure({"song_yaml": song}))
+
     def test_no_perc_silences_a_section_with_its_own_drums(self):
         song = yaml.safe_dump({"sections": [{"name": "A", "keys": "C", "perc": {"main": "qb"}}]})
         assert "drums" in {t.name for t in api.generate({"song_yaml": song}).tracks if t.notes}

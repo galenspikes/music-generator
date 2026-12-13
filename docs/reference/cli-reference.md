@@ -137,7 +137,8 @@ options:
                         break up the main loop; how often is the perc fill
                         rate.
   --perc-lib PERC_LIB   Path to a percussion library (JSON) to use instead of
-                        library/percussion_library.json.
+                        library/percussion_library.json: the grooves you can
+                        name, and any drum letters it changes.
   --perc-main-key PERC_MAIN_KEY
                         A named groove from the percussion library, instead of
                         typing a pattern.
