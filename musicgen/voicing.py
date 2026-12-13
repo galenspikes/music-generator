@@ -338,6 +338,9 @@ def build_arpeggio_events(
     return events
 
 
+# How the four voices move (composition.build_harmony_events).
+SATB_STYLES = ("block", "static", "counterpoint", "arpeggio")
+
 BASS_STYLES = ("follow", "none", "root", "octaves", "fifths", "walking", "arp")
 
 

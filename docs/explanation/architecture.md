@@ -45,6 +45,7 @@ these rules.
 | Module (`musicgen.`…) | Responsibility | Depends on |
 |---|---|---|
 | **`errors`** | Typed exceptions, all `ValueError`s carrying a machine-readable `error_type`/`code` so the API boundary classifies errors by `isinstance` instead of message regexes: `TokenSyntaxError` and subclasses (a malformed token) and `SpecError` (an invalid spec as a whole). Import-free. | — (base layer) |
+| **`suggest`** | Wording for unknown-name errors: the real names, and "Did you mean…?" for a near miss. | — |
 | **`paths`** | Where the engine's data lives: `library/`, `songs/`, `presets/`. | — |
 | **`ground`** | The ground state `HOME`: what plays when nothing is asked for (one Cmaj7, straight eighths, e-piano, 120 bpm, static voicing, no drums). The one definition the CLI flag defaults, the song format's `BASE_DEFAULTS` and the percussion fallback all read. | — |
 | **`notes`** | Note names and pitch classes, key-name parsing, token durations, `ChordDef`, the four voices' order, ranges and MIDI channels, register helpers. | errors |
@@ -54,7 +55,7 @@ these rules.
 | **`percussion`** | Three layers: **`drum_map`** (letter → GM drum note, the active map), **`tokens`** (the drum DSL, `PercHit`, grid quantisation, pocket specs), **`timeline`** (`PercStage`/`PercPlan`, drum-timeline builders, `build_perc_from_args`). | notes, paths |
 | **`voicing`** | `realize_SATB`, `realize_dense`, `build_bass_line`, `build_arpeggio_events`, `build_counterpoint_lines` + voice-leading helpers. | notes |
 | **`midiout`** | The `MidiOut` writer — mido-backed Type-1 serializer with stem splitting, humanisation, drum/chord scheduling. | notes, percussion.tokens |
-| **`composition`** | `build_progression` + chord-family pickers, `build_chord_timeline`, `build_dense_timeline`, `build_harmony_events`. | notes, chord_tokens, voicing |
+| **`composition`** | `build_progression` + the chord families (`CHORD_FAMILIES`), `build_chord_timeline`, `build_dense_timeline`, `build_harmony_events`. | notes, chord_tokens, voicing |
 | **`events`** | The event stream every render path produces: the event types (`Tempo`, `Program`, `Control`, `Note`, `BlockChord`, `DenseChord`, `DrumHits`, and `Rest`, which states each lane's silences), swing, and `render_events`, which dispatches events onto a `MidiOut`. | midiout |
 | **`params`** | The parameter set (`build_parser`, also the web API's schema source) and spec resolution shared by every front end: `--vamp`, guardrails (`apply_arg_normalization`), key presets, song overrides, the CLI's "was this flag set?" predicate. | errors, notes, voicing |
 | **`flat_render`** | `build_flat_midi`: one chord chart + one groove looped to a length, the non-song render path. | composition, events, midiout, percussion, chord_tokens |
@@ -186,7 +187,7 @@ engine        composition ──► chord_tokens, voicing    events ──► mi
                               │                                    │
                           percussion (drum_map, tokens, timeline)  │
                               ▼                                    ▼
-base              notes, instruments, recipes, paths ──────────► errors
+base              notes, instruments, recipes, paths ──────────► errors, suggest
 
 tools/        chord_reference ──► pcset        render_gallery ──► song_cookbook
               (imported by nothing outside tools/)

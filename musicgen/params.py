@@ -17,11 +17,12 @@ import json
 import sys
 import threading
 
+from musicgen.composition import CHORD_FAMILIES, CHORD_ORDERS
 from musicgen.errors import InvalidPresetError, SpecError
 from musicgen.ground import HOME
 from musicgen.notes import DUR_MAP
 from musicgen.paths import LIBRARY_DIR
-from musicgen.voicing import BASS_STYLES
+from musicgen.voicing import BASS_STYLES, SATB_STYLES
 
 __all__ = [
     "KEY_PRESETS_PATH",
@@ -173,14 +174,10 @@ def build_parser() -> argparse.ArgumentParser:
     ap.add_argument("--chords",
                     nargs="+",
                     default=["triads"],
-                    choices=[
-                        "chromatic-mediants", "extended-chords", "triads",
-                        "sevenths", "ninths", "quartal", "sus", "add6",
-                        "lyd-dom"
-                    ],
+                    choices=list(CHORD_FAMILIES),
                     help="Chord families to use.")
     ap.add_argument("--chords-order",
-                    choices=["random", "roundrobin"],
+                    choices=list(CHORD_ORDERS),
                     default="random",
                     help="How to pick among multiple chord families each step.")
     ap.add_argument(
@@ -226,7 +223,7 @@ def build_parser() -> argparse.ArgumentParser:
                     default=[],
                     help='Motifs like "ec,er,sc" (multiple allowed)')
     ap.add_argument("--satb-style",
-                    choices=["block", "static", "counterpoint", "arpeggio"],
+                    choices=list(SATB_STYLES),
                     default=HOME.satb_style,
                     help="Voicing style for SATB harmony: static (the default: "
                     "voice-leads between chords and holds the voicing across an "
