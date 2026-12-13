@@ -108,6 +108,15 @@ def test_kick_times_falls_back_to_step_for_uncovered_chords():
     assert 2.0 in whens and 3.0 in whens   # step-based fallback in chord 2
 
 
+def test_a_kick_where_no_chord_sounds_plays_no_bass():
+    gap = [(0.0, 2.0, TL[0][2]), (3.0, 1.0, TL[1][2])]   # silent from 2 to 3
+    line = build_bass_line(gap, "root", kick_times=[0.0, 1.0, 2.0, 2.5, 3.5])
+    assert [(when, dur) for when, dur, _ in line] == [(0.0, 1.0), (1.0, 1.0), (3.5, 0.5)]
+    # a kick only in the gap leaves both chords to the even steps
+    assert build_bass_line(gap, "root", step=1.0, kick_times=[2.5]) == build_bass_line(
+        gap, "root", step=1.0)
+
+
 def test_kick_times_empty_list_behaves_like_none():
     line_default = build_bass_line(TL, "root", step=0.5)
     line_empty_kicks = build_bass_line(TL, "root", step=0.5, kick_times=[])

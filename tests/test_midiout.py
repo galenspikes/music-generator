@@ -389,6 +389,14 @@ class TestDrums:
         assert (t1, t2) == (out.ticks(0.2), out.ticks(0.25))
         assert v2 == v1 - 14
 
+    def test_the_first_hit_of_a_flam_ends_where_the_second_starts(self):
+        out = MidiOut(bpm=120)
+        out.drums_block([PercHit(note=38, flam=0.25), PercHit(note=36)], beats=1.0, when_beats=0.0)
+        snare = [(t, m.type) for t, m in absolute(out.tr_dr)
+                 if m.type in ("note_on", "note_off") and m.note == 38]
+        assert snare == [(0, "note_on"), (120, "note_off"), (120, "note_on"), (480, "note_off")]
+        assert out.active_dr == set()
+
     def test_flam_is_clamped_to_the_slot(self):
         out = MidiOut(bpm=120)
         out.drums_block([PercHit(note=36, flam=10.0)], beats=0.5, when_beats=0.0)
