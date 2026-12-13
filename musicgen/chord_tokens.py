@@ -18,6 +18,7 @@ __all__ = [
     "parse_colon_key_token",
     "parse_repetition_token",
     "parse_chain_repetition",
+    "CIRCLE_OF_FIFTHS",
     "key_roots",
 ]
 
@@ -193,6 +194,9 @@ def _normalize_key_token(base_token: str) -> str:
     return t
 
 
+CIRCLE_OF_FIFTHS = ("C", "G", "D", "A", "E", "B", "Gb", "Db", "Ab", "Eb", "Bb", "F")
+
+
 def _emit_key_token(tok: str, out: list[str]) -> None:
     """Expand one comma token (with optional ``*N``) into normalized keys."""
     base_token, count = parse_repetition_token(tok)
@@ -207,30 +211,32 @@ def _emit_key_chain(chain_token: str, out: list[str]) -> None:
             _emit_key_token(chain_tok, out)
 
 
-def key_roots(mode: str, keys_csv: str | None) -> list[str]:
-    if mode == "ostinato" and keys_csv:
-        # Pull [..]*N chains out to placeholders so the comma-split won't break
-        # them, then expand each token through a single shared code path.
-        placeholder_map: dict[str, str] = {}
-        processed = keys_csv
-        for i, chain in enumerate(re.findall(r'\[[^\]]+\]\*\d+', keys_csv)):
-            ph = f"__CHAIN_{i}__"
-            placeholder_map[ph] = chain
-            processed = processed.replace(chain, ph)
+def key_roots(keys_csv: str | None) -> list[str]:
+    """Expand a ``--keys`` chart into one token per chord, repeats written out
+    and bare roots normalized. No chart at all is the circle of fifths."""
+    if not keys_csv:
+        return list(CIRCLE_OF_FIFTHS)
 
-        out: list[str] = []
-        for tok in (t.strip() for t in processed.split(",") if t.strip()):
-            chain = placeholder_map.get(tok) or (tok if tok.startswith("[") else None)
-            if chain is not None:
-                try:
-                    _emit_key_chain(chain, out)
-                except ValueError as e:
-                    # Re-raise as the same type so the classification the
-                    # inner parser chose (bad key, bad count, …) survives
-                    # the added context.
-                    raise type(e)(f"Invalid chain repetition '{chain}': {e}") from e
-            else:
-                _emit_key_token(tok, out)
-        return out
-    # default: stroll through a circle-ish order for 'mixed'/'complete'
-    return ["C", "G", "D", "A", "E", "B", "Gb", "Db", "Ab", "Eb", "Bb", "F"]
+    # Pull [..]*N chains out to placeholders so the comma-split won't break
+    # them, then expand each token through a single shared code path.
+    placeholder_map: dict[str, str] = {}
+    processed = keys_csv
+    for i, chain in enumerate(re.findall(r'\[[^\]]+\]\*\d+', keys_csv)):
+        ph = f"__CHAIN_{i}__"
+        placeholder_map[ph] = chain
+        processed = processed.replace(chain, ph)
+
+    out: list[str] = []
+    for tok in (t.strip() for t in processed.split(",") if t.strip()):
+        chain = placeholder_map.get(tok) or (tok if tok.startswith("[") else None)
+        if chain is not None:
+            try:
+                _emit_key_chain(chain, out)
+            except ValueError as e:
+                # Re-raise as the same type so the classification the
+                # inner parser chose (bad key, bad count, …) survives
+                # the added context.
+                raise type(e)(f"Invalid chain repetition '{chain}': {e}") from e
+        else:
+            _emit_key_token(tok, out)
+    return out

@@ -310,14 +310,3 @@ def delete_preset(name: str) -> None:
     """Delete a user preset. No-op (not an error) if it doesn't exist."""
     preset_path = _safe_path_for(PRESETS_DIR, name, ".json")
     preset_path.unlink(missing_ok=True)
-
-
-# The reserved preset name the app tries to boot into (docs/design-notes/
-# ui-homework.md: "the home, or a user-defined home preset" instead of always
-# the same hardcoded demo). Saving a preset under this name is how a user
-# designates their home; it's just a preset like any other otherwise.
-HOME_PRESET_NAME = "home"
-
-
-def has_home_preset() -> bool:
-    return _safe_path_for(PRESETS_DIR, HOME_PRESET_NAME, ".json").exists()

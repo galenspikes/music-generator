@@ -15,9 +15,9 @@ import string
 from hypothesis import given, settings
 from hypothesis import strategies as st
 
+from library.chord_recipes import CHORD_RECIPES
 from musicgen.web import token_inspect
 from musicgen.notes import DUR_MAP, NOTE_TO_PC
-from musicgen.recipes import load_chord_recipes
 from musicgen.percussion.drum_map import FALLBACK_DRUM_MAP
 from musicgen.percussion.tokens import parse_single_token
 from musicgen import chord_tokens
@@ -26,7 +26,7 @@ from musicgen import chord_tokens
 
 VALID_ROOTS = sorted(NOTE_TO_PC.keys())
 DUR_LETTERS = sorted(DUR_MAP.keys())
-RECIPES = sorted(load_chord_recipes().keys())
+RECIPES = sorted(CHORD_RECIPES)
 DRUM_LETTERS = sorted(FALLBACK_DRUM_MAP.keys())
 
 valid_bare_roots = st.builds(
@@ -59,7 +59,7 @@ valid_perc_tokens = st.builds(
 class TestChordTokenProperties:
     @given(root=valid_bare_roots, reps=st.integers(min_value=1, max_value=32))
     def test_bare_root_repetition_expands_exactly(self, root, reps):
-        out = chord_tokens.key_roots("ostinato", f"{root}*{reps}")
+        out = chord_tokens.key_roots(f"{root}*{reps}")
         assert len(out) == reps
         assert len(set(out)) == 1  # all copies identical
 
@@ -86,14 +86,14 @@ class TestChordTokenProperties:
            reps=st.integers(min_value=1, max_value=8))
     def test_chain_expansion_arithmetic(self, items, reps):
         chain = f"[{','.join(items)}]*{reps}"
-        out = chord_tokens.key_roots("ostinato", chain)
+        out = chord_tokens.key_roots(chain)
         assert len(out) == len(items) * reps
 
     @given(text=garbage_text)
     @settings(max_examples=300)
     def test_key_roots_fails_only_with_value_error(self, text):
         try:
-            out = chord_tokens.key_roots("ostinato", text)
+            out = chord_tokens.key_roots(text)
         except ValueError:
             pass  # includes every errors.* type
         else:

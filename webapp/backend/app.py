@@ -98,12 +98,11 @@ def validate(req: SpecRequest) -> dict:
 
 class ParseKeysRequest(BaseModel):
     keys: str = ""
-    mode: str = "ostinato"
 
 
 @app.post("/api/parse-keys")
 def parse_keys(req: ParseKeysRequest) -> dict:
-    return token_inspect.parse_keys(req.keys, req.mode)
+    return token_inspect.parse_keys(req.keys)
 
 
 class ParsePercRequest(BaseModel):

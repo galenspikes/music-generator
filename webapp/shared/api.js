@@ -24,10 +24,10 @@ export function fetchRecipes() {
   return fetch("/api/recipes").then(asJson).then((d) => d.recipes || []);
 }
 
-export function parseKeys(keys, mode = "ostinato") {
+export function parseKeys(keys) {
   return fetch("/api/parse-keys", {
     method: "POST",
     headers: { "content-type": "application/json" },
-    body: JSON.stringify({ keys: keys || "", mode }),
+    body: JSON.stringify({ keys: keys || "" }),
   }).then(asJson);
 }

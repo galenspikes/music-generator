@@ -242,14 +242,6 @@ def stacked_intervals(offsets: list[int]) -> list[str]:
     return out
 
 
-def degree_label(offset: int) -> str:
-    """Root-relative degree label for a raw offset (R, ♭3, ♯11, …)."""
-    lab = _DEGREE.get(offset)
-    if lab:
-        return lab[0]
-    return _DEGREE.get(offset % 12, ("?", 0))[0]
-
-
 def analyze(offsets: list[int], root_pc: int = 0,
             root_letter: str = "C") -> dict:
     """Full analysis record for one recipe's offsets over a chosen root."""

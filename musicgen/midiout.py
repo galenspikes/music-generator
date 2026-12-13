@@ -23,6 +23,20 @@ __all__ = ["MidiOut"]
 # setting and docs/design-notes/roadmap-phase2.md (Thread 4a).
 VOICE_PAN_POS = {"soprano": 1.0, "alto": 0.4, "tenor": -0.4, "bass": -1.0}
 
+# How hard each drum is struck before dynamics and velocity mode, by GM note
+# (80 for any other).
+DRUM_BASE_VELOCITY = {
+    36: 100,  # kick
+    38: 96,   # snare
+    42: 78,   # closed hi-hat
+    46: 104,  # open hi-hat
+    49: 112,  # crash
+    56: 118,  # cowbell
+    47: 96,   # mid tom
+    39: 102,  # clap
+    37: 100,  # side stick
+}
+
 
 class MidiOut:
 
@@ -178,46 +192,6 @@ class MidiOut:
 
     def _chord_track_items(self) -> list[tuple[str, MidiTrack]]:
         return list(self.chord_tracks.items())
-
-    def set_program(self, program: int, bank_msb: int = 0, bank_lsb: int = 0):
-        """Set one program for every chord track (back-compat)."""
-        self.set_voice_programs(None, program, bank_msb=bank_msb,
-                                bank_lsb=bank_lsb)
-
-    def set_voice_programs(self,
-                           programs: dict[str, int] | None,
-                           default_program: int,
-                           bank_msb: int = 0,
-                           bank_lsb: int = 0):
-        """Assign a GM program per chord track.
-
-        `programs` maps a voice name (soprano/alto/tenor/bass) to a GM program
-        number. Voices not listed — and the single 'ensemble' track when stems
-        are disabled — fall back to `default_program`. Per-voice instruments
-        therefore only take effect with split stems (the default).
-        """
-        programs = programs or {}
-        for key, track in self._chord_track_items():
-            channel = self.chord_channels[key]
-            program = programs.get(key, default_program)
-            # Optional bank select (helps with some SF2 layouts)
-            track.append(
-                Message('control_change',
-                        control=0,
-                        value=bank_msb,
-                        channel=channel,
-                        time=0))
-            track.append(
-                Message('control_change',
-                        control=32,
-                        value=bank_lsb,
-                        channel=channel,
-                        time=0))
-            track.append(
-                Message('program_change',
-                        program=program,
-                        channel=channel,
-                        time=0))
 
     def ticks(self, beats: float) -> int:
         return int(round(beats * self.tpb))
@@ -487,17 +461,6 @@ class MidiOut:
             hits: list[PercHit],
             beats: float,
             when_beats: float,
-            velk: int = 100,
-            vels: int = 96,
-            velh: int = 78,
-            vel_o: int = 104,
-            vel_c: int = 112,
-            vel_w: int = 118,
-            vel_m: int = 96,
-            vel_p: int = 102,
-            vel_t: int = 100,
-            choke_openhat: bool = False,
-            choke_after_beats: float = 0.06,
             vel_scale: float = 1.0) -> None:
         """Schedule one percussion-token's worth of drum hits on the drum track.
 
@@ -505,11 +468,9 @@ class MidiOut:
         an empty list is a rest — the drum cursor still advances by ``beats``.
         Per-hit fields are honoured here: ``probability`` (chance the hit
         plays), ``vel_offset``, ``timing_offset`` (push/pull in beats), and
-        ``flam`` (a grace hit that many beats later). The ``vel*`` kwargs set
-        the pre-humanisation base velocity per GM note (kick/snare/hat/…),
-        scaled by ``vel_scale``; final velocities come from ``vel_mode_drums``.
-        ``choke_openhat`` closes an open hi-hat shortly after it sounds
-        (``choke_after_beats``) for a tighter feel.
+        ``flam`` (a grace hit that many beats later). Each note starts from its
+        :data:`DRUM_BASE_VELOCITY`, scaled by ``vel_scale``; final velocities
+        come from ``vel_mode_drums``.
 
         Example::
 
@@ -518,34 +479,13 @@ class MidiOut:
         """
         self._seek_drums(when_beats)
 
-        def base_velocity(note: int) -> int:
-            if note == 36:
-                return velk
-            if note == 38:
-                return vels
-            if note == 42:
-                return velh
-            if note == 46:
-                return vel_o
-            if note == 49:
-                return vel_c
-            if note == 56:
-                return vel_w
-            if note == 47:
-                return vel_m
-            if note == 39:
-                return vel_p
-            if note == 37:
-                return vel_t
-            return 80
-
         events: list[tuple[float, int, int]] = []
 
         for hit in hits:
             if self._rng.random() > hit.probability:
                 continue
             note = hit.note
-            base = round(base_velocity(note) * vel_scale) + hit.vel_offset
+            base = round(DRUM_BASE_VELOCITY.get(note, 80) * vel_scale) + hit.vel_offset
             hit_offset = max(0.0, float(hit.timing_offset))
             if beats > 0.0:
                 hit_offset = min(hit_offset, beats)
@@ -582,9 +522,6 @@ class MidiOut:
 
         for offset, note, velocity in events:
             strike(note, self._clamp_velocity(velocity), offset)
-
-        if 46 in self.active_dr and choke_openhat and choke_after_beats > 0:
-            strike(42, 1, min(choke_after_beats, beats))
 
         # every hit rings to the end of the block, and for a tick at least
         delta = max(1, self.ticks(when_beats + beats) - self.dr_position)

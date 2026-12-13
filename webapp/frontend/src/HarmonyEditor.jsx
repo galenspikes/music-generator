@@ -2,6 +2,8 @@
 // https://github.com/galenspikes/music-generator
 import React, { useEffect, useRef, useState } from "react";
 
+import { parseKeys } from "@shared/api.js";
+
 const ROOTS = ["C", "Db", "D", "Eb", "E", "F", "Gb", "G", "Ab", "A", "Bb", "B"];
 const BARE = "(bare)";
 
@@ -86,14 +88,7 @@ export default function HarmonyEditor({ value, onChange }) {
   useEffect(() => {
     clearTimeout(debounce.current);
     debounce.current = setTimeout(() => {
-      fetch("/api/parse-keys", {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({ keys: draft || "", mode: "ostinato" }),
-      })
-        .then((r) => r.json())
-        .then(setParsed)
-        .catch(() => {});
+      parseKeys(draft).then(setParsed).catch(() => {});
     }, 250);
     return () => clearTimeout(debounce.current);
   }, [draft]);

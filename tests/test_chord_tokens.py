@@ -139,10 +139,6 @@ def test_malformed_chains_raise(bad, error, match):
 
 # --- key_roots: expanding --keys --------------------------------------------------
 
-def ostinato(keys):
-    return key_roots("ostinato", keys)
-
-
 @pytest.mark.parametrize("keys, expected", [
     ("C", ["C"]),
     ("C,F,G", ["C", "F", "G"]),
@@ -156,7 +152,7 @@ def ostinato(keys):
     ("[C::maj7,G::7]*2", ["C::maj7", "G::7", "C::maj7", "G::7"]),
 ])
 def test_key_roots_expands_repetitions_and_chains(keys, expected):
-    assert ostinato(keys) == expected
+    assert key_roots(keys) == expected
 
 
 @pytest.mark.parametrize("keys, expected", [
@@ -168,7 +164,7 @@ def test_key_roots_expands_repetitions_and_chains(keys, expected):
 ])
 def test_key_roots_normalizes_bare_roots(keys, expected):
     # Bare roots carry no quality: that comes from --chords.
-    assert ostinato(keys) == expected
+    assert key_roots(keys) == expected
 
 
 @pytest.mark.parametrize("keys, error, match", [
@@ -183,11 +179,9 @@ def test_key_roots_normalizes_bare_roots(keys, expected):
 ])
 def test_key_roots_rejects_bad_keys(keys, error, match):
     with pytest.raises(error, match=match):
-        ostinato(keys)
+        key_roots(keys)
 
 
-@pytest.mark.parametrize("mode, keys", [
-    ("ostinato", None), ("ostinato", ""), ("mixed", "C,F,G"), ("complete", None),
-])
-def test_without_ostinato_keys_the_keys_walk_the_circle_of_fifths(mode, keys):
-    assert key_roots(mode, keys) == CIRCLE
+@pytest.mark.parametrize("keys", [None, ""])
+def test_without_keys_the_chart_is_the_circle_of_fifths(keys):
+    assert key_roots(keys) == CIRCLE

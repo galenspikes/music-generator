@@ -52,7 +52,7 @@ def test_parse_errors(bad):
 # --------------------------------------------------------------------------
 
 def _seq(keys: str):
-    roots = key_roots("ostinato", keys)
+    roots = key_roots(keys)
     return build_progression(roots, ["triads"], "roundrobin",
                                 max_chords=len(roots))
 

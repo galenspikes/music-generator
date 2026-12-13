@@ -301,11 +301,6 @@ class TestPresets:
         assert spec["song"] == "songs/kiss.yml"
         assert not [v for v in spec.values() if isinstance(v, str) and v.startswith("/")]
 
-    def test_saving_the_home_preset_designates_the_home(self, presets_dir):
-        assert storage.has_home_preset() is False
-        storage.save_preset(storage.HOME_PRESET_NAME, {"keys": "C::maj7"})
-        assert storage.has_home_preset() is True
-
 
 # --- theory demos -----------------------------------------------------------------
 

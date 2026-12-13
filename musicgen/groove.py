@@ -12,7 +12,7 @@ import logging
 import random
 
 from musicgen.arrangement import BEATS_PER_BAR, SongSpec
-from musicgen.chord_tokens import key_roots
+from musicgen.chord_tokens import CIRCLE_OF_FIFTHS, key_roots
 from musicgen.composition import build_progression, next_mode_picker
 from musicgen.errors import SpecError
 from musicgen.ground import HOME
@@ -38,10 +38,10 @@ def groove_spec(args, rng=None, max_seconds: float | None = None) -> SongSpec:
     roots and to choose chords for the bare ones.
     """
     if args.random_roots:
-        roots = key_roots("complete", None)
+        roots = list(CIRCLE_OF_FIFTHS)
         (rng or random).shuffle(roots)
     else:
-        roots = key_roots("ostinato", (args.keys or "").strip(" ,") or HOME.keys)
+        roots = key_roots((args.keys or "").strip(" ,") or HOME.keys)
 
     # How many chords are drawn here, and the 16 draws after them, decide what
     # the rest of the piece draws: a saved seed relies on both.
