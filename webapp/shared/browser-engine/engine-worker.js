@@ -6,6 +6,7 @@
 
 let py = null;
 let handlePy = null;
+let savesUserData = null;
 let manifest = null;
 let ready = null;
 let queue = Promise.resolve();
@@ -19,10 +20,20 @@ const timings = {};
 let t0 = 0;
 const mark = (phase) => { timings[phase] = Math.round(performance.now() - t0); };
 
-function syncfs(populate) {
-  return new Promise((resolve, reject) =>
-    py.FS.syncfs(populate, (err) => (err ? reject(err) : resolve())));
-}
+// User data (presets, saved songs) is in IndexedDB, shared by every open tab
+// of both apps. The engine works on a copy of it, the files in /data, and each
+// of these makes one side match the other exactly, deletions included. So
+// storing a copy that isn't up to date deletes what other tabs have saved:
+// always load, change and store under one lock.
+const syncfs = (fromStorage) => new Promise((resolve, reject) =>
+  py.FS.syncfs(fromStorage, (err) => (err ? reject(err) : resolve())));
+const loadUserData = () => syncfs(true);
+const storeUserData = () => syncfs(false);
+
+/** Run `fn` while no other tab is loading or storing user data. (A page that
+ *  isn't served securely has no locks; it runs without.) */
+const withUserDataLock = (fn) =>
+  (navigator.locks ? navigator.locks.request("mg-user-data", fn) : fn());
 
 async function boot({ manifestUrl, engineUrl }) {
   t0 = performance.now();
@@ -47,15 +58,8 @@ async function boot({ manifestUrl, engineUrl }) {
   py.unpackArchive(await zip, "zip", { extractDir: "/engine" });
   mark("engine");
 
-  // User data (presets, saved songs) persists per device in
-  // IndexedDB; the engine's own files are read-only bundle contents.
-  py.FS.mkdirTree("/data");
-  py.FS.mount(py.FS.filesystems.IDBFS, {}, "/data");
-  await syncfs(true);
-  mark("storage");
-
   status("Starting…");
-  handlePy = await py.runPythonAsync(`
+  await py.runPythonAsync(`
 import os, sys, logging
 sys.path[:0] = ["/engine", "/engine/webapp/backend", "/engine/${manifest.vendor}"]
 os.chdir("/engine")
@@ -63,17 +67,24 @@ logging.getLogger().setLevel(logging.WARNING)
 import inproc
 from pyodide.ffi import to_js
 inproc.use_inline_threadpool()
-inproc.configure_storage("/data")
 
 async def _handle(method, path, query, headers, body):
     status, hdrs, out = await inproc.handle(
         method, path, query, [tuple(h) for h in headers.to_py()],
         bytes(body.to_py()) if body is not None else b"")
     return to_js([status, [list(h) for h in hdrs], memoryview(out)])
-_handle
 `);
+  handlePy = py.globals.get("_handle");
+  savesUserData = py.runPython("inproc.saves_user_data");
   mark("import");
-  await syncfs(false); // persist the first-boot seed
+
+  py.FS.mkdirTree("/data");
+  py.FS.mount(py.FS.filesystems.IDBFS, {}, "/data");
+  await withUserDataLock(async () => {
+    await loadUserData();
+    py.runPython(`inproc.configure_storage("/data")`); // adds the bundled presets on a first visit
+    await storeUserData();
+  });
   mark("ready");
 }
 
@@ -93,11 +104,23 @@ async function loadLazy(path) {
 async function serve({ method, path, query, headers, body }) {
   await ready;
   await loadLazy(path);
-  const res = await handlePy(method, path, query, headers, body ?? undefined); // undefined -> None
-  const [code, hdrs, view] = res;
-  const out = new Uint8Array(view); // copy out of the Python heap
-  if (method !== "GET" && method !== "HEAD" && code < 400) await syncfs(false);
-  return { status: code, headers: hdrs, body: out };
+  const handle = async () => {
+    const res = await handlePy(method, path, query, headers, body ?? undefined); // undefined -> None
+    const [code, hdrs, view] = res;
+    return { status: code, headers: hdrs, body: new Uint8Array(view) }; // copy out of the Python heap
+  };
+  if (savesUserData(method, path)) {
+    return withUserDataLock(async () => {
+      await loadUserData();
+      const res = await handle();
+      if (res.status < 400) await storeUserData();
+      return res;
+    });
+  }
+  // Anything else only reads, and a render can take seconds: don't make the
+  // other tabs wait for it.
+  await withUserDataLock(loadUserData);
+  return handle();
 }
 
 self.onmessage = ({ data }) => {
@@ -111,7 +134,7 @@ self.onmessage = ({ data }) => {
   }
   if (data.type === "request") {
     // One request at a time: the engine is single-threaded anyway, and it
-    // keeps the IndexedDB syncs ordered.
+    // no request sees another's half-loaded user data.
     queue = queue.then(() => serve(data)).then(
       (res) => self.postMessage({ type: "response", id: data.id, ...res }, [res.body.buffer]),
       (err) => {

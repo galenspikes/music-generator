@@ -62,7 +62,10 @@ How it works (`shared/browser-engine/`):
   visit downloads about 15 MB, cached after that). The console logs how long
   each startup phase took (`[engine] ready …`).
 - User data (presets, saved songs) lives in the browser's IndexedDB, per
-  device; ChordBuilder keeps its progression library in local storage.
+  device, and every open tab of both apps shares it: the worker loads it before
+  each request, and stores it after the ones that save
+  (`inproc.saves_user_data`), under a lock the tabs share. ChordBuilder keeps
+  its progression library in local storage.
   Export/Import moves settings between devices.
 - `smoke.mjs` runs the built bundle under Pyodide in Node; CI runs it on every
   PR (`browser-build` job).
@@ -76,7 +79,9 @@ for example `python3 -m http.server -d dist-browser`.
 [Playwright](https://playwright.dev): the engine boots, a take generates and
 plays, every tab renders, a library song loads (once), an
 imported lead sheet keeps its own settings, a song greys out the
-controls that don't apply to it, an out-of-range setting shows a warning, and presets and ChordBuilder progressions survive a reload. An imported settings file plays what's in it, and a
+controls that don't apply to it, an out-of-range setting shows a warning, presets and
+ChordBuilder progressions survive a reload, and tabs open at the same time keep
+each other's presets and songs. An imported settings file plays what's in it, and a
 preset or song opens the same whatever was open before. Any page or console error fails the test. CI
 runs it in the `browser-build` job; on failure the report and traces are
 uploaded as the `playwright-report` artifact.

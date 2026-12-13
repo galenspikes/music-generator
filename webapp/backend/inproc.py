@@ -14,6 +14,8 @@ validation and error envelopes as the server, not a re-implementation.
   would hand them to a thread pool; Pyodide has no threads).
 - :func:`configure_storage` points user data (presets and saved
   songs) at a per-device directory and seeds it on first use.
+- :func:`saves_user_data` says which requests change that data, so the worker
+  knows when to store it.
 """
 
 from __future__ import annotations
@@ -60,6 +62,13 @@ def configure_storage(data_dir: str | Path) -> None:
         marker.write_text("1\n")
     storage.PRESETS_DIR = presets
     storage.USER_SONGS_DIR = data / "songs"
+
+
+def saves_user_data(method: str, path: str) -> bool:
+    """Whether a request can change what's under the storage directory. The
+    worker stores the directory after these requests only."""
+    return (method.upper() not in ("GET", "HEAD")
+            and path.startswith(("/api/presets/", "/api/songs/")))
 
 
 async def handle(method: str, path: str, query: str = "",

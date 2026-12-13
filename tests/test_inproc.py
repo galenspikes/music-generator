@@ -112,6 +112,22 @@ def test_user_data_lives_in_the_storage_dir(browser):
     assert "my-song" in names and "kiss" in names
 
 
+def test_requests_that_save_are_known():
+    # A new endpoint has to go in one of these lists. If it saves and
+    # saves_user_data misses it, the browser build loses what it saved.
+    saving = {("POST", "/api/presets/{name}"), ("DELETE", "/api/presets/{name}"),
+              ("POST", "/api/songs/{name}")}
+    not_saving = {("POST", p) for p in (
+        "/api/validate", "/api/parse-keys", "/api/parse-perc", "/api/audio",
+        "/api/generate", "/api/generate-song", "/api/leadsheet/extract",
+        "/api/leadsheet/emit")}
+    reading = {"GET", "HEAD"}
+    routes = {(method, path) for path, methods in inproc.backend.app.openapi()["paths"].items()
+              for method in map(str.upper, methods)}
+    assert {r for r in routes if r[0] not in reading} == saving | not_saving
+    assert {r for r in routes if inproc.saves_user_data(*r)} == saving
+
+
 def test_seeding_happens_once(browser):
     seeded = sorted((browser / "presets").glob("*.json"))
     if not seeded:
