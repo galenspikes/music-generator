@@ -135,8 +135,8 @@ SETTINGS: tuple[Setting, ...] = (
             "instead: a new take every run.",
             Rack("Harmony")),
     Setting("full_progression", Flag(), False,
-            "Play the keys through once instead of cycling them (with random roots: "
-            "one shuffled circle of fifths).",
+            "Play the keys through once and stop, however many seconds that takes "
+            "(with random roots: one shuffled circle of fifths).",
             Rack("Harmony")),
     Setting("keys_preset", Text(), None,
             "Name of a progression from library/keys_presets.json.",
@@ -244,7 +244,7 @@ SETTINGS: tuple[Setting, ...] = (
             "A ramp 'start:end' (0-1) for the fill rate across the perc stages.",
             Rack("Percussion")),
     Setting("perc_ghost_rate", _SHARE, 0.0,
-            "Chance (0-1) that an empty drum slot gets a quiet ghost note.",
+            "Chance (0-1) that a 16th with no drum hit gets a quiet ghost note.",
             _share_knob("Percussion"), song="perc.ghost_rate"),
     Setting("perc_ghost_note", Text(), "c",
             "The drum letter for ghost notes (c = snare).",

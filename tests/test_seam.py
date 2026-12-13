@@ -1,26 +1,23 @@
 """Tests for the engine-level seam: the disk-free builders extracted from
-``main()`` so the CLI and the web API share one render path.
-
-These pin the contract the web layer depends on — in-memory MIDI, no writes to
-``output/`` — and guard the refactor that introduced them.
+``main()`` so the CLI and the web API share them. What a groove plays is covered
+in test_groove.
 """
 
-import glob
+import io
 
 import mido
 import pytest
 
-import music_generator as mg
+from musicgen.arrangement import build_midi, resolve_defaults
 from musicgen.errors import SpecError
-from musicgen.flat_render import build_flat_midi
+from musicgen.groove import groove_spec
 from musicgen.midiout import MidiOut
-from musicgen.arrangement import resolve_defaults
 from musicgen.params import (
     apply_arg_normalization, args_from_song_defaults, build_parser, song_overrides_from_args)
 from musicgen.settings import SETTINGS
 
 
-def _flat_args(**over):
+def _groove_args(**over):
     args = build_parser().parse_args([])
     args.keys = "C::maj7, A::min9, D::min7, G::13"
     args.seconds = 8
@@ -58,11 +55,11 @@ def test_build_parser_defaults_are_complete():
 # --- MidiOut in-memory ---------------------------------------------------------
 
 def test_midiout_to_bytes_is_valid_midi():
-    midi, _meta = build_flat_midi(_flat_args())
+    midi = build_midi(groove_spec(_groove_args()))
     data = midi.to_bytes()
     assert data[:4] == b"MThd"
     # round-trips back through mido with notes
-    parsed = mido.MidiFile(file=__import__("io").BytesIO(data))
+    parsed = mido.MidiFile(file=io.BytesIO(data))
     assert len(_notes(parsed)) > 0
 
 
@@ -70,39 +67,6 @@ def test_midiout_save_without_path_raises():
     out = MidiOut(120, None)
     with pytest.raises(ValueError):
         out.save()
-
-
-# --- build_flat_midi -----------------------------------------------------------
-
-def test_build_flat_midi_returns_midiout_and_meta():
-    midi, meta = build_flat_midi(_flat_args())
-    assert isinstance(midi, MidiOut)
-    assert "chord_family_preview_first16" in meta
-    assert "perc_stages_declared" in meta
-
-
-def test_build_flat_midi_writes_nothing_to_output(tmp_path):
-    before = set(glob.glob(str(mg.MIDI_DIR / "**" / "*.mid"), recursive=True))
-    build_flat_midi(_flat_args())
-    after = set(glob.glob(str(mg.MIDI_DIR / "**" / "*.mid"), recursive=True))
-    assert before == after  # disk-free
-
-
-def test_build_flat_midi_seeded_is_deterministic():
-    import random
-    random.seed(7)
-    a = build_flat_midi(_flat_args(seconds=10))[0].to_bytes()
-    random.seed(7)
-    b = build_flat_midi(_flat_args(seconds=10))[0].to_bytes()
-    assert a == b
-
-
-def test_build_flat_midi_dense_merges_voices():
-    midi, _ = build_flat_midi(_flat_args(voicing="dense"))
-    # dense disables split stems -> a single melodic track (+ drums track)
-    melodic = [t for t in midi.mid.tracks
-               if any(m.type == "note_on" for m in t)]
-    assert len(melodic) <= 2
 
 
 # --- apply_arg_normalization ---------------------------------------------------
@@ -126,10 +90,10 @@ def test_normalization_dense_disables_split_stems():
 
 # --- SpecError: shared builders don't leak SystemExit into the platform --------
 
-def test_build_flat_midi_bad_voice_instrument_raises_specerror():
-    args = _flat_args(voice_instrument=["bogus"])  # missing VOICE=NAME
+def test_a_bad_voice_instrument_raises_specerror():
+    args = _groove_args(voice_instrument=["bogus"])  # missing VOICE=NAME
     with pytest.raises(SpecError):
-        build_flat_midi(args)
+        groove_spec(args)
 
 
 def test_specerror_is_ordinary_exception_not_systemexit():

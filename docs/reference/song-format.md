@@ -78,7 +78,7 @@ wins over the default. `defaults` are laid over the engine's own
 | `main` | the groove ([token grammar](token-grammar.md)); `""` for none | none |
 | `interrupters` | list of fill patterns | none |
 | `fill_rate` | 0–1: how often a fill replaces the groove | 0 |
-| `ghost_rate` | 0–1: how often an empty slot gets a quiet ghost note | 0 |
+| `ghost_rate` | 0–1: how often a 16th with no drum hit gets a quiet ghost note | 0 |
 | `ghost_note` | the [drum letter](percussion-letters.md) for ghosts | `c` (snare) |
 | `pocket` | delay per drum letter, in beats: `{c: 0.03}` | none |
 

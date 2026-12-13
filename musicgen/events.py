@@ -1,11 +1,10 @@
 # Music Generator — Copyright (c) 2026 Galen Spikes. MIT License.
 # https://github.com/galenspikes/music-generator
-"""The event stream: what every render path produces, and how it reaches MIDI.
+"""The event stream: what a piece is made of, and how it reaches MIDI.
 
 An event is one of the small frozen types below. Every one has a ``when`` (in
-beats); the ones that last have a ``dur``. The flat render
-(:mod:`flat_render`) and the arrangement renderer (:mod:`arrangement`) both
-build a list of events and hand it to :func:`render_events`, which applies
+beats); the ones that last have a ``dur``. :mod:`arrangement` builds the list of
+events for a whole piece and hands it to :func:`render_events`, which applies
 swing and dispatches each event onto a :class:`midiout.MidiOut`.
 
 Silence is stated, not inferred: a :class:`Rest` covers each stretch where a
@@ -198,8 +197,7 @@ def render_events(midi: MidiOut, events: list[Event], intensity_at=None) -> None
 
     Each event lands at its own ``when`` — MidiOut keeps every track's
     position — so the stream can be built in any order. Call
-    ``midi.flush_to_end`` afterwards. Shared by the flat render and the
-    arrangement renderer: one dispatch loop instead of several copies.
+    ``midi.flush_to_end`` afterwards.
 
     ``intensity_at(when_beats)`` (default: constant 1.0) scales each event's
     base velocity — chord/voice base 78 -> ``78 * intensity``, dense-chord

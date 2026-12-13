@@ -8,9 +8,9 @@ memory. The seam the web backend (``webapp/backend/app.py``) builds on:
     generate_song(doc)   -> GenerationResult   (an in-memory song document)
 
 It drives the same shared, disk-free builders as the CLI, one code path per
-mode: ``build_flat_midi`` (the ostinato loop) and ``song_overrides_from_args``
-(the arrangement override dict; the CLI and the API pass different
-``include`` predicates). Every failure leaves as a classified
+way to say what to play: ``groove_spec`` for a groove, ``build_spec`` for a song
+(with ``song_overrides_from_args``, where the CLI and the API pass different
+``include`` predicates). ``arrangement.build_midi`` renders either. Every failure leaves as a classified
 :class:`GenerationError`. Generation is safe to run concurrently without a
 lock: every request gets its own drum map and (when seeded) its own
 ``random.Random``, and the engine's remaining process-global caches are
@@ -28,7 +28,6 @@ import hashlib
 import json
 import logging
 import random
-import tempfile
 from pathlib import Path
 
 import yaml
@@ -36,17 +35,17 @@ import yaml
 from musicgen import arrangement
 from musicgen import errors
 from musicgen.errors import SpecError
-from musicgen.flat_render import build_flat_midi
+from musicgen.groove import groove_spec
 from musicgen.web.generation_errors import GenerationError, classified, classified_exc
 from musicgen.web.param_schema import namespace_from_spec, song_values
 from musicgen.params import (
     apply_arg_normalization, apply_vamp, resolve_keys_preset, song_overrides_from_args)
 from musicgen.percussion.drum_map import DEFAULT_PERC_LIB, load_drum_map_from
-from musicgen.settings import clamp_settings, out_of_range
+from musicgen.settings import clamp_settings
 from musicgen.song_schema import check_song
 from musicgen.web.storage import StorageError, song_file
 from musicgen.web.results import (
-    GenerationResult, ValidationResult, result_from_bytes, result_from_midi)
+    GenerationResult, ValidationResult, result_from_bytes)
 
 
 _LOG = logging.getLogger(__name__)
@@ -76,8 +75,7 @@ def generate(spec: dict) -> GenerationResult:
     """Turn a spec into music, in memory. Never writes to ``output/``.
 
     Safe to call concurrently: every render path is hermetic (per-request
-    drum map + RNG, per-request temp files), so requests run in parallel
-    without a lock — see tests/test_concurrency.py.
+    drum map + RNG), so requests run in parallel without a lock — see tests/test_concurrency.py.
     """
     try:
         result = _generate_impl(spec)
@@ -129,11 +127,10 @@ def _song_text(ref: str) -> str:
 def _generate_impl(spec: dict) -> GenerationResult:
     """The generation pipeline behind :func:`generate` (which owns error
     classification and boundary logging): spec → argparse namespace →
-    per-request context (drum map, RNG) → one of the render paths
-    (arrangement song via a temp file, or in-memory flat build) →
+    per-request context (drum map, RNG) → what to play, a song or a groove →
     GenerationResult.
 
-    Both paths are hermetic: the drum map is loaded per request and the RNG
+    It is hermetic: the drum map is loaded per request and the RNG
     is a private ``random.Random`` when a seed is given, so a request
     neither reads nor mutates process-global engine state — which is what
     makes lock-free concurrent generation safe.
@@ -160,7 +157,7 @@ def _generate_impl(spec: dict) -> GenerationResult:
         Path(args.perc_lib) if args.perc_lib else DEFAULT_PERC_LIB)
     rng = random.Random(args.seed) if args.seed is not None else None
 
-    # ----- arrangement (YAML song): renders to disk; round-trip a temp file -----
+    # ----- a song -----
     if args.song or song_yaml_text:
         # The UI posts every control on every render, so being in the spec
         # doesn't mean the user touched it: only a value that differs from the
@@ -172,33 +169,29 @@ def _generate_impl(spec: dict) -> GenerationResult:
         def changed(dest: str) -> bool:
             return dest in spec and getattr(args, dest) != getattr(own, dest)
 
-        song_spec = arrangement.build_spec(
+        piece = arrangement.build_spec(
             raw, vel_mode_chords=args.velocity_mode_chords,
             vel_mode_drums=args.velocity_mode_drums,
             overrides=song_overrides_from_args(args, changed))
-        with tempfile.TemporaryDirectory(prefix="mg_song_") as tmp:
-            out = str(Path(tmp) / "song.mid")
-            arrangement.render(song_spec, out, rng=rng, drum_map=drum_map)
-            data = Path(out).read_bytes()
-        result = result_from_bytes(data, "song")
-        result.warnings.extend(song_spec.warnings + warnings)
-        return result
+        return _render(piece, "song", warnings, rng, drum_map)
 
-    # ----- flat (chord progression) -----
-    if args.seconds > _MAX_SECONDS:  # songs use their own section lengths
-        warnings.append(out_of_range("seconds", args.seconds, _MAX_SECONDS))
-        args.seconds = _MAX_SECONDS
-    midi, _meta = build_flat_midi(args, rng=rng, drum_map=drum_map)
+    # ----- a groove -----
     if args.full_progression:
-        result_mode = "full-progression"
+        mode = "full-progression"
     elif args.random_roots:
-        result_mode = "random-roots"
+        mode = "random-roots"
     else:
-        result_mode = "progression"
-    result = result_from_midi(midi, float(args.seconds), result_mode)
-    result.warnings.extend(warnings)
-    return result
+        mode = "progression"
+    piece = groove_spec(args, rng=rng, max_seconds=_MAX_SECONDS)
+    return _render(piece, mode, warnings, rng, drum_map)
 
+
+def _render(piece: arrangement.SongSpec, mode: str, warnings: list[str],
+            rng, drum_map: dict[str, int]) -> GenerationResult:
+    midi = arrangement.build_midi(piece, rng=rng, drum_map=drum_map)
+    result = result_from_bytes(midi.to_bytes(), mode)
+    result.warnings.extend(piece.warnings + warnings)
+    return result
 
 
 def validate(spec: dict) -> ValidationResult:
@@ -227,16 +220,9 @@ def generate_song(raw: dict) -> GenerationResult:
                               suggestion="Add a section with some chords.",
                               code="ERR_SONG_001")
     try:
-        song_spec = arrangement.build_spec(
+        piece = arrangement.build_spec(
             raw, vel_mode_chords="human", vel_mode_drums="human")
-        drum_map = load_drum_map_from(DEFAULT_PERC_LIB)
-        with tempfile.TemporaryDirectory(prefix="mg_song_") as tmp:
-            out = str(Path(tmp) / "song.mid")
-            arrangement.render(song_spec, out, drum_map=drum_map)
-            data = Path(out).read_bytes()
-        result = result_from_bytes(data, "song")
-        result.warnings.extend(song_spec.warnings)
-        return result
+        return _render(piece, "song", [], None, load_drum_map_from(DEFAULT_PERC_LIB))
     except GenerationError:
         raise
     except (errors.TokenSyntaxError, SpecError) as exc:

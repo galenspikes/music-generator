@@ -7,10 +7,9 @@ import io
 import mido
 import pytest
 
-from musicgen.midiout import MidiOut
 from musicgen.web.results import (
     GenerationResult, ResultSerializer, TrackInfo, ValidationResult, envelope_from_bytes,
-    result_from_bytes, result_from_midi)
+    result_from_bytes)
 
 
 def midi_bytes(*tracks, tempo=500_000):
@@ -97,15 +96,6 @@ class TestResults:
         assert (r.mode, r.duration_seconds) == ("song", pytest.approx(1.0))
         assert r.tracks == [TrackInfo(1, "ensemble", None, 0, 1)]
         assert len(r.envelope) == 60 and r.envelope[0] == 1.0
-
-    def test_from_a_live_midiout(self):
-        midi = MidiOut(bpm=120)
-        midi.chord_block((72, 67, 64, 48), beats=1.0, when_beats=0.0)
-        r = result_from_midi(midi, 4.0, "progression")
-        assert r.midi == midi.to_bytes()
-        assert (r.duration_seconds, r.mode, r.warnings) == (4.0, "progression", [])
-        assert r.tracks == ResultSerializer().track_infos(midi.mid)
-        assert sum(t.notes for t in r.tracks) == 4
 
     def test_as_dict_is_everything_but_the_midi(self):
         r = GenerationResult(b"MThd", [TrackInfo(0, "bass", 32, 3, 5)], 2.0, "song",

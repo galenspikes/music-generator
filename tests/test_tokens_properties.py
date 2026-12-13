@@ -19,7 +19,7 @@ from musicgen.web import token_inspect
 from musicgen.notes import DUR_MAP, NOTE_TO_PC
 from musicgen.recipes import load_chord_recipes
 from musicgen.percussion.drum_map import FALLBACK_DRUM_MAP
-from musicgen.percussion.tokens import GRID_STEP, parse_single_token, quantize_to_grid
+from musicgen.percussion.tokens import parse_single_token
 from musicgen import chord_tokens
 
 # --- strategies ------------------------------------------------------------
@@ -142,14 +142,3 @@ class TestPercTokenProperties:
         res = token_inspect.parse_perc(text)
         assert isinstance(res, dict)
         assert isinstance(res["ok"], bool)
-
-    @given(tokens_list=st.lists(valid_perc_tokens, min_size=1, max_size=6))
-    def test_quantize_preserves_total_duration(self, tokens_list):
-        pattern = [parse_single_token(t) for t in tokens_list]
-        step = GRID_STEP
-        gridded = quantize_to_grid(pattern)
-        assert all(dur == step for dur, _hits in gridded)
-        total_in = sum(b for b, _h in pattern)
-        total_out = sum(d for d, _h in gridded)
-        # Slot rounding can stretch/shrink by at most half a step per token.
-        assert abs(total_out - total_in) <= (step / 2) * len(pattern)

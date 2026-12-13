@@ -68,8 +68,7 @@ class ResultSerializer:
     Everything the web layer renders about a take comes through here: the
     per-track summaries (:meth:`track_infos`), the note-density envelope
     (:meth:`envelope_from_bytes`), and the assembled
-    :class:`GenerationResult` (:meth:`result` from a live ``MidiOut``,
-    :meth:`result_from_bytes` from rendered bytes, e.g. the song path).
+    :class:`GenerationResult` (:meth:`result_from_bytes`).
     """
 
     @staticmethod
@@ -137,33 +136,17 @@ class ResultSerializer:
         peak = max(counts) or 1.0
         return [round(c / peak, 3) for c in counts]
 
-    def result(self, midi, duration: float, mode: str) -> GenerationResult:
-        """Assemble a GenerationResult from a live ``MidiOut``."""
-        data = midi.to_bytes()
-        return GenerationResult(
-            midi=data,
-            tracks=self.track_infos(midi.mid),
-            duration_seconds=duration,
-            mode=mode,
-            envelope=self.envelope_from_bytes(data, duration),
-        )
-
     def result_from_bytes(self, data: bytes, mode: str) -> GenerationResult:
         """Assemble a GenerationResult from already-rendered MIDI bytes
         (duration read from the file's own tempo map)."""
         mid = mido.MidiFile(file=io.BytesIO(data))
-        duration = float(mid.length)
+        duration = round(float(mid.length), 3)  # its tempos are whole microseconds
         return GenerationResult(
             data, self.track_infos(mid), duration, mode,
             envelope=self.envelope_from_bytes(data, duration))
 
 
 _SERIALIZER = ResultSerializer()
-
-
-def result_from_midi(midi, duration: float, mode: str) -> GenerationResult:
-    """A GenerationResult from a live ``MidiOut``. See :meth:`ResultSerializer.result`."""
-    return _SERIALIZER.result(midi, duration, mode)
 
 
 def result_from_bytes(data: bytes, mode: str) -> GenerationResult:

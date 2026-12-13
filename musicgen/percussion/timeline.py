@@ -4,18 +4,19 @@
 
 Owns :class:`PercStage` / :class:`PercPlan`, the timeline builders (flat,
 with-fills, staged), the timeline transforms (pocket, ghost notes, kick
-onsets), and :func:`build_perc_from_args` which assembles a
-:class:`PercPlan` from CLI args. Depends on the other two percussion
+onsets), and :func:`plan_percussion` which parses a section's ``perc``
+settings into a :class:`PercPlan`. Depends on the other two percussion
 layers (:mod:`~musicgen.percussion.tokens`, :mod:`~musicgen.percussion.drum_map`).
 """
 import json
+import math
 import random
 from dataclasses import dataclass, replace
+from pathlib import Path
 
 from musicgen.ground import HOME
-from musicgen.paths import LIBRARY_DIR
-from musicgen.percussion.drum_map import get_drum_map
-from musicgen.percussion.tokens import PercHit, parse_pattern, quantize_to_grid
+from musicgen.percussion.drum_map import DEFAULT_PERC_LIB, get_drum_map
+from musicgen.percussion.tokens import PercHit, parse_many_patterns, parse_pattern
 
 __all__ = [
     "PercStage",
@@ -25,25 +26,27 @@ __all__ = [
     "build_drum_timeline_with_fills",
     "build_drum_segment",
     "build_drum_timeline_stages",
-    "build_perc_from_args",
+    "plan_percussion",
     "KICK_NOTES",
     "kick_onsets",
     "add_ghost_notes",
     "apply_pocket",
 ]
 
+Pattern = list[tuple[float, list[PercHit]]]  # a parsed pattern: (beats, hits) each
+
 
 @dataclass(frozen=True)
 class PercStage:
     beats: float
-    main: list[tuple[float, list[PercHit]]]
-    fills: tuple[list[tuple[float, list[PercHit]]], ...] | None = None
+    main: Pattern
+    fills: tuple[Pattern, ...] | None = None
 
 
 @dataclass
 class PercPlan:
-    main: list[tuple[float, list[PercHit]]]
-    interrupters: list[list[tuple[float, list[PercHit]]]] | None
+    main: Pattern
+    interrupters: list[Pattern]
     stages: list[PercStage] | None
     fill_curve: tuple[float, float] | None
 
@@ -65,8 +68,7 @@ def build_drum_timeline_from_main(
         beats_total: float
         ) -> list[tuple[float, float, list[PercHit]]]:
     """
-    Repeat 'main_pat' verbatim on a fixed grid until 'beats_total' is reached.
-    Assumes 'main_pat' already quantized (e.g., via quantize_to_grid).
+    Repeat 'main_pat' verbatim until 'beats_total' is reached.
     Returns list of (when_beats, duration_beats, hits_set).
     """
     return build_drum_segment(0.0, beats_total, main_pat, None, 0.0)
@@ -205,6 +207,9 @@ def apply_pocket(drum_tl: list[tuple[float, float, list[PercHit]]],
     return out
 
 
+GHOST_STEP = 0.25  # ghost notes land on 16ths
+
+
 def add_ghost_notes(
         drum_tl: list[tuple[float, float, list[PercHit]]],
         rate: float = 0.0,
@@ -212,162 +217,129 @@ def add_ghost_notes(
         vel_offset: int = -40,
         rng=None
         ) -> list[tuple[float, float, list[PercHit]]]:
-    """Fill empty (rest) slots in a drum timeline with a low-velocity ghost
-    hit, independently at probability ``rate`` per empty slot. Slots that
-    already have a hit are left untouched. A no-op at ``rate<=0``.
+    """Put low-velocity ghost hits on the empty 16ths of a drum timeline, each
+    independently at probability ``rate``. A 16th is empty when no hit starts
+    in it, whether the pattern writes it as a rest or as the rest of a longer
+    hit. The step a ghost falls in is cut short there, so the steps still
+    follow on from each other. A no-op at ``rate<=0``.
+
+    >>> kick = [PercHit(note=36)]
+    >>> [(when, dur, [h.note for h in hits]) for when, dur, hits
+    ...  in add_ghost_notes([(0.0, 0.5, kick), (0.5, 0.25, [])], rate=1.0)]
+    [(0.0, 0.25, [36]), (0.25, 0.25, [38]), (0.5, 0.25, [38])]
     """
     if rate <= 0.0 or not drum_tl:
         return drum_tl
     r = rng or random
-    out = []
+    struck = {math.floor(when / GHOST_STEP + 1e-9) for when, _dur, hits in drum_tl if hits}
+    out: list[tuple[float, float, list[PercHit]]] = []
     for when, dur, hits in drum_tl:
-        if not hits and r.random() < rate:
-            out.append((when, dur, [PercHit(note=note, vel_offset=vel_offset)]))
-        else:
-            out.append((when, dur, hits))
+        end = when + dur
+        ghosts = []
+        for slot in range(math.ceil(when / GHOST_STEP - 1e-9),
+                          math.ceil(end / GHOST_STEP - 1e-9)):
+            if slot not in struck and r.random() < rate:
+                ghosts.append(slot * GHOST_STEP)
+        pos = when
+        for ghost in ghosts:
+            if ghost > pos:
+                out.append((pos, ghost - pos, hits))
+                hits = []
+            pos = min(ghost + GHOST_STEP, end)
+            out.append((ghost, pos - ghost, [PercHit(note=note, vel_offset=vel_offset)]))
+        if pos < end:
+            out.append((pos, end - pos, hits if pos == when else []))
     return out
 
 
-def build_perc_from_args(args, drum_map: dict[str, int] | None = None) -> PercPlan:
-    """Build percussion plan (main loop, fills, staged evolution) from CLI args.
+def plan_percussion(perc: dict, drum_map: dict[str, int] | None = None,
+                    library: str | Path | None = None) -> PercPlan:
+    """The patterns a section's ``perc`` settings ask for, parsed.
 
-    ``drum_map`` may be injected explicitly (the concurrency-safe path);
-    otherwise the process-global active map is used.
+    - ``main`` and ``interrupters``: patterns, as tokens. Unset means the ground
+      state's: no drums, no fills.
+    - ``main_key``: a groove in the percussion library that takes main's place
+      and adds its fills. ``interrupter_keys``: grooves that only add their fills.
+    - ``stages``: ``beats:groove|fill|...`` each, where ``@name`` is a library
+      groove. ``fill_curve``: ``start:end``, the fill rate across them.
+
+    ``library`` is the groove library's JSON file (default: the bundled one).
+    ``drum_map`` may be injected (the concurrency-safe path); otherwise the
+    process-global active map is used.
     """
-
     drum_map = drum_map or get_drum_map()
-
-    # Default perc_lib to the bundled library so groove lookups (perc_main_key,
-    # perc_intr_keys) work out of the box on the CLI.
-    if not getattr(args, "perc_lib", None):
-        lib_path = LIBRARY_DIR / "percussion_library.json"
-        if lib_path.exists():
-            args.perc_lib = str(lib_path)
-
-    def parse_main(text: str) -> list[tuple[float, list[PercHit]]]:
-        return quantize_to_grid(parse_pattern(text, drum_map))
-
-    def parse_intr_list(items: list[str]) -> list[list[tuple[float, list[PercHit]]]]:
-        return [quantize_to_grid(parse_pattern(item, drum_map)) for item in items]
-
-    plan_main: list[tuple[float, list[PercHit]]] | None = None
-    plan_intr: list[list[tuple[float, list[PercHit]]]] | None = None
-    stage_specs: list[PercStage] = []
-    fill_curve: tuple[float, float] | None = None
-
-    perc_main_arg = getattr(args, "perc_main", None)
-    if getattr(args, "no_perc", False) or perc_main_arg == "":
-        plan_main = []  # explicit silence; never fall back to the default groove
-    elif perc_main_arg:
-        plan_main = parse_main(perc_main_arg)
-
-    perc_intr_arg = getattr(args, "perc_interrupters", None)
-    if perc_intr_arg is not None:
-        # Explicitly provided (even an empty list from a bare flag) — honor it
-        # instead of falling back to the default fill vocabulary below.
-        plan_intr = parse_intr_list(perc_intr_arg) if perc_intr_arg else []
-
+    stages = perc.get("stages") or []
+    main_key, fill_keys = perc.get("main_key"), perc.get("interrupter_keys") or []
     groups: dict[str, dict] = {}
-    if getattr(args, "perc_lib", None):
-        with open(args.perc_lib, "r", encoding="utf-8") as f:
-            data = json.load(f)
-        groups = data.get("groups", {})
+    if main_key or fill_keys or any("@" in stage for stage in stages):
+        groups = json.loads(
+            Path(library or DEFAULT_PERC_LIB).read_text(encoding="utf-8")).get("groups", {})
 
-    def fetch_group(key: str) -> tuple[list[tuple[float, list[PercHit]]] | None,
-                                        list[list[tuple[float, list[PercHit]]]] | None]:
-        grp = groups.get(key)
-        if not grp:
-            return (None, None)
-        mains = grp.get("main", [])
-        intrs = grp.get("interrupters", [])
-        main_seq = parse_main(mains[0]) if mains else None
-        intr_seq = parse_intr_list(intrs) if intrs else None
-        return (main_seq, intr_seq)
+    def groove(key: str) -> tuple[Pattern | None, list[Pattern]]:
+        """A library groove's main pattern and its fills."""
+        group = groups.get(key) or {}
+        mains = parse_many_patterns(group.get("main", [])[:1], drum_map)
+        return (mains[0] if mains else None,
+                parse_many_patterns(group.get("interrupters", []), drum_map))
 
-    if getattr(args, "perc_main_key", None):
-        main_from_group, intr_from_group = fetch_group(args.perc_main_key)
-        if main_from_group is not None:
-            plan_main = main_from_group
-        if intr_from_group:
-            plan_intr = (plan_intr or []) + intr_from_group
-
-    if getattr(args, "perc_intr_keys", None):
-        for key in args.perc_intr_keys:
-            _, intr_from_group = fetch_group(key)
-            if intr_from_group:
-                plan_intr = (plan_intr or []) + intr_from_group
-
-    stage_tokens = getattr(args, "perc_stages", None) or []
-
-    def parse_stage_descriptor(token: str) -> PercStage:
-        if ':' not in token:
-            raise ValueError(f"Percussion stage must be 'beats:pattern': '{token}'")
-        beats_part, payload = token.split(":", 1)
+    def stage(text: str) -> PercStage:
+        if ":" not in text:
+            raise ValueError(f"Percussion stage must be 'beats:pattern': '{text}'")
+        beats_part, payload = text.split(":", 1)
         try:
-            beats_val = float(beats_part.strip())
+            beats = float(beats_part.strip())
         except ValueError as exc:
-            raise ValueError(f"Bad perc stage length in '{token}'") from exc
-        if beats_val <= 0.0:
-            raise ValueError(f"Percussion stage beats must be >0 in '{token}'")
-        pieces = [p.strip() for p in payload.split("|") if p.strip()]
+            raise ValueError(f"Bad perc stage length in '{text}'") from exc
+        if beats <= 0.0:
+            raise ValueError(f"Percussion stage beats must be >0 in '{text}'")
+        pieces = [piece.strip() for piece in payload.split("|") if piece.strip()]
         if not pieces:
-            raise ValueError(f"Percussion stage '{token}' missing pattern payload")
+            raise ValueError(f"Percussion stage '{text}' missing pattern payload")
 
-        stage_main: list[tuple[float, list[PercHit]]] | None = None
-        stage_fills: list[list[tuple[float, list[PercHit]]]] = []
-
+        main: Pattern | None = None
+        fills: list[Pattern] = []
         for piece in pieces:
-            if piece.startswith('@'):
+            if piece.startswith("@"):
                 if not groups:
                     raise ValueError(
-                        f"Percussion stage '{token}' references @{piece[1:]} without --perc-lib")
-                g_main, g_intr = fetch_group(piece[1:])
-                if g_main is not None and stage_main is None:
-                    stage_main = g_main
-                if g_intr:
-                    stage_fills.extend(g_intr)
-                continue
-            if stage_main is None:
-                stage_main = parse_main(piece)
+                        f"Percussion stage '{text}' references {piece} without --perc-lib")
+                its_main, its_fills = groove(piece[1:])
+                main = its_main if main is None else main
+                fills += its_fills
+            elif main is None:
+                main = parse_pattern(piece, drum_map)
             else:
-                stage_fills.extend(parse_intr_list([piece]))
+                fills.append(parse_pattern(piece, drum_map))
+        if main is None:
+            raise ValueError(f"Percussion stage '{text}' did not resolve a main pattern")
+        return PercStage(beats=beats, main=main, fills=tuple(fills) or None)
 
-        if stage_main is None:
-            raise ValueError(f"Percussion stage '{token}' did not resolve a main pattern")
+    main_text = HOME.perc_main if perc.get("main") is None else perc["main"]
+    main = parse_pattern(main_text, drum_map) if main_text else []
+    fills = perc.get("interrupters")
+    fills = parse_many_patterns(HOME.perc_interrupters if fills is None else fills, drum_map)
+    if main_key:
+        its_main, its_fills = groove(main_key)
+        main = main if its_main is None else its_main
+        fills += its_fills
+    for key in fill_keys:
+        fills += groove(key)[1]
 
-        fills_tuple = tuple(stage_fills) if stage_fills else None
-        return PercStage(beats=beats_val, main=stage_main, fills=fills_tuple)
+    curve = perc.get("fill_curve")
+    return PercPlan(main=main, interrupters=fills,
+                    stages=[stage(text) for text in stages] or None,
+                    fill_curve=_fill_curve(curve) if curve else None)
 
-    for token in stage_tokens:
-        stage_specs.append(parse_stage_descriptor(token))
 
-    def parse_fill_curve(raw: str) -> tuple[float, float]:
-        parts = [p.strip() for p in raw.split(":") if p.strip()]
-        if len(parts) != 2:
-            raise ValueError("--perc-fill-curve must be 'start:end' within [0,1]")
-        try:
-            start_val = float(parts[0])
-            end_val = float(parts[1])
-        except ValueError as exc:
-            raise ValueError("--perc-fill-curve expects numeric values") from exc
-        for val in (start_val, end_val):
-            if not 0.0 <= val <= 1.0:
-                raise ValueError("perc fill curve values must be within [0,1]")
-        return (start_val, end_val)
-
-    if getattr(args, "perc_fill_curve", None):
-        fill_curve = parse_fill_curve(args.perc_fill_curve)
-
-    # Unset means the ground state's: no drums, no fills.
-    if plan_main is None:
-        plan_main = parse_main(HOME.perc_main) if HOME.perc_main else []
-
-    if plan_intr is None:
-        plan_intr = parse_intr_list(list(HOME.perc_interrupters))
-
-    return PercPlan(
-        main=plan_main,
-        interrupters=plan_intr,
-        stages=stage_specs or None,
-        fill_curve=fill_curve,
-    )
+def _fill_curve(text: str) -> tuple[float, float]:
+    """``start:end``, each a share from 0 to 1."""
+    parts = [part.strip() for part in text.split(":") if part.strip()]
+    if len(parts) != 2:
+        raise ValueError("--perc-fill-curve must be 'start:end' within [0,1]")
+    try:
+        start, end = float(parts[0]), float(parts[1])
+    except ValueError as exc:
+        raise ValueError("--perc-fill-curve expects numeric values") from exc
+    if not (0.0 <= start <= 1.0 and 0.0 <= end <= 1.0):
+        raise ValueError("perc fill curve values must be within [0,1]")
+    return (start, end)

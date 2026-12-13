@@ -3,10 +3,9 @@
 """The lanes: what turns one section's settings into events, one builder each.
 
 A :class:`Section` is a stretch of music with everything resolved: its chords
-are chosen, its drum patterns parsed, its instruments looked up. Both render
-paths describe what they want as sections (a groove is one, a song is several)
-and :func:`build_section` builds each of them, so a musical feature is written
-here once.
+are chosen, its drum patterns parsed, its instruments looked up. A groove is one
+section and a song is several; :mod:`musicgen.arrangement` resolves each, and
+:func:`build_section` builds it, so a musical feature is written here once.
 
 The lanes are built in order, and each can read the ones before it, through
 :class:`Built`:
@@ -94,6 +93,7 @@ class Section:
     suspension_prob: float
     anticipation_prob: float
     drums: Drums
+    chart_len: int | None = None                   # chords in one pass; None: all of them
     chord_motifs: list[list[tuple[float, str]]] | None = None  # chord interrupters
     chord_fill_rate: float = 0.0
     dense: bool = False                            # every chord tone, not four voices
@@ -210,12 +210,12 @@ def _harmony(section: Section, built: Built, start: float, rng) -> list[Event]:
 # --- melody and lead -------------------------------------------------------------------
 
 def _key(section: Section) -> tuple[int, str]:
-    """The section's (tonic pitch class, mode): stated, or inferred from its
-    chords."""
+    """The section's (tonic pitch class, mode): stated, or inferred from one pass
+    of its chords."""
     if section.key:
         tonic, is_minor = parse_key_name(section.key)
         return tonic, section.mode or ("minor" if is_minor else "major")
-    tonic, mode = mel.infer_key(section.chords)
+    tonic, mode = mel.infer_key(section.chords[:section.chart_len])
     return tonic, section.mode or mode
 
 

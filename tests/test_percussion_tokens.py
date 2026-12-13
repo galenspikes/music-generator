@@ -10,8 +10,8 @@ import pytest
 from musicgen.errors import EmptyTokenError, InvalidDrumLetterError, InvalidDurationError
 from musicgen.percussion.drum_map import get_drum_map
 from musicgen.percussion.tokens import (
-    GRID_STEP, PercHit, parse_chord_interrupters, parse_many_patterns, parse_pattern,
-    parse_pocket_spec, parse_single_token, quantize_to_grid)
+    PercHit, parse_chord_interrupters, parse_many_patterns, parse_pattern,
+    parse_pocket_spec, parse_single_token)
 
 DM = get_drum_map()
 KICK, SNARE, CLOSED_HAT = DM["b"], DM["c"], DM["g"]
@@ -120,25 +120,6 @@ def test_empty_items_are_skipped():
 def test_parse_many_patterns_parses_each_item():
     many = parse_many_patterns(["qb", "qc,qr", ""])
     assert [len(p) for p in many] == [1, 2, 0]
-
-
-# --- the grid -------------------------------------------------------------------
-
-def test_quantize_splits_tokens_into_32nd_slots_with_the_hit_on_the_first():
-    quantized = quantize_to_grid(parse_pattern("eb, sb, tb"))  # 8th + 16th + 32nd
-    assert GRID_STEP == 0.125
-    assert [step for step, _ in quantized] == [0.125] * 7       # 4 + 2 + 1 slots
-    assert [bool(h) for _, h in quantized] == [True, False, False, False, True, False, True]
-
-
-def test_quantize_never_drops_a_short_token():
-    quantized = quantize_to_grid([(0.01, [PercHit(note=KICK)])])
-    assert len(quantized) == 1 and quantized[0][1]
-
-
-def test_quantize_skips_empty_durations():
-    assert quantize_to_grid([]) == []
-    assert quantize_to_grid([(0.0, [PercHit(note=KICK)]), (-1.0, [])]) == []
 
 
 # --- chord interrupters ---------------------------------------------------------

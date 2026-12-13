@@ -3,7 +3,7 @@
 """The percussion-token mini-language: parsing text patterns into hits.
 
 Owns :class:`PercHit`, :func:`parse_single_token` / :func:`parse_pattern` /
-:func:`parse_many_patterns`, grid quantisation, the chord-interrupter motif
+:func:`parse_many_patterns`, the chord-interrupter motif
 grammar, and pocket-spec parsing. Depends on :mod:`~musicgen.percussion.drum_map`
 (for the default drum map) and :mod:`musicgen.notes`. Grammar reference:
 ``docs/reference/token-grammar.md``.
@@ -19,8 +19,6 @@ __all__ = [
     "parse_single_token",
     "parse_pattern",
     "parse_many_patterns",
-    "GRID_STEP",
-    "quantize_to_grid",
     "parse_chord_interrupters",
     "parse_pocket_spec",
 ]
@@ -211,31 +209,6 @@ def parse_many_patterns(items: list[str],
     """List of pattern strings -> list of parsed patterns."""
     drum_map = drum_map or get_drum_map()
     return [parse_pattern(s, drum_map) for s in items]
-
-
-GRID_STEP = 0.125  # 32nd = 0.125 beats (supports 8th/16th/32nd)
-
-
-def quantize_to_grid(pattern: list[tuple[float, list[PercHit]]],
-                     step: float = GRID_STEP) -> list[tuple[float, list[PercHit]]]:
-    """
-    Expand a pattern into fixed-step slots (e.g., 32nds), so it loops exactly.
-    Input pattern: list of (beats, hits_set). Rest = empty set().
-    Output: list of (step_beats, hits) slots, length is multiple of step.
-    Every token is guaranteed at least 1 slot (no silent drops).
-    """
-    out: list[tuple[float, list[PercHit]]] = []
-    for beats, hits in pattern:
-        if beats <= 0:
-            continue
-        # Ensure every token gets at least 1 slot, even if rounds to <1.
-        slots = max(1, int(round(beats / step)))
-        # distribute duration across 'slots' fixed cells
-        for i in range(slots):
-            out.append(
-                (step,
-                 hits if i == 0 and hits else []))  # hit on first slot only
-    return out
 
 
 def parse_chord_interrupters(

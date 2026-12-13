@@ -32,7 +32,7 @@ progression** (from `--keys`, else the home chord; or a shuffled circle-of-fifth
 
 The engine is one package, **`musicgen/`**: everything the CLI and the web app
 run on, and everything the browser build ships. Inside it sits a **layered
-core**, the **render paths** above it, and the **web layer** (`musicgen.web`) on
+core**, **rendering** above it, and the **web layer** (`musicgen.web`) on
 top. Outside the package are the **front ends** (the CLI, the audio wrapper,
 the web backend) and the **developer tools** (`tools/`). A module imports only
 modules *below* it: no cycles, nothing imports a front end, and the package
@@ -52,15 +52,14 @@ these rules.
 | **`instruments`** | General MIDI: the short aliases (`epiano`), the 128-program catalog grouped into families, `resolve_instrument`. | errors, suggest |
 | **`recipes`** | The chord-recipe catalog, loaded once from `library/chord_recipes.py`. | paths |
 | **`chord_tokens`** | Chord DSL: `parse_colon_key_token`, `*N`/`[...]*N` repetition, `key_roots` expansion. | notes, recipes |
-| **`percussion`** | Three layers: **`drum_map`** (letter → GM drum note, the active map), **`tokens`** (the drum DSL, `PercHit`, grid quantisation, pocket specs), **`timeline`** (`PercStage`/`PercPlan`, drum-timeline builders, `build_perc_from_args`). | notes, paths |
+| **`percussion`** | Three layers: **`drum_map`** (letter → GM drum note, the active map), **`tokens`** (the drum DSL, `PercHit`, pocket specs), **`timeline`** (`PercStage`/`PercPlan`, drum-timeline builders, `plan_percussion`). | notes, paths |
 | **`voicing`** | `realize_SATB`, `realize_dense`, `build_bass_line`, `build_arpeggio_events`, `build_counterpoint_lines` + voice-leading helpers. | notes |
 | **`midiout`** | The `MidiOut` writer — mido-backed Type-1 serializer with stem splitting, humanisation, drum/chord scheduling. | notes, percussion.tokens |
 | **`composition`** | `build_progression` + the chord families (`CHORD_FAMILIES`), `build_chord_timeline`, `build_dense_timeline`, `build_harmony_events`. | notes, chord_tokens, voicing |
-| **`events`** | The event stream every render path produces: the event types (`Tempo`, `Program`, `Control`, `Note`, `BlockChord`, `DenseChord`, `DrumHits`, and `Rest`, which states each lane's silences), swing, and `render_events`, which dispatches events onto a `MidiOut`. | midiout |
+| **`events`** | The event stream a piece is made of: the event types (`Tempo`, `Program`, `Control`, `Note`, `BlockChord`, `DenseChord`, `DrumHits`, and `Rest`, which states each lane's silences), swing, and `render_events`, which dispatches events onto a `MidiOut`. | midiout |
 | **`settings`** | The one table of generation settings (`SETTINGS`): each one's kind, default, limits, help text and place on the web rack. The CLI's flags, the web controls and the song format's shared settings are all made from it. `clamp_settings` moves an out-of-range number to the nearest limit and returns a warning. | errors, suggest, ground, notes, composition, voicing |
 | **`params`** | The CLI parser made from that table (`build_parser`), and spec resolution shared by every front end: `--vamp`, settings that depend on each other (`apply_arg_normalization`), key presets, song overrides, the CLI's "was this flag set?" predicate. | settings, song_schema, errors, paths |
-| **`lanes`** | A `Section` (a stretch of music, resolved) → its events: `build_section`, one builder per lane (chords, drums, harmony and bass, melody, lead), each able to read the lanes before it. Shared by both render paths. | composition, events, percussion, melody, lead |
-| **`flat_render`** | `build_flat_midi`: one chord chart + one groove looped to a length, the non-song render path: a single `Section`. | lanes, composition, midiout, percussion, chord_tokens |
+| **`lanes`** | A `Section` (a stretch of music, resolved) → its events: `build_section`, one builder per lane (chords, drums, harmony and bass, melody, lead), each able to read the lanes before it. | composition, events, percussion, melody, lead |
 
 Key entry points:
 
@@ -76,7 +75,7 @@ Key entry points:
 | chord event timeline | `build_chord_timeline` | [musicgen/composition.py](https://github.com/galenspikes/music-generator/blob/main/musicgen/composition.py) |
 | MIDI serialization | `MidiOut` | [musicgen/midiout.py](https://github.com/galenspikes/music-generator/blob/main/musicgen/midiout.py) |
 
-### Render paths and satellites (in `musicgen/`, each depends on the core)
+### Rendering and satellites (in `musicgen/`, each depends on the core)
 - **`melody`** → core. The scale-degree melody mini-language and its model,
   used for song-file melody overlays (`melody:` in `songs/*.yml`).
 - **`lead`** → notes + melody. The lead/hook generator: states a motif
@@ -110,7 +109,7 @@ Key entry points:
 ### The web layer (`musicgen/web/`)
 What the web backend builds on, one module per job. Nothing else in
 `musicgen` imports it.
-- **`generator_api`** → params, flat_render, arrangement and the modules
+- **`generator_api`** → params, groove, arrangement and the modules
   below. The **API seam**: `generate(spec)` / `validate(spec)` /
   `generate_song(doc)`, in memory, sharing one render path with the CLI.
 - **`param_schema`** → settings, params, arrangement. A JSON spec → the engine's
@@ -124,8 +123,8 @@ What the web backend builds on, one module per job. Nothing else in
 - **`storage`** → params, paths, param_schema. Songs, presets and theory demos on disk.
 
 ### Front ends (outside the package)
-- **`music_generator.py`** → params, flat_render, arrangement. The **CLI**:
-  parses `argv`, renders a song or the flat path, writes the `.mid` plus its
+- **`music_generator.py`** → params, groove, arrangement. The **CLI**:
+  parses `argv`, renders a song or a groove, writes the `.mid` plus its
   manifest under `output/`, updates the master catalog. Nothing imports it.
 - **`render.py`** — the audio wrapper (Python port of the old `play_music` zsh
   script). Pipeline: `music_generator.py → FluidSynth (WAV) → ffmpeg
@@ -187,12 +186,14 @@ musicgen.web         │          generator_api ──► param_schema, results,
                      │                │           token_inspect, storage
                      └──────────┬─────┘
                                 ▼
-render paths     flat_render         arrangement ──► song_schema, feel
-                     │    params          │
-                     │       │            │
-                     │       ▼            │
-                     │    settings        │
-                     └────────┬───────────┘
+rendering              groove          params
+                         │               │
+                         ▼               │
+                    arrangement ──► song_schema, feel
+                         │               │
+                         │               ▼
+                         │            settings
+                         └────┬──────────┘
                               ▼
                             lanes ──► lead, melody
                               │
@@ -253,17 +254,16 @@ isolation.
 
 ## Root selection (where it plugs in)
 
-The flat (non-arrangement) path always produces a core event timeline; a flag
-combination only decides *which chord roots feed it*, in `build_flat_midi`
-(`flat_render.py`):
+Everything is rendered by `arrangement.build_midi`, from sections. Without
+`--song` there is one section, a groove, written by `groove_spec` (`groove.py`);
+these flags decide *which chord roots feed it*:
 
 - **default** — `--keys` is honored and cycled to fill the piece (the token
   grammar applies). With no `--keys`, the ground state's home chord is held.
 - **`--random-roots`** — shuffles a circle-of-fifths each run, ignoring `--keys`.
-- **`--full-progression`** — plays the roots through once with no
-  looping/repeats, instead of cycling.
-- **`--song`** — a YAML arrangement sequences multiple sections, each a core
-  render, instead of the flat path above.
+- **`--full-progression`** — plays the roots through once and stops, instead of
+  cycling them for `--seconds`.
+- **`--song`** — a YAML arrangement of several sections, instead of a groove.
 
 ## See also
 
