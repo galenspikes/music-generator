@@ -57,8 +57,8 @@ these rules.
 | **`midiout`** | The `MidiOut` writer — mido-backed Type-1 serializer with stem splitting, humanisation, drum/chord scheduling. | notes, percussion.tokens |
 | **`composition`** | `build_progression` + the chord families (`CHORD_FAMILIES`), `build_chord_timeline`, `build_dense_timeline`, `build_harmony_events`. | notes, chord_tokens, voicing |
 | **`events`** | The event stream every render path produces: the event types (`Tempo`, `Program`, `Control`, `Note`, `BlockChord`, `DenseChord`, `DrumHits`, and `Rest`, which states each lane's silences), swing, and `render_events`, which dispatches events onto a `MidiOut`. | midiout |
-| **`settings`** | The one table of generation settings (`SETTINGS`): each one's kind, default, limits, help text and place on the web rack. The CLI's flags and the web controls are both made from it. `clamp_settings` moves an out-of-range number to the nearest limit and returns a warning. | errors, suggest, ground, notes, composition, voicing |
-| **`params`** | The CLI parser made from that table (`build_parser`), and spec resolution shared by every front end: `--vamp`, settings that depend on each other (`apply_arg_normalization`), key presets, song overrides, the CLI's "was this flag set?" predicate. | settings, errors, paths |
+| **`settings`** | The one table of generation settings (`SETTINGS`): each one's kind, default, limits, help text and place on the web rack. The CLI's flags, the web controls and the song format's shared settings are all made from it. `clamp_settings` moves an out-of-range number to the nearest limit and returns a warning. | errors, suggest, ground, notes, composition, voicing |
+| **`params`** | The CLI parser made from that table (`build_parser`), and spec resolution shared by every front end: `--vamp`, settings that depend on each other (`apply_arg_normalization`), key presets, song overrides, the CLI's "was this flag set?" predicate. | settings, song_schema, errors, paths |
 | **`flat_render`** | `build_flat_midi`: one chord chart + one groove looped to a length, the non-song render path. | composition, events, midiout, percussion, chord_tokens |
 
 Key entry points:
@@ -84,9 +84,11 @@ Key entry points:
   groove knobs (swing, ghost notes, pocket, kick-locked bass) that
   `arrangement.build_spec` expands between engine defaults and explicit values
   (`feel:` in `songs/*.yml`).
-- **`song_schema`** → core, lead, melody, feel. The song file format: every
-  setting and what it accepts. `check_song` reports misspelled settings and
-  values; `arrangement.build_spec` runs it first.
+- **`song_schema`** → core, settings, lead, melody, feel. The song file format: every
+  setting and what it accepts; the ones shared with the CLI and the rack come
+  from `settings`. `check_song` reports misspelled settings and values, and moves
+  out-of-range numbers to their limits with a warning; `arrangement.build_spec`
+  runs it first. `to_song`/`from_song` convert between the two spellings.
 - **`arrangement`** → core, song_schema. The arrangement layer: a *song* is global settings
   plus an ordered list of *sections*, each rendered through the core and
   concatenated into one evolving piece. Driven by YAML song files (`songs/*.yml`).

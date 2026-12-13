@@ -159,7 +159,6 @@ def _generate_impl(spec: dict) -> GenerationResult:
             song_yaml_text or Path(args.song).read_text(encoding="utf-8"))
         check_song(raw)  # before reading its values
         own = namespace_from_spec(song_values(raw))
-        clamp_settings(own)  # as args were, so the two compare
 
         def changed(dest: str) -> bool:
             return dest in spec and getattr(args, dest) != getattr(own, dest)
@@ -173,7 +172,7 @@ def _generate_impl(spec: dict) -> GenerationResult:
             arrangement.render(song_spec, out, rng=rng, drum_map=drum_map)
             data = Path(out).read_bytes()
         result = result_from_bytes(data, "song")
-        result.warnings.extend(warnings)
+        result.warnings.extend(song_spec.warnings + warnings)
         return result
 
     # ----- flat (chord progression) -----
@@ -226,7 +225,9 @@ def generate_song(raw: dict) -> GenerationResult:
             out = str(Path(tmp) / "song.mid")
             arrangement.render(song_spec, out, drum_map=drum_map)
             data = Path(out).read_bytes()
-        return result_from_bytes(data, "song")
+        result = result_from_bytes(data, "song")
+        result.warnings.extend(song_spec.warnings)
+        return result
     except GenerationError:
         raise
     except (errors.TokenSyntaxError, SpecError) as exc:

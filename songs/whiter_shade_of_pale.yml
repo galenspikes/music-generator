@@ -12,6 +12,7 @@ defaults:
   voices: { bass: 19 }
   bass: { style: follow }
   satb: arpeggio
+  counterpoint: { step: 0.25 }   # arpeggio speed, in beats per note
   chord_length: h
   chords_order: roundrobin
   perc:

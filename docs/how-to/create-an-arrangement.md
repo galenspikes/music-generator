@@ -54,7 +54,8 @@ sections:
 ```
 
 A misspelled setting or value is an error that says where it is and suggests the
-nearest real name. The [song format](../reference/song-format.md) lists every
+nearest real name; an out-of-range number plays at the nearest limit, with a
+warning. The [song format](../reference/song-format.md) lists every
 setting and what it accepts.
 
 ## Add a melody

@@ -20,6 +20,7 @@ import threading
 from musicgen.errors import InvalidPresetError, SpecError
 from musicgen.paths import LIBRARY_DIR
 from musicgen.settings import SETTINGS, Choice, Flag, ListOf, Number, Text
+from musicgen.song_schema import from_song, to_song
 
 __all__ = [
     "KEY_PRESETS_PATH",
@@ -221,6 +222,12 @@ def apply_arg_normalization(args) -> bool:
     return counterpoint_forced_split
 
 
+# Settings a song has that the CLI and the web rack don't change in it yet.
+_NOT_CONNECTED = frozenset((
+    "chords", "chords_order", "counterpoint_step", "counterpoint_suspension_prob",
+    "counterpoint_anticipation_prob", "perc_interrupters"))
+
+
 def song_overrides_from_args(args, include) -> dict:
     """Build the arrangement-override dict from parsed args, shared by the CLI
     and the web API.
@@ -232,52 +239,13 @@ def song_overrides_from_args(args, include) -> dict:
     only for values that differ from the song's own
     (:func:`args_from_song_defaults`).
     """
-    ov: dict = {}
-    if include("bpm"):
-        ov["tempo"] = args.bpm
-    if include("instrument"):
-        ov["instrument"] = args.instrument
-    if include("chord_len"):
-        ov["chord_length"] = args.chord_len
-    if include("satb_style"):
-        ov["satb"] = args.satb_style
-    if include("swing"):
-        ov["swing"] = float(args.swing)
-    if include("pan_spread"):
-        ov["pan_spread"] = float(args.pan_spread)
-    bass: dict = {}
-    if include("bass_style"):
-        bass["style"] = args.bass_style
-    if include("bass_step"):
-        bass["step"] = float(args.bass_step)
-    if include("bass_lock_kick"):
-        bass["lock_kick"] = bool(args.bass_lock_kick)
-    if bass:
-        ov["bass"] = bass
-    perc: dict = {}
-    if include("perc_fill_rate"):
-        perc["fill_rate"] = float(args.perc_fill_rate)
+    values = {s.name: getattr(args, s.name) for s in SETTINGS
+              if s.song and s.name not in _NOT_CONNECTED and include(s.name)}
+    if values.get("perc_main", "") is None:
+        del values["perc_main"]  # not set: keep the song's own groove
     if getattr(args, "no_perc", False):
-        perc["main"] = ""  # explicit silence (gap-analysis I1)
-    elif args.perc_main is not None and include("perc_main"):
-        perc["main"] = args.perc_main
-    if include("perc_ghost_rate"):
-        perc["ghost_rate"] = float(args.perc_ghost_rate)
-    if include("perc_ghost_note"):
-        perc["ghost_note"] = args.perc_ghost_note
-    if include("perc_pocket"):
-        perc["pocket"] = args.perc_pocket or ""
-    if perc:
-        ov["perc"] = perc
-    if include("voice_instrument"):
-        voices: dict = {}
-        for vi in args.voice_instrument:
-            if "=" in str(vi):
-                v, instr = str(vi).split("=", 1)
-                voices[v.strip()] = instr.strip()
-        if voices:
-            ov["voices"] = voices
-    return ov
+        values["perc_main"] = ""  # explicit silence (gap-analysis I1)
+    return to_song(values)
 
 
 def args_from_song_defaults(defaults: dict) -> dict:
@@ -288,28 +256,4 @@ def args_from_song_defaults(defaults: dict) -> dict:
     Every parameter that can override a song is stated, so comparing against
     these values tells which ones the user changed.
     """
-    bass = defaults.get("bass") or {}
-    perc = defaults.get("perc") or {}
-    pocket = perc.get("pocket")
-    if isinstance(pocket, dict):
-        pocket = ",".join(f"{letter}:{beats}" for letter, beats in pocket.items())
-    return {
-        "bpm": int(defaults["tempo"]),
-        "instrument": str(defaults["instrument"]),
-        "voice_instrument": [f"{voice}={name}" for voice, name
-                             in (defaults.get("voices") or {}).items()],
-        "chord_len": defaults["chord_length"],
-        "satb_style": defaults["satb"],
-        "swing": float(defaults.get("swing") or 0.0),
-        "pan_spread": float(defaults.get("pan_spread") or 0.0),
-        "bass_style": bass.get("style", "follow"),
-        "bass_step": float(bass.get("step", 0.5)),
-        "bass_lock_kick": bool(bass.get("lock_kick")),
-        "no_perc": False,
-        "perc_main": perc.get("main") or "",
-        "perc_interrupters": list(perc.get("interrupters") or []),
-        "perc_fill_rate": float(perc.get("fill_rate", 0.0)),
-        "perc_ghost_rate": float(perc.get("ghost_rate", 0.0)),
-        "perc_ghost_note": str(perc.get("ghost_note", "c")),
-        "perc_pocket": pocket or None,
-    }
+    return {**from_song(defaults), "no_perc": False}

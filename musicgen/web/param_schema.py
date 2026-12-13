@@ -11,7 +11,8 @@ import argparse
 
 from musicgen.arrangement import resolve_defaults
 from musicgen.params import args_from_song_defaults, build_parser
-from musicgen.settings import SETTINGS, Choice, Flag, ListOf, Number, Setting, read_value
+from musicgen.settings import (
+    SETTINGS, Choice, Flag, ListOf, Number, Setting, clamp_settings, read_value)
 
 __all__ = ["namespace_from_spec", "parameter_schema", "song_values"]
 
@@ -30,8 +31,11 @@ def namespace_from_spec(spec: dict | None) -> argparse.Namespace:
 def song_values(song: dict) -> dict:
     """What a song document itself sets each parameter to: the values the rack
     shows for it, and the ones :func:`generator_api.generate` compares a spec
-    against to find what the user changed."""
-    return args_from_song_defaults(resolve_defaults(song))
+    against to find what the user changed. Out-of-range ones are at their limits,
+    as they play."""
+    values = argparse.Namespace(**args_from_song_defaults(resolve_defaults(song)))
+    clamp_settings(values)
+    return vars(values)
 
 
 def _kind_and_control(setting: Setting) -> tuple[str, str]:

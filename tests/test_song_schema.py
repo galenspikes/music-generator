@@ -1,7 +1,10 @@
 """song_schema: the song file format. A setting that doesn't exist, or a value
-it can't take, is an error that says where it is — never silently ignored."""
+it can't take, is an error that says where it is; an out-of-range number plays at
+the nearest limit, with a warning. Neither is ever silent."""
 
+import copy
 import glob
+import random
 import re
 from pathlib import Path
 
@@ -9,9 +12,10 @@ import pytest
 import yaml
 
 from musicgen import song_schema
-from musicgen.arrangement import BASE_DEFAULTS, build_spec
+from musicgen.arrangement import BASE_DEFAULTS, build_events, build_spec
 from musicgen.errors import InvalidSongError
-from musicgen.song_schema import DEFAULTS, SECTION, SONG, check_song
+from musicgen.settings import SETTINGS, Text
+from musicgen.song_schema import DEFAULTS, SECTION, SONG, check_song, from_song, to_song
 
 
 def section(**settings):
@@ -39,13 +43,12 @@ class TestWhatIsWrong:
         (section(chords="triads"), "Section 'A': chords should be a list"),
         (section(chord_length="Z"), "Section 'A': chord_length: 'Z' isn't one of"),
         (section(mix={"sopranoo": {"vol": 3}}), "Section 'A': mix.sopranoo isn't a setting."),
-        (section(mix={"drums": {"vol": 200}}), "Section 'A': mix.drums.vol should be a number from 0 to 127"),
-        (section(perc={"fill_rate": 15}), "Section 'A': perc.fill_rate should be a number from 0 to 1, not 15."),
         (section(perc={"interrupters": "qb,qc"}), "Section 'A': perc.interrupters should be a list"),
-        (section(perc={"pocket": {"c": -0.1}}), "Section 'A': perc.pocket.c should be a number, 0 or more"),
-        (section(tempo="fast"), "Section 'A': tempo should be a number above 0, not 'fast'."),
-        (section(tempo=True), "Section 'A': tempo should be a number above 0, not True."),
-        (section(bars=float("nan")), "Section 'A': bars should be a number above 0"),
+        (section(perc={"pocket": {"c": "late"}}), "Section 'A': perc.pocket.c should be a number, not 'late'."),
+        (section(tempo="fast"), "Section 'A': tempo should be a number, not 'fast'."),
+        (section(tempo=True), "Section 'A': tempo should be a number, not True."),
+        (section(bars=float("nan")), "Section 'A': bars should be a number, not nan."),
+        (section(bars=float("inf")), "Section 'A': bars should be a number, not inf."),
         (section(bass={"lock_kick": 1}), "Section 'A': bass.lock_kick should be true or false"),
         (section(bass="walking"), "Section 'A': bass should hold settings (style, step, lock_kick)"),
         (section(lead=True), "Section 'A': lead should hold settings"),
@@ -72,7 +75,7 @@ class TestWhatIsWrong:
         assert problem.startswith(says)
 
     def test_every_problem_is_listed(self):
-        found = problems({**section(satb="x", tempo=0), "defaults": {"nope": 1}})
+        found = problems({**section(satb="x", tempo="fast"), "defaults": {"nope": 1}})
         assert len(found) == 3
 
     def test_a_song_is_a_mapping(self):
@@ -81,6 +84,87 @@ class TestWhatIsWrong:
     def test_building_a_song_checks_it(self):
         with pytest.raises(InvalidSongError, match="Did you mean 'walking'"):
             build_spec(section(bass={"style": "wlaking"}))
+
+
+class TestOutOfRange:
+    """A number past its limit plays at the limit, with a warning."""
+
+    @pytest.mark.parametrize("song, warning", [
+        (section(tempo=5000), "Section 'A': tempo: 5000 is above the maximum, using 960."),
+        (section(tempo=0), "Section 'A': tempo: 0 is below the minimum, using 20."),
+        (section(tempo="5"), "Section 'A': tempo: 5 is below the minimum, using 20."),
+        (section(bars=0), "Section 'A': bars: 0 is below the minimum, using 0.25."),
+        (section(repeat=-1), "Section 'A': repeat: -1 is below the minimum, using 0.25."),
+        (section(bass={"step": 0}), "Section 'A': bass.step: 0 is below the minimum, using 0.0625."),
+        (section(counterpoint={"step": 0}),
+         "Section 'A': counterpoint.step: 0 is below the minimum, using 0.1."),
+        (section(perc={"fill_rate": 15}),
+         "Section 'A': perc.fill_rate: 15 is above the maximum, using 1."),
+        (section(perc={"pocket": {"c": -0.1}}),
+         "Section 'A': perc.pocket.c: -0.1 is below the minimum, using 0."),
+        (section(mix={"drums": {"vol": 200}}),
+         "Section 'A': mix.drums.vol: 200 is above the maximum, using 127."),
+        (section(lead={"density": 2}), "Section 'A': lead.density: 2 is above the maximum, using 1."),
+        (section(dynamics={"intensity": -1}),
+         "Section 'A': dynamics.intensity: -1 is below the minimum, using 0."),
+        (section(transition={"fill": "-2bars"}),
+         "Section 'A': transition.fill: -2 is below the minimum, using 0."),
+        ({**section(), "tempo": 1}, "tempo: 1 is below the minimum, using 20."),
+        ({**section(), "length": {"seconds": 0}},
+         "length.seconds: 0 is below the minimum, using 1."),
+        ({**section(), "defaults": {"swing": 5}},
+         "defaults.swing: 5 is above the maximum, using 0.75."),
+        ({"blocks": {"v": {"keys": "C", "bars": 0}}, "form": ["v"]},
+         "Block 'v': bars: 0 is below the minimum, using 0.25."),
+        ({"blocks": {"v": {"keys": "C"}}, "form": ["v", {"v": {"tempo": 1}}]},
+         "Form entry 2 (v): tempo: 1 is below the minimum, using 20."),
+    ])
+    def test_it_warns_and_plays_at_the_limit(self, song, warning):
+        before = copy.deepcopy(song)
+        checked, warnings = check_song(song)
+        assert warnings == [warning]
+        assert song == before  # the caller's document isn't touched
+        assert check_song(checked) == (checked, [])  # nothing left to move
+        spec = build_spec(song)
+        assert spec.warnings == [warning]
+        _events, beats = build_events(spec, rng=random.Random(1))
+        assert beats > 0
+
+    def test_a_quoted_number_is_a_number(self):
+        checked, warnings = check_song(section(tempo="96", bars="2.5"))
+        (sec,) = checked["sections"]
+        assert (sec["tempo"], sec["bars"], warnings) == (96, 2.5, [])
+
+    def test_speeding_up_a_song_keeps_its_sections_within_the_limits(self):
+        song = {**section(tempo=200), "tempo": 100}
+        assert build_spec(song, overrides={"tempo": 960}).sections[0]["tempo"] == 960
+        assert build_spec(song, overrides={"tempo": 20}).sections[0]["tempo"] == 40
+
+
+class TestTheSharedSettings:
+    """Settings a song shares with the CLI and the rack come from one table."""
+
+    def test_songs_and_grooves_have_the_same_defaults(self):
+        # except the chord families a bare root draws from, and their order
+        defaults = from_song(BASE_DEFAULTS)
+        differ = {s.name for s in SETTINGS if s.song and defaults[s.name] != (
+            s.default if s.default is not None or s.name == "perc_pocket" else
+            "" if isinstance(s.kind, Text) else [])}
+        assert differ == {"chords", "chords_order"}
+
+    def test_every_place_is_in_the_format_once(self):
+        places = [s.song for s in SETTINGS if s.song]
+        assert len(set(places)) == len(places)
+        assert {place.split(".")[0] for place in places} <= set(DEFAULTS)
+
+    def test_there_and_back(self):
+        values = {
+            "bpm": 90, "instrument": "organ", "voice_instrument": ["bass=slapbass"],
+            "bass_style": "walking", "bass_step": 1.0, "counterpoint_step": 0.25,
+            "chords": ["ninths"], "perc_main": "qb", "perc_interrupters": ["qc"],
+            "perc_pocket": "c:0.03", "swing": 0.3}
+        back = from_song(to_song(values))
+        assert {name: back[name] for name in values} == values
 
 
 class TestWhatIsFine:
