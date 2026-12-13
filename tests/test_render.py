@@ -6,7 +6,10 @@ runs here against a recording stand-in for subprocess.run, so no audio tools
 are needed; run_generator runs the real generator."""
 
 import json
+import math
 import shutil
+import struct
+import wave
 from pathlib import Path
 
 import pytest
@@ -54,17 +57,65 @@ def test_fluidsynth_render_cmd():
         "fs", "-q", "-ni", "-o", "x", "-F", "a.wav", "s.sf2", "m.mid"]
 
 
-def test_ffmpeg_loudnorm_cmd():
-    assert render.ffmpeg_loudnorm_cmd("ff", "i.wav", "o.wav") == [
-        "ff", "-y", "-hide_banner", "-loglevel", "error", "-i", "i.wav",
-        "-af", "loudnorm=I=-14:TP=-1.0:LRA=11", "-ar", "44100", "o.wav"]
-
-
 @pytest.mark.parametrize("db", ["2", "-6"])
 def test_ffmpeg_volume_cmd(db):
     assert render.ffmpeg_volume_cmd("ff", "i.wav", "o.wav", db) == [
         "ff", "-y", "-hide_banner", "-loglevel", "error", "-i", "i.wav",
         "-af", f"volume={db}dB", "o.wav"]
+
+
+# --- loudness ---------------------------------------------------------------------------
+
+@pytest.mark.parametrize("lufs, peak, gain", [
+    (-20.0, -10.0, 6.0),        # up to the target
+    (-10.0, -0.5, -4.0),        # or down to it
+    (-30.0, -12.0, 11.0),       # as far as the loudest peak allows
+    (float("-inf"), float("-inf"), 0.0),
+])
+def test_normalize_gain(lufs, peak, gain):
+    assert render.normalize_gain(lufs, peak) == gain
+
+
+def _tone(path, *levels):
+    """A WAV of a 440 Hz tone, four seconds at each of ``levels``."""
+    rate = 44100
+    with wave.open(str(path), "wb") as out:
+        out.setnchannels(1)
+        out.setsampwidth(2)
+        out.setframerate(rate)
+        for level in levels:
+            out.writeframes(b"".join(
+                struct.pack("<h", round(32767 * level * math.sin(2 * math.pi * 440 * i / rate)))
+                for i in range(4 * rate)))
+    return str(path)
+
+
+def _rms(path):
+    """The level of each half of a WAV."""
+    with wave.open(str(path), "rb") as wav:
+        count = wav.getnframes()
+        samples = struct.unpack(f"<{count}h", wav.readframes(count))
+    half = count // 2
+    return [math.sqrt(sum(s * s for s in part) / half) for part in (samples[:half], samples[half:])]
+
+
+@pytest.mark.skipif(not render.find_tool("ffmpeg"), reason="needs ffmpeg")
+class TestNormalizedAudio:
+    def normalize(self, wav):
+        return render.post_process(render.find_tool("ffmpeg"), wav, normalize=True,
+                                   boost_db=None, boost_after_norm=None,
+                                   keep_temporary=True)[0]
+
+    def test_a_piece_that_builds_still_builds(self, tmp_path):
+        wav = _tone(tmp_path / "build.wav", 0.005, 0.05)
+        quiet, loud = _rms(self.normalize(wav))
+        assert loud / quiet == pytest.approx(10, rel=0.02)
+        lufs, _peak = render.measure_loudness(render.find_tool("ffmpeg"),
+                                              str(tmp_path / "build_norm.wav"))
+        assert lufs == pytest.approx(render.TARGET_LUFS, abs=0.2)
+
+    def test_silence_stays_silent(self, tmp_path):
+        assert _rms(self.normalize(_tone(tmp_path / "silence.wav", 0.0))) == [0, 0]
 
 
 # --- config and tools -----------------------------------------------------------------
@@ -128,15 +179,15 @@ def test_resolve_sf2_keeps_a_real_path(tmp_path):
 # --- the parser -------------------------------------------------------------------------
 
 def test_the_parser_defaults():
-    args = render.build_parser("arachno.sf2", "/audio").parse_args([])
-    assert (args.sf2, args.output_dir, args.fx) == ("arachno.sf2", "/audio", "dry")
+    args = render.build_parser("/audio").parse_args([])
+    assert (args.sf2, args.output_dir, args.fx) == (None, "/audio", "dry")
     assert not (args.save_wav or args.no_play or args.normalize or args.stems
                 or args.keep_temporary or args.list_soundfonts)
     assert (args.boost_db, args.boost_after_norm) == (None, None)
 
 
 def test_the_parser_keeps_its_flags_and_forwards_the_rest():
-    args, forwarded = render.build_parser(None, "audio").parse_known_args([
+    args, forwarded = render.build_parser("audio").parse_known_args([
         "--save-wav", "--normalize", "--boost-db", "3", "--boost-normalize", "2",
         "--chorus-super", "--stems", "--keys", "C::maj7", "--chorus", "x"])
     assert (args.save_wav, args.normalize, args.stems) == (True, True, True)
@@ -162,7 +213,8 @@ def test_find_stem_midis(tmp_path):
 @pytest.fixture
 def commands(monkeypatch):
     """Record every subprocess.run; 'run' a command by creating its last
-    argument when that's a .wav (the file the real tool would write)."""
+    argument when that's a .wav (the file the real tool would write). Every WAV
+    measures -20 LUFS, with a peak of -10 dBTP."""
     calls = []
 
     def run(cmd, **kwargs):
@@ -170,6 +222,7 @@ def commands(monkeypatch):
         if str(cmd[-1]).endswith(".wav"):
             Path(cmd[-1]).touch()
     monkeypatch.setattr(render.subprocess, "run", run)
+    monkeypatch.setattr(render, "measure_loudness", lambda ff, wav: (-20.0, -10.0))
     return calls
 
 
@@ -195,7 +248,7 @@ class TestPostProcess:
     def test_boost_after_normalize_implies_normalize(self, tmp_path, commands):
         final, _ = self.run(tmp_path, boost_after_norm="2")
         assert final == str(tmp_path / "take_norm_+2dB.wav")
-        assert "loudnorm=I=-14:TP=-1.0:LRA=11" in commands[0]
+        assert "volume=6.00dB" in commands[0]
 
     def test_keep_temporary_keeps_the_intermediates(self, tmp_path, commands):
         self.run(tmp_path, normalize=True, keep_temporary=True)
@@ -248,8 +301,8 @@ class TestMain:
         wav = str(env.audio / "take.wav")
         assert render_cmd == render.fluidsynth_render_cmd(
             "/bin/fluidsynth", render.FX_PRESETS["lush"], wav, "/sf/a.sf2", str(env.midi))
-        assert norm_cmd == render.ffmpeg_loudnorm_cmd("/bin/ffmpeg", wav,
-                                                      str(env.audio / "take_norm.wav"))
+        assert norm_cmd == render.ffmpeg_volume_cmd(
+            "/bin/ffmpeg", wav, str(env.audio / "take_norm.wav"), "6.00")
         assert meta["outputs"]["final_wav"] == str(env.audio / "take_norm.wav")
         assert meta["post_processing"]["normalize"] is True
 
@@ -265,6 +318,30 @@ class TestMain:
     def test_save_wav_without_a_soundfont_is_skipped(self, env, capsys):
         assert env("--save-wav", "--no-play")["outputs"]["wav_saved"] is False
         assert "--save-wav needs --sf2" in capsys.readouterr().out
+
+    def test_the_soundfont_asked_for_then_the_songs_then_the_default(
+            self, env, tmp_path, monkeypatch, capsys):
+        monkeypatch.setattr(render, "load_config", lambda: {"default_sf2": "/sf/default.sf2"})
+        own = tmp_path / "SoundFonts" / "own.sf2"
+        own.parent.mkdir()
+        own.touch()
+        for name in ("own", "elsewhere"):
+            (tmp_path / f"{name}.yml").write_text(f"soundfont: {name}\nsections: []\n")
+        (tmp_path / "none.yml").write_text("sections: []\n")
+
+        def used(*argv):
+            return env(*argv, "--no-play")["render"]["soundfont"]
+        song = ["--song", str(tmp_path / "own.yml")]
+        assert used(*song, "--sf2", "/sf/asked.sf2") == "/sf/asked.sf2"
+        assert used(*song) == used(f"--song={tmp_path / 'own.yml'}") == str(own)
+        assert env.generated[-1][-2:] == ["--sf2", str(own)]
+        for argv in (["--song", str(tmp_path / "none.yml")], ["--keys", "C"],
+                     ["--song", str(tmp_path / "missing.yml")]):
+            assert used(*argv) == "/sf/default.sf2"
+        assert "WARNING" not in capsys.readouterr().out
+        assert used("--song", str(tmp_path / "elsewhere.yml")) == "/sf/default.sf2"
+        assert ("WARNING: the song's soundfont elsewhere isn't here, using /sf/default.sf2."
+                in capsys.readouterr().out)
 
     def test_playback_goes_through_fluidsynth_without_afplay(self, env):
         env("--sf2", "/sf/a.sf2")

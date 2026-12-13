@@ -128,7 +128,7 @@ What the web backend builds on, one module per job. Nothing else in
   manifest under `output/`, updates the master catalog. Nothing imports it.
 - **`render.py`** — the audio wrapper (Python port of the old `play_music` zsh
   script). Pipeline: `music_generator.py → FluidSynth (WAV) → ffmpeg
-  (loudnorm/boost) → play`. Consumes wrapper flags (`--sf2`, `--fx`,
+  (normalize/boost) → play`. Consumes wrapper flags (`--sf2`, `--fx`,
   `--normalize`, `--boost-db`, `--save-wav`, …) and forwards the rest to the
   generator.
 - **`webapp/backend/`** — the FastAPI app (`app.py`) over `musicgen.web`;

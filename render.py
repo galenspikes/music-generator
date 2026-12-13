@@ -4,13 +4,14 @@
 """Render wrapper: generate MIDI, then (optionally) render/normalize/boost audio.
 
 Python port of the old `play_music` zsh wrapper. Pipeline:
-  music_generator.py  ->  FluidSynth (WAV)  ->  ffmpeg (loudnorm / boost)  ->  play
+  music_generator.py  ->  FluidSynth (WAV)  ->  ffmpeg (normalize / boost)  ->  play
 
 Wrapper flags (consumed here); everything else is forwarded to the generator:
-  --sf2 PATH            SoundFont (also forwarded to the generator)
+  --sf2 PATH            SoundFont (also forwarded to the generator); without it,
+                        the song file's own, then the one in config.json
   --fx NAME             FX preset: chorus-super | lush | dry | none
   --chorus-super        alias for --fx chorus-super
-  --normalize           ffmpeg loudnorm (to -14 LUFS, 44.1 kHz)
+  --normalize           one volume change for the whole piece, to -14 LUFS
   --boost-db N          ffmpeg volume boost (dB)
   --boost-normalize N   normalize, then boost by N dB
   --save-wav            render+keep a WAV (otherwise MIDI only)
@@ -25,11 +26,14 @@ from __future__ import annotations
 
 import argparse
 import json
+import math
 import shutil
 import subprocess
 import sys
 from datetime import datetime, timezone
 from pathlib import Path
+
+import yaml
 
 SCRIPT_DIR = Path(__file__).resolve().parent
 GENERATOR = SCRIPT_DIR / "music_generator.py"
@@ -40,6 +44,10 @@ SOUNDFONTS_DIR = SCRIPT_DIR / "SoundFonts"
 # MIDI ("lead" only exists when the song used one; find_stem_midis skips
 # whichever stems weren't written).
 STEM_NAMES = ("soprano", "alto", "tenor", "bass", "lead", "drums")
+
+# What --normalize aims for, and the highest peak it leaves.
+TARGET_LUFS = -14.0
+PEAK_DBTP = -1.0
 
 FX_PRESETS: dict[str, list[str]] = {
     "none": [],
@@ -90,6 +98,34 @@ def resolve_sf2(value: str | None, soundfonts_dir: Path = SOUNDFONTS_DIR) -> str
     return value
 
 
+def song_soundfont(generator_args: list[str]) -> str | None:
+    """The ``soundfont`` of the song file that ``generator_args`` play, if they
+    play one and it names one. The generator reports a song it can't read."""
+    parser = argparse.ArgumentParser(add_help=False, allow_abbrev=False)
+    parser.add_argument("--song")
+    path = parser.parse_known_args(generator_args)[0].song
+    try:
+        song = yaml.safe_load(Path(path).read_text(encoding="utf-8")) if path else None
+    except (OSError, ValueError, yaml.YAMLError):
+        return None
+    name = song.get("soundfont") if isinstance(song, dict) else None
+    return str(name) if name else None
+
+
+def choose_sf2(asked: str | None, generator_args: list[str],
+               default: str | None) -> str | None:
+    """The SoundFont to render with: the one asked for with ``--sf2``, else the
+    song's own, else the ``default``."""
+    if asked is not None:
+        return resolve_sf2(asked, SOUNDFONTS_DIR)
+    own = resolve_sf2(song_soundfont(generator_args), SOUNDFONTS_DIR)
+    if own and not Path(own).is_file():
+        print(f"WARNING: the song's soundfont {own} isn't here, "
+              f"using {default or 'none'}.")
+        own = None
+    return own or resolve_sf2(default, SOUNDFONTS_DIR)
+
+
 def load_config(path: Path = CONFIG_PATH) -> dict:
     try:
         return json.loads(path.read_text(encoding="utf-8"))
@@ -124,14 +160,32 @@ def fluidsynth_render_cmd(fs: str, opts: list[str], wav: str, sf2: str,
     return [fs, "-q", "-ni", *opts, "-F", wav, sf2, mid]
 
 
-def ffmpeg_loudnorm_cmd(ff: str, src: str, dst: str) -> list[str]:
-    return [ff, "-y", "-hide_banner", "-loglevel", "error", "-i", src,
-            "-af", "loudnorm=I=-14:TP=-1.0:LRA=11", "-ar", "44100", dst]
+def ffmpeg_measure_cmd(ff: str, src: str) -> list[str]:
+    return [ff, "-hide_banner", "-nostats", "-i", src,
+            "-af", "loudnorm=print_format=json", "-f", "null", "-"]
 
 
 def ffmpeg_volume_cmd(ff: str, src: str, dst: str, db: str) -> list[str]:
     return [ff, "-y", "-hide_banner", "-loglevel", "error", "-i", src,
             "-af", f"volume={db}dB", dst]
+
+
+def measure_loudness(ff: str, wav: str) -> tuple[float, float]:
+    """The (integrated loudness in LUFS, true peak in dBTP) of a WAV; both are
+    ``-inf`` for silence."""
+    report = subprocess.run(ffmpeg_measure_cmd(ff, wav), check=True,
+                            capture_output=True, text=True).stderr
+    measured = json.loads(report[report.rindex("{"):report.rindex("}") + 1])
+    return float(measured["input_i"]), float(measured["input_tp"])
+
+
+def normalize_gain(lufs: float, peak: float) -> float:
+    """The one volume change (dB) that brings a piece to :data:`TARGET_LUFS`, or
+    as near as its loudest peak allows. The same for every moment of it, so its
+    quiet and loud parts keep their distance."""
+    if not (math.isfinite(lufs) and math.isfinite(peak)):
+        return 0.0  # silence
+    return min(TARGET_LUFS - lufs, PEAK_DBTP - peak)
 
 
 def run_generator(gen_args: list[str]) -> str:
@@ -169,8 +223,10 @@ def post_process(ff: str, wav: str, *, normalize: bool, boost_db: str | None,
     prev: list[str] = []
     if normalize or boost_after_norm:
         norm = current[:-4] + "_norm.wav"
-        print("Normalizing audio")
-        subprocess.run(ffmpeg_loudnorm_cmd(ff, current, norm), check=True)
+        lufs, peak = measure_loudness(ff, current)
+        gain = normalize_gain(lufs, peak)
+        print(f"Normalizing audio: {lufs:.1f} -> {lufs + gain:.1f} LUFS ({gain:+.1f} dB)")
+        subprocess.run(ffmpeg_volume_cmd(ff, current, norm, f"{gain:.2f}"), check=True)
         prev.append(current)
         current = norm
     if boost_db:
@@ -194,19 +250,24 @@ def post_process(ff: str, wav: str, *, normalize: bool, boost_db: str | None,
     return current, prev
 
 
-def build_parser(default_sf2: str | None, default_output_dir: str) -> argparse.ArgumentParser:
+def build_parser(default_output_dir: str) -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(
         description="Generate MIDI and optionally render/normalize audio.",
         allow_abbrev=False)  # don't let --chorus match --chorus-super
-    p.add_argument("--sf2", default=default_sf2,
+    p.add_argument("--sf2", default=None,
                    help="SoundFont path, or a bare name resolved against "
-                   "SoundFonts/ (e.g. --sf2 arachno for SoundFonts/arachno.sf2).")
+                   "SoundFonts/ (e.g. --sf2 arachno for SoundFonts/arachno.sf2). "
+                   "Default: the song file's own 'soundfont', then 'default_sf2' "
+                   "in config.json.")
     p.add_argument("--list-soundfonts", action="store_true",
                    help=f"List .sf2 files found in {SOUNDFONTS_DIR}/ and exit.")
     p.add_argument("--fx", default="dry")
     p.add_argument("--chorus-super", dest="fx", action="store_const",
                    const="chorus-super")
-    p.add_argument("--normalize", action="store_true")
+    p.add_argument("--normalize", action="store_true",
+                   help=f"Bring the piece to {TARGET_LUFS:g} LUFS with one volume "
+                   "change, so its quiet and loud parts keep their distance; less "
+                   f"if its loudest peak would pass {PEAK_DBTP:g} dBTP.")
     p.add_argument("--boost-db", default=None)
     p.add_argument("--boost-normalize", dest="boost_after_norm", default=None)
     p.add_argument("--no-play", dest="no_play", action="store_true")
@@ -230,8 +291,7 @@ def main(argv: list[str] | None = None) -> int:
     optionally saving WAV/MP3 next to the MIDI. Returns a process exit
     code; render-tool failures surface as messages, not tracebacks."""
     cfg = load_config()
-    parser = build_parser(cfg.get("default_sf2"),
-                          _config_output_dir(cfg) or "audio")
+    parser = build_parser(_config_output_dir(cfg) or "audio")
     args, forwarded = parser.parse_known_args(argv)
 
     if args.list_soundfonts:
@@ -245,7 +305,7 @@ def main(argv: list[str] | None = None) -> int:
                 print(f"  {name}")
         return 0
 
-    args.sf2 = resolve_sf2(args.sf2, SOUNDFONTS_DIR)
+    args.sf2 = choose_sf2(args.sf2, forwarded, cfg.get("default_sf2"))
 
     # Generator args: forwarded unknowns + config defaults + (--sf2 is dual-use)
     gen_args = list(forwarded) + [str(x) for x in
