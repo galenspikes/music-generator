@@ -30,6 +30,7 @@ message-pattern matching in `generation_errors.classify_error()`.
 | `ERR_ARG_003` | `invalid_argument` | `SpecError` | The spec as a whole is invalid: malformed `--voice-instrument`, an unknown instrument or choice, something that isn't a number where one belongs, `--vamp` with a contradicting flag. | The message names the setting. |
 | `ERR_SONG_001` | `invalid_song` | — (raised structured at the API boundary) | A song document sent to Generate & Play with no sections. | Add a section with some chords. |
 | `ERR_SONG_002` | `invalid_song` | `InvalidSongError` | A song file with an unknown setting, a value the setting can't take, or a missing part. One problem per line. | Points at the song format doc. |
+| `ERR_SONG_003` | `invalid_song` | — (raised structured at the API boundary) | The patch plays a song that isn't on this device: it was deleted, or the preset came from another one. | Load a song from the Library, or start a groove. |
 | `ERR_GEN_000` | `generation_error` | — (unclassified fallback) | Anything the registry doesn't recognise. | Points at the token grammar doc. |
 
 ## Conventions

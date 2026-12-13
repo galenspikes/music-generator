@@ -44,6 +44,7 @@ from musicgen.params import (
 from musicgen.percussion.drum_map import DEFAULT_PERC_LIB, load_drum_map_from
 from musicgen.settings import clamp_settings, out_of_range
 from musicgen.song_schema import check_song
+from musicgen.web.storage import StorageError, song_file
 from musicgen.web.results import (
     GenerationResult, ValidationResult, result_from_bytes, result_from_midi)
 
@@ -116,6 +117,15 @@ def generate(spec: dict) -> GenerationResult:
 _MAX_SECONDS = 600.0
 
 
+def _song_text(ref: str) -> str:
+    try:
+        return song_file(ref).read_text(encoding="utf-8")
+    except StorageError as exc:  # deleted, or a user song from another device
+        raise GenerationError(
+            f"{exc}.", error_type="invalid_song", code="ERR_SONG_003",
+            suggestion="Load a song from the Library, or press + New to start a groove.") from exc
+
+
 def _generate_impl(spec: dict) -> GenerationResult:
     """The generation pipeline behind :func:`generate` (which owns error
     classification and boundary logging): spec → argparse namespace →
@@ -155,8 +165,7 @@ def _generate_impl(spec: dict) -> GenerationResult:
         # The UI posts every control on every render, so being in the spec
         # doesn't mean the user touched it: only a value that differs from the
         # song's own overrides it.
-        raw = yaml.safe_load(
-            song_yaml_text or Path(args.song).read_text(encoding="utf-8"))
+        raw = yaml.safe_load(song_yaml_text or _song_text(args.song))
         check_song(raw)  # before reading its values
         own = namespace_from_spec(song_values(raw))
 

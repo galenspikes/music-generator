@@ -79,7 +79,7 @@ export default function App() {
           instruments: v.instruments || [], instrumentCatalog: v.instrument_catalog || [],
         });
         library.replace({ songs: songs.songs, presets: presets.presets, demos: demos.demos });
-        patch.initialize(schema.params, v.perc_lib);
+        patch.initialize(schema.params);
         const hasHome = (presets.presets || []).some((p) => p.name === HOME_PRESET);
         if (hasHome) patch.loadPreset(HOME_PRESET, { notify: false });
         else patch.loadSong("kiss", { notify: false });
