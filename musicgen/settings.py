@@ -3,11 +3,11 @@
 """Every generation setting, stated once: :data:`SETTINGS`.
 
 A :class:`Setting` says what a setting is called, what values it takes, its
-default, what it does, and where it sits on the web rack. The CLI's flags
-(:func:`params.build_parser`) and the web app's controls
-(:func:`musicgen.web.param_schema.parameter_schema`) are both generated from
-the table, so adding a setting means adding an entry here and the engine code
-that reads it.
+default, what it does, where it sits on the web rack and where it lives in a
+song file. The CLI's flags (:func:`params.build_parser`), the web app's controls
+(:func:`musicgen.web.param_schema.parameter_schema`) and the song format's
+shared settings (:mod:`musicgen.song_schema`) are all generated from the table,
+so adding a setting means adding an entry here and the engine code that reads it.
 
 Out-of-range numbers are not errors: :func:`clamp_settings` moves them to the
 nearest limit and says so. Names that don't exist and text where a number
@@ -86,12 +86,14 @@ class Rack:
 class Setting:
     """One generation setting. ``name`` is its key in a spec and, dashed, its
     flag; ``flag`` is for the few that are spelled differently. ``rack=None``
-    keeps it off the web rack."""
+    keeps it off the web rack. ``song`` is where it lives in a song file
+    (``bass.style``: ``style`` under ``bass``); ``None`` if songs don't have it."""
     name: str
     kind: Kind
     default: object
     help: str
     rack: Rack | None = None
+    song: str | None = None
     flag: str | None = None
     metavar: str | None = None
 
@@ -140,41 +142,41 @@ SETTINGS: tuple[Setting, ...] = (
     Setting("chords", ListOf(tuple(CHORD_FAMILIES)), ["triads"],
             "The chord families a bare root (C, Gm) draws from. A root with a recipe "
             "(C::maj7) is played as written.",
-            Rack("Harmony")),
+            Rack("Harmony"), song="chords"),
     Setting("chords_order", Choice(CHORD_ORDERS), "random",
             "With several chord families on, how the next one is chosen: random, or "
             "roundrobin (cycles through them in turn).",
-            Rack("Harmony")),
+            Rack("Harmony"), song="chords_order"),
 
     # --- voicing and bass ---
     Setting("instrument", Text(), HOME.instrument,
             "The sound for the harmony: a short name like 'epiano' or 'strings', a "
             "General MIDI name, or a program number 0-127.",
-            Rack("Voicing")),
+            Rack("Voicing"), song="instrument"),
     Setting("voice_instrument", ListOf(repeats=True), [],
             "A voice's own instrument, e.g. bass=slapbass. Voices: soprano, alto, "
             "tenor, bass; the rest use the main instrument. Needs split stems.",
-            Rack("Voicing"), metavar="VOICE=NAME"),
+            Rack("Voicing"), song="voices", metavar="VOICE=NAME"),
     Setting("bass_style", Choice(BASS_STYLES), HOME.bass_style,
             "How the bass line is built: 'follow' tracks the harmony; root, octaves, "
             "fifths, walking and arp are independent lines. 'none' drops the bass "
             "entirely (usually the chord's root). Needs split stems.",
-            Rack("Bass")),
+            Rack("Bass"), song="bass.style"),
     Setting("bass_step", Number(0.0625), 0.5,
             "Bass note speed, in beats: 0.5 = eighths, 1 = quarters. Ignored when "
             "the bass style is 'follow'.",
-            Rack("Bass", low=0.125, high=2, step=0.125)),
+            Rack("Bass", low=0.125, high=2, step=0.125), song="bass.step"),
     Setting("bass_lock_kick", Flag(), False,
             "Time the bass line to the kick drum instead of the even bass step. "
             "Needs a bass style other than 'follow' or 'none'.",
-            Rack("Bass")),
+            Rack("Bass"), song="bass.lock_kick"),
     Setting("bpm", Number(20, 960, whole=True), HOME.bpm,
             "Tempo, in beats per minute: higher is faster.",
-            Rack("Engine", low=40, high=300, step=1)),
+            Rack("Engine", low=40, high=300, step=1), song="tempo"),
     Setting("chord_len", Choice(tuple(DUR_MAP)), HOME.chord_len,
             "How long each chord rings before the next: w=whole, h=half, q=quarter, "
             "e=eighth, s=sixteenth, t=thirty-second. Shorter = busier.",
-            Rack("Engine", "segmented"), flag="--chord-length"),
+            Rack("Engine", "segmented"), song="chord_length", flag="--chord-length"),
     Setting("chord_interrupters", ListOf(), [],
             "Rhythm motifs like 'ec,er,sc' that break up the chord changes; how "
             "often is the chord fill rate.",
@@ -183,7 +185,7 @@ SETTINGS: tuple[Setting, ...] = (
             "How the four voices move. Static = hold one voicing while the chord "
             "stays (no wobble). Block = re-voice every hit. Counterpoint / arpeggio "
             "= flowing, independent melodic lines.",
-            Rack("Voicing")),
+            Rack("Voicing"), song="satb"),
     Setting("voicing", Choice(("satb", "dense")), HOME.voicing,
             "SATB = clean 4-voice harmony. Dense = sounds every chord tone across "
             "the register (lush 11ths/13ths, clusters) on one timbre: richer and "
@@ -192,28 +194,28 @@ SETTINGS: tuple[Setting, ...] = (
     Setting("counterpoint_step", Number(0.1), 0.5,
             "How fast counterpoint and arpeggio lines move, in beats per note: "
             "lower is faster and busier.",
-            Rack("Voicing", low=0.1, high=2, step=0.05)),
+            Rack("Voicing", low=0.1, high=2, step=0.05), song="counterpoint.step"),
     Setting("counterpoint_suspension_prob", _SHARE, 0.3,
             "Chance (0-1) that a counterpoint voice holds its note through a chord "
             "change (a suspension) for tension.",
-            _share_knob("Voicing")),
+            _share_knob("Voicing"), song="counterpoint.suspension_prob"),
     Setting("counterpoint_anticipation_prob", _SHARE, 0.25,
             "Chance (0-1) that a counterpoint voice moves early into the next chord "
             "(an anticipation).",
-            _share_knob("Voicing")),
+            _share_knob("Voicing"), song="counterpoint.anticipation_prob"),
 
     # --- percussion ---
     Setting("perc_main", Text(), None,
             "The main drum loop, as tokens (e.g. 'qb, eg, qc, eg'). Empty for no "
             "drums.",
-            Rack("Percussion", multiline=True)),
+            Rack("Percussion", multiline=True), song="perc.main"),
     Setting("no_perc", Flag(), False,
             "Silence the percussion entirely, whatever else is set.",
             Rack("Percussion")),
     Setting("perc_interrupters", ListOf(), None,
             "Fill motifs like 'sh,sh,skh,sh' that occasionally break up the main "
             "loop; how often is the perc fill rate.",
-            Rack("Percussion")),
+            Rack("Percussion"), song="perc.interrupters"),
     Setting("perc_lib", Text(), None,
             "Path to a percussion library (JSON) to use instead of "
             "library/percussion_library.json."),
@@ -234,18 +236,18 @@ SETTINGS: tuple[Setting, ...] = (
             Rack("Percussion")),
     Setting("perc_ghost_rate", _SHARE, 0.0,
             "Chance (0-1) that an empty drum slot gets a quiet ghost note.",
-            _share_knob("Percussion")),
+            _share_knob("Percussion"), song="perc.ghost_rate"),
     Setting("perc_ghost_note", Text(), "c",
             "The drum letter for ghost notes (c = snare).",
-            Rack("Percussion")),
+            Rack("Percussion"), song="perc.ghost_note"),
     Setting("perc_pocket", Text(), None,
             "Lay drums back behind the beat: 'letter:beats[,letter:beats...]', e.g. "
             "'c:0.03' for a laid-back snare.",
-            Rack("Percussion")),
+            Rack("Percussion"), song="perc.pocket"),
     Setting("perc_fill_rate", _SHARE, HOME.perc_fill_rate,
             "0 = a locked, repeating groove; higher = drums swap in fill motifs more "
             "often. 1 = constantly changing.",
-            _share_knob("Percussion")),
+            _share_knob("Percussion"), song="perc.fill_rate"),
 
     # --- feel ---
     Setting("velocity_mode_chords", _VELOCITY_MODES, "uniform",
@@ -286,11 +288,11 @@ SETTINGS: tuple[Setting, ...] = (
     Setting("swing", Number(0.0, 0.75), 0.0,
             "Delays each off-beat for a swung feel. 0 = straight eighths, 0.5 = "
             "triplet swing, 0.75 at most.",
-            Rack("Dynamics", low=0, high=0.75, step=0.01)),
+            Rack("Dynamics", low=0, high=0.75, step=0.01), song="swing"),
     Setting("pan_spread", _SHARE, 0.0,
             "Spreads the voices across the stereo field. 0 = centred, 1 = wide. "
             "Needs split stems.",
-            _share_knob("Dynamics")),
+            _share_knob("Dynamics"), song="pan_spread"),
     Setting("stems", Flag(), False,
             "Also write each voice and the drums as its own MIDI file alongside the "
             "main output, for mixing externally. Needs split stems."),

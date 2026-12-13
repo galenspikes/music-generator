@@ -198,6 +198,17 @@ class TestGenerateSong:
 
 # --- generate: failures -----------------------------------------------------------
 
+    @pytest.mark.parametrize("generate", [
+        lambda song: api.generate({"song_yaml": yaml.safe_dump(song)}),
+        # as the rack posts it, with the song's own (limited) values
+        lambda song: api.generate({**song_values(song), "song_yaml": yaml.safe_dump(song)}),
+        api.generate_song,
+    ])
+    def test_an_out_of_range_number_warns_once(self, generate):
+        result = generate({"defaults": {"swing": 5}, "sections": [{"name": "A", "keys": "C"}]})
+        assert result.warnings == ["defaults.swing: 5 is above the maximum, using 0.75."]
+
+
 class TestGenerateErrors:
     @pytest.mark.parametrize("spec, error_type, code", [
         ({"keys": "ZZ::maj7"}, "invalid_chord", "ERR_CHORD_001"),

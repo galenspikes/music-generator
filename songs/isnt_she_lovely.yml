@@ -12,6 +12,7 @@ defaults:
   voices: { bass: 33, soprano: vox }   # electric bass + a sung lead
   bass: { style: octaves, step: 0.5 }
   satb: arpeggio
+  counterpoint: { step: 0.25 }   # arpeggio speed, in beats per note
   chord_length: q
   chords_order: roundrobin
   key: E

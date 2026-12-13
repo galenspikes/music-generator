@@ -3,8 +3,14 @@
 *Every setting a song file (`songs/*.yml`) can make. For a walk-through, see
 [How to create an arrangement](../how-to/create-an-arrangement.md).*
 
-The engine checks a song against this format before it plays. A setting that
-doesn't exist, or a value it can't take, is an error (`ERR_SONG_002`) that lists
+The engine checks a song against this format before it plays. A number past its
+limit plays at the nearest one, with a warning:
+
+```text
+defaults.swing: 5 is above the maximum, using 0.75.
+```
+
+A setting that doesn't exist, or a value it can't take, is an error (`ERR_SONG_002`) that lists
 every problem and where it is:
 
 ```text
@@ -12,7 +18,9 @@ Section 'solo': bass.style: 'wlaking' isn't one of follow, none, root, octaves, 
 Section 'solo': intrument isn't a setting. Did you mean 'instrument'? …
 ```
 
-The format is defined in `musicgen/song_schema.py`; `tests/test_song_schema.py`
+The settings a song shares with the command line and the web rack, with their
+limits and defaults, are defined in `musicgen/settings.py`, and the rest in
+`musicgen/song_schema.py`; `tests/test_song_schema.py`
 checks that this page names every setting.
 
 ## Top level
@@ -21,9 +29,9 @@ checks that this page names every setting.
 |---|---|---|
 | `title` | text | `untitled` |
 | `description` | text, shown in the library | none |
-| `tempo` | beats per minute, above 0 | 120 |
+| `tempo` | beats per minute, 20–960 | 120 |
 | `soundfont` | path to an `.sf2` file | none |
-| `length` | `{ seconds: N }`: loop the whole song until it lasts this long (`seconds` above 0) | play once |
+| `length` | `{ seconds: N }`: loop the whole song until it lasts this long (`seconds`: 1 or more) | play once |
 | `defaults` | settings for every section (below) | the ground state |
 | `sections` | list of sections, played in order | |
 | `blocks` | named sections, for `form` to play | |
@@ -41,15 +49,15 @@ wins over the default. `defaults` are laid over the engine's own
 |---|---|---|
 | `name` | text | `section1`, … |
 | `keys` | the chords ([token grammar](token-grammar.md)); every section needs some | |
-| `bars` | length in 4/4 bars, above 0 | |
-| `repeat` | times through the chords, if `bars` isn't set | 1 |
-| `tempo` | beats per minute, above 0 | the song's |
+| `bars` | length in 4/4 bars, 0.25 (one beat) or more | |
+| `repeat` | times through the chords, if `bars` isn't set; 0.25 or more | 1 |
+| `tempo` | beats per minute, 20–960 | the song's |
 | `chord_length` | `w` `h` `q` `e` `s` `t`: whole note to 32nd | `e` |
 | `instrument` | short name (`epiano`), General MIDI name, or program 0–127 | `epiano` |
 | `voices` | an instrument per voice: `soprano`, `alto`, `tenor`, `bass` | `instrument` |
 | `satb` | `static`, `block`, `arpeggio`, `counterpoint` | `static` |
-| `counterpoint` | `step` (beats, above 0), `suspension_prob` and `anticipation_prob` (0–1) | 0.25, 0, 0 |
-| `bass` | `style` (`follow`, `none`, `root`, `octaves`, `fifths`, `walking`, `arp`), `step` (beats, above 0), `lock_kick` (true or false) | `follow`, 0.5, false |
+| `counterpoint` | `step`: beats per note, 0.1 or more, for `counterpoint` and `arpeggio`; `suspension_prob` and `anticipation_prob` (0–1), for `counterpoint` | 0.5, 0.3, 0.25 |
+| `bass` | `style` (`follow`, `none`, `root`, `octaves`, `fifths`, `walking`, `arp`), `step` (beats, 0.0625 or more), `lock_kick` (true or false) | `follow`, 0.5, false |
 | `chords` | list of chord families for bare roots: `triads`, `sevenths`, `ninths`, `extended-chords`, `quartal`, `sus`, `add6`, `lyd-dom`, `chromatic-mediants` | triads, sevenths |
 | `chords_order` | `roundrobin` or `random` | `roundrobin` |
 | `perc` | the drums (below) | no drums |

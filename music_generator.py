@@ -232,6 +232,8 @@ def _run(ap, args):
             vel_mode_chords=args.velocity_mode_chords,
             vel_mode_drums=args.velocity_mode_drums,
             overrides=arr_overrides)
+        for warning in spec.warnings:
+            log.warning(f"WARNING: {warning}")
         arrangement.render(spec, song_out, stems=args.stems)
         log.info(f"Wrote {song_out}")
         print(f"Wrote {song_out}")

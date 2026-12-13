@@ -92,7 +92,7 @@ def test_the_song_defaults_are_the_home():
     assert BASE_DEFAULTS["satb"] == HOME.satb_style
     assert BASE_DEFAULTS["bass"]["style"] == HOME.bass_style
     perc = BASE_DEFAULTS["perc"]
-    assert (perc["main"], perc["interrupters"], perc["fill_rate"]) == (
+    assert (perc["main"] or "", perc["interrupters"] or [], perc["fill_rate"]) == (
         HOME.perc_main, list(HOME.perc_interrupters), HOME.perc_fill_rate)
 
 

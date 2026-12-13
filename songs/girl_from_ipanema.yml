@@ -11,6 +11,7 @@ defaults:
   voices: { bass: 32, soprano: sax }
   bass: { style: root, step: 0.5 }
   satb: arpeggio
+  counterpoint: { step: 0.25 }   # arpeggio speed, in beats per note
   chord_length: h
   chords_order: roundrobin
   key: F

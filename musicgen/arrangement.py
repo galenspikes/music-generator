@@ -32,7 +32,6 @@ from musicgen.composition import build_chord_timeline, build_harmony_events, bui
 from musicgen.events import (
     BlockChord, Control, DrumHits, Event, Note, Program, Tempo, drum_events, render_events,
     sort_events)
-from musicgen.ground import HOME
 from musicgen.midiout import MidiOut
 from musicgen.notes import DUR_MAP, SOP_RANGE, VOICE_ORDER, parse_key_name
 from musicgen.instruments import resolve_instrument
@@ -42,52 +41,11 @@ from musicgen.percussion.timeline import (
     add_ghost_notes, apply_pocket, build_drum_segment, build_drum_timeline_with_fills, kick_onsets)
 from musicgen.percussion.drum_map import drum_note, get_drum_map
 from musicgen.chord_tokens import key_roots
-from musicgen.song_schema import MIX_CONTROLS, check_song
+from musicgen.settings import SETTINGS, clamp
+from musicgen.song_schema import MIX_CONTROLS, check_song, to_song
 
 BEATS_PER_BAR = 4.0  # v1 assumes 4/4 for `bars`-based section lengths
-
-# Song-level defaults: the ground state (musicgen.ground) in the song format's
-# names, plus song-only settings. A section (and the song's own `defaults:`
-# block) overrides these via a deep merge.
-BASE_DEFAULTS: dict = {
-    "instrument": HOME.instrument,
-    "voices": {},                       # voice name -> instrument
-    # lock_kick: True times the independent bass line to the drum pattern's
-    # kick hits instead of the even 'step' subdivision (needs style != follow/none)
-    "bass": {"style": HOME.bass_style, "step": 0.5, "lock_kick": False},
-    "satb": HOME.satb_style,            # static | block | arpeggio | counterpoint
-    "chord_length": HOME.chord_len,
-    "tempo": HOME.bpm,
-    "chords": ["triads", "sevenths"],   # families for bare roots (colon tokens ignore)
-    "chords_order": "roundrobin",
-    # ghost_rate: probability of filling an empty drum slot with a low-velocity
-    # ghost hit (ghost_note: a drum-map letter, default 'c' = snare);
-    # pocket: {letter: delay_beats} lays those drums back, e.g. {c: 0.03}
-    "perc": {"main": HOME.perc_main, "interrupters": list(HOME.perc_interrupters),
-             "fill_rate": HOME.perc_fill_rate,
-             "ghost_rate": 0.0, "ghost_note": "c", "pocket": {}},
-    "counterpoint": {"step": 0.25, "suspension_prob": 0.0,
-                     "anticipation_prob": 0.0},
-    # A real tune on top (scale-degree grammar). When set on a section it plays
-    # on the soprano channel and replaces the SATB soprano for that section.
-    "melody": None,
-    # Lead/hook generator (roadmap Thread 2): a motif-based line on its own
-    # 5th channel, with full SATB still playing underneath. Dict of
-    # {instrument, motif, density, rests, register}; None = no lead.
-    "lead": None,
-    "melody_relative": "key",   # "key" (degrees vs the section scale) | "chord"
-    "key": None,                # tonic name (e.g. "C", "Eb"); None -> inferred
-    "mode": None,               # major/minor/dorian/...; None -> inferred
-    "swing": 0.0,               # off-beat swing warp (0=straight, 0.5=triplet)
-    "pan_spread": 0.0,          # stereo width of the SATB voices (0=centred)
-    # Named groove preset (see feel.FEEL_PRESETS): expands to swing/ghost/
-    # pocket/bass-lock values between these defaults and explicit settings.
-    "feel": None,
-    # Dynamics arc: intensity scales chord/voice/drum velocity and perc
-    # density. 1.0 keeps the engine's plain defaults (velocity base 78,
-    # perc fill_rate as configured); <1 softer, >1 harder.
-    "dynamics": {"intensity": 1.0},
-}
+_TEMPO = next(s.kind for s in SETTINGS if s.name == "bpm")  # its limits
 
 
 def _deep_merge(base: dict, override: dict | None) -> dict:
@@ -98,6 +56,33 @@ def _deep_merge(base: dict, override: dict | None) -> dict:
         else:
             out[key] = copy.deepcopy(val)
     return out
+
+
+# Song-level defaults: the settings table's (musicgen.settings), in the song
+# format's names, under the settings only songs have. A section (and the song's
+# own `defaults:` block) overrides these via a deep merge.
+BASE_DEFAULTS: dict = _deep_merge(to_song({s.name: s.default for s in SETTINGS}), {
+    # Families for bare roots (colon tokens ignore them): richer than a groove's.
+    "chords": ["triads", "sevenths"],
+    "chords_order": "roundrobin",
+    # A real tune on top (scale-degree grammar). When set on a section it plays
+    # on the soprano channel and replaces the SATB soprano for that section.
+    "melody": None,
+    # Lead/hook generator (roadmap Thread 2): a motif-based line on its own
+    # 5th channel, with full SATB still playing underneath. Dict of
+    # {instrument, motif, density, rests, register}; None = no lead.
+    "lead": None,
+    "melody_relative": "key",   # "key" (degrees vs the section scale) | "chord"
+    "key": None,                # tonic name (e.g. "C", "Eb"); None -> inferred
+    "mode": None,               # major/minor/dorian/...; None -> inferred
+    # Named groove preset (see feel.FEEL_PRESETS): expands to swing/ghost/
+    # pocket/bass-lock values between these defaults and explicit settings.
+    "feel": None,
+    # Dynamics arc: intensity scales chord/voice/drum velocity and perc
+    # density. 1.0 keeps the engine's plain defaults (velocity base 78,
+    # perc fill_rate as configured); <1 softer, >1 harder.
+    "dynamics": {"intensity": 1.0},
+})
 
 
 @dataclass
@@ -111,6 +96,7 @@ class SongSpec:
     swing: float = 0.0
     pan_spread: float = 0.0
     with_lead: bool = False  # any section carries a lead -> MidiOut 5th voice
+    warnings: list[str] = field(default_factory=list)  # numbers moved to a limit
 
 
 def _expand_form(raw: dict) -> list[dict]:
@@ -242,7 +228,7 @@ def build_spec(raw: dict,
     duration, trimming the final repeat to land exactly on target (see
     :func:`_extend_to_length`).
     """
-    check_song(raw)
+    raw, warnings = check_song(raw)
     defaults = resolve_defaults(raw)
     sections_raw = _expand_form(raw) if raw.get("form") else raw.get("sections")
     if not sections_raw:
@@ -272,7 +258,7 @@ def build_spec(raw: dict,
             sec_base = _deep_merge(defaults, feelmod.expand_feel(sec["feel"]))
         merged = _deep_merge(sec_base, sec)
         if tempo_scale != 1.0 and "tempo" in sec:
-            merged["tempo"] = max(40, round(sec["tempo"] * tempo_scale))
+            merged["tempo"] = clamp(_TEMPO, round(sec["tempo"] * tempo_scale))
         merged.setdefault("name", f"section{i + 1}")
         if not merged.get("keys"):
             raise errors.InvalidSongError(
@@ -295,6 +281,7 @@ def build_spec(raw: dict,
         swing=float(defaults.get("swing", 0.0) or 0.0),
         pan_spread=float(defaults.get("pan_spread", 0.0) or 0.0),
         with_lead=any(isinstance(s.get("lead"), dict) for s in sections),
+        warnings=warnings,
     )
 
 
@@ -509,12 +496,12 @@ def build_events(spec: SongSpec, rng=None,
         h_events = build_harmony_events(
             chord_tl,
             satb_style=sec["satb"],
-            bass_style=bass.get("style", "follow"),
-            bass_step=float(bass.get("step", 0.5)),
+            bass_style=bass["style"],
+            bass_step=float(bass["step"]),
             bass_kick_times=bass_kick_times,
-            counterpoint_step=float(cp.get("step", 0.25)),
-            counterpoint_suspension_prob=float(cp.get("suspension_prob", 0.0)),
-            counterpoint_anticipation_prob=float(cp.get("anticipation_prob", 0.0)),
+            counterpoint_step=float(cp["step"]),
+            counterpoint_suspension_prob=float(cp["suspension_prob"]),
+            counterpoint_anticipation_prob=float(cp["anticipation_prob"]),
             split_stems=True,
             when_offset=start,
             end_beats=sec_beats,

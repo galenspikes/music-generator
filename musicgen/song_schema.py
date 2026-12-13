@@ -2,180 +2,282 @@
 # https://github.com/galenspikes/music-generator
 """The song file format: every setting a song can make, and what it accepts.
 
-:func:`check_song` holds a raw song document against the tables below and
-raises one :class:`errors.InvalidSongError` naming everything wrong with it, so
-a misspelled setting or value is an error instead of being ignored. The
-defaults those settings fall back on are :data:`arrangement.BASE_DEFAULTS`;
-the format is described for people in docs/reference/song-format.md.
+The settings a song shares with the CLI and the web rack come from
+:data:`settings.SETTINGS` (those with a ``song`` place): their names, limits and
+defaults, and the way between the two spellings (:func:`to_song`,
+:func:`from_song`). The ones only songs have are listed here.
+
+:func:`check_song` holds a raw song document against that format. A misspelled
+setting or value raises one :class:`errors.InvalidSongError` naming everything
+wrong with it. A number past its limit is not an error: it moves to the nearest
+one, with a warning. The format is described for people in
+docs/reference/song-format.md.
 
 It checks names, choices and ranges. The token strings inside (``keys``,
 ``melody``, drum patterns) are checked by their own parsers when they play.
 
-A check is a function ``(value, where, problems)`` that appends a message for
-each thing wrong; the functions starting with an underscore below build them.
+A check is a function ``(value, where, report)`` that returns the value to use
+and notes in ``report`` each thing wrong or changed; the functions starting with
+an underscore below build them.
 """
 from __future__ import annotations
 
+import math
 import re
 from collections.abc import Callable, Iterable
+from dataclasses import dataclass, field
 
-from musicgen.composition import CHORD_FAMILIES, CHORD_ORDERS
 from musicgen.errors import InvalidSongError, SpecError
 from musicgen.feel import FEEL_PRESETS
 from musicgen.instruments import resolve_instrument
 from musicgen.lead import LEAD_REGISTERS
 from musicgen.melody import SCALES
-from musicgen.notes import DUR_MAP, VOICE_ORDER, parse_key_name
+from musicgen.notes import VOICE_ORDER, parse_key_name
+from musicgen.settings import (
+    SETTINGS, Choice, Flag, ListOf, Number, Setting, clamp, out_of_range)
 from musicgen.suggest import did_you_mean, not_one_of
-from musicgen.voicing import BASS_STYLES, SATB_STYLES
 
-__all__ = ["SONG", "DEFAULTS", "SECTION", "MIX_CONTROLS", "check_song"]
+__all__ = ["SONG", "DEFAULTS", "SECTION", "MIX_CONTROLS", "check_song",
+           "to_song", "from_song"]
 
-Check = Callable[[object, str, list[str]], None]
+
+@dataclass
+class Report:
+    """What :func:`check_song` found: errors, and numbers it had to move."""
+    problems: list[str] = field(default_factory=list)
+    warnings: list[str] = field(default_factory=list)
+
+
+Check = Callable[[object, str, Report], object]
 
 # A section's mix settings -> the MIDI control change each one sends.
 MIX_CONTROLS = {"vol": 7, "pan": 10, "reverb": 91, "chorus": 93}
 
 
+# --- the shared settings, in a song's terms ------------------------------------------
+
+def _put(song: dict, place: str, value) -> None:
+    """Set ``place`` (``bass.style``) in ``song``, making the group it's in."""
+    *groups, name = place.split(".")
+    for group in groups:
+        song = song.setdefault(group, {})
+    song[name] = value
+
+
+def to_song(values: dict) -> dict:
+    """``values``, ``{setting name: value}``, as a song file states them.
+
+    >>> to_song({"bpm": 90, "bass_style": "root", "voice_instrument": ["bass=organ"]})
+    {'voices': {'bass': 'organ'}, 'bass': {'style': 'root'}, 'tempo': 90}
+    """
+    song: dict = {}
+    for setting in SETTINGS:
+        if setting.song is None or setting.name not in values:
+            continue
+        value = values[setting.name]
+        if setting.name == "voice_instrument":  # VOICE=NAME, ... -> {VOICE: NAME}
+            pairs = (str(v).split("=", 1) for v in value or [] if "=" in str(v))
+            value = {voice.strip(): name.strip() for voice, name in pairs}
+        elif setting.name == "perc_pocket":
+            value = value or ""  # states "none", so it replaces the one underneath
+        _put(song, setting.song, value)
+    return song
+
+
+def from_song(defaults: dict) -> dict:
+    """The reverse of :func:`to_song`: what a song's resolved defaults
+    (:func:`musicgen.arrangement.resolve_defaults`) make every shared setting,
+    ``{setting name: value}``."""
+    return {s.name: _from_song(s, defaults) for s in SETTINGS if s.song}
+
+
+def _from_song(setting: Setting, defaults: dict):
+    value: object = defaults
+    for name in setting.song.split("."):
+        value = value.get(name) if isinstance(value, dict) else None
+    if setting.name == "voice_instrument":
+        return [f"{voice}={name}" for voice, name in (value or {}).items()]
+    if setting.name == "perc_pocket":
+        if isinstance(value, dict):
+            value = ",".join(f"{letter}:{beats}" for letter, beats in value.items())
+        return value or None
+    if value is None:
+        value = setting.default
+    match setting.kind:
+        case Flag():
+            return bool(value)
+        case Number(whole=whole):
+            return int(value) if whole else float(value)
+        case ListOf():
+            return list(value or [])
+    return "" if value is None else str(value)
+
+
 # --- checks for one value ----------------------------------------------------------
 
-def _text(value, where, problems):
+def _text(value, where, report):
     if isinstance(value, (bool, dict, list)) or value is None:
-        problems.append(f"{where} should be text, not {value!r}.")
+        report.problems.append(f"{where} should be text, not {value!r}.")
+    return value
 
 
-def _flag(value, where, problems):
+def _flag(value, where, report):
     if not isinstance(value, bool):
-        problems.append(f"{where} should be true or false, not {value!r}.")
+        report.problems.append(f"{where} should be true or false, not {value!r}.")
+    return value
 
 
-def _number(low: float | None = None, high: float | None = None, *,
-            above: float | None = None) -> Check:
-    """A number from ``low`` to ``high``, or greater than ``above``."""
-    if above is not None:
-        wanted = f"a number above {above:g}"
-    elif high is not None:
-        wanted = f"a number from {low:g} to {high:g}"
-    else:
-        wanted = f"a number, {low:g} or more"
+def _number(low: float | None = None, high: float | None = None) -> Check:
+    """A number, moved to ``low`` or ``high`` if it is past it."""
+    kind = Number(low, high)
 
-    def check(value, where, problems):
+    def check(value, where, report):
         try:
-            number = None if isinstance(value, bool) else float(value)
+            number = math.nan if isinstance(value, bool) else float(value)
         except (TypeError, ValueError):
-            number = None
-        if (number is None or number != number  # NaN
-                or (above is not None and number <= above)
-                or (low is not None and number < low)
-                or (high is not None and number > high)):
-            problems.append(f"{where} should be {wanted}, not {value!r}.")
+            number = math.nan
+        used = clamp(kind, number)
+        if not math.isfinite(used):  # not a number, or infinite with no limit to stop at
+            report.problems.append(f"{where} should be a number, not {value!r}.")
+        elif used != number:
+            report.warnings.append(out_of_range(where, number, used))
+            return used
+        elif isinstance(value, str):  # "96", quoted in the file
+            return int(number) if number.is_integer() else number
+        return value
     return check
 
 
 def _one_of(choices: Iterable[str], *, any_case: bool = False) -> Check:
     names = list(choices)
 
-    def check(value, where, problems):
+    def check(value, where, report):
         name = value.strip().lower() if any_case and isinstance(value, str) else value
         if name not in names:
-            problems.append(f"{where}: {not_one_of(value, names)}")
+            report.problems.append(f"{where}: {not_one_of(value, names)}")
+        return value
     return check
 
 
-def _instrument(value, where, problems):
-    _text(value, where, problems)
+def _instrument(value, where, report):
+    _text(value, where, report)
     if isinstance(value, (str, int)) and not isinstance(value, bool):
         try:
             resolve_instrument(str(value))
         except SpecError as exc:
-            problems.append(f"{where}: {exc}")
+            report.problems.append(f"{where}: {exc}")
+    return value
 
 
-def _key(value, where, problems):
+def _key(value, where, report):
     try:
         parse_key_name(str(value))
     except ValueError as exc:
-        problems.append(f"{where}: {exc}")
+        report.problems.append(f"{where}: {exc}")
+    return value
 
 
-def _fill(value, where, problems):
-    if isinstance(value, bool) or not re.fullmatch(
-            r"(\d+(\.\d*)?|\.\d+)\s*(bars?)?", str(value).strip().lower()):
-        problems.append(f"{where} should be a length in bars, like 1 or '2bars', not {value!r}.")
+def _fill(value, where, report):
+    length = None if isinstance(value, bool) else re.fullmatch(
+        r"(-?(\d+(\.\d*)?|\.\d+))\s*(bars?)?", str(value).strip().lower())
+    if not length:
+        report.problems.append(
+            f"{where} should be a length in bars, like 1 or '2bars', not {value!r}.")
+    elif float(length[1]) < 0:
+        return _number(0.0)(float(length[1]), where, report)
+    return value
 
 
 # --- checks that hold other checks ----------------------------------------------------
 
 def _list_of(item: Check) -> Check:
-    def check(value, where, problems):
+    def check(value, where, report):
         if not isinstance(value, list):
-            problems.append(f"{where} should be a list, not {value!r}.")
-            return
-        for i, entry in enumerate(value):
-            item(entry, f"{where} #{i + 1}", problems)
+            report.problems.append(f"{where} should be a list, not {value!r}.")
+            return value
+        return [item(entry, f"{where} #{i + 1}", report) for i, entry in enumerate(value)]
     return check
 
 
 def _or_none(inner: Check) -> Check:
     """``inner``, or left empty (``null``) for none."""
-    def check(value, where, problems):
-        if value is not None:
-            inner(value, where, problems)
+    def check(value, where, report):
+        return value if value is None else inner(value, where, report)
     return check
 
 
 def _or_blank(inner: Check) -> Check:
     """``inner``, or switched off with ``null``, ``false`` or ``""``."""
-    def check(value, where, problems):
-        if not (value is None or value is False or value == ""):
-            inner(value, where, problems)
+    def check(value, where, report):
+        blank = value is None or value is False or value == ""
+        return value if blank else inner(value, where, report)
     return check
 
 
 def _group(settings: dict[str, Check]) -> Check:
-    def check(value, where, problems):
+    def check(value, where, report):
         if not isinstance(value, dict):
-            problems.append(f"{where} should hold settings ({', '.join(settings)}), "
-                            f"not {value!r}.")
-            return
-        _check_settings(value, settings, f"{where}.", problems)
+            report.problems.append(f"{where} should hold settings ({', '.join(settings)}), "
+                                   f"not {value!r}.")
+            return value
+        return _check_settings(value, settings, f"{where}.", report)
     return check
 
 
-def _pocket(value, where, problems):
+def _pocket(value, where, report):
     if isinstance(value, dict):  # letters are checked against the drum map at render time
-        for letter, delay in value.items():
-            _number(0.0)(delay, f"{where}.{letter}", problems)
-    else:
-        _text(value, where, problems)  # the CLI's spelling: "c:0.03,d:0.02"
+        return {letter: _number(0.0)(delay, f"{where}.{letter}", report)
+                for letter, delay in value.items()}
+    return _text(value, where, report)  # the CLI's spelling: "c:0.03,d:0.02"
 
 
 # --- the format ----------------------------------------------------------------------
 
+def _shared(setting: Setting) -> Check:
+    """The check for a setting from the table. One that is empty by default can
+    be left empty."""
+    match setting.kind:
+        case Flag():
+            return _flag
+        case Number(low, high):
+            return _number(low, high)
+        case Choice(names):
+            return _one_of(names)
+        case ListOf(names):
+            check = _list_of(_one_of(names) if names else _text)
+        case _:
+            check = _text
+    return check if setting.default else _or_blank(check)
+
+
+# The shared settings a song writes in its own way.
+_OWN_FORM: dict[str, Check] = {
+    "instrument": _instrument,
+    "voice_instrument": _or_blank(_group(dict.fromkeys(VOICE_ORDER, _instrument))),
+    "perc_pocket": _or_blank(_pocket),
+}
+
+# Every shared setting's check, under its place in a song; a group is a dict.
+_SHARED: dict = {}
+for _setting in SETTINGS:
+    if _setting.song:
+        _put(_SHARED, _setting.song, _OWN_FORM.get(_setting.name) or _shared(_setting))
+
 _share = _number(0.0, 1.0)
-_midi_value = _number(0, 127)
+_mix = _group(dict.fromkeys(MIX_CONTROLS, _number(0, 127)))
+
+# These apply to the whole song, so only its ``defaults`` can set them.
+SONG_WIDE: dict[str, Check] = {name: _SHARED.pop(name) for name in ("swing", "pan_spread")}
 
 # What a section (or a block, or one form entry's overrides) can set.
 SECTION: dict[str, Check] = {
     "name": _text,
     "keys": _or_none(_text),  # build_spec says which section is missing its chords
-    "bars": _or_none(_number(above=0)),
-    "repeat": _or_none(_number(above=0)),
-    "tempo": _number(above=0),
-    "chord_length": _one_of(DUR_MAP),
-    "instrument": _instrument,
-    "voices": _or_none(_group(dict.fromkeys(VOICE_ORDER, _instrument))),
-    "satb": _one_of(SATB_STYLES),
-    "counterpoint": _group({
-        "step": _number(above=0), "suspension_prob": _share, "anticipation_prob": _share}),
-    "bass": _group({
-        "style": _one_of(BASS_STYLES), "step": _number(above=0), "lock_kick": _flag}),
-    "chords": _list_of(_one_of(CHORD_FAMILIES)),
-    "chords_order": _one_of(CHORD_ORDERS),
-    "perc": _or_none(_group({
-        "main": _or_blank(_text), "interrupters": _or_none(_list_of(_text)),
-        "fill_rate": _share, "ghost_rate": _share, "ghost_note": _text,
-        "pocket": _or_blank(_pocket)})),
+    "bars": _or_none(_number(0.25)),
+    "repeat": _or_none(_number(0.25)),
+    **{name: _group(check) if isinstance(check, dict) else check
+       for name, check in _SHARED.items()},
+    "perc": _or_none(_group(_SHARED["perc"])),
     "feel": _or_blank(_one_of(FEEL_PRESETS, any_case=True)),
     "key": _or_blank(_key),
     "mode": _or_blank(_one_of(SCALES, any_case=True)),
@@ -185,59 +287,70 @@ SECTION: dict[str, Check] = {
         "instrument": _instrument, "motif": _or_blank(_text), "density": _share,
         "rests": _share, "register": _one_of(LEAD_REGISTERS, any_case=True)})),
     "dynamics": _or_none(_group({"intensity": _number(0.0)})),
-    "mix": _or_none(_group(dict.fromkeys(
-        (*VOICE_ORDER, "lead", "drums"), _group(dict.fromkeys(MIX_CONTROLS, _midi_value))))),
+    "mix": _or_none(_group(dict.fromkeys((*VOICE_ORDER, "lead", "drums"), _mix))),
     "transition": _or_none(_group({"fill": _or_blank(_fill), "crash": _or_none(_flag)})),
 }
-
-# These apply to the whole song, so only its ``defaults`` can set them.
-SONG_WIDE: dict[str, Check] = {"swing": _number(0.0, 0.75), "pan_spread": _share}
 
 DEFAULTS: dict[str, Check] = {**SECTION, **SONG_WIDE}
 
 
-def _sections(value, where, problems):
-    if isinstance(value, list):
-        for i, section in enumerate(value):
-            if isinstance(section, dict):  # build_spec reports one that isn't
-                name = section.get("name")
-                _check_settings(section, SECTION,
-                                f"Section {name!r}: " if name else f"Section {i + 1}: ", problems)
+def _sections(value, where, report):
+    if not isinstance(value, list):
+        return value  # build_spec asks for a list
+    out = []
+    for i, section in enumerate(value):
+        if isinstance(section, dict):  # build_spec reports one that isn't
+            name = section.get("name")
+            section = _check_settings(
+                section, SECTION, f"Section {name!r}: " if name else f"Section {i + 1}: ", report)
+        out.append(section)
+    return out
 
 
-def _blocks(value, where, problems):
+def _blocks(value, where, report):
+    if not isinstance(value, dict):
+        return value
+    out = {}
+    for name, block in value.items():
+        if isinstance(block, dict):
+            block = _check_settings(block, SECTION, f"Block {name!r}: ", report)
+        else:
+            report.problems.append(
+                f"Block {name!r} should hold a section's settings, not {block!r}.")
+        out[name] = block
+    return out
+
+
+def _form(value, where, report):
+    if not isinstance(value, list):
+        return value
+    out = []
+    for i, entry in enumerate(value):
+        if isinstance(entry, dict):  # {block: overrides}; _expand_form checks the shape
+            entry = {name: _check_settings(overrides, SECTION,
+                                           f"Form entry {i + 1} ({name}): ", report)
+                     if isinstance(overrides, dict) else overrides
+                     for name, overrides in entry.items()}
+        out.append(entry)
+    return out
+
+
+def _defaults(value, where, report):
     if isinstance(value, dict):
-        for name, block in value.items():
-            if isinstance(block, dict):
-                _check_settings(block, SECTION, f"Block {name!r}: ", problems)
-            else:
-                problems.append(f"Block {name!r} should hold a section's settings, not {block!r}.")
+        return _check_settings(value, DEFAULTS, "defaults.", report)
+    report.problems.append(f"defaults should hold settings, not {value!r}.")
+    return value
 
 
-def _form(value, where, problems):
-    if isinstance(value, list):
-        for i, entry in enumerate(value):
-            if isinstance(entry, dict):  # {block: overrides}; _expand_form checks the shape
-                for name, overrides in entry.items():
-                    if isinstance(overrides, dict):
-                        _check_settings(overrides, SECTION,
-                                        f"Form entry {i + 1} ({name}): ", problems)
-
-
-def _defaults(value, where, problems):
-    if isinstance(value, dict):
-        _check_settings(value, DEFAULTS, "defaults.", problems)
-    else:
-        problems.append(f"defaults should hold settings, not {value!r}.")
-
+_seconds = _shared(next(s for s in SETTINGS if s.name == "seconds"))
 
 # The top level of a song file.
 SONG: dict[str, Check] = {
     "title": _or_none(_text),
     "description": _or_none(_text),
-    "tempo": _number(above=0),
+    "tempo": SECTION["tempo"],
     "soundfont": _or_none(_text),
-    "length": _or_none(_group({"seconds": _number(above=0)})),
+    "length": _or_none(_group({"seconds": _seconds})),
     "defaults": _or_none(_defaults),
     "sections": _sections,
     "blocks": _blocks,
@@ -246,27 +359,35 @@ SONG: dict[str, Check] = {
 
 
 def _check_settings(values: dict, settings: dict[str, Check], prefix: str,
-                    problems: list[str]) -> None:
-    """Check each of ``values`` with the setting it names; ``prefix`` says
-    where they are in the song."""
+                    report: Report) -> dict:
+    """Check each of ``values`` with the setting it names, and return the
+    values to use; ``prefix`` says where they are in the song."""
+    out = {}
     for name, value in values.items():
         check = settings.get(name)
         if check:
-            check(value, f"{prefix}{name}", problems)
+            value = check(value, f"{prefix}{name}", report)
         elif settings is SONG and name in DEFAULTS:
-            problems.append(f"'{name}' goes under 'defaults' (or in a section).")
+            report.problems.append(f"'{name}' goes under 'defaults' (or in a section).")
         elif settings is SECTION and name in SONG_WIDE:
-            problems.append(f"{prefix}{name} is set for the whole song: put it under 'defaults'.")
+            report.problems.append(
+                f"{prefix}{name} is set for the whole song: put it under 'defaults'.")
         else:
-            problems.append(f"{prefix}{name} isn't a setting.{did_you_mean(name, settings)}"
-                            f" Settings here: {', '.join(settings)}.")
+            report.problems.append(f"{prefix}{name} isn't a setting.{did_you_mean(name, settings)}"
+                                   f" Settings here: {', '.join(settings)}.")
+        out[name] = value
+    return out
 
 
-def check_song(song: object) -> None:
-    """Raise :class:`errors.InvalidSongError` listing, one per line, every
-    setting in ``song`` (a parsed song file) that doesn't exist or has a value
-    it can't take.
+def check_song(song: object) -> tuple[dict, list[str]]:
+    """``song`` (a parsed song file) with every out-of-range number moved to its
+    nearest limit, and a warning for each. ``song`` itself is left as it is.
 
+    Raises :class:`errors.InvalidSongError` listing, one per line, every setting
+    that doesn't exist or has a value it can't take.
+
+    >>> check_song({"sections": [{"name": "A", "keys": "C", "tempo": 5000}]})[1]
+    ["Section 'A': tempo: 5000 is above the maximum, using 960."]
     >>> check_song({"sections": [{"name": "A", "keys": "C", "bass": {"style": "wlaking"}}]})
     Traceback (most recent call last):
     ...
@@ -275,7 +396,8 @@ follow, none, root, octaves, fifths, walking, arp. Did you mean 'walking'?
     """
     if not isinstance(song, dict):
         raise InvalidSongError("Song file must be a mapping at the top level.")
-    problems: list[str] = []
-    _check_settings(song, SONG, "", problems)
-    if problems:
-        raise InvalidSongError("\n".join(problems))
+    report = Report()
+    checked = _check_settings(song, SONG, "", report)
+    if report.problems:
+        raise InvalidSongError("\n".join(report.problems))
+    return checked, report.warnings

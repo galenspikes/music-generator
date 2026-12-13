@@ -127,6 +127,14 @@ def test_a_song_with_a_typo_exits_naming_it(slug, tmp_path, capsys):
     assert "Did you mean 'instrument'?" in capsys.readouterr().err
 
 
+def test_an_out_of_range_number_in_a_song_warns_and_renders(slug, tmp_path, caplog):
+    song = tmp_path / "song.yml"
+    song.write_text("sections: [{name: a, keys: C, bars: 1, tempo: 5000}]\n", encoding="utf-8")
+    _run(["--song", str(song), "--out", slug])
+    _assert_valid_midi(slug)
+    assert "WARNING: Section 'a': tempo: 5000 is above the maximum, using 960." in caplog.text
+
+
 def test_render_counterpoint_voicing(slug):
     """Test counterpoint voice leading mode."""
     _run(["--keys", "C::maj,F::maj,G::maj",

@@ -105,6 +105,9 @@ class TestSongs:
             # patch loaded before it stays on the rack
             "swing": 0.0, "pan_spread": 0.0, "bass_lock_kick": False, "no_perc": False,
             "perc_ghost_rate": 0.0, "perc_ghost_note": "c", "perc_pocket": None,
+            "chords": ["triads", "sevenths"], "chords_order": "roundrobin",
+            "counterpoint_step": 0.5, "counterpoint_suspension_prob": 0.3,
+            "counterpoint_anticipation_prob": 0.25,
         }
 
     def test_a_feel_shows_up_as_the_values_it_stands_for(self, songs):
