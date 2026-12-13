@@ -123,16 +123,6 @@ def test_normalization_dense_disables_split_stems():
     assert args.split_stems is False
 
 
-def test_normalization_clamps_counterpoint_probs():
-    args = build_parser().parse_args([])
-    args.satb_style = "counterpoint"
-    args.counterpoint_suspension_prob = 5.0   # out of range
-    args.counterpoint_anticipation_prob = -2.0
-    apply_arg_normalization(args)
-    assert 0.0 <= args.counterpoint_suspension_prob <= 1.0
-    assert 0.0 <= args.counterpoint_anticipation_prob <= 1.0
-
-
 # --- SpecError: shared builders don't leak SystemExit into the platform --------
 
 def test_build_flat_midi_bad_voice_instrument_raises_specerror():

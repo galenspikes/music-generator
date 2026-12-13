@@ -165,6 +165,7 @@ body {
 .toast-success .toast-icon { color: var(--accent-ok); }
 .toast-error { border-color: color-mix(in srgb, var(--accent-warn) 50%, var(--line-hi)); }
 .toast-error .toast-icon { color: var(--accent-warn); }
+.toast-warning .toast-icon { color: var(--accent); }
 .toast-info .toast-icon { color: var(--accent); }
 .toast-body { flex: 1; min-width: 0; }
 .toast-msg { line-height: 1.4; word-break: break-word; }

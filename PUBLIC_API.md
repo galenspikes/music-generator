@@ -21,7 +21,7 @@ files under `output/` are touched. Import each name from its module.
 | `generator_api` | `generate(spec) -> GenerationResult` | spec dict (CLI flag names as keys) → MIDI bytes + track info + warnings + envelope. Raises `GenerationError`. |
 | `generator_api` | `validate(spec) -> ValidationResult` | Can this spec generate? Failure message/suggestion, never raises. |
 | `generator_api` | `generate_song(doc) -> GenerationResult` | Render an in-memory song document (defaults + sections). Raises `GenerationError`. |
-| `param_schema` | `parameter_schema() -> list[dict]` | Every controllable flag, introspected from the CLI parser. |
+| `param_schema` | `parameter_schema() -> list[dict]` | Every setting on the web rack, from the `settings` table. |
 | `param_schema` | `namespace_from_spec(spec)` | A JSON spec → the `argparse.Namespace` the engine takes. |
 | `token_inspect` | `parse_keys(keys, mode) -> dict` | Chord chart → structured chips/segments for editors. Never raises. |
 | `token_inspect` | `parse_perc(pattern, kind) -> dict` | Percussion / interrupter motif → per-token structured info. Never raises. |
@@ -70,6 +70,7 @@ explicit context passing — expect keyword-only *additions*:
   `drums_block`, `play_voice_note`, `save`, `write_stems`)
 - `percussion.timeline.build_perc_from_args` and the `build_drum_timeline_*` family
 - `flat_render.build_flat_midi(args)`
+- `settings.SETTINGS`, `clamp_settings(args)`
 - `params.build_parser()`, `apply_vamp(args, is_set)`,
   `apply_arg_normalization(args)`, `resolve_keys_preset(args)`,
   `song_overrides_from_args(args, include)`, `args_from_song_defaults(defaults)`

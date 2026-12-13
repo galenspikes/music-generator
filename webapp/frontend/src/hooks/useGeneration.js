@@ -20,6 +20,7 @@ export function useGeneration(pushToast) {
   const vizRef = useRef(null);
   const startedRef = useRef(0);
   const requestRef = useRef(0);
+  const warnedRef = useRef("");
 
   const stop = () => {
     try { playerRef.current && playerRef.current.stop(); } catch (_) { /* not ready yet */ }
@@ -32,6 +33,16 @@ export function useGeneration(pushToast) {
     setDownloadUrl((old) => { if (old) URL.revokeObjectURL(old); return url; });
     setTracks(data.tracks || []);
     setEnvelope(data.envelope || []);
+  };
+
+  // What the engine had to change to play the take (an out-of-range value).
+  // The patch renders on every edit, so say it once, not on every take.
+  const warn = (warnings) => {
+    const text = warnings.join("\n");
+    if (text && text !== warnedRef.current) {
+      pushToast({ type: "warning", message: warnings.join(" "), ttl: 8000 });
+    }
+    warnedRef.current = text;
   };
 
   // Structured errors get a friendly headline and a 💡 suggestion, with the
@@ -62,6 +73,7 @@ export function useGeneration(pushToast) {
       const data = await postJson(url, payload);
       if (id !== requestRef.current) return null;
       load(data);
+      warn(data.warnings || []);
       setStatus("ready");
       return data;
     } catch (err) {

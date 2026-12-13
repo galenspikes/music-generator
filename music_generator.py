@@ -24,6 +24,7 @@ from musicgen.flat_render import build_flat_midi
 from musicgen.params import (
     apply_arg_normalization, apply_vamp, build_parser, cli_set_predicate, resolve_keys_preset,
     song_overrides_from_args)
+from musicgen.settings import clamp_settings
 from musicgen.percussion.drum_map import set_active_drum_map
 
 log = logging.getLogger("music_generator")
@@ -210,6 +211,8 @@ def _run(ap, args):
     else:
         set_active_drum_map(None)
 
+    for warning in clamp_settings(args):
+        log.warning(f"WARNING: {warning}")
     counterpoint_forced_split = apply_arg_normalization(args)
 
     if args.seed is not None:

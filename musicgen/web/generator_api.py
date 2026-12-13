@@ -42,6 +42,7 @@ from musicgen.web.param_schema import namespace_from_spec, song_values
 from musicgen.params import (
     apply_arg_normalization, apply_vamp, resolve_keys_preset, song_overrides_from_args)
 from musicgen.percussion.drum_map import DEFAULT_PERC_LIB, load_drum_map_from
+from musicgen.settings import clamp_settings, out_of_range
 from musicgen.song_schema import check_song
 from musicgen.web.results import (
     GenerationResult, ValidationResult, result_from_bytes, result_from_midi)
@@ -110,32 +111,9 @@ def generate(spec: dict) -> GenerationResult:
     return result
 
 
-# Resource bounds for the web boundary (the UI advertises 4–600s and
-# 40–300bpm via param_schema.PARAM_ANNOTATIONS; these are the hard caps behind them).
-# The CLI is not bound by these — it drives the engine directly.
+# The longest piece the web app renders (the rack's dial stops here too). The
+# CLI has no limit: it drives the engine directly.
 _MAX_SECONDS = 600.0
-_MAX_BPM = 960
-
-
-def _check_bounds(args) -> None:
-    """Reject non-positive or resource-abusive duration/tempo up front,
-    as a structured error — a fuzzed spec like ``seconds=-1.5`` used to
-    'succeed' with a nonsense negative-duration result, and ``seconds=1e6``
-    would happily try to render a twelve-day piece."""
-    seconds = float(args.seconds)
-    if not (0.0 < seconds <= _MAX_SECONDS):
-        raise GenerationError(
-            f"seconds must be between 0 and {_MAX_SECONDS:.0f}, got {seconds}",
-            error_type="invalid_argument",
-            suggestion=f"Pick a length from 1 to {_MAX_SECONDS:.0f} seconds.",
-            code="ERR_ARG_001")
-    bpm = float(args.bpm)
-    if not (0.0 < bpm <= _MAX_BPM):
-        raise GenerationError(
-            f"bpm must be between 1 and {_MAX_BPM}, got {bpm}",
-            error_type="invalid_argument",
-            suggestion="Pick a tempo between 40 and 300 BPM.",
-            code="ERR_ARG_002")
 
 
 def _generate_impl(spec: dict) -> GenerationResult:
@@ -163,6 +141,7 @@ def _generate_impl(spec: dict) -> GenerationResult:
 
     resolve_keys_preset(args)
 
+    warnings = clamp_settings(args)
     apply_arg_normalization(args)
     # Per-request context: a private drum map and (when seeded) a private
     # Random. random.Random(seed) yields the same stream random.seed(seed)
@@ -180,6 +159,7 @@ def _generate_impl(spec: dict) -> GenerationResult:
             song_yaml_text or Path(args.song).read_text(encoding="utf-8"))
         check_song(raw)  # before reading its values
         own = namespace_from_spec(song_values(raw))
+        clamp_settings(own)  # as args were, so the two compare
 
         def changed(dest: str) -> bool:
             return dest in spec and getattr(args, dest) != getattr(own, dest)
@@ -192,10 +172,14 @@ def _generate_impl(spec: dict) -> GenerationResult:
             out = str(Path(tmp) / "song.mid")
             arrangement.render(song_spec, out, rng=rng, drum_map=drum_map)
             data = Path(out).read_bytes()
-        return result_from_bytes(data, "song")
+        result = result_from_bytes(data, "song")
+        result.warnings.extend(warnings)
+        return result
 
     # ----- flat (chord progression) -----
-    _check_bounds(args)  # songs use their own section lengths; flat only
+    if args.seconds > _MAX_SECONDS:  # songs use their own section lengths
+        warnings.append(out_of_range("seconds", args.seconds, _MAX_SECONDS))
+        args.seconds = _MAX_SECONDS
     midi, _meta = build_flat_midi(args, rng=rng, drum_map=drum_map)
     if args.full_progression:
         result_mode = "full-progression"
@@ -203,7 +187,9 @@ def _generate_impl(spec: dict) -> GenerationResult:
         result_mode = "random-roots"
     else:
         result_mode = "progression"
-    return result_from_midi(midi, float(args.seconds), result_mode)
+    result = result_from_midi(midi, float(args.seconds), result_mode)
+    result.warnings.extend(warnings)
+    return result
 
 
 

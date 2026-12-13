@@ -8,7 +8,7 @@ or a ``sys.argv`` hack. Endpoints:
 
     GET  /api/health
     GET  /api/vocab     chord recipes + drum letters (editor hints)
-    GET  /api/schema    every parameter, introspected from the CLI parser
+    GET  /api/schema    every control on the rack, from the settings table
     POST /api/validate  does this spec parse? (inline editor feedback)
     POST /api/generate  spec -> { midi (base64), tracks, duration, warnings }
     POST /api/audio     spec -> WAV bytes (in-process synth; no FluidSynth)

@@ -1,0 +1,72 @@
+"""settings: the one table of generation settings, and what happens to a number
+past its limits: it moves to the nearest one, and a warning says so."""
+
+import argparse
+import re
+from pathlib import Path
+
+import pytest
+
+from musicgen.params import build_parser
+from musicgen.settings import SETTINGS, Number, clamp, clamp_settings, read_value
+
+NUMBERS = [s for s in SETTINGS if isinstance(s.kind, Number)]
+
+
+def test_names_and_flags_are_unique():
+    assert len({s.name for s in SETTINGS}) == len({s.option for s in SETTINGS}) == len(SETTINGS)
+
+
+def test_every_setting_is_a_flag_with_its_default():
+    args = vars(build_parser().parse_args([]))
+    assert args == {s.name: s.default for s in SETTINGS}
+
+
+def test_every_default_is_a_value_the_setting_takes():
+    for s in SETTINGS:
+        assert read_value(s, s.default) == s.default, s.name
+
+
+def test_parsing_never_changes_the_table():
+    args = build_parser().parse_args(["--voice-instrument", "bass=bass"])
+    args.chords.append("sus")
+    assert build_parser().parse_args([]).voice_instrument == []
+    assert build_parser().parse_args([]).chords == ["triads"]
+
+
+def test_an_on_by_default_flag_can_be_turned_off():
+    assert build_parser().parse_args(["--no-split-stems"]).split_stems is False
+
+
+def test_a_dial_stays_within_the_hard_limits():
+    for s in NUMBERS:
+        for stop in (s.rack.low, s.rack.high):
+            assert stop is None or clamp(s.kind, stop) == stop, s.name
+
+
+@pytest.mark.parametrize("name, value, used, warning", [
+    ("swing", 5.0, 0.75, "swing: 5 is above the maximum, using 0.75."),
+    ("swing", -0.1, 0.0, "swing: -0.1 is below the minimum, using 0."),
+    ("bpm", 0, 20, "bpm: 0 is below the minimum, using 20."),
+    ("pan_spread", float("inf"), 1.0, "pan_spread: inf is above the maximum, using 1."),
+    ("counterpoint_step", 0.0, 0.1, "counterpoint_step: 0 is below the minimum, using 0.1."),
+])
+def test_out_of_range_moves_to_the_nearest_limit_and_says_so(name, value, used, warning):
+    args = argparse.Namespace(**{name: value})
+    assert clamp_settings(args) == [warning]
+    assert getattr(args, name) == used
+
+
+def test_values_in_range_are_left_alone():
+    args = build_parser().parse_args([])
+    before = dict(vars(args))
+    assert clamp_settings(args) == [] and vars(args) == before
+
+
+def test_the_cli_reference_is_up_to_date():
+    # docs/reference/cli-reference.md is captured from --help.
+    def squash(text):
+        return re.sub(r"\s+", "", text)  # argparse wraps anywhere, even at hyphens
+    page = squash(Path("docs/reference/cli-reference.md").read_text(encoding="utf-8"))
+    stale = [s.name for s in SETTINGS if s.option not in page or squash(s.help) not in page]
+    assert stale == []

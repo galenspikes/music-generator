@@ -112,6 +112,12 @@ def test_render_song_no_perc_silences_drums(slug, tmp_path):
     assert not drum_notes
 
 
+def test_an_out_of_range_flag_warns_and_renders(slug, caplog):
+    _run(["--keys", "C::maj7", "--seconds", "2", "--swing", "5", "--no-play", "--out", slug])
+    _assert_valid_midi(slug)
+    assert "WARNING: swing: 5 is above the maximum, using 0.75." in caplog.text
+
+
 def test_a_song_with_a_typo_exits_naming_it(slug, tmp_path, capsys):
     song = tmp_path / "song.yml"
     song.write_text("sections: [{name: a, keys: C, intrument: flute}]\n", encoding="utf-8")

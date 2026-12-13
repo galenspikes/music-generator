@@ -1,7 +1,12 @@
 # CLI reference
 
 *Reference — the command-line flags for the generator and the audio render
-wrapper. Captured from `--help`; regenerate when flags change.*
+wrapper. Captured from `--help`; regenerate when flags change. Every generator
+flag is defined in `musicgen/settings.py`.*
+
+A number past a setting's limit doesn't stop the render: the nearest limit is
+used and a warning says so (`WARNING: swing: 5 is above the maximum, using
+0.75.`).
 
 Duration codes used by `--chord-length` and throughout the token DSL:
 `w`=whole, `h`=half, `q`=quarter, `e`=eighth, `s`=sixteenth, `t`=thirty-second.
@@ -45,24 +50,22 @@ usage: music_generator.py [-h] [--song SONG] [--keys KEYS] [--random-roots]
                           [--split-stems] [--no-split-stems] [--swing SWING]
                           [--pan-spread PAN_SPREAD] [--stems]
 
-Harmony + Percussion generator (independent parts, SATB, interrupters).
+Harmony + percussion generator (independent parts, SATB, interrupters).
 
 options:
   -h, --help            show this help message and exit
-  --song SONG           Path to a YAML song file (arrangement of sections).
-                        When set, section-based rendering is used and most
-                        other flags are ignored.
-  --keys KEYS           Comma list of keys/chords (e.g.
-                        'C::maj7,F::maj7,G::13'), cycled to fill the piece.
-                        Without it the home chord (C::maj7) is held. Ignored
-                        if --random-roots is set.
-  --random-roots        Shuffle a circle-of-fifths for the chord roots each
-                        run, ignoring --keys. Loops to fill the piece.
-  --full-progression    Play the --keys chart through once with no
-                        looping/repeats, instead of cycling it (with --random-
-                        roots: one shuffled circle-of-fifths walk).
+  --song SONG           Path to a song file (YAML): an arrangement of
+                        sections. Most other settings don't apply to a song.
+  --keys KEYS           The chord progression, in the token grammar (e.g.
+                        'C::maj7, A::min9, D::min7, G::13'). The heart of the
+                        patch. Cycled to fill the piece; empty holds the home
+                        chord (C::maj7). Ignored if random roots is on.
+  --random-roots        Ignore the keys and shuffle a circle of fifths for the
+                        chord roots instead: a new take every run.
+  --full-progression    Play the keys through once instead of cycling them
+                        (with random roots: one shuffled circle of fifths).
   --keys-preset KEYS_PRESET
-                        Name of preset from library/keys_presets.json
+                        Name of a progression from library/keys_presets.json.
   --vamp CHORDS         Hold a chord (or a short vamp) literally, e.g. --vamp
                         C::maj7: the home with these chords, the same voicing
                         on every hit and nothing added. Other flags still
@@ -70,112 +73,124 @@ options:
                         combinable with --song, --keys, --random-roots,
                         --full-progression or --keys-preset.
   --chords {chromatic-mediants,extended-chords,triads,sevenths,ninths,quartal,sus,add6,lyd-dom} [{chromatic-mediants,extended-chords,triads,sevenths,ninths,quartal,sus,add6,lyd-dom} ...]
-                        Chord families to use.
+                        The chord families a bare root (C, Gm) draws from. A
+                        root with a recipe (C::maj7) is played as written.
   --chords-order {random,roundrobin}
-                        How to pick among multiple chord families each step.
+                        With several chord families on, how the next one is
+                        chosen: random, or roundrobin (cycles through them in
+                        turn).
   --instrument INSTRUMENT
-                        GM program: name alias (e.g., 'strings', 'flute') or
-                        0–127
+                        The sound for the harmony: a short name like 'epiano'
+                        or 'strings', a General MIDI name, or a program number
+                        0-127.
   --voice-instrument VOICE=NAME
-                        Per-voice instrument override, e.g. --voice-instrument
-                        bass=bass (repeatable). Voices: soprano, alto, tenor,
-                        bass. Voices not set use --instrument. Requires split
-                        stems (the default).
+                        A voice's own instrument, e.g. bass=slapbass. Voices:
+                        soprano, alto, tenor, bass; the rest use the main
+                        instrument. Needs split stems.
   --bass-style {follow,none,root,octaves,fifths,walking,arp}
-                        Bass line generator: 'follow' (bass tracks the SATB
-                        voicing), 'none' (no bass voice at all — in SATB
-                        voicing that drops the chord's lowest voice, usually
-                        its root), or an independent line: root, octaves,
-                        fifths, walking, arp. Requires split stems.
+                        How the bass line is built: 'follow' tracks the
+                        harmony; root, octaves, fifths, walking and arp are
+                        independent lines. 'none' drops the bass entirely
+                        (usually the chord's root). Needs split stems.
   --bass-step BASS_STEP
-                        Subdivision (in beats) for the bass line when --bass-
-                        style is not 'follow' (0.5 = eighths, 1.0 = quarters).
-  --bass-lock-kick      Lock the independent bass line's timing to the drum
-                        pattern's kick hits instead of the even --bass-step
-                        subdivision (pitch pattern is unchanged). Requires
-                        --bass-style other than 'follow'/'none'.
-  --bpm BPM
+                        Bass note speed, in beats: 0.5 = eighths, 1 =
+                        quarters. Ignored when the bass style is 'follow'.
+  --bass-lock-kick      Time the bass line to the kick drum instead of the
+                        even bass step. Needs a bass style other than 'follow'
+                        or 'none'.
+  --bpm BPM             Tempo, in beats per minute: higher is faster.
   --chord-length {w,h,q,e,s,t}
+                        How long each chord rings before the next: w=whole,
+                        h=half, q=quarter, e=eighth, s=sixteenth, t=thirty-
+                        second. Shorter = busier.
   --chord-interrupters [CHORD_INTERRUPTERS ...]
-                        Motifs like "ec,er,sc" (multiple allowed)
+                        Rhythm motifs like 'ec,er,sc' that break up the chord
+                        changes; how often is the chord fill rate.
   --satb-style {block,static,counterpoint,arpeggio}
-                        Voicing style for SATB harmony: static (the default:
-                        voice-leads between chords and holds the voicing
-                        across an unchanged chord), block (also re-voices a
-                        repeated chord each hit), or counterpoint/arpeggio
-                        lines.
+                        How the four voices move. Static = hold one voicing
+                        while the chord stays (no wobble). Block = re-voice
+                        every hit. Counterpoint / arpeggio = flowing,
+                        independent melodic lines.
   --voicing {satb,dense}
-                        satb = 4-voice voicing (default). dense = sound EVERY
-                        chord tone spread across the register (full
-                        11ths/13ths, quartal, clusters, mystic/messiaen) on
-                        one timbre — for rich, colorful harmony.
+                        SATB = clean 4-voice harmony. Dense = sounds every
+                        chord tone across the register (lush 11ths/13ths,
+                        clusters) on one timbre: richer and more complex.
   --counterpoint-step COUNTERPOINT_STEP
-                        Subdivision length in beats when using counterpoint
-                        SATB style.
+                        How fast counterpoint and arpeggio lines move, in
+                        beats per note: lower is faster and busier.
   --counterpoint-suspension-prob COUNTERPOINT_SUSPENSION_PROB
-                        Probability per voice that a chord change introduces a
-                        suspension (0–1).
+                        Chance (0-1) that a counterpoint voice holds its note
+                        through a chord change (a suspension) for tension.
   --counterpoint-anticipation-prob COUNTERPOINT_ANTICIPATION_PROB
-                        Probability per voice that a chord change introduces
-                        an anticipation (0–1).
+                        Chance (0-1) that a counterpoint voice moves early
+                        into the next chord (an anticipation).
   --perc-main PERC_MAIN
-                        Pattern like "qk,eh,esh,er". Default: no drums.
-  --no-perc             Silence percussion entirely (same as --perc-main '').
+                        The main drum loop, as tokens (e.g. 'qb, eg, qc, eg').
+                        Empty for no drums.
+  --no-perc             Silence the percussion entirely, whatever else is set.
   --perc-interrupters [PERC_INTERRUPTERS ...]
-                        Motifs like "sh,sh,skh,sh" ...
-  --perc-lib PERC_LIB
+                        Fill motifs like 'sh,sh,skh,sh' that occasionally
+                        break up the main loop; how often is the perc fill
+                        rate.
+  --perc-lib PERC_LIB   Path to a percussion library (JSON) to use instead of
+                        library/percussion_library.json.
   --perc-main-key PERC_MAIN_KEY
+                        A named groove from the percussion library, instead of
+                        typing a pattern.
   --perc-interrupter-keys [PERC_INTR_KEYS ...]
-                        Percussion-library groove keys whose fills join the
-                        interrupters (e.g. funk:4/4:med)
+                        Percussion-library grooves whose fills join the
+                        interrupters (e.g. funk:4/4:med).
   --perc-stages [PERC_STAGES ...]
-                        Sequential percussion stages like
-                        '16:sh,sh,skh,sh|qk,er,qs,er' or '@grooveA'.
+                        Percussion that changes as the piece goes: stages like
+                        '16:sh,sh,skh,sh|qk,er,qs,er' (beats:groove|fill) or
+                        '@grooveA'.
   --perc-fill-curve PERC_FILL_CURVE
-                        Linear fill-rate ramp 'start:end' (0-1) applied across
+                        A ramp 'start:end' (0-1) for the fill rate across the
                         perc stages.
   --perc-ghost-rate PERC_GHOST_RATE
-                        0-1. Probability of filling an empty drum slot with a
-                        low-velocity ghost note (default: snare). Default=0.0
-                        (off).
+                        Chance (0-1) that an empty drum slot gets a quiet
+                        ghost note.
   --perc-ghost-note PERC_GHOST_NOTE
-                        Drum-map letter for the ghost note (default 'c' =
-                        snare).
+                        The drum letter for ghost notes (c = snare).
   --perc-pocket PERC_POCKET
-                        Lay drums back in the pocket:
-                        'letter:beats[,letter:beats...]' delays every hit of
-                        those drums, e.g. 'c:0.03' for a laid-back snare.
-                        Delay-only; applied after the pattern is built.
+                        Lay drums back behind the beat:
+                        'letter:beats[,letter:beats...]', e.g. 'c:0.03' for a
+                        laid-back snare.
   --perc-fill-rate PERC_FILL_RATE
-                        0–1. Probability a *percussion* interrupter replaces
-                        the main pattern. Default=0.00.
+                        0 = a locked, repeating groove; higher = drums swap in
+                        fill motifs more often. 1 = constantly changing.
   --velocity-mode-chords {uniform,random,human}
-                        Chord velocity behaviour: uniform, random, or
-                        humanised
+                        How hard chords are struck: uniform (even), random, or
+                        human (subtle natural variation). Reach for human on
+                        organic jazz or classical.
   --velocity-mode-drums {uniform,random,human}
-                        Drum velocity behaviour: uniform, random, or humanised
+                        How hard drums are struck: uniform (even), random, or
+                        human (subtle natural variation). Human keeps a live-
+                        drummer feel; uniform suits electronic grooves.
   --chord-fill-rate CHORD_FILL_RATE
-                        0–1. Probability a *chord* interrupter replaces the
-                        straight chord slice. Default=0.00.
-  --seconds SECONDS
-  --out OUT
+                        0 = every chord plays straight; higher = chord
+                        interrupter motifs break up the changes more often.
+  --seconds SECONDS     How long the piece runs, in seconds. Songs use their
+                        own section lengths instead.
+  --out OUT             Name for the output: files go to output/midi/NAME/.
   --overwrite           Silence the warning when the output MIDI path already
                         exists (it is overwritten either way).
-  --seed SEED
-  --sf2 SF2             Path to SoundFont (.sf2)
+  --seed SEED           The random seed. Same seed + same settings replays the
+                        exact same music; change it for a fresh variation.
+  --sf2 SF2             Path to a SoundFont (.sf2).
   --no-play             Generate MIDI only; do not launch FluidSynth.
-  --split-stems         Write SATB voices to separate MIDI tracks/channels
-                        (default).
-  --no-split-stems      Merge SATB voices into a single MIDI track.
-  --swing SWING         0–0.75. Off-beat swing: delays the 'and' of each beat
-                        (0=straight eighths, 0.5=triplet swing). Default=0.0.
+  --split-stems         On = each voice on its own MIDI track and channel
+                        (needed for per-voice instruments and an independent
+                        bass). Off = merge into one track.
+  --no-split-stems      Turn off --split-stems.
+  --swing SWING         Delays each off-beat for a swung feel. 0 = straight
+                        eighths, 0.5 = triplet swing, 0.75 at most.
   --pan-spread PAN_SPREAD
-                        0–1. Stereo width of the SATB voices across the field
-                        (0=centred/mono, 1=widest). Needs split stems.
-                        Default=0.0.
-  --stems               Also write each voice + drums as its own standalone
-                        MIDI file alongside the main output, for mixing
-                        externally. Needs split stems (the default).
+                        Spreads the voices across the stereo field. 0 =
+                        centred, 1 = wide. Needs split stems.
+  --stems               Also write each voice and the drums as its own MIDI
+                        file alongside the main output, for mixing externally.
+                        Needs split stems.
 ```
 
 ## `render.py` — generate + render audio
