@@ -141,9 +141,10 @@ def as_written(path):
     spec = arrangement.load_spec(path, vel_mode_chords="uniform", vel_mode_drums="uniform")
     rng = random.Random(7)
     events, total = arrangement.build_events(spec, rng=rng)
-    midi = MidiOut(spec.tempo, split_stems=True, swing=spec.swing, pan_spread=spec.pan_spread,
+    midi = MidiOut(spec.tempo, split_stems=True, pan_spread=spec.pan_spread,
                    with_lead=spec.with_lead, rng=rng)
-    render_events(midi, events, intensity_at=arrangement.intensity_lookup(spec))
+    render_events(midi, events, intensity_at=arrangement.intensity_lookup(spec),
+                  swing_at=arrangement.swing_lookup(spec))
     midi.flush_to_end(total)
     return midi.to_bytes()
 

@@ -23,6 +23,8 @@ from __future__ import annotations
 
 import copy
 import math
+from bisect import bisect_right
+from collections.abc import Callable
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -105,7 +107,6 @@ class SongSpec:
     vel_mode_chords: str
     vel_mode_drums: str
     sections: list[dict] = field(default_factory=list)
-    swing: float = 0.0
     pan_spread: float = 0.0
     with_lead: bool = False  # any section carries a lead -> MidiOut 5th voice
     warnings: list[str] = field(default_factory=list)  # numbers moved to a limit
@@ -269,8 +270,7 @@ def build_spec(raw: dict,
         if not isinstance(sec, dict):
             raise errors.InvalidSongError(f"Section #{i + 1} must be a mapping.")
         # Same precedence per section: defaults < section feel < explicit
-        # section values. (A per-section feel's swing is ignored — swing is
-        # song-global, read from defaults at SongSpec build time.)
+        # section values.
         sec_base = defaults
         if sec.get("feel"):
             sec_base = _deep_merge(defaults, feelmod.expand_feel(sec["feel"]))
@@ -298,7 +298,6 @@ def build_spec(raw: dict,
         vel_mode_chords=vel_mode_chords,
         vel_mode_drums=vel_mode_drums,
         sections=sections,
-        swing=float(defaults.get("swing", 0.0) or 0.0),
         pan_spread=float(defaults.get("pan_spread", 0.0) or 0.0),
         with_lead=any(isinstance(s.get("lead"), dict) for s in sections),
         warnings=warnings,
@@ -488,30 +487,35 @@ def build_events(spec: SongSpec, rng=None,
     return sort_events(events), start
 
 
-def intensity_lookup(spec: SongSpec):
-    """Return a `when_beats -> intensity` function from each section's
-    `dynamics.intensity` (see BASE_DEFAULTS), for `render_events`'s
-    `intensity_at`. Computed from section *lengths* only (chord count, not
-    the progression's randomly-picked content) so it can be called alongside
-    `build_events` on the same spec without perturbing the RNG stream.
+def _by_section(spec: SongSpec, value: Callable[[dict], float]) -> Callable[[float], float]:
+    """A ``when_beats -> value`` function: ``value`` of the section playing then.
+
+    Computed from section *lengths* only (chord count, not the progression's
+    randomly-picked content) so it can be called alongside `build_events` on
+    the same spec without perturbing the RNG stream.
     """
-    spans: list[tuple[float, float]] = []
+    ends: list[float] = []
     cursor = 0.0
     for sec in spec.sections:
         chord_len = DUR_MAP[sec["chord_length"]]
         seq_len = len(key_roots("ostinato", sec["keys"]))
-        sec_beats = _section_beats(sec, seq_len, chord_len)
-        intensity = float((sec.get("dynamics") or {}).get("intensity", 1.0))
-        spans.append((cursor + sec_beats, intensity))
-        cursor += sec_beats
+        cursor += _section_beats(sec, seq_len, chord_len)
+        ends.append(cursor - 1e-9)
+    values = [value(sec) for sec in spec.sections]
+    return lambda when: values[min(bisect_right(ends, when), len(values) - 1)]
 
-    def lookup(when: float) -> float:
-        for end, intensity in spans:
-            if when < end - 1e-9:
-                return intensity
-        return spans[-1][1] if spans else 1.0
 
-    return lookup
+def intensity_lookup(spec: SongSpec) -> Callable[[float], float]:
+    """How hard to strike at a beat: its section's ``dynamics.intensity``, for
+    `render_events`'s ``intensity_at``."""
+    return _by_section(
+        spec, lambda sec: float((sec.get("dynamics") or {}).get("intensity", 1.0)))
+
+
+def swing_lookup(spec: SongSpec) -> Callable[[float], float]:
+    """How much a beat swings: its section's ``swing``, for `render_events`'s
+    ``swing_at``. A section that starts mid-beat swings from its first whole beat."""
+    return _by_section(spec, lambda sec: float(sec.get("swing") or 0.0))
 
 
 def build_midi(spec: SongSpec, rng=None,
@@ -523,11 +527,11 @@ def build_midi(spec: SongSpec, rng=None,
                    vel_mode_chords=spec.vel_mode_chords,
                    vel_mode_drums=spec.vel_mode_drums,
                    split_stems=spec.split_stems,
-                   swing=spec.swing,
                    pan_spread=spec.pan_spread,
                    with_lead=spec.with_lead,
                    rng=rng)
-    render_events(midi, events, intensity_at=intensity_lookup(spec))
+    render_events(midi, events, intensity_at=intensity_lookup(spec),
+                  swing_at=swing_lookup(spec))
     midi.flush_to_end(total)
     return midi
 

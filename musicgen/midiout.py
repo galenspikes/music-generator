@@ -35,7 +35,6 @@ class MidiOut:
                  vel_mode_chords: str = "uniform",
                  vel_mode_drums: str = "uniform",
                  split_stems: bool = False,
-                 swing: float = 0.0,
                  pan_spread: float = 0.0,
                  with_lead: bool = False,
                  rng=None) -> None:
@@ -52,8 +51,7 @@ class MidiOut:
         Each melodic track gets tempo + volume/expression CCs at time 0,
         and pan CCs when ``pan_spread`` > 0 (0 = mono, 1 = widest, per
         VOICE_PAN_POS). ``vel_mode_chords``/``vel_mode_drums`` pick the
-        velocity humanisation ('uniform', 'random', 'human'); ``swing``
-        (0..0.75) is stored for render_events' off-beat warp. ``fname`` is
+        velocity humanisation ('uniform', 'random', 'human'). ``fname`` is
         the default save path — save() accepts an explicit one too.
 
         Example::
@@ -78,8 +76,6 @@ class MidiOut:
         # program changes, mix CCs, and stems all work on it unchanged.
         # Needs split stems (a merged ensemble has no per-voice channels).
         self.with_lead = bool(with_lead) and self.split_stems
-        # Off-beat swing warp applied in render_events (0 = straight eighths).
-        self.swing = max(0.0, min(0.75, float(swing or 0.0)))
         # Stereo spread of the SATB voices (0 = mono/centred, 1 = widest).
         self.pan_spread = max(0.0, min(1.0, float(pan_spread or 0.0)))
 

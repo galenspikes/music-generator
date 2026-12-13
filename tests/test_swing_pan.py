@@ -4,6 +4,8 @@ These are real generator parameters — they change the emitted MIDI, not just
 the browser preview — so the tests assert on the serialized event stream.
 """
 
+import pytest
+
 from musicgen.events import Note, _swing_time, apply_swing, render_events
 from musicgen.midiout import MidiOut, VOICE_PAN_POS
 
@@ -13,9 +15,9 @@ from musicgen.midiout import MidiOut, VOICE_PAN_POS
 def _soprano_onsets(swing):
     """Beat-onset (in beats) of two soprano notes at 0.0 and the off-beat 0.5,
     read back after render_events applies the swing warp."""
-    midi = MidiOut(120, None, split_stems=True, swing=swing)
+    midi = MidiOut(120, None, split_stems=True)
     events = [Note(0.0, 0.5, "soprano", 60), Note(0.5, 0.5, "soprano", 62)]
-    render_events(midi, events)
+    render_events(midi, events, swing_at=lambda beat: swing)
     midi.flush_to_end(1.0)
     ch0 = midi.chord_channels["soprano"]
     onsets, cursor = [], 0.0
@@ -50,9 +52,23 @@ def test_swing_zero_is_identity():
     assert _soprano_onsets(0.0) == [0.0, 0.5]
 
 
+def test_notes_that_met_still_meet_where_the_swing_changes():
+    # Eighths that tile eight beats, the swing changing on every one of them,
+    # and one note held across the lot.
+    amounts = [0.0, 0.5, 0.75, 0.1, 0.0, 0.0, 0.3, 0.0]
+    eighths = [Note(i / 2, 0.5, "soprano", 60) for i in range(16)]
+    held = Note(0.5, 6.0, "bass", 40)
+    *swung, held = apply_swing([*eighths, held], lambda beat: amounts[min(int(beat), 7)])
+    for before, after in zip(swung, swung[1:]):
+        assert before.when + before.dur == pytest.approx(after.when)
+    assert [n.when for n in swung[::2]] == list(range(8))
+    assert [n.when % 1 for n in swung[1::2]] == pytest.approx([(1 + s) / 2 for s in amounts])
+    assert (held.when, held.when + held.dur) == pytest.approx((0.5, 6.65))
+
+
 def test_apply_swing_recomputes_durations():
     # start+end both warped so durations stay consistent with warped positions
-    warped = apply_swing([Note(0.5, 0.5, "soprano", 60)], 0.4)
+    warped = apply_swing([Note(0.5, 0.5, "soprano", 60)], lambda beat: 0.4)
     when, dur = warped[0].when, warped[0].dur
     assert abs(when - 0.7) < 1e-6
     assert abs((when + dur) - 1.0) < 1e-6  # lands exactly on the next beat
@@ -102,7 +118,6 @@ def test_pan_spread_clamped_and_ignored_without_stems():
     assert pans == []
     # out-of-range values are clamped on the way in
     assert MidiOut(120, None, pan_spread=5.0).pan_spread == 1.0
-    assert MidiOut(120, None, swing=2.0).swing == 0.75
 
 
 def test_voice_pan_positions_are_symmetric():
@@ -119,7 +134,43 @@ def test_arrangement_spec_carries_swing_and_pan():
                         "pan_spread": 0.7},
            "sections": [{"name": "a", "repeat": 1, "keys": "C::maj"}]}
     spec = arr.build_spec(raw)
-    assert spec.swing == 0.3 and spec.pan_spread == 0.7
+    assert spec.sections[0]["swing"] == 0.3 and spec.pan_spread == 0.7
+
+
+def _offbeats(sections, **song):
+    """Where in its beat each soprano off-beat of a song in eighths falls."""
+    from musicgen import arrangement as arr
+    spec = arr.build_spec({"sections": sections, **song})
+    midi = arr.build_midi(spec)
+    when, onsets = 0, []
+    for msg in midi.chord_tracks["soprano"]:
+        when += msg.time
+        if msg.type == "note_on" and msg.velocity:
+            onsets.append(when / midi.tpb)
+    return [round(t % 1, 2) for t in onsets if t % 1]
+
+
+def test_each_section_swings_by_its_own_amount():
+    bar = {"keys": "C::maj7", "bars": 1}
+    assert _offbeats([bar, {**bar, "swing": 0.5}, bar]) == [0.5] * 4 + [0.75] * 4 + [0.5] * 4
+    # over the song's own, down to straight
+    assert (_offbeats([bar, {**bar, "swing": 0}], defaults={"swing": 0.3})
+            == [0.65] * 4 + [0.5] * 4)
+
+
+def test_a_sections_feel_brings_its_swing():
+    bar = {"keys": "C::maj7", "bars": 1}
+    assert _offbeats([bar, {**bar, "feel": "swing"}]) == [0.5] * 4 + [0.75] * 4
+    assert _offbeats([bar, {**bar, "feel": "tight"}], defaults={"feel": "swing"}) == (
+        [0.75] * 4 + [0.5] * 4)
+    assert _offbeats([{**bar, "feel": "swing", "swing": 0.2}]) == [0.6] * 4
+
+
+def test_a_section_that_starts_mid_beat_swings_from_its_first_whole_beat():
+    # 1.5 beats straight, then swung: beat 1 stays straight to its end.
+    assert _offbeats([{"keys": "C::maj7, F::maj7, G::7", "repeat": 1},
+                      {"keys": "C::maj7", "bars": 1, "swing": 0.5}]) == [
+        0.5, 0.5, 0.75, 0.75, 0.75]
 
 
 def test_api_schema_exposes_swing_and_pan():
