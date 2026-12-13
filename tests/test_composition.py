@@ -12,9 +12,8 @@ from musicgen.errors import SpecError
 from musicgen.events import CHORDS, BlockChord, Note, Rest
 from musicgen.composition import (
     CHORD_FAMILIES, build_progression, build_chord_timeline, build_harmony_events,
-    circle_of_fifths_sequence,
     make_triad, make_seventh, make_ninth, make_extended_chord, make_quartal,
-    invert_chord, next_mode_picker, compute_max_gap_beats)
+    next_mode_picker)
 from musicgen.notes import ChordDef, pc
 
 
@@ -72,32 +71,6 @@ class TestChordBuilders:
         random.seed(42)
         c2 = make_ninth(pc('C'))
         assert c1 == c2
-
-
-class TestCircleOfFifths:
-    """Test circle of fifths sequence generation."""
-
-    def test_circle_of_fifths_default_length(self):
-        """circle_of_fifths_sequence builds 48 chords by default (12 keys * 4)."""
-        seq = circle_of_fifths_sequence([])
-        assert len(seq) == 48
-
-    def test_circle_of_fifths_includes_all_pitch_classes(self):
-        """All 12 pitch classes appear in a default sequence."""
-        seq = circle_of_fifths_sequence([])
-        roots = {cd.root_pc for cd in seq}
-        assert len(roots) == 12
-
-    def test_circle_of_fifths_respects_max_chords(self):
-        """circle_of_fifths_sequence respects max_chords parameter."""
-        seq = circle_of_fifths_sequence([], max_chords=5)
-        assert len(seq) == 5
-
-    def test_circle_of_fifths_chords_are_extended(self):
-        """All chords in sequence are extended (have multiple pitch classes)."""
-        seq = circle_of_fifths_sequence([], max_chords=12)
-        for cd in seq:
-            assert len(cd.pcs) >= 3
 
 
 class TestBuildProgression:
@@ -276,29 +249,6 @@ class TestBuildHarmonyEvents:
                                                                                 (1.0, 0.5)]
 
 
-class TestInvertChord:
-    """Test chord inversion utility."""
-
-    def test_invert_chord_root_position(self):
-        """Inverting a root-position chord once rotates it."""
-        chord = [0, 4, 7]
-        inverted = invert_chord(chord, 1)
-        # After one inversion, should be [4, 7, 12]
-        assert inverted == [4, 7, 12]
-
-    def test_invert_chord_multiple_inversions(self):
-        """Multiple inversions cycle through positions."""
-        chord = [0, 4, 7]
-        inv1 = invert_chord(chord, 1)
-        inv2 = invert_chord(chord, 2)
-        assert inv1 != inv2
-
-    def test_invert_chord_empty_list(self):
-        """Empty chord returns empty."""
-        inverted = invert_chord([], 1)
-        assert inverted == []
-
-
 class TestNextModePicker:
     """Test chord-family picker logic."""
 
@@ -329,15 +279,6 @@ class TestNextModePicker:
         picker = next_mode_picker([], 'roundrobin')
         pick = picker()
         assert pick == 'extended-chords'
-
-
-class TestComputeMaxGapBeats:
-    """Test beat-gap computation for chord changes."""
-
-    def test_compute_max_gap_beats_valid(self):
-        """compute_max_gap_beats returns positive for valid inputs."""
-        gap = compute_max_gap_beats(120, 1.0)
-        assert gap > 0
 
 
 class TestRootSelection:

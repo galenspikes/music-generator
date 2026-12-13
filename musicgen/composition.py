@@ -1,9 +1,8 @@
 """Composition: progressions, chord families, and timelines.
 
-Builds chord progressions from a key plan (:func:`build_progression`,
-:func:`circle_of_fifths_sequence`) using the chord-family pickers (triads,
-sevenths, ninths, extended, quartal, sus, add6, lydian-dominant, chromatic
-mediants), then lays them onto beat timelines (:func:`build_chord_timeline`,
+Builds chord progressions from a key plan (:func:`build_progression`) using the
+chord-family pickers (triads, sevenths, ninths, extended, quartal, sus, add6,
+lydian-dominant, chromatic mediants), then lays them onto beat timelines (:func:`build_chord_timeline`,
 :func:`build_dense_timeline`) and turns those into playable harmony/bass
 events (:func:`build_harmony_events`). Depends on notes, chord_tokens and voicing.
 """
@@ -11,7 +10,7 @@ import random
 
 from musicgen.errors import SpecError
 from musicgen.events import CHORDS, BlockChord, Event, Note, lane_rests
-from musicgen.notes import ChordDef, parse_key_name, pc
+from musicgen.notes import ChordDef, parse_key_name
 from musicgen.suggest import not_one_of
 from musicgen.chord_tokens import parse_colon_key_token
 from musicgen.voicing import (
@@ -29,10 +28,7 @@ __all__ = [
     "make_lyd_dom",
     "chromatic_mediant_from_key",
     "next_mode_picker",
-    "compute_max_gap_beats",
-    "invert_chord",
     "make_extended_chord",
-    "circle_of_fifths_sequence",
     "build_progression",
     "build_chord_timeline",
     "build_dense_timeline",
@@ -172,33 +168,6 @@ def next_mode_picker(modes: list[str], order: str, rng=None):
     return rnd
 
 
-def compute_max_gap_beats(bpm: int, chord_len_beats: float) -> float:
-    """
-    Adaptive ceiling for consecutive harmony rests, in BEATS.
-    - Faster tempos => smaller allowed silent window.
-    - Never smaller than the chord slice, never huge.
-    """
-    # target ~0.9s of max silence, converted to beats
-    beats_for_0p9s = (0.9 * bpm) / 60.0  # e.g. 120 bpm -> 1.8 beats
-    base = max(chord_len_beats,
-               beats_for_0p9s)  # never less than one chord slice
-    return max(0.5, min(base, 2.5))  # clamp to [0.5, 2.5] beats
-
-
-def invert_chord(chord_pcs: list[int], inversion: int) -> list[int]:
-    """
-    Rotate chord pcs up by 'inversion' steps (mod 12).
-    Example: Cmaj7 [0,4,7,11], inversion=1 → [4,7,11,12]
-    """
-    if not chord_pcs:
-        return chord_pcs
-    pcs = chord_pcs[:]
-    for _ in range(inversion):
-        pcs[0] += 12
-        pcs = pcs[1:] + [pcs[0]]
-    return pcs
-
-
 def make_extended_chord(pc_root: int, is_minor_key: bool = False, rng=None) -> list[int]:
     """
     Pick from 9/11/13 families with key-sensitive 3rd/7th, then apply a random inversion.
@@ -243,27 +212,6 @@ CHORD_FAMILIES = {
 
 # How the next family is picked when several are on (see next_mode_picker).
 CHORD_ORDERS = ("random", "roundrobin")
-
-
-def circle_of_fifths_sequence(keys: list[str],
-                              max_chords: int | None = None) -> list[ChordDef]:
-    """
-    Build a progression as chord definitions cycling through the provided keys.
-    """
-    seq: list[ChordDef] = []
-    order = keys[:] if keys else [
-        "C", "G", "D", "A", "E", "B", "Gb", "Db", "Ab", "Eb", "Bb", "F"
-    ]
-    count = max_chords if max_chords else len(order) * 4
-    i = 0
-    while len(seq) < count:
-        k = order[i % len(order)]
-        r = pc(k)
-        chord = make_extended_chord(r)
-        seq.append(
-            ChordDef(root_pc=r, pcs=tuple(sorted({n % 12 for n in chord}))))
-        i += 1
-    return seq
 
 
 def build_progression(keys: list[str],
