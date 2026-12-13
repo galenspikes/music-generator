@@ -182,21 +182,39 @@ class TestTimeline:
         out.drums_block([PercHit(note=38)], beats=0.5, when_beats=2.0)  # a gap
         onsets = [(t, m.note) for t, m in absolute(out.tr_dr) if m.type == "note_on"]
         assert onsets == [(0, 36), (out.ticks(2.0), 38)]
-        assert out.dr_position == 2.5
+        assert out.dr_position == out.ticks(2.5)
 
     def test_a_drum_rest_holds_the_track_silent(self):
         out = MidiOut(bpm=120)
         out.drum_rest(1.0, 0.5)      # seeks to beat 1, then rests half a beat
         out.drums_block([PercHit(note=36)], beats=0.5, when_beats=1.5)
-        assert out.dr_position == 2.0
+        assert out.dr_position == out.ticks(2.0)
         onsets = [t for t, m in absolute(out.tr_dr) if m.type == "note_on"]
         assert onsets == [out.ticks(1.5)]
 
-    def test_advance_dr_moves_the_drum_cursor(self):
-        out = MidiOut(bpm=120)
-        out.advance_dr(1.5)
-        assert out.dr_position == 1.5
-        assert absolute(out.tr_dr)[-1][0] == out.ticks(1.5)
+    def test_every_note_starts_on_the_tick_of_its_own_beat(self):
+        # Lengths that aren't whole ticks, as swing and odd steps make them:
+        # rounding each one would leave the later notes further and further out.
+        step, count = 0.3344, 2000
+        out = MidiOut(bpm=120, split_stems=True)
+        for i in range(count):
+            out.play_voice_note("alto", 67, i * step, step)
+            out.dense_block([48], step, i * step, voices=["tenor", "bass"])
+            out.set_tempo_at(100, i * step)
+            out.drums_block([PercHit(note=36)], step, i * step)
+            if i % 10 == 9:  # a crash on a downbeat: no length of its own
+                out.drums_block([PercHit(note=49)], 0.0, (i + 1) * step)
+        beats = [out.ticks(i * step) for i in range(count)]
+
+        def onsets(track, kind="note_on", **match):
+            return [t for t, m in absolute(track) if m.type == kind
+                    and all(getattr(m, k) == v for k, v in match.items())]
+        assert onsets(out.chord_tracks["alto"]) == beats
+        assert onsets(out.chord_tracks["bass"]) == beats
+        assert onsets(out.tr_meta, "set_tempo")[1:] == beats
+        # (a drum right after a crash waits for the tick that the crash lasts)
+        late = [t - beat for t, beat in zip(onsets(out.tr_dr, note=36), beats)]
+        assert late == [int(i > 0 and i % 10 == 0) for i in range(count)]
 
 
 # --- notes ----------------------------------------------------------------------
@@ -208,7 +226,7 @@ class TestNotes:
         events = [(t, m.type, m.note) for t, m in absolute(out.chord_tracks["alto"])
                   if m.type in ("note_on", "note_off")]
         assert events == [(480, "note_on", 67), (720, "note_off", 67)]
-        assert out.voice_positions["alto"] == 1.5
+        assert out.voice_positions["alto"] == out.ticks(1.5)
 
     def test_notes_without_duration_are_skipped(self):
         out = MidiOut(bpm=120, split_stems=True)
@@ -257,13 +275,12 @@ class TestNotes:
         for voice in shared:
             times = {t for t, m in absolute(out.chord_tracks[voice]) if m.type == "note_on"}
             assert times == {960}                                  # all struck together
-            assert out.voice_positions[voice] == 3.0
+            assert out.voice_positions[voice] == out.ticks(3.0)
 
-    def test_empty_dense_block_only_moves_the_cursor(self):
+    def test_an_empty_dense_block_plays_nothing(self):
         out = MidiOut(bpm=120)
         out.dense_block([], beats=2.0, when_beats=1.0)
         assert not note_ons(out.chord_tracks["ensemble"])
-        assert out.voice_positions["ensemble"] == 3.0
 
 
 # --- velocity -------------------------------------------------------------------
@@ -343,14 +360,14 @@ class TestDrums:
             out = MidiOut(bpm=120, rng=StubRng(roll=0.5))
             out.drums_block(hits, beats=1.0, when_beats=0.0)
             assert drum_ons(out) == []
-            assert out.dr_position == 1.0
+            assert out.dr_position == out.ticks(1.0)
 
     def test_hits_are_released_at_the_end_of_the_block(self):
         out = MidiOut(bpm=120)
         out.drums_block([PercHit(note=36), PercHit(note=38)], beats=1.0, when_beats=0.0)
         offs = sorted((t, m.note) for t, m in absolute(out.tr_dr) if m.type == "note_off")
         assert offs == [(480, 36), (480, 38)]
-        assert out.active_dr == set() and out.dr_position == 1.0
+        assert out.active_dr == set() and out.dr_position == out.ticks(1.0)
 
     def test_timing_offset_lays_the_hit_back_within_its_slot(self):
         out = MidiOut(bpm=120)
@@ -384,7 +401,7 @@ class TestDrums:
         chokes = [t for t, m in absolute(out.tr_dr)
                   if m.type == "note_on" and m.note == 42 and m.velocity == 1]
         assert chokes == [out.ticks(0.25)]
-        assert out.active_dr == set() and out.dr_position == 1.0
+        assert out.active_dr == set() and out.dr_position == out.ticks(1.0)
 
     def test_no_choke_without_an_open_hat(self):
         out = MidiOut(bpm=120)
@@ -407,7 +424,7 @@ class TestOutput:
         for track in list(out.chord_tracks.values()) + [out.tr_dr]:
             assert [m.type for m in track[-1:]] == ["end_of_track"]
             assert msgs(track, "control_change", control=123)  # all notes off
-        assert out.voice_positions["soprano"] == 4.0 and out.dr_position == 4.0
+        assert out.voice_positions["soprano"] == out.ticks(4.0) and out.dr_position == out.ticks(4.0)
 
     def test_to_bytes_is_a_type_1_midi_file(self):
         out = MidiOut(bpm=120, split_stems=True)

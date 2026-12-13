@@ -88,7 +88,7 @@ def test_a_drum_rest_moves_the_drum_track_and_a_chord_rest_writes_nothing():
     midi = MidiOut(120)
     render_events(midi, [Rest(0.0, 1.5, DRUMS), Rest(0.0, 2.0, CHORDS),
                          DenseChord(2.0, 1.0, ())])
-    assert midi.dr_position == 1.5
+    assert midi.dr_position == midi.ticks(1.5)
     assert not any(m.type == "note_on" for tr in midi.mid.tracks for m in tr)
 
 

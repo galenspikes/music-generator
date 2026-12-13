@@ -83,9 +83,11 @@ class MidiOut:
         self.chord_tracks: dict[str, MidiTrack] = {}
         self.chord_channels: dict[str, int] = {}
         self.active_ch: dict[str, set[int]] = {}
-        self.voice_positions: dict[str, float] = {}
+        # How far each track is written, in ticks. Every write goes from here to
+        # the tick of its own beat, so rounding never adds up over a piece.
+        self.voice_positions: dict[str, int] = {}
         self.active_dr: set[int] = set()
-        self.dr_position = 0.0
+        self.dr_position = 0
 
         tempo = bpm2tempo(self.bpm)
 
@@ -100,7 +102,7 @@ class MidiOut:
                 self.chord_tracks[voice] = track
                 self.chord_channels[voice] = channel
                 self.active_ch[voice] = set()
-                self.voice_positions[voice] = 0.0
+                self.voice_positions[voice] = 0
                 track.append(MetaMessage('set_tempo', tempo=tempo, time=0))
                 track.append(
                     Message('control_change',
@@ -129,7 +131,7 @@ class MidiOut:
             self.chord_tracks["ensemble"] = track
             self.chord_channels["ensemble"] = CHORD_CH
             self.active_ch["ensemble"] = set()
-            self.voice_positions["ensemble"] = 0.0
+            self.voice_positions["ensemble"] = 0
             track.append(MetaMessage('set_tempo', tempo=tempo, time=0))
             track.append(
                 Message('control_change',
@@ -171,7 +173,7 @@ class MidiOut:
         # so it never interferes with their cursors.
         self.tr_meta = MidiTrack()
         self.mid.tracks.insert(0, self.tr_meta)
-        self.meta_pos = 0.0
+        self.meta_pos = 0
         self.tr_meta.append(MetaMessage('set_tempo', tempo=tempo, time=0))
 
     def _chord_track_items(self) -> list[tuple[str, MidiTrack]]:
@@ -221,11 +223,10 @@ class MidiOut:
         return int(round(beats * self.tpb))
 
     def _seek_meta(self, when_beats: float) -> None:
-        delta = when_beats - self.meta_pos
+        delta = self.ticks(when_beats) - self.meta_pos
         if delta > 0:
-            self.tr_meta.append(
-                MetaMessage('text', text='', time=self.ticks(delta)))
-            self.meta_pos = when_beats
+            self.tr_meta.append(MetaMessage('text', text='', time=delta))
+            self.meta_pos += delta
 
     def set_tempo_at(self, bpm: float, when_beats: float = 0.0) -> None:
         """Insert a tempo change at a beat offset (builds a tempo map)."""
@@ -287,34 +288,30 @@ class MidiOut:
                     value=max(0, min(127, int(value))), channel=DRUM_CH,
                     time=0))
 
-    def _seek_voice(self, voice: str, target_beats: float) -> None:
-        current = self.voice_positions.get(voice, 0.0)
-        delta = target_beats - current
-        if delta <= 0:
-            self.voice_positions[voice] = max(current, target_beats)
-            return
-        ticks = self.ticks(delta)
-        if ticks > 0:
-            self.chord_tracks[voice].append(
-                MetaMessage('text', text='', time=ticks))
-        self.voice_positions[voice] = target_beats
+    def _seek_voice(self, voice: str, when_beats: float) -> None:
+        """Move a voice's track forward to ``when_beats`` (never back)."""
+        delta = self.ticks(when_beats) - self.voice_positions[voice]
+        if delta > 0:
+            self.chord_tracks[voice].append(MetaMessage('text', text='', time=delta))
+            self.voice_positions[voice] += delta
 
-    def advance_dr(self, beats: float) -> None:
-        self.tr_dr.append(MetaMessage('text', text='', time=self.ticks(beats)))
-        self.dr_position += beats
+    def _hold_voice(self, voice: str, until_beats: float) -> int:
+        """The ticks from where a voice's track is to ``until_beats`` (at least
+        one, so a note always sounds); the track is then written that far."""
+        delta = max(1, self.ticks(until_beats) - self.voice_positions[voice])
+        self.voice_positions[voice] += delta
+        return delta
 
     def _seek_drums(self, when_beats: float) -> None:
-        """Move the drum track forward to ``when_beats`` (never back): the
-        drum side of ``_seek_voice``, so every drum write lands at its own
-        beat however the stream before it left the track."""
-        delta = when_beats - self.dr_position
+        """:meth:`_seek_voice` for the drum track."""
+        delta = self.ticks(when_beats) - self.dr_position
         if delta > 0:
-            self.advance_dr(delta)
+            self.tr_dr.append(MetaMessage('text', text='', time=delta))
+            self.dr_position += delta
 
     def drum_rest(self, when_beats: float, beats: float) -> None:
         """Silence on the drum track from ``when_beats`` for ``beats``."""
-        self._seek_drums(when_beats)
-        self.advance_dr(beats)
+        self._seek_drums(when_beats + beats)
 
     @staticmethod
     def _clamp_velocity(val: float) -> int:
@@ -358,15 +355,13 @@ class MidiOut:
                     channel=channel,
                     time=0))
         self.active_ch[voice].add(note)
-        ticks = max(1, self.ticks(duration))
         track.append(
             Message('note_off',
                     note=note,
                     velocity=0,
                     channel=channel,
-                    time=ticks))
+                    time=self._hold_voice(voice, start_beats + duration)))
         self.active_ch[voice].discard(note)
-        self.voice_positions[voice] = start_beats + duration
 
     def _compute_drum_velocity(self,
                                midi_note: int,
@@ -415,7 +410,6 @@ class MidiOut:
         """
         vel = self._compute_chord_velocity(when_beats, base)
         s, a, t, b = notes
-        dur_ticks = self.ticks(beats)
         if self.split_stems:
             voice_to_note = {
                 "soprano": s,
@@ -443,7 +437,7 @@ class MidiOut:
                         note=s,
                         velocity=0,
                         channel=channel,
-                        time=dur_ticks))
+                        time=self._hold_voice(track_key, when_beats + beats)))
             self.active_ch[track_key].discard(s)
             for n in (a, t, b):
                 track.append(
@@ -453,7 +447,6 @@ class MidiOut:
                             channel=channel,
                             time=0))
                 self.active_ch[track_key].discard(n)
-            self.voice_positions[track_key] = when_beats + beats
 
     def dense_block(self,
                     notes: list[int],
@@ -486,8 +479,8 @@ class MidiOut:
                                      channel=channel, time=0))
             for i, note in enumerate(part):
                 track.append(Message('note_off', note=note, velocity=0, channel=channel,
-                                     time=0 if i else self.ticks(beats)))
-            self.voice_positions[key] = when_beats + beats
+                                     time=0 if i else self._hold_voice(
+                                         key, when_beats + beats)))
 
     def drums_block(
             self,
@@ -524,9 +517,6 @@ class MidiOut:
             out.drums_block(hits, beats, when_beats=0.0)
         """
         self._seek_drums(when_beats)
-        if not hits:
-            self.advance_dr(beats)
-            return
 
         def base_velocity(note: int) -> int:
             if note == 36:
@@ -572,78 +562,37 @@ class MidiOut:
                 events.append((flam_offset, note, flam_vel))
 
         if not events:
-            self.advance_dr(beats)
+            self._seek_drums(when_beats + beats)
             return
 
         events.sort(key=lambda item: item[0])
-        current_tick = 0
         active_notes: set[int] = set()
-        for offset, note, velocity in events:
-            ticks = max(0, self.ticks(offset))
-            delta = max(0, ticks - current_tick)
+
+        def strike(note: int, velocity: int, offset: float) -> None:
+            delta = max(0, self.ticks(when_beats + offset) - self.dr_position)
             self.tr_dr.append(
-                Message('note_on',
-                        note=note,
-                        velocity=self._clamp_velocity(velocity),
-                        channel=DRUM_CH,
+                Message('note_on', note=note, velocity=velocity, channel=DRUM_CH,
                         time=delta))
-            current_tick = ticks
+            self.dr_position += delta
             self.active_dr.add(note)
+
+        for offset, note, velocity in events:
+            strike(note, self._clamp_velocity(velocity), offset)
             active_notes.add(note)
 
-        block_ticks = self.ticks(beats)
-        remaining_ticks = max(0, block_ticks - current_tick)
-
+        release = sorted(active_notes)
         if 46 in active_notes and choke_openhat and choke_after_beats > 0:
-            choke_tick = max(1, self.ticks(min(choke_after_beats, beats)))
-            delta_to_choke = max(0, choke_tick - current_tick)
-            self.tr_dr.append(
-                Message('note_on',
-                        note=42,
-                        velocity=1,
-                        channel=DRUM_CH,
-                        time=delta_to_choke))
-            self.active_dr.add(42)
-            current_tick = max(current_tick, choke_tick)
-            rem = max(0, block_ticks - current_tick)
-            self.tr_dr.append(
-                Message('note_off',
-                        note=42,
-                        velocity=0,
-                        channel=DRUM_CH,
-                        time=rem or 1))
-            self.active_dr.discard(42)
-            for note in sorted(active_notes):
-                self.tr_dr.append(
-                    Message('note_off',
-                            note=note,
-                            velocity=0,
-                            channel=DRUM_CH,
-                            time=0))
-                self.active_dr.discard(note)
-            self.dr_position = when_beats + beats
-            return
+            strike(42, 1, min(choke_after_beats, beats))
+            release.insert(0, 42)
 
-        ordered_notes = sorted(active_notes)
-        if ordered_notes:
-            first_note = ordered_notes[0]
-            release_delta = remaining_ticks or 1
+        # every hit rings to the end of the block, and for a tick at least
+        delta = max(1, self.ticks(when_beats + beats) - self.dr_position)
+        self.dr_position += delta
+        for i, note in enumerate(release):
             self.tr_dr.append(
-                Message('note_off',
-                        note=first_note,
-                        velocity=0,
-                        channel=DRUM_CH,
-                        time=release_delta))
-            self.active_dr.discard(first_note)
-            for note in ordered_notes[1:]:
-                self.tr_dr.append(
-                    Message('note_off',
-                            note=note,
-                            velocity=0,
-                            channel=DRUM_CH,
-                            time=0))
-                self.active_dr.discard(note)
-        self.dr_position = when_beats + beats
+                Message('note_off', note=note, velocity=0, channel=DRUM_CH,
+                        time=0 if i else delta))
+            self.active_dr.discard(note)
 
     def save(self, path: str | None = None) -> None:
         target = path or self.fname
@@ -721,9 +670,7 @@ class MidiOut:
         """Advance every track to end_beat, release notes, and close the MIDI
         streams."""
         for voice in self.chord_tracks.keys():
-            current = self.voice_positions.get(voice, 0.0)
-            if end_beat > current:
-                self._seek_voice(voice, end_beat)
+            self._seek_voice(voice, end_beat)
         self._seek_drums(end_beat)
 
         self._flush_active_chords()
