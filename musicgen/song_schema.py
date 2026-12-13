@@ -33,12 +33,13 @@ from musicgen.instruments import resolve_instrument
 from musicgen.lead import LEAD_REGISTERS
 from musicgen.melody import SCALES
 from musicgen.notes import VOICE_ORDER, parse_key_name
+from musicgen.percussion.timeline import library_grooves
 from musicgen.settings import (
     SETTINGS, Choice, Flag, ListOf, Number, Setting, clamp, out_of_range)
 from musicgen.suggest import did_you_mean, not_one_of
 
 __all__ = ["SONG", "DEFAULTS", "SECTION", "MIX_CONTROLS", "check_song",
-           "to_song", "from_song"]
+           "NONE_BY_DEFAULT", "to_song", "from_song"]
 
 
 @dataclass
@@ -52,6 +53,10 @@ Check = Callable[[object, str, Report], object]
 
 # A section's mix settings -> the MIDI control change each one sends.
 MIX_CONTROLS = {"vol": 7, "pan": 10, "reverb": 91, "chorus": 93}
+
+
+# Text settings that are ``None``, not empty text, when a song has none.
+NONE_BY_DEFAULT = ("perc_pocket", "perc_main_key", "perc_fill_curve")
 
 
 # --- the shared settings, in a song's terms ------------------------------------------
@@ -100,6 +105,7 @@ def _from_song(setting: Setting, defaults: dict):
     if setting.name == "perc_pocket":
         if isinstance(value, dict):
             value = ",".join(f"{letter}:{beats}" for letter, beats in value.items())
+    if setting.name in NONE_BY_DEFAULT:
         return value or None
     if value is None:
         value = setting.default
@@ -174,6 +180,13 @@ def _key(value, where, report):
         parse_key_name(str(value))
     except ValueError as exc:
         report.problems.append(f"{where}: {exc}")
+    return value
+
+
+def _groove(value, where, report):
+    if value not in library_grooves():
+        report.problems.append(f"{where}: {value!r} isn't in the percussion library."
+                               f"{did_you_mean(value, library_grooves())}")
     return value
 
 
@@ -254,6 +267,8 @@ def _shared(setting: Setting) -> Check:
 _OWN_FORM: dict[str, Check] = {
     "instrument": _instrument,
     "voice_instrument": _or_blank(_group(dict.fromkeys(VOICE_ORDER, _instrument))),
+    "perc_main_key": _or_blank(_groove),
+    "perc_intr_keys": _or_blank(_list_of(_groove)),
     "perc_pocket": _or_blank(_pocket),
 }
 

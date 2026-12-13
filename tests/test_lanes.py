@@ -9,6 +9,7 @@ import pytest
 from musicgen.composition import build_progression
 from musicgen.events import BlockChord, DenseChord, DrumHits, Note, Program
 from musicgen.lanes import Drums, Lead, Melody, Section, VoiceLeading, build_section
+from musicgen.percussion.timeline import PercStage
 from musicgen.percussion.tokens import parse_pattern
 
 KICK, SNARE = 36, 38
@@ -49,6 +50,21 @@ def test_dense_sounds_every_chord_tone():
     chords = [e for e in play(replace(SECTION, dense=True)) if isinstance(e, DenseChord)]
     assert [(e.when, e.dur) for e in chords] == [(0.0, 2.0), (2.0, 2.0), (4.0, 2.0), (6.0, 2.0)]
     assert {n % 12 for n in chords[0].notes} == {0, 4, 7, 11}
+
+
+def test_a_melody_has_the_sopranos_channel_to_itself():
+    with_tune = play(replace(SECTION, dense=True, melody=Melody("q1 q3")))
+    assert {e.voices for e in with_tune if isinstance(e, DenseChord)} == {("alto", "tenor", "bass")}
+    assert voice(with_tune, "soprano")
+
+
+def test_a_closing_fill_is_the_current_stages():
+    snares, kicks = parse_pattern("qc"), parse_pattern("qb")
+    stages = [PercStage(4.0, kicks), PercStage(4.0, kicks, (snares,))]
+    drums = Drums(main=[], stages=stages, closing_fill=2.0)
+    assert drum_starts(play(replace(SECTION, drums=drums)), SNARE) == [6.0, 7.0]
+    in_the_first = replace(SECTION, beats=4.0, drums=drums)    # it has no fills: its main plays on
+    assert drum_starts(play(in_the_first), KICK) == [0.0, 1.0, 2.0, 3.0]
 
 
 @pytest.mark.parametrize("block_chords", [False, True])

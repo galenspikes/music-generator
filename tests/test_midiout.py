@@ -246,6 +246,22 @@ class TestNotes:
         out.dense_block([60, 64, 67, 64, 71], beats=1.0, when_beats=0.0)
         assert [m.note for m in note_ons(out.chord_tracks["ensemble"])] == [60, 64, 67, 71]
 
+    @pytest.mark.parametrize("notes, voices, shared", [
+        ([36, 48, 52, 55, 59, 62, 74], SATB,
+         {"bass": [36], "tenor": [48, 52], "alto": [55, 59], "soprano": [62, 74]}),
+        ([36, 48, 52, 55, 59], SATB[1:], {"bass": [36], "tenor": [48, 52], "alto": [55, 59]}),
+        ([36, 48], SATB, {"bass": [36], "soprano": [48]}),
+    ])
+    def test_a_dense_block_is_shared_out_between_split_stems(self, notes, voices, shared):
+        out = MidiOut(bpm=120, split_stems=True)
+        out.dense_block(notes, beats=1.0, when_beats=2.0, voices=voices)
+        tracks = out.chord_tracks.items()
+        assert {v: [m.note for m in note_ons(t)] for v, t in tracks if note_ons(t)} == shared
+        for voice in shared:
+            times = {t for t, m in absolute(out.chord_tracks[voice]) if m.type == "note_on"}
+            assert times == {960}                                  # all struck together
+            assert out.voice_positions[voice] == 3.0
+
     def test_empty_dense_block_only_moves_the_cursor(self):
         out = MidiOut(bpm=120)
         out.dense_block([], beats=2.0, when_beats=1.0)

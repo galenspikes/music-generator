@@ -157,19 +157,29 @@ def _drum_timeline(drums: Drums, beats: float, rng) -> DrumTimeline:
     return _with_closing_fill(timeline, beats, drums, rng)
 
 
+def _playing_at(beat: float, drums: Drums) -> tuple[Pattern, list[Pattern] | None]:
+    """The main pattern and the fills at ``beat``: its stage's, if it's in one."""
+    for stage in drums.stages or []:
+        if beat < stage.beats:
+            return stage.main, list(stage.fills) if stage.fills else drums.fills
+        beat -= stage.beats
+    return drums.main, drums.fills
+
+
 def _with_closing_fill(timeline: DrumTimeline, beats: float, drums: Drums,
                        rng=None) -> DrumTimeline:
     """``timeline`` with its last ``closing_fill`` beats replaced by a fill
     played back-to-back (the main pattern, if there are no fills)."""
     fill_beats = min(drums.closing_fill, beats)
-    if fill_beats <= 0.0 or not drums.main:
-        return timeline
     cut = beats - fill_beats
+    main, fills = _playing_at(cut, drums)
+    if fill_beats <= 0.0 or not main:
+        return timeline
     kept = [(when, dur, hits) for when, dur, hits in timeline if when < cut]
     if kept and kept[-1][0] + kept[-1][1] > cut:
         when, _dur, hits = kept[-1]
         kept[-1] = (when, cut - when, hits)
-    pattern = (rng or random).choice(drums.fills) if drums.fills else drums.main
+    pattern = (rng or random).choice(fills) if fills else main
     return kept + build_drum_segment(cut, fill_beats, pattern, None, 0.0)
 
 
@@ -177,7 +187,9 @@ def _with_closing_fill(timeline: DrumTimeline, beats: float, drums: Drums,
 
 def _harmony(section: Section, built: Built, start: float, rng) -> list[Event]:
     if section.dense:
-        return [DenseChord(start + when, dur, tuple(notes)) for when, dur, notes
+        # a melody has the soprano's channel to itself
+        voices = VOICE_ORDER[1:] if section.melody else VOICE_ORDER
+        return [DenseChord(start + when, dur, tuple(notes), voices) for when, dur, notes
                 in build_dense_timeline(section.chords, section.beats, section.chord_len)]
     events = build_harmony_events(
         built.chords,

@@ -26,6 +26,7 @@ __all__ = [
     "build_drum_timeline_with_fills",
     "build_drum_segment",
     "build_drum_timeline_stages",
+    "library_grooves",
     "plan_percussion",
     "KICK_NOTES",
     "kick_onsets",
@@ -252,6 +253,13 @@ def add_ghost_notes(
     return out
 
 
+def library_grooves(library: str | Path | None = None) -> dict[str, dict]:
+    """The grooves in a percussion library (a JSON file; default: the bundled
+    one), by name: each has its ``main`` patterns and ``interrupters``."""
+    path = Path(library or DEFAULT_PERC_LIB)
+    return json.loads(path.read_text(encoding="utf-8")).get("groups", {})
+
+
 def plan_percussion(perc: dict, drum_map: dict[str, int] | None = None,
                     library: str | Path | None = None) -> PercPlan:
     """The patterns a section's ``perc`` settings ask for, parsed.
@@ -270,10 +278,8 @@ def plan_percussion(perc: dict, drum_map: dict[str, int] | None = None,
     drum_map = drum_map or get_drum_map()
     stages = perc.get("stages") or []
     main_key, fill_keys = perc.get("main_key"), perc.get("interrupter_keys") or []
-    groups: dict[str, dict] = {}
-    if main_key or fill_keys or any("@" in stage for stage in stages):
-        groups = json.loads(
-            Path(library or DEFAULT_PERC_LIB).read_text(encoding="utf-8")).get("groups", {})
+    by_name = main_key or fill_keys or any("@" in stage for stage in stages)
+    groups = library_grooves(library) if by_name else {}
 
     def groove(key: str) -> tuple[Pattern | None, list[Pattern]]:
         """A library groove's main pattern and its fills."""

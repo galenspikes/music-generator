@@ -55,6 +55,21 @@ def _deep_merge(base: dict, override: dict | None) -> dict:
     return out
 
 
+def _lay_over(base: dict, override: dict | None) -> dict:
+    """``base`` with the settings of ``override`` (a section's, say) on top.
+
+    A drum groove can be chosen three ways, and ``stages`` win over ``main_key``,
+    which wins over ``main``. So choosing one in ``override`` also drops the
+    stronger ones in ``base``: the nearest choice is the one that plays.
+    """
+    perc, inherited = (override or {}).get("perc"), base.get("perc")
+    if isinstance(perc, dict) and isinstance(inherited, dict):
+        replaced = (("main_key", "stages") if perc.get("main") is not None
+                    else ("stages",) if perc.get("main_key") else ())
+        base = {**base, "perc": {k: v for k, v in inherited.items() if k not in replaced}}
+    return _deep_merge(base, override)
+
+
 # Song-level defaults: the settings table's (musicgen.settings), in the song
 # format's names, under the settings only songs have. A section (and the song's
 # own `defaults:` block) overrides these via a deep merge.
@@ -128,7 +143,7 @@ def _expand_form(raw: dict) -> list[dict]:
             raise errors.InvalidSongError(f"Form references unknown block '{block_name}'.")
         sec = copy.deepcopy(blocks[block_name])
         if entry_override:
-            sec = _deep_merge(sec, entry_override)
+            sec = _lay_over(sec, entry_override)
         counts[block_name] = counts.get(block_name, 0) + 1
         sec.setdefault(
             "name",
@@ -239,7 +254,7 @@ def build_spec(raw: dict,
 
     global_tempo = int(raw.get("tempo", BASE_DEFAULTS["tempo"]))
     if overrides:
-        defaults = _deep_merge(defaults, overrides)
+        defaults = _lay_over(defaults, overrides)
 
     # When the caller overrides tempo, scale per-section explicit tempos
     # proportionally so the arrangement speeds up/slows down as a whole.
@@ -257,7 +272,7 @@ def build_spec(raw: dict,
         sec_base = defaults
         if sec.get("feel"):
             sec_base = _deep_merge(defaults, feelmod.expand_feel(sec["feel"]))
-        merged = _deep_merge(sec_base, sec)
+        merged = _lay_over(sec_base, sec)
         if tempo_scale != 1.0 and "tempo" in sec:
             merged["tempo"] = clamp(_TEMPO, round(sec["tempo"] * tempo_scale))
         merged.setdefault("name", f"section{i + 1}")
@@ -344,15 +359,20 @@ def _drums(sec: dict, drum_map: dict[str, int] | None, library: str | None) -> D
     perc = sec.get("perc") or {}
     plan = plan_percussion(perc, drum_map, library)
     intensity = float((sec.get("dynamics") or {}).get("intensity", 1.0))
+
+    def scaled(rate) -> float:
+        return max(0.0, min(1.0, float(rate) * intensity))
+
     ghost_rate = float(perc.get("ghost_rate", 0.0))
     pocket = perc.get("pocket")
     fill = (sec.get("transition") or {}).get("fill")
     return Drums(
         main=plan.main,
         fills=plan.interrupters,
-        fill_rate=max(0.0, min(1.0, float(perc.get("fill_rate", 0.0)) * intensity)),
+        fill_rate=scaled(perc.get("fill_rate", 0.0)),
         stages=plan.stages,
-        fill_curve=plan.fill_curve,
+        fill_curve=(scaled(plan.fill_curve[0]), scaled(plan.fill_curve[1]))
+        if plan.fill_curve else None,
         ghost_rate=ghost_rate,
         ghost_note=(drum_note(str(perc.get("ghost_note", "c")), drum_map)
                     if ghost_rate > 0.0 else 38),
@@ -392,7 +412,7 @@ def _section(sec: dict, spec: SongSpec, drum_map: dict[str, int] | None, rng) ->
     chord_len = DUR_MAP[sec["chord_length"]]
     seq_len = len(key_roots("ostinato", sec["keys"]))
     chords = _progression(sec, rng)
-    motifs = sec.get("chord_interrupters")
+    motifs = sec["chord_interrupters"]
     bass, counterpoint = sec["bass"], sec["counterpoint"]
     melody = str(sec.get("melody") or "").strip()
     return Section(
@@ -401,9 +421,9 @@ def _section(sec: dict, spec: SongSpec, drum_map: dict[str, int] | None, rng) ->
         chord_len=chord_len,
         chart_len=seq_len,
         chord_motifs=parse_chord_interrupters(motifs) if motifs else None,
-        chord_fill_rate=float(sec.get("chord_fill_rate", 0.0)),
+        chord_fill_rate=float(sec["chord_fill_rate"]),
         satb_style=sec["satb"],
-        dense=sec.get("voicing") == "dense",
+        dense=sec["voicing"] == "dense",
         split_stems=spec.split_stems,
         block_chords=spec.block_chords,
         bass_style=bass["style"],

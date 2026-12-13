@@ -108,7 +108,9 @@ class TestSongs:
             "perc_ghost_rate": 0.0, "perc_ghost_note": "c", "perc_pocket": None,
             "chords": ["triads", "sevenths"], "chords_order": "roundrobin",
             "counterpoint_step": 0.5, "counterpoint_suspension_prob": 0.3,
-            "counterpoint_anticipation_prob": 0.25,
+            "counterpoint_anticipation_prob": 0.25, "voicing": "satb",
+            "chord_interrupters": [], "chord_fill_rate": 0.0, "perc_main_key": None,
+            "perc_intr_keys": [], "perc_stages": [], "perc_fill_curve": None,
         }
 
     def test_a_feel_shows_up_as_the_values_it_stands_for(self, songs):
@@ -228,6 +230,15 @@ class TestPresets:
         spec = {"song": str(songs("tune", {"sections": [SECTION]})), **self.OLD_RACK}
         storage.save_preset("new", spec)
         assert storage.load_preset("new") == spec
+
+    def test_a_version_2_preset_drops_only_what_did_nothing_then(self, presets_dir, songs):
+        spec = {"song": str(songs("tune", {"sections": [SECTION]})), **self.OLD_RACK,
+                "voicing": "dense", "perc_main_key": "funk:4/4:med", "perc_stages": ["4:qb"]}
+        saved = {**storage.save_preset("v2", spec), "version": 2}
+        (presets_dir / "v2.json").write_text(json.dumps(saved))
+        loaded = storage.load_preset("v2")
+        assert {name: loaded[name] for name in self.OLD_RACK} == self.OLD_RACK
+        assert (loaded["voicing"], loaded["perc_main_key"], loaded["perc_stages"]) == ("satb", None, [])
 
     @pytest.mark.parametrize("source", [{}, {"song": None}, {"song": "/no/such/song.yml"}])
     def test_other_old_presets_load_as_they_are(self, presets_dir, source):

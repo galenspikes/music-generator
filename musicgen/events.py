@@ -18,6 +18,7 @@ import math
 from dataclasses import dataclass, replace
 from typing import TYPE_CHECKING, Iterable, Union
 
+from musicgen.notes import VOICE_ORDER
 from musicgen.percussion.tokens import PercHit
 
 if TYPE_CHECKING:
@@ -79,10 +80,12 @@ class BlockChord:
 
 @dataclass(frozen=True, slots=True)
 class DenseChord:
-    """A chord with every tone voiced (``--voicing dense``), any size."""
+    """A chord with every tone voiced (``--voicing dense``), any size. With split
+    stems its notes are shared out among ``voices``."""
     when: float
     dur: float
     notes: tuple[int, ...]
+    voices: tuple[str, ...] = VOICE_ORDER
 
 
 @dataclass(frozen=True, slots=True)
@@ -215,7 +218,7 @@ def render_events(midi: MidiOut, events: list[Event], intensity_at=None) -> None
                 midi.chord_block(ev.notes, ev.dur, ev.when, base=round(78 * intensity))
             case DenseChord():
                 midi.dense_block(list(ev.notes), ev.dur, ev.when,
-                                 base=round(74 * intensity))
+                                 base=round(74 * intensity), voices=ev.voices)
             case DrumHits():
                 midi.drums_block(list(ev.hits), ev.dur, ev.when, vel_scale=intensity)
             case Rest(lane="drums"):

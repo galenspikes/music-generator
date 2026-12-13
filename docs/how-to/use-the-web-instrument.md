@@ -104,7 +104,7 @@ Loading a demo fills every control, so it doubles as a worked example: switch to
   chord); click **Details** for the raw message. Fix the flagged field and it
   re-plays.
 - **A control is greyed out.** A song is loaded. It brings its own chords and section
-  lengths, so controls like *keys*, *seconds* and *voicing* don't apply to it. Press
+  lengths, so controls like *keys*, *seconds* and *random-roots* don't apply to it. Press
   **+ New** to start a groove, where they all do.
 - **A control changed only part of a song.** Your change replaces the song's overall
   setting. A section that states its own (its own drums, say) keeps it.

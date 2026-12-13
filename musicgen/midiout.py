@@ -8,6 +8,7 @@ and :mod:`musicgen.percussion.tokens` (:class:`PercHit`).
 import copy
 import os
 import random
+from collections.abc import Sequence
 
 from mido import Message, MidiFile, MidiTrack, MetaMessage, bpm2tempo
 
@@ -462,34 +463,35 @@ class MidiOut:
                     notes: list[int],
                     beats: float,
                     when_beats: float,
-                    base: int = 74) -> None:
-        """Emit an arbitrary-length chord (full dense voicing) on the ensemble
-        channel. Used by --voicing dense to sound every chord tone."""
-        notes = list(dict.fromkeys(int(n) for n in notes))
-        track_key = "ensemble"
-        track = self.chord_tracks[track_key]
-        channel = self.chord_channels[track_key]
-        self._seek_voice(track_key, when_beats)
-        if not notes:
-            self.voice_positions[track_key] = when_beats + beats
-            return
-        vel = self._compute_chord_velocity(when_beats, base)
-        dur_ticks = self.ticks(beats)
-        for note in notes:
-            track.append(
-                Message('note_on', note=note, velocity=vel, channel=channel,
-                        time=0))
-            self.active_ch[track_key].add(note)
-        track.append(
-            Message('note_off', note=notes[0], velocity=0, channel=channel,
-                    time=dur_ticks))
-        self.active_ch[track_key].discard(notes[0])
-        for n in notes[1:]:
-            track.append(
-                Message('note_off', note=n, velocity=0, channel=channel,
-                        time=0))
-            self.active_ch[track_key].discard(n)
-        self.voice_positions[track_key] = when_beats + beats
+                    base: int = 74,
+                    voices: Sequence[str] = VOICE_ORDER) -> None:
+        """Sound a chord of any size (``--voicing dense``), at one velocity.
+
+        Merged mode writes it on the "ensemble" track. With split stems it is
+        shared out among ``voices`` (high to low): the lowest note to the lowest
+        voice, and the rest upwards, as evenly as they go.
+        """
+        notes = sorted({int(n) for n in notes})
+        if not self.split_stems:
+            parts = {"ensemble": notes}
+        else:
+            *upper, lowest = voices
+            parts = {lowest: notes[:1]}
+            for i, voice in enumerate(reversed(upper)):
+                parts[voice] = notes[1:][i * (len(notes) - 1) // len(upper):
+                                         (i + 1) * (len(notes) - 1) // len(upper)]
+            parts = {voice: part for voice, part in parts.items() if part}
+        vel = self._compute_chord_velocity(when_beats, base) if notes else 0
+        for key, part in parts.items():
+            self._seek_voice(key, when_beats)
+            channel, track = self.chord_channels[key], self.chord_tracks[key]
+            for note in part:
+                track.append(Message('note_on', note=note, velocity=vel,
+                                     channel=channel, time=0))
+            for i, note in enumerate(part):
+                track.append(Message('note_off', note=note, velocity=0, channel=channel,
+                                     time=0 if i else self.ticks(beats)))
+            self.voice_positions[key] = when_beats + beats
 
     def drums_block(
             self,

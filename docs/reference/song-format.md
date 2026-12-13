@@ -58,6 +58,9 @@ wins over the default. `defaults` are laid over the engine's own
 | `satb` | `static`, `block`, `arpeggio`, `counterpoint` | `static` |
 | `counterpoint` | `step`: beats per note, 0.1 or more, for `counterpoint` and `arpeggio`; `suspension_prob` and `anticipation_prob` (0–1), for `counterpoint` | 0.5, 0.3, 0.25 |
 | `bass` | `style` (`follow`, `none`, `root`, `octaves`, `fifths`, `walking`, `arp`), `step` (beats, 0.0625 or more), `lock_kick` (true or false) | `follow`, 0.5, false |
+| `voicing` | `satb`, or `dense`: every chord tone across the register, shared out among the four voices. `satb` and `bass` then play no part | `satb` |
+| `chord_interrupters` | list of rhythm motifs, like `ec,er,sc` (`c` plays the chord, `r` rests), that break up the chords; not with `dense` | none |
+| `chord_fill_rate` | 0–1: how often one of those motifs replaces a straight chord | 0 |
 | `chords` | list of chord families for bare roots: `triads`, `sevenths`, `ninths`, `extended-chords`, `quartal`, `sus`, `add6`, `lyd-dom`, `chromatic-mediants` | triads, sevenths |
 | `chords_order` | `roundrobin` or `random` | `roundrobin` |
 | `perc` | the drums (below) | no drums |
@@ -76,11 +79,21 @@ wins over the default. `defaults` are laid over the engine's own
 | Setting | Value | Default |
 |---|---|---|
 | `main` | the groove ([token grammar](token-grammar.md)); `""` for none | none |
+| `main_key` | a groove from the percussion library, like `funk:4/4:med`, in place of `main`; its fills join `interrupters` | none |
+| `stages` | list of grooves that follow each other within the section: `beats:groove`, or `beats:groove\|fill`, where a groove can be `@funk:4/4:med`. After the last one, `main` plays | none |
 | `interrupters` | list of fill patterns | none |
+| `interrupter_keys` | list of library grooves whose fills join `interrupters` | none |
 | `fill_rate` | 0–1: how often a fill replaces the groove | 0 |
+| `fill_curve` | `start:end` (0–1 each): the fill rate from the first of the `stages` to the last, in place of `fill_rate` | none |
 | `ghost_rate` | 0–1: how often a 16th with no drum hit gets a quiet ghost note | 0 |
 | `ghost_note` | the [drum letter](percussion-letters.md) for ghosts | `c` (snare) |
 | `pocket` | delay per drum letter, in beats: `{c: 0.03}` | none |
+
+`stages` win over `main_key`, which wins over `main`. A section that chooses a
+groove any of these ways replaces the one it would get from `defaults`, so
+`perc: { main: "" }` always silences a section's drums.
+
+The library's grooves are in `library/percussion_library.json`.
 
 ### `lead`
 
