@@ -20,6 +20,7 @@ from __future__ import annotations
 
 import shutil
 from pathlib import Path
+from urllib.parse import unquote
 
 import app as backend
 from musicgen.web import storage
@@ -65,8 +66,8 @@ async def handle(method: str, path: str, query: str = "",
                  headers: list[tuple[str, str]] | None = None,
                  body: bytes = b"") -> tuple[int, list[tuple[str, str]], bytes]:
     """Run one HTTP request through the ASGI app; return (status, headers,
-    body). ``path`` is the URL path (``/api/...``), ``query`` the raw query
-    string without the ``?``."""
+    body). ``path`` is the URL path (``/api/...``) as it is in the URL, where a
+    space is ``%20``; ``query`` the raw query string without the ``?``."""
     raw_headers = [(k.lower().encode("latin-1"), v.encode("latin-1"))
                    for k, v in (headers or [])]
     if not any(k == b"content-length" for k, _ in raw_headers):
@@ -74,7 +75,7 @@ async def handle(method: str, path: str, query: str = "",
     scope = {
         "type": "http", "asgi": {"version": "3.0", "spec_version": "2.3"},
         "http_version": "1.1", "method": method.upper(), "scheme": "http",
-        "path": path, "raw_path": path.encode("utf-8"),
+        "path": unquote(path), "raw_path": path.encode("utf-8"),
         "query_string": query.encode("latin-1"), "root_path": "",
         "headers": raw_headers, "client": ("browser", 0),
         "server": ("browser", 80),

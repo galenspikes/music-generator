@@ -60,7 +60,7 @@ At this point a chord is still just a set of pitch classes — no register, no v
 
 ### 5. Assemble the timeline
 Voices, percussion, and any melody are merged into one ordered list of events
-(`build_chord_timeline` in [musicgen/composition.py](https://github.com/galenspikes/music-generator/blob/main/musicgen/composition.py), and its percussion
+(`place_chords` in [musicgen/composition.py](https://github.com/galenspikes/music-generator/blob/main/musicgen/composition.py), and its percussion
 counterpart in [musicgen/percussion/timeline.py](https://github.com/galenspikes/music-generator/blob/main/musicgen/percussion/timeline.py)), sized to `--seconds` (or the section/song length); the
 last step is cut short at the end. The events are typed values
 ([musicgen/events.py](https://github.com/galenspikes/music-generator/blob/main/musicgen/events.py)) — notes, chords, drum hits, tempo/program/control

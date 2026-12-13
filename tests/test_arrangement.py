@@ -4,7 +4,6 @@ import random
 
 import pytest
 
-from musicgen.composition import build_chord_timeline
 from musicgen.events import (
     BlockChord, Control, DrumHits, Note, Program, Tempo, render_events)
 from musicgen.midiout import MidiOut
@@ -160,13 +159,13 @@ def test_build_chord_timeline_prev_sop_seeds_first_voicing():
 
 def test_build_events_threads_prev_sop_between_sections(monkeypatch):
     calls = []
-    orig = build_chord_timeline
+    orig = lanes.voice_chords
 
     def spy(*args, **kwargs):
         calls.append(kwargs.get("prev_sop"))
         return orig(*args, **kwargs)
 
-    monkeypatch.setattr(lanes, "build_chord_timeline", spy)
+    monkeypatch.setattr(lanes, "voice_chords", spy)
     spec = A.build_spec(RAW)
     A.build_events(spec)
     assert len(calls) == 2
@@ -621,3 +620,14 @@ def test_a_dense_section_between_four_voice_ones_keeps_time():
             if msg.type == "note_on" and msg.velocity:
                 starts.setdefault(when / 480, set()).add(msg.channel)
     assert starts == dict.fromkeys((0.0, 4.0, 8.0), {0, 1, 2, 3})
+
+
+@pytest.mark.parametrize("own", [
+    {}, {"main": "qc"}, {"main_key": "funk:4/4:med"}, {"stages": ["4:qc"]},
+    {"main": "qc", "ghost_rate": 1.0}])
+def test_no_perc_silences_every_section_whatever_it_says(own):
+    song = _perc_song({"main": "qb"}, own, {"main": "qb"})
+    song["sections"][0]["transition"] = {"fill": 1, "crash": True}
+    assert _drum_starts(song)
+    silent = A.build_events(A.build_spec(song, no_perc=True), random.Random(1))[0]
+    assert not [e for e in silent if isinstance(e, DrumHits)]

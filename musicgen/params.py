@@ -237,8 +237,6 @@ def song_overrides_from_args(args, include) -> dict:
     # None is "not set": keep the song's own. For these it means "none".
     values = {name: value for name, value in values.items()
               if value is not None or name in NONE_BY_DEFAULT}
-    if getattr(args, "no_perc", False):  # no groove, however the song chooses one
-        values |= {"perc_main": "", "perc_main_key": None, "perc_stages": []}
     return to_song(values)
 
 

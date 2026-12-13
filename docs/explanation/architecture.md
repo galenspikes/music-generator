@@ -55,7 +55,7 @@ these rules.
 | **`percussion`** | Three layers: **`drum_map`** (letter → GM drum note, the active map), **`tokens`** (the drum DSL, `PercHit`, pocket specs), **`timeline`** (`PercStage`/`PercPlan`, drum-timeline builders, `plan_percussion`). | notes, paths |
 | **`voicing`** | `realize_SATB`, `realize_dense`, `build_bass_line`, `build_arpeggio_events`, `build_counterpoint_lines` + voice-leading helpers. | notes |
 | **`midiout`** | The `MidiOut` writer — mido-backed Type-1 serializer with stem splitting, humanisation, drum/chord scheduling. | notes, percussion.tokens |
-| **`composition`** | `build_progression` + the chord families (`CHORD_FAMILIES`), `build_chord_timeline`, `build_dense_timeline`, `build_harmony_events`. | notes, chord_tokens, voicing |
+| **`composition`** | `build_progression` + the chord families (`CHORD_FAMILIES`), `place_chords` (when each sounds), `voice_chords` and `voice_dense` (its notes), `build_harmony_events`. | notes, chord_tokens, voicing |
 | **`events`** | The event stream a piece is made of: the event types (`Tempo`, `Program`, `Control`, `Note`, `BlockChord`, `DenseChord`, `DrumHits`, and `Rest`, which states each lane's silences), swing, and `render_events`, which dispatches events onto a `MidiOut`. | midiout |
 | **`settings`** | The one table of generation settings (`SETTINGS`): each one's kind, default, limits, help text and place on the web rack. The CLI's flags, the web controls and the song format's shared settings are all made from it. `clamp_settings` moves an out-of-range number to the nearest limit and returns a warning. | errors, suggest, ground, notes, composition, voicing |
 | **`params`** | The CLI parser made from that table (`build_parser`), and spec resolution shared by every front end: `--vamp`, settings that depend on each other (`apply_arg_normalization`), key presets, song overrides, the CLI's "was this flag set?" predicate. | settings, song_schema, errors, paths |
@@ -72,7 +72,7 @@ Key entry points:
 | a section → its events | `build_section` | [musicgen/lanes.py](https://github.com/galenspikes/music-generator/blob/main/musicgen/lanes.py) |
 | SATB voicing | `realize_SATB` | [musicgen/voicing.py](https://github.com/galenspikes/music-generator/blob/main/musicgen/voicing.py) |
 | soprano voice-leading | `pick_soprano` | [musicgen/voicing.py](https://github.com/galenspikes/music-generator/blob/main/musicgen/voicing.py) |
-| chord event timeline | `build_chord_timeline` | [musicgen/composition.py](https://github.com/galenspikes/music-generator/blob/main/musicgen/composition.py) |
+| chord event timeline | `place_chords`, `voice_chords` | [musicgen/composition.py](https://github.com/galenspikes/music-generator/blob/main/musicgen/composition.py) |
 | MIDI serialization | `MidiOut` | [musicgen/midiout.py](https://github.com/galenspikes/music-generator/blob/main/musicgen/midiout.py) |
 
 ### Rendering and satellites (in `musicgen/`, each depends on the core)

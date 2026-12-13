@@ -107,11 +107,11 @@ def test_specerror_is_ordinary_exception_not_systemexit():
 
 def test_song_overrides_include_all_forces_ui_values():
     args = build_parser().parse_args(
-        ["--bpm", "111", "--instrument", "organ", "--no-perc"])
+        ["--bpm", "111", "--instrument", "organ", "--perc-main", ""])
     ov = song_overrides_from_args(args, lambda *a: True)
     assert ov["tempo"] == 111
     assert ov["instrument"] == "organ"
-    assert ov["perc"]["main"] == ""          # --no-perc -> explicit silence
+    assert ov["perc"]["main"] == ""          # explicit silence
     assert ov["bass"] == {"style": "follow", "step": 0.5, "lock_kick": False}
 
 

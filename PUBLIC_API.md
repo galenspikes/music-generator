@@ -62,8 +62,8 @@ them). Signatures are kept compatible, but they assume engine conventions
 (beats, SATB tuples, the active drum map) that are still evolving toward
 explicit context passing — expect keyword-only *additions*:
 
-- `composition.build_progression`, `build_chord_timeline`,
-  `build_dense_timeline`, `build_harmony_events`
+- `composition.build_progression`, `place_chords`, `voice_chords`, `voice_dense`,
+  `build_chord_timeline`, `build_harmony_events`
 - `voicing.realize_SATB`, `realize_dense`, `build_bass_line`,
   `build_arpeggio_events`, `build_counterpoint_lines`
 - `midiout.MidiOut` (constructor + `chord_block`, `dense_block`,

@@ -88,16 +88,6 @@ def test_an_unknown_preset_is_an_error(presets_file):
 
 # --- overriding a song ------------------------------------------------------------
 
-@pytest.mark.parametrize("perc", [
-    {"main": "qb"}, {"main_key": "funk:4/4:med"}, {"stages": ["4:qb"]}])
-def test_no_perc_silences_however_a_song_chose_its_groove(perc):
-    args = build_parser().parse_args(["--no-perc"])
-    overrides = song_overrides_from_args(args, lambda dest: dest == "no_perc")
-    spec = build_spec({"defaults": {"perc": perc}, "sections": [{"name": "a", "keys": "C"}]},
-                      overrides=overrides)
-    assert not [e for e in build_events(spec)[0] if isinstance(e, DrumHits)]
-
-
 def test_clearing_a_songs_library_groove_plays_its_pattern():
     args = build_parser().parse_args([])      # perc_main_key None, as the rack posts "none"
     overrides = song_overrides_from_args(args, lambda dest: dest == "perc_main_key")

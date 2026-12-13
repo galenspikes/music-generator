@@ -91,6 +91,15 @@ def test_query_string_reaches_the_endpoint(browser, monkeypatch):
     assert json.loads(body) == {"q": "a b", "n": 3}
 
 
+def test_a_name_in_the_url_is_decoded(browser):
+    # as a web server does before the app sees it
+    url = "/api/presets/My%20Groove"
+    assert call("POST", url, {"spec": {"keys": "C::maj7"}})[0] == 200
+    saved = json.loads((browser / "presets" / "my-groove.json").read_text())
+    assert saved["title"] == "My Groove"
+    assert call("GET", url)[0] == 200
+
+
 def test_user_data_lives_in_the_storage_dir(browser):
     seeds = {p.name for p in (BACKEND.parents[1] / "presets" / "user").glob("*.json")}
     assert {p.name for p in (browser / "presets").glob("*.json")} == seeds

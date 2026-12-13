@@ -166,6 +166,12 @@ class TestGenerateSong:
         silenced = api.generate({"song": KISS, "no_perc": True})
         assert not any(m.channel == DRUM_CH for m in notes(silenced.midi))
 
+    def test_no_perc_silences_a_section_with_its_own_drums(self):
+        song = yaml.safe_dump({"sections": [{"name": "A", "keys": "C", "perc": {"main": "qb"}}]})
+        assert "drums" in {t.name for t in api.generate({"song_yaml": song}).tracks if t.notes}
+        silenced = api.generate({"song_yaml": song, "no_perc": True})
+        assert not any(m.channel == DRUM_CH for m in notes(silenced.midi))
+
     def test_a_song_left_alone_on_the_rack_keeps_its_own_settings(self, song_file):
         # The web app posts every control on every render. Untouched ones hold
         # the song's own values, so they must not count as overrides: the
