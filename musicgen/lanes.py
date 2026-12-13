@@ -29,8 +29,9 @@ from dataclasses import dataclass, field
 from musicgen import lead as leadgen
 from musicgen import melody as mel
 from musicgen.composition import (
-    build_chord_timeline, build_dense_timeline, build_harmony_events)
-from musicgen.events import BlockChord, DenseChord, Event, Note, Program, drum_events
+    build_harmony_events, place_chords, voice_chords, voice_dense)
+from musicgen.events import (
+    CHORDS, BlockChord, DenseChord, Event, Note, Program, drum_events, lane_rests)
 from musicgen.notes import SOP_RANGE, VOICE_ORDER, ChordDef, parse_key_name
 from musicgen.percussion.timeline import (
     PercStage, add_ghost_notes, apply_pocket, build_drum_segment, build_drum_timeline_stages,
@@ -115,7 +116,8 @@ class VoiceLeading:
 @dataclass
 class Built:
     """What a section's earlier lanes play, in beats from its start."""
-    chords: ChordTimeline
+    placed: list[tuple[float, float, ChordDef]]    # (when, dur, chord)
+    chords: ChordTimeline                          # the same, in four voices
     drums: DrumTimeline
 
 
@@ -126,15 +128,14 @@ def build_section(section: Section, start: float = 0.0,
                   rng=None) -> tuple[list[Event], VoiceLeading]:
     """A section's events, from ``start`` on the piece's timeline, and where its
     voices ended up (pass it to the next section to lead on from them)."""
-    chords = build_chord_timeline(
-        section.chords, section.beats, section.chord_len,
-        section.chord_motifs, chord_fill_rate=section.chord_fill_rate,
-        static=section.satb_style == "static",
-        prev_sop=voices.soprano, bass_anchor=voices.bass, rng=rng)
+    placed = place_chords(section.chords, section.beats, section.chord_len,
+                          section.chord_motifs, section.chord_fill_rate, rng=rng)
+    chords = voice_chords(placed, static=section.satb_style == "static",
+                          prev_sop=voices.soprano, bass_anchor=voices.bass)
     if chords:
         soprano, _alto, _tenor, bass = chords[-1][2]
         voices = VoiceLeading(soprano, bass)
-    built = Built(chords, _drum_timeline(section.drums, section.beats, rng))
+    built = Built(placed, chords, _drum_timeline(section.drums, section.beats, rng))
 
     events = drum_events(built.drums, start, start + section.beats)
     for lane in (_harmony, _melody, _lead):
@@ -189,8 +190,10 @@ def _harmony(section: Section, built: Built, start: float, rng) -> list[Event]:
     if section.dense:
         # a melody has the soprano's channel to itself
         voices = VOICE_ORDER[1:] if section.melody else VOICE_ORDER
-        return [DenseChord(start + when, dur, tuple(notes), voices) for when, dur, notes
-                in build_dense_timeline(section.chords, section.beats, section.chord_len)]
+        dense: list[Event] = [DenseChord(start + when, dur, tuple(notes), voices)
+                              for when, dur, notes in voice_dense(built.placed)]
+        return dense + lane_rests([(e.when, e.dur) for e in dense],
+                                  CHORDS, start, start + section.beats)
     events = build_harmony_events(
         built.chords,
         satb_style=section.satb_style,

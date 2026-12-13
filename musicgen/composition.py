@@ -2,9 +2,9 @@
 
 Builds chord progressions from a key plan (:func:`build_progression`) using the
 chord-family pickers (triads, sevenths, ninths, extended, quartal, sus, add6,
-lydian-dominant, chromatic mediants), then lays them onto beat timelines (:func:`build_chord_timeline`,
-:func:`build_dense_timeline`) and turns those into playable harmony/bass
-events (:func:`build_harmony_events`). Depends on notes, chord_tokens and voicing.
+lydian-dominant, chromatic mediants), then lays them onto beats
+(:func:`place_chords`), voices them (:func:`voice_chords`, :func:`voice_dense`)
+and turns those into playable harmony/bass events (:func:`build_harmony_events`). Depends on notes, chord_tokens and voicing.
 """
 import random
 
@@ -30,8 +30,10 @@ __all__ = [
     "next_mode_picker",
     "make_extended_chord",
     "build_progression",
+    "place_chords",
+    "voice_chords",
+    "voice_dense",
     "build_chord_timeline",
-    "build_dense_timeline",
     "build_harmony_events",
 ]
 
@@ -278,23 +280,49 @@ def build_progression(keys: list[str],
     return seq
 
 
-def build_chord_timeline(
+def place_chords(
         seq: list[ChordDef],
         beats_total: float,
         base_len_beats: float,
         interrupters: list[list[tuple[float, str]]] | None = None,
-        chord_fill_rate: float = 0.0,  # <-- add this
-        static: bool = False,
-        prev_sop: int | None = None,
-        bass_anchor: int = 43,
+        chord_fill_rate: float = 0.0,
         rng=None,
-) -> list[tuple[float, float, tuple[int, int, int, int]]]:
+) -> list[tuple[float, float, ChordDef]]:
     """
-    Returns [(when_beats, dur_beats, (s,a,t,b))]: the chords that sound.
+    When each chord of ``seq`` (cycled) sounds: [(when_beats, dur_beats, chord)].
     At each step, either place a straight chord slice of base_len_beats,
     or (with probability chord_fill_rate) place a random interrupter motif.
     The steps run to beats_total (the last one cut short there); a written
     rest (``r``) in a motif is a gap, wherever it falls — at the end too.
+    """
+    out: list[tuple[float, float, ChordDef]] = []
+    r = rng or random
+    pos = 0.0
+    i = 0
+    while seq and pos < beats_total:
+        use_intr = (interrupters and chord_fill_rate > 0.0 and
+                    r.random() < chord_fill_rate)
+        motif = r.choice(interrupters) if use_intr else [(base_len_beats, 'c')]
+        for beats, flag in motif:
+            dur = min(beats, beats_total - pos)
+            if dur <= 0.0:
+                break
+            if flag == 'c':
+                out.append((pos, dur, seq[i % len(seq)]))
+            pos += dur
+        i += 1
+    return out
+
+
+def voice_chords(
+        placed: list[tuple[float, float, ChordDef]],
+        static: bool = False,
+        prev_sop: int | None = None,
+        bass_anchor: int = 43,
+) -> list[tuple[float, float, tuple[int, int, int, int]]]:
+    """
+    Placed chords (:func:`place_chords`) in four voices, led from one to the
+    next: [(when_beats, dur_beats, (s,a,t,b))].
 
     `static=True` freezes the voicing across an unchanged chord: identical
     consecutive (root, pcs, bass) reuse the exact previous (s,a,t,b) instead of
@@ -307,73 +335,40 @@ def build_chord_timeline(
     continuous across a section boundary instead of resetting each section.
     """
     out: list[tuple[float, float, tuple[int, int, int, int]]] = []
-    pos = 0.0
-    prev_chord_key: tuple | None = None
-    prev_voicing: tuple[int, int, int, int] | None = None
-    i = 0
-
-    while pos < beats_total:
-        entry = seq[i % len(seq)]
-        root_pc = entry.root_pc
-        pcs = list(entry.pcs)
-        bass_pc = entry.bass_pc
-        chord_key = (root_pc, tuple(sorted(pcs)), bass_pc)
-
-        r = rng or random
-        use_intr = (interrupters and chord_fill_rate > 0.0 and
-                    r.random() < chord_fill_rate)
-        motif = r.choice(interrupters) if use_intr else [(base_len_beats, 'c')]
-
-        for beats, flag in motif:
-            if pos >= beats_total:
-                break
-            dur = min(beats, max(0.0, beats_total - pos))
-            if dur <= 0.0:
-                break
-            if flag == 'c':
-                if static and prev_voicing is not None and chord_key == prev_chord_key:
-                    sop, alto, tenor, bass = prev_voicing
-                else:
-                    sop, alto, tenor, bass = realize_SATB(prev_sop,
-                                                          root_pc,
-                                                          pcs,
-                                                          bass_pc=bass_pc,
-                                                          bass_anchor=bass_anchor)
-                out.append((pos, dur, (sop, alto, tenor, bass)))
-                prev_sop = sop
-                bass_anchor = bass
-                prev_chord_key = chord_key
-                prev_voicing = (sop, alto, tenor, bass)
-            pos += dur
-
-        i += 1
-
+    last: tuple | None = None
+    for when, dur, chord in placed:
+        key = (chord.root_pc, tuple(sorted(chord.pcs)), chord.bass_pc)
+        if not (static and key == last):
+            voicing = realize_SATB(prev_sop, chord.root_pc, list(chord.pcs),
+                                   bass_pc=chord.bass_pc, bass_anchor=bass_anchor)
+        out.append((when, dur, voicing))
+        prev_sop, _alto, _tenor, bass_anchor = voicing
+        last = key
     return out
 
 
-def build_dense_timeline(
+def voice_dense(placed: list[tuple[float, float, ChordDef]]
+                ) -> list[tuple[float, float, list[int]]]:
+    """Placed chords (:func:`place_chords`) with every tone voiced."""
+    return [(when, dur, realize_dense(chord.root_pc, list(chord.pcs), chord.bass_pc))
+            for when, dur, chord in placed]
+
+
+def build_chord_timeline(
         seq: list[ChordDef],
         beats_total: float,
         base_len_beats: float,
-        lo: int = 36,
-        hi: int = 88) -> list[tuple[float, float, list[int]]]:
-    """Like build_chord_timeline but emits full dense voicings (every tone)."""
-    out: list[tuple[float, float, list[int]]] = []
-    if not seq:
-        return out
-    pos = 0.0
-    i = 0
-    while pos < beats_total:
-        entry = seq[i % len(seq)]
-        notes = realize_dense(entry.root_pc, list(entry.pcs), entry.bass_pc,
-                              lo, hi)
-        dur = min(base_len_beats, max(0.0, beats_total - pos))
-        if dur <= 0.0:
-            break
-        out.append((pos, dur, notes))
-        pos += base_len_beats
-        i += 1
-    return out
+        interrupters: list[list[tuple[float, str]]] | None = None,
+        chord_fill_rate: float = 0.0,
+        static: bool = False,
+        prev_sop: int | None = None,
+        bass_anchor: int = 43,
+        rng=None,
+) -> list[tuple[float, float, tuple[int, int, int, int]]]:
+    """:func:`place_chords`, then :func:`voice_chords`."""
+    return voice_chords(
+        place_chords(seq, beats_total, base_len_beats, interrupters, chord_fill_rate, rng=rng),
+        static, prev_sop, bass_anchor)
 
 
 def build_harmony_events(

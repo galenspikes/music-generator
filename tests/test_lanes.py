@@ -7,7 +7,7 @@ from dataclasses import replace
 import pytest
 
 from musicgen.composition import build_progression
-from musicgen.events import BlockChord, DenseChord, DrumHits, Note, Program
+from musicgen.events import CHORDS, BlockChord, DenseChord, DrumHits, Note, Program, Rest
 from musicgen.lanes import Drums, Lead, Melody, Section, VoiceLeading, build_section
 from musicgen.percussion.timeline import PercStage
 from musicgen.percussion.tokens import parse_pattern
@@ -50,6 +50,17 @@ def test_dense_sounds_every_chord_tone():
     chords = [e for e in play(replace(SECTION, dense=True)) if isinstance(e, DenseChord)]
     assert [(e.when, e.dur) for e in chords] == [(0.0, 2.0), (2.0, 2.0), (4.0, 2.0), (6.0, 2.0)]
     assert {n % 12 for n in chords[0].notes} == {0, 4, 7, 11}
+
+
+def test_dense_follows_the_chord_interrupters():
+    broken = replace(SECTION, chord_motifs=[[(0.5, "c"), (0.5, "r"), (1.0, "c")]],
+                     chord_fill_rate=1.0)
+    four_voices, dense = play(replace(broken, block_chords=True)), play(replace(broken, dense=True))
+    when = [(e.when, e.dur) for e in dense if isinstance(e, DenseChord)]
+    assert when == [(e.when, e.dur) for e in four_voices if isinstance(e, BlockChord)]
+    assert when[:3] == [(0.0, 0.5), (1.0, 1.0), (2.0, 0.5)]
+    rests = [e for e in dense if isinstance(e, Rest) and e.lane == CHORDS]
+    assert [(e.when, e.dur) for e in rests] == [(0.5, 0.5), (2.5, 0.5), (4.5, 0.5), (6.5, 0.5)]
 
 
 def test_a_melody_has_the_sopranos_channel_to_itself():

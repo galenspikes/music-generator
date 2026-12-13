@@ -59,7 +59,7 @@ wins over the default. `defaults` are laid over the engine's own
 | `counterpoint` | `step`: beats per note, 0.1 or more, for `counterpoint` and `arpeggio`; `suspension_prob` and `anticipation_prob` (0–1), for `counterpoint` | 0.5, 0.3, 0.25 |
 | `bass` | `style` (`follow`, `none`, `root`, `octaves`, `fifths`, `walking`, `arp`), `step` (beats, 0.0625 or more), `lock_kick` (true or false) | `follow`, 0.5, false |
 | `voicing` | `satb`, or `dense`: every chord tone across the register, shared out among the four voices. `satb` and `bass` then play no part | `satb` |
-| `chord_interrupters` | list of rhythm motifs, like `ec,er,sc` (`c` plays the chord, `r` rests), that break up the chords; not with `dense` | none |
+| `chord_interrupters` | list of rhythm motifs, like `ec,er,sc` (`c` plays the chord, `r` rests), that break up the chords | none |
 | `chord_fill_rate` | 0–1: how often one of those motifs replaces a straight chord | 0 |
 | `chords` | list of chord families for bare roots: `triads`, `sevenths`, `ninths`, `extended-chords`, `quartal`, `sus`, `add6`, `lyd-dom`, `chromatic-mediants` | triads, sevenths |
 | `chords_order` | `roundrobin` or `random` | `roundrobin` |

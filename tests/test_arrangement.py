@@ -4,7 +4,6 @@ import random
 
 import pytest
 
-from musicgen.composition import build_chord_timeline
 from musicgen.events import (
     BlockChord, Control, DrumHits, Note, Program, Tempo, render_events)
 from musicgen.midiout import MidiOut
@@ -160,13 +159,13 @@ def test_build_chord_timeline_prev_sop_seeds_first_voicing():
 
 def test_build_events_threads_prev_sop_between_sections(monkeypatch):
     calls = []
-    orig = build_chord_timeline
+    orig = lanes.voice_chords
 
     def spy(*args, **kwargs):
         calls.append(kwargs.get("prev_sop"))
         return orig(*args, **kwargs)
 
-    monkeypatch.setattr(lanes, "build_chord_timeline", spy)
+    monkeypatch.setattr(lanes, "voice_chords", spy)
     spec = A.build_spec(RAW)
     A.build_events(spec)
     assert len(calls) == 2
