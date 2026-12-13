@@ -24,12 +24,12 @@ message-pattern matching in `generation_errors.classify_error()`.
 | `ERR_PRESET_001` | `invalid_preset` | `InvalidPresetError` | Unknown keys-preset name. | Check the spelling. |
 | `ERR_SYNTAX_001` | `invalid_syntax` | `InvalidRepetitionError` | Malformed `*N` repetition or `[...]*N` chain. | Shows the `C*4` / `[C, G]*2` forms. |
 | `ERR_SYNTAX_002` | `invalid_syntax` | `EmptyTokenError` | A token came out empty (stray comma, dangling `:`). | Look for the stray separator. |
-| `ERR_SYNTAX_000` | `invalid_syntax` | `TokenSyntaxError` (base) | Any other DSL parse error (bad inversion, too many `:` sections, …). | Points at the token grammar doc. |
+| `ERR_SYNTAX_000` | `invalid_syntax` | `TokenSyntaxError` (base) | Any other DSL parse error (bad inversion, too many `:` sections, an unknown drum modifier, a bad melody or chord-interrupter token, …). | Points at the token grammar doc. |
 | `ERR_ARG_001` | `invalid_argument` | — | *Retired.* Was: `seconds` out of range. Now a warning, and the nearest limit is used. | — |
 | `ERR_ARG_002` | `invalid_argument` | — | *Retired.* Was: `bpm` out of range. Now a warning, and the nearest limit is used. | — |
-| `ERR_ARG_003` | `invalid_argument` | `SpecError` | The spec as a whole is invalid: malformed `--voice-instrument`, an unknown instrument or choice, something that isn't a number where one belongs, `--vamp` with a contradicting flag. | The message names the setting. |
+| `ERR_ARG_003` | `invalid_argument` | `SpecError` | The spec as a whole is invalid: malformed `--voice-instrument`, an unknown instrument or choice, something that isn't a number where one belongs, a percussion stage, fill curve or pocket that can't be read, a groove that isn't in the percussion library, a library file that can't be read, `--vamp` with a contradicting flag. | The message names the setting. |
 | `ERR_SONG_001` | `invalid_song` | — (raised structured at the API boundary) | A song document sent to Generate & Play with no sections. | Add a section with some chords. |
-| `ERR_SONG_002` | `invalid_song` | `InvalidSongError` | A song file with an unknown setting, a value the setting can't take, or a missing part. One problem per line. | Points at the song format doc. |
+| `ERR_SONG_002` | `invalid_song` | `InvalidSongError` | A song file that can't be read or isn't valid YAML, or one with an unknown setting, a value the setting can't take, or a missing part. One problem per line. | Points at the song format doc. |
 | `ERR_SONG_003` | `invalid_song` | — (raised structured at the API boundary) | The patch plays a song that isn't on this device: it was deleted, or the preset came from another one. | Load a song from the Library, or start a groove. |
 | `ERR_GEN_000` | `generation_error` | — (unclassified fallback) | Anything the registry doesn't recognise. | Points at the token grammar doc. |
 

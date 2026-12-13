@@ -11,12 +11,13 @@ import json
 import threading
 from pathlib import Path
 
-from musicgen.errors import InvalidDrumLetterError
+from musicgen.errors import InvalidDrumLetterError, SpecError
 from musicgen.paths import LIBRARY_DIR
 
 __all__ = [
     "DEFAULT_PERC_LIB",
     "FALLBACK_DRUM_MAP",
+    "read_library",
     "load_drum_map_from",
     "set_active_drum_map",
     "get_drum_map",
@@ -71,16 +72,31 @@ _DRUM_MAP_CACHE: dict[str, int] | None = None
 _DRUM_MAP_LOCK = threading.Lock()
 
 
-def load_drum_map_from(path: Path | None) -> dict[str, int]:
-    mapping = FALLBACK_DRUM_MAP.copy()
-    if path is None:
-        return mapping
+def read_library(path: str | Path) -> dict:
+    """What a percussion library file holds. One that can't be read, or isn't a
+    library, is a :class:`errors.SpecError`."""
     try:
-        with open(path, "r", encoding="utf-8") as f:
-            data = json.load(f)
-    except FileNotFoundError:
-        return mapping
-    except Exception:
+        data = json.loads(Path(path).read_text(encoding="utf-8"))
+    except OSError as exc:
+        raise SpecError(
+            f"Can't read the percussion library {path}: {exc.strerror}.") from exc
+    except ValueError as exc:
+        raise SpecError(f"The percussion library {path} isn't valid JSON: {exc}.") from exc
+    if not isinstance(data, dict):
+        raise SpecError(f"The percussion library {path} should hold a 'drum_map' and 'groups'.")
+    return data
+
+
+def load_drum_map_from(path: str | Path | None) -> dict[str, int]:
+    """The drum letters of the percussion library at ``path``, over the standard
+    ones. ``None`` is the bundled library, or just the standard letters if that
+    one can't be read."""
+    mapping = FALLBACK_DRUM_MAP.copy()
+    try:
+        data = read_library(path or DEFAULT_PERC_LIB)
+    except SpecError:
+        if path:
+            raise
         return mapping
 
     payload = data.get("drum_map")
@@ -102,8 +118,7 @@ def load_drum_map_from(path: Path | None) -> dict[str, int]:
 
 
 def set_active_drum_map(source: str | Path | None) -> dict[str, int]:
-    path = Path(source) if source is not None else DEFAULT_PERC_LIB
-    mapping = load_drum_map_from(path)
+    mapping = load_drum_map_from(source)
     global _DRUM_MAP_CACHE
     with _DRUM_MAP_LOCK:
         _DRUM_MAP_CACHE = mapping

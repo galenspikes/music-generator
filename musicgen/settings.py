@@ -16,6 +16,7 @@ belongs have no nearest value, so those are.
 from __future__ import annotations
 
 import math
+import re
 from dataclasses import dataclass
 from typing import Union
 
@@ -27,14 +28,17 @@ from musicgen.suggest import not_one_of
 from musicgen.voicing import BASS_STYLES, SATB_STYLES
 
 __all__ = ["Text", "Flag", "Number", "Choice", "ListOf", "Kind", "Rack", "Setting",
-           "SETTINGS", "read_value", "clamp", "out_of_range", "clamp_settings"]
+           "SETTINGS", "read_value", "clamp", "clamp_text", "out_of_range",
+           "clamp_settings"]
 
 
 # --- the kinds of value --------------------------------------------------------------
 
 @dataclass(frozen=True)
 class Text:
-    """Free text: a pattern, a name, a path."""
+    """Free text: a pattern, a name, a path. ``numbers`` limits the numbers
+    written in it, for the few settings that are numbers in a text form."""
+    numbers: Number | None = None
 
 
 @dataclass(frozen=True)
@@ -239,9 +243,9 @@ SETTINGS: tuple[Setting, ...] = (
             flag="--perc-interrupter-keys"),
     Setting("perc_stages", ListOf(), None,
             "Percussion that changes as the piece goes: stages like "
-            "'16:sh,sh,skh,sh|qk,er,qs,er' (beats:groove|fill) or '@grooveA'.",
+            "'16:sh,sh,skh,sh|qk,er,qs,er' (beats:groove|fill) or '16:@funk:4/4:med' (a library groove).",
             Rack("Percussion"), song="perc.stages"),
-    Setting("perc_fill_curve", Text(), None,
+    Setting("perc_fill_curve", Text(_SHARE), None,
             "A ramp 'start:end' (0-1) for the fill rate across the perc stages.",
             Rack("Percussion"), song="perc.fill_curve"),
     Setting("perc_ghost_rate", _SHARE, 0.0,
@@ -250,7 +254,7 @@ SETTINGS: tuple[Setting, ...] = (
     Setting("perc_ghost_note", Text(), "c",
             "The drum letter for ghost notes (c = snare).",
             Rack("Percussion"), song="perc.ghost_note"),
-    Setting("perc_pocket", Text(), None,
+    Setting("perc_pocket", Text(Number(0.0)), None,
             "Lay drums back behind the beat: 'letter:beats[,letter:beats...]', e.g. "
             "'c:0.03' for a laid-back snare.",
             Rack("Percussion"), song="perc.pocket"),
@@ -365,6 +369,29 @@ def out_of_range(name: str, value: float, used: float) -> str:
     return f"{name}: {value:g} is {side}, using {used:g}."
 
 
+_NUMBER_IN_TEXT = re.compile(
+    r"(?<![\w.])[-+]?(?:\d+\.?\d*|\.\d+)(?:e[-+]?\d+)?(?![\w.])", re.IGNORECASE)
+
+
+def clamp_text(limits: Number, text: str, name: str) -> tuple[str, list[str]]:
+    """``text`` with each number in it moved inside ``limits``, and a warning
+    naming ``name`` for each one moved.
+
+    >>> clamp_text(Number(0.0), "c:0.03,d:-0.1", "perc_pocket")
+    ('c:0.03,d:0', ['perc_pocket: -0.1 is below the minimum, using 0.'])
+    """
+    warnings = []
+
+    def move(match: re.Match) -> str:
+        value = float(match[0])
+        used = clamp(limits, value)
+        if used == value:
+            return match[0]
+        warnings.append(out_of_range(name, value, used))
+        return f"{used:g}"
+    return _NUMBER_IN_TEXT.sub(move, text), warnings
+
+
 def clamp_settings(args) -> list[str]:
     """Move every out-of-range number in ``args`` to its nearest limit, in
     place, and return a warning for each. Shared by the CLI and the web API.
@@ -377,9 +404,16 @@ def clamp_settings(args) -> list[str]:
     warnings = []
     for setting in SETTINGS:
         value = getattr(args, setting.name, None)
-        if isinstance(setting.kind, Number) and value is not None:
-            used = clamp(setting.kind, value)
-            if used != value:
+        if value is None:
+            continue
+        match setting.kind:
+            case Number() as limits:
+                used = clamp(limits, value)
+                if used != value:
+                    setattr(args, setting.name, used)
+                    warnings.append(out_of_range(setting.name, value, used))
+            case Text(Number() as limits):
+                used, moved = clamp_text(limits, str(value), setting.name)
                 setattr(args, setting.name, used)
-                warnings.append(out_of_range(setting.name, value, used))
+                warnings += moved
     return warnings

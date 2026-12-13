@@ -8,15 +8,16 @@ onsets), and :func:`plan_percussion` which parses a section's ``perc``
 settings into a :class:`PercPlan`. Depends on the other two percussion
 layers (:mod:`~musicgen.percussion.tokens`, :mod:`~musicgen.percussion.drum_map`).
 """
-import json
 import math
 import random
 from dataclasses import dataclass, replace
 from pathlib import Path
 
+from musicgen.errors import SpecError
 from musicgen.ground import HOME
-from musicgen.percussion.drum_map import DEFAULT_PERC_LIB, get_drum_map
+from musicgen.percussion.drum_map import DEFAULT_PERC_LIB, get_drum_map, read_library
 from musicgen.percussion.tokens import PercHit, parse_many_patterns, parse_pattern
+from musicgen.suggest import did_you_mean
 
 __all__ = [
     "PercStage",
@@ -244,8 +245,7 @@ def add_ghost_notes(
 def library_grooves(library: str | Path | None = None) -> dict[str, dict]:
     """The grooves in a percussion library (a JSON file; default: the bundled
     one), by name: each has its ``main`` patterns and ``interrupters``."""
-    path = Path(library or DEFAULT_PERC_LIB)
-    return json.loads(path.read_text(encoding="utf-8")).get("groups", {})
+    return read_library(library or DEFAULT_PERC_LIB).get("groups", {})
 
 
 def plan_percussion(perc: dict, drum_map: dict[str, int] | None = None,
@@ -271,32 +271,29 @@ def plan_percussion(perc: dict, drum_map: dict[str, int] | None = None,
 
     def groove(key: str) -> tuple[Pattern | None, list[Pattern]]:
         """A library groove's main pattern and its fills."""
-        group = groups.get(key) or {}
+        if key not in groups:
+            raise SpecError(f"The groove {key!r} isn't in the percussion library."
+                            f"{did_you_mean(key, groups)}")
+        group = groups[key]
         mains = parse_many_patterns(group.get("main", [])[:1], drum_map)
         return (mains[0] if mains else None,
                 parse_many_patterns(group.get("interrupters", []), drum_map))
 
     def stage(text: str) -> PercStage:
-        if ":" not in text:
-            raise ValueError(f"Percussion stage must be 'beats:pattern': '{text}'")
-        beats_part, payload = text.split(":", 1)
+        beats_part, _, payload = text.partition(":")
         try:
-            beats = float(beats_part.strip())
-        except ValueError as exc:
-            raise ValueError(f"Bad perc stage length in '{text}'") from exc
-        if beats <= 0.0:
-            raise ValueError(f"Percussion stage beats must be >0 in '{text}'")
+            beats = float(beats_part)
+        except ValueError:
+            beats = 0.0
         pieces = [piece.strip() for piece in payload.split("|") if piece.strip()]
-        if not pieces:
-            raise ValueError(f"Percussion stage '{text}' missing pattern payload")
+        if not (beats > 0.0 and pieces):
+            raise SpecError("A percussion stage should be 'beats:groove|fill', with beats "
+                            f"above 0, not {text!r}.")
 
         main: Pattern | None = None
         fills: list[Pattern] = []
         for piece in pieces:
             if piece.startswith("@"):
-                if not groups:
-                    raise ValueError(
-                        f"Percussion stage '{text}' references {piece} without --perc-lib")
                 its_main, its_fills = groove(piece[1:])
                 main = its_main if main is None else main
                 fills += its_fills
@@ -305,13 +302,13 @@ def plan_percussion(perc: dict, drum_map: dict[str, int] | None = None,
             else:
                 fills.append(parse_pattern(piece, drum_map))
         if main is None:
-            raise ValueError(f"Percussion stage '{text}' did not resolve a main pattern")
+            raise SpecError(f"Percussion stage {text!r} has fills but no main groove.")
         return PercStage(beats=beats, main=main, fills=tuple(fills) or None)
 
     main_text = HOME.perc_main if perc.get("main") is None else perc["main"]
     main = parse_pattern(main_text, drum_map) if main_text else []
     fills = perc.get("interrupters")
-    fills = parse_many_patterns(HOME.perc_interrupters if fills is None else fills, drum_map)
+    fills = parse_many_patterns(HOME.perc_interrupters if fills is None else fills or [], drum_map)
     if main_key:
         its_main, its_fills = groove(main_key)
         main = main if its_main is None else its_main
@@ -327,13 +324,11 @@ def plan_percussion(perc: dict, drum_map: dict[str, int] | None = None,
 
 def _fill_curve(text: str) -> tuple[float, float]:
     """``start:end``, each a share from 0 to 1."""
-    parts = [part.strip() for part in text.split(":") if part.strip()]
-    if len(parts) != 2:
-        raise ValueError("--perc-fill-curve must be 'start:end' within [0,1]")
     try:
-        start, end = float(parts[0]), float(parts[1])
-    except ValueError as exc:
-        raise ValueError("--perc-fill-curve expects numeric values") from exc
+        start, end = (float(part) for part in text.split(":"))
+    except ValueError:
+        start = end = math.nan
     if not (0.0 <= start <= 1.0 and 0.0 <= end <= 1.0):
-        raise ValueError("perc fill curve values must be within [0,1]")
+        raise SpecError("The percussion fill curve should be 'start:end', two numbers "
+                        f"from 0 to 1, not {text!r}.")
     return (start, end)

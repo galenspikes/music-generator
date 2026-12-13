@@ -96,6 +96,35 @@ def test_a_take_without_a_seed_can_be_played_again(run, argv, caplog):
     assert run(*argv, "--seed", str(seed + 1))[0] != take
 
 
+@pytest.mark.parametrize("song, message", [
+    (None, "Can't read the song {path}: No such file or directory."),
+    (b"a: [1,\nb: }", "The song {path} isn't valid YAML: line 2, column 4: "
+                      "expected the node content, but found '}}'."),
+    (b"\xff\xfe\x00\x81", "The song {path} isn't a text file."),
+])
+def test_an_unreadable_song_is_one_line_saying_why(run, tmp_path, capsys, song, message):
+    path = tmp_path / "song.yml"
+    if song is not None:
+        path.write_bytes(song)
+    with pytest.raises(SystemExit) as exit_info:
+        run("--song", str(path))
+    assert exit_info.value.code == 2
+    assert capsys.readouterr().err == f"music_generator.py: error: {message.format(path=path)}\n"
+
+
+@pytest.mark.parametrize("setting", [
+    ("--perc-main", "qb[loud]"), ("--perc-interrupters", "qb["), ("--chord-interrupters", "zz"),
+    ("--perc-stages", "zz"), ("--perc-fill-curve", "zz"), ("--perc-pocket", "zz"),
+    ("--perc-main-key", "zz"), ("--perc-interrupter-keys", "zz"), ("--perc-lib", "zz")])
+def test_a_setting_that_cannot_be_read_is_one_line_naming_it(run, capsys, setting):
+    with pytest.raises(SystemExit) as exit_info:
+        run("--keys", "C", "--seconds", "2", *setting)
+    err = capsys.readouterr().err
+    assert exit_info.value.code == 2
+    assert err.startswith("music_generator.py: error: ") and err.count("\n") == 1
+    assert setting[1] in err or "'loud'" in err
+
+
 def test_a_take_that_fails_leaves_nothing_behind(run, output):
     with pytest.raises(SystemExit):
         run("--keys", "C::nope")

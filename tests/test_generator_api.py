@@ -263,6 +263,11 @@ class TestGenerateErrors:
         ({"keys": "C", "voice_instrument": ["nonsense"]}, "invalid_argument", "ERR_ARG_003"),
         ({"keys_preset": "no-such-preset"}, "invalid_preset", "ERR_PRESET_001"),
         ({"song": "songs/no-such-song.yml"}, "invalid_song", "ERR_SONG_003"),
+        ({"song_yaml": "sections: ["}, "invalid_song", "ERR_SONG_002"),
+        ({"keys": "C", "perc_main": "qb[loud]"}, "invalid_syntax", "ERR_SYNTAX_000"),
+        ({"keys": "C", "perc_stages": ["x:qb"]}, "invalid_argument", "ERR_ARG_003"),
+        ({"keys": "C", "perc_main_key": "no-such-groove"}, "invalid_argument", "ERR_ARG_003"),
+        ({"keys": "C", "perc_lib": "no-such-file.json"}, "invalid_argument", "ERR_ARG_003"),
     ])
     def test_failures_are_classified(self, spec, error_type, code):
         err = failure({"seconds": 4, **spec})
@@ -272,9 +277,11 @@ class TestGenerateErrors:
     def test_a_bad_root_suggests_the_valid_ones(self):
         assert "C, Db, D" in failure({"keys": "ZZ::maj7"}).suggestion
 
-    def test_an_untyped_engine_error_names_its_type(self):
-        err = failure({"keys": "C", "perc_stages": ["x:qb"]})
-        assert str(err).startswith("ValueError: Bad perc stage length")
+    def test_an_untyped_engine_error_names_its_type(self, monkeypatch):
+        def broken(spec):
+            raise ValueError("no such luck")
+        monkeypatch.setattr(api, "_generate_impl", broken)
+        assert str(failure({})) == "ValueError: no such luck"
 
     @pytest.mark.parametrize("spec, seconds, warning", [
         # found by fuzzing: seconds=-1.5 used to 'succeed' with a negative duration
@@ -282,6 +289,7 @@ class TestGenerateErrors:
         ({"seconds": 10**6}, 600, "seconds: 1e+06 is above the maximum, using 600."),
         ({"seconds": 4, "bpm": 0}, 4, "bpm: 0 is below the minimum, using 20."),
         ({"seconds": 4, "swing": 5}, 4, "swing: 5 is above the maximum, using 0.75."),
+        ({"seconds": 4, "perc_pocket": "c:-1"}, 4, "perc_pocket: -1 is below the minimum, using 0."),
     ])
     def test_out_of_range_plays_at_the_limit_with_a_warning(self, spec, seconds, warning):
         r = api.generate({"keys": "C", "seed": 1, **spec})
@@ -345,7 +353,7 @@ class TestGenerateSongDocument:
         ([{"name": "A", "keys": "C::bogus"}], "invalid_recipe"),   # typed
         ([{"name": "A", "keys": "C", "satb": "broken"}], "invalid_song"),
         (["not a section"], "invalid_song"),
-        ([{"name": "A", "keys": "C", "melody": "q9x"}], "generation_error"),  # untyped
+        ([{"name": "A", "keys": "C", "melody": "q9x"}], "invalid_syntax"),
     ])
     def test_failures_are_classified(self, sections, error_type):
         with pytest.raises(GenerationError) as info:

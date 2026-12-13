@@ -18,6 +18,9 @@ Section 'solo': bass.style: 'wlaking' isn't one of follow, none, root, octaves, 
 Section 'solo': intrument isn't a setting. Did you mean 'instrument'? …
 ```
 
+Put patterns and `start:end` pairs in quotes: YAML reads a bare `1:0` as the
+number 60.
+
 The settings a song shares with the command line and the web rack, with their
 limits and defaults, are defined in `musicgen/settings.py`, and the rest in
 `musicgen/song_schema.py`; `tests/test_song_schema.py`

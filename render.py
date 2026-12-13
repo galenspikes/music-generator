@@ -194,6 +194,8 @@ def run_generator(gen_args: list[str]) -> str:
                           capture_output=True, text=True)
     sys.stdout.write(proc.stdout)
     sys.stderr.write(proc.stderr)
+    if proc.returncode:  # the generator has said what's wrong
+        raise SystemExit(proc.returncode)
     for line in proc.stdout.splitlines():
         if line.startswith("Wrote "):
             return line[len("Wrote "):].strip()

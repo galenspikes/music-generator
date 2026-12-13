@@ -24,7 +24,7 @@ from musicgen.params import (
     apply_arg_normalization, apply_vamp, build_parser, cli_set_predicate, resolve_keys_preset,
     song_overrides_from_args)
 from musicgen.settings import clamp_settings
-from musicgen.percussion.drum_map import DEFAULT_PERC_LIB, load_drum_map_from
+from musicgen.percussion.drum_map import load_drum_map_from
 
 log = logging.getLogger("music_generator")
 
@@ -85,7 +85,7 @@ def main():
     try:
         return _run(ap, args)
     except (SpecError, TokenSyntaxError) as exc:
-        ap.error(str(exc))  # standard argparse: usage + message, exit 2
+        ap.exit(2, f"{ap.prog}: error: {exc}\n")  # argparse's own, less the page of usage
 
 
 def _run(ap, args):
@@ -97,9 +97,9 @@ def _run(ap, args):
     resolve_keys_preset(args)
     warnings = clamp_settings(args)
     apply_arg_normalization(args)
-    if args.seed is None:
+    picked_seed = args.seed is None
+    if picked_seed:
         args.seed = random.randrange(1_000_000)
-        log.info(f"Seed: {args.seed} (--seed {args.seed} plays this take again)")
     rng = random.Random(args.seed)
 
     if args.song:
@@ -126,9 +126,11 @@ def _run(ap, args):
 
     out_path = resolve_out_path(args.out, slug)
     warn_if_overwriting(out_path, args.overwrite)
-    drum_map = load_drum_map_from(Path(args.perc_lib) if args.perc_lib else DEFAULT_PERC_LIB)
+    drum_map = load_drum_map_from(args.perc_lib)
     arrangement.render(piece, out_path, stems=stems, rng=rng, drum_map=drum_map)
     write_record(out_path, settings)
+    if picked_seed:
+        log.info(f"Seed: {args.seed} (--seed {args.seed} plays this take again)")
 
     # render.py reads this line to find the take.
     print(f"Wrote {out_path}")
