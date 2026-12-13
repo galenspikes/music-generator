@@ -186,6 +186,12 @@ class TestGenerateSong:
     def test_a_control_moved_off_the_songs_value_overrides_it(self, song_file, change):
         assert api.generate({**rack(song_file), **change}).midi != as_written(song_file)
 
+    def test_a_song_with_a_typo_says_so(self):
+        with pytest.raises(GenerationError, match="Did you mean 'walking'") as info:
+            api.generate({"song_yaml": "sections: [{keys: C, bass: {style: wlaking}}]"})
+        assert (info.value.error_type, info.value.code) == ("invalid_song", "ERR_SONG_002")
+        assert info.value.suggestion
+
     def test_the_length_bounds_do_not_apply_to_songs(self):
         assert api.generate({"song": KISS, "seconds": 10**6}).mode == "song"
 
@@ -281,7 +287,9 @@ class TestGenerateSongDocument:
 
     @pytest.mark.parametrize("sections, error_type", [
         ([{"name": "A", "keys": "C::bogus"}], "invalid_recipe"),   # typed
-        (["not a section"], "generation_error"),                    # untyped
+        ([{"name": "A", "keys": "C", "satb": "broken"}], "invalid_song"),
+        (["not a section"], "invalid_song"),
+        ([{"name": "A", "keys": "C", "melody": "q9x"}], "generation_error"),  # untyped
     ])
     def test_failures_are_classified(self, sections, error_type):
         with pytest.raises(GenerationError) as info:

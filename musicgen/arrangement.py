@@ -40,8 +40,9 @@ from musicgen.percussion.tokens import (
     PercHit, parse_many_patterns, parse_pattern, parse_pocket_spec)
 from musicgen.percussion.timeline import (
     add_ghost_notes, apply_pocket, build_drum_segment, build_drum_timeline_with_fills, kick_onsets)
-from musicgen.percussion.drum_map import get_drum_map
+from musicgen.percussion.drum_map import drum_note, get_drum_map
 from musicgen.chord_tokens import key_roots
+from musicgen.song_schema import MIX_CONTROLS, check_song
 
 BEATS_PER_BAR = 4.0  # v1 assumes 4/4 for `bars`-based section lengths
 
@@ -124,7 +125,7 @@ def _expand_form(raw: dict) -> list[dict]:
     form = raw.get("form")
     blocks = raw.get("blocks") or {}
     if not blocks:
-        raise ValueError("Song file has 'form' but no 'blocks' to reference.")
+        raise errors.InvalidSongError("Song file has 'form' but no 'blocks' to reference.")
     counts: dict[str, int] = {}
     sections: list[dict] = []
     for i, entry in enumerate(form):
@@ -133,11 +134,11 @@ def _expand_form(raw: dict) -> list[dict]:
         elif isinstance(entry, dict) and len(entry) == 1:
             block_name, entry_override = next(iter(entry.items()))
         else:
-            raise ValueError(
+            raise errors.InvalidSongError(
                 f"Form entry #{i + 1} must be a block name or a "
                 "{block_name: overrides} mapping.")
         if block_name not in blocks:
-            raise ValueError(f"Form references unknown block '{block_name}'.")
+            raise errors.InvalidSongError(f"Form references unknown block '{block_name}'.")
         sec = copy.deepcopy(blocks[block_name])
         if entry_override:
             sec = _deep_merge(sec, entry_override)
@@ -209,7 +210,7 @@ def resolve_defaults(raw: dict) -> dict:
     naming a feel never overrides written-out values.
     """
     if not isinstance(raw, dict):
-        raise ValueError("Song file must be a mapping at the top level.")
+        raise errors.InvalidSongError("Song file must be a mapping at the top level.")
     user_defaults = raw.get("defaults") or {}
     base = BASE_DEFAULTS
     if user_defaults.get("feel"):
@@ -241,10 +242,11 @@ def build_spec(raw: dict,
     duration, trimming the final repeat to land exactly on target (see
     :func:`_extend_to_length`).
     """
+    check_song(raw)
     defaults = resolve_defaults(raw)
     sections_raw = _expand_form(raw) if raw.get("form") else raw.get("sections")
     if not sections_raw:
-        raise ValueError(
+        raise errors.InvalidSongError(
             "Song file needs a non-empty 'sections' list (or 'form' + "
             "'blocks').")
 
@@ -261,7 +263,7 @@ def build_spec(raw: dict,
     sections: list[dict] = []
     for i, sec in enumerate(sections_raw):
         if not isinstance(sec, dict):
-            raise ValueError(f"Section #{i + 1} must be a mapping.")
+            raise errors.InvalidSongError(f"Section #{i + 1} must be a mapping.")
         # Same precedence per section: defaults < section feel < explicit
         # section values. (A per-section feel's swing is ignored — swing is
         # song-global, read from defaults at SongSpec build time.)
@@ -273,12 +275,8 @@ def build_spec(raw: dict,
             merged["tempo"] = max(40, round(sec["tempo"] * tempo_scale))
         merged.setdefault("name", f"section{i + 1}")
         if not merged.get("keys"):
-            raise ValueError(
+            raise errors.InvalidSongError(
                 f"Section '{merged['name']}' is missing 'keys'.")
-        if merged["chord_length"] not in DUR_MAP:
-            raise ValueError(
-                f"Section '{merged['name']}': bad chord_length "
-                f"'{merged['chord_length']}'.")
         if merged.get("bars") is None and merged.get("repeat") is None:
             merged["repeat"] = 1  # default: one pass through the chart
         sections.append(merged)
@@ -459,11 +457,10 @@ def build_events(spec: SongSpec, rng=None,
         # per-section mix/FX: volume (CC7), pan (CC10), reverb (CC91), chorus
         # (CC93), per voice or "drums" — spatial/level dynamics without
         # swapping soundfonts or re-authoring the whole song's pan_spread.
-        mix_ccs = {"vol": 7, "pan": 10, "reverb": 91, "chorus": 93}
         for target, fx in (sec.get("mix") or {}).items():
             if not isinstance(fx, dict):
                 continue
-            for key, control in mix_ccs.items():
+            for key, control in MIX_CONTROLS.items():
                 if key in fx:
                     events.append(Control(start, target, control, int(fx[key])))
 
@@ -483,8 +480,7 @@ def build_events(spec: SongSpec, rng=None,
 
         ghost_rate = float(perc.get("ghost_rate", 0.0))
         if ghost_rate > 0.0:
-            ghost_note = (drum_map or get_drum_map()).get(
-                str(perc.get("ghost_note", "c")).lower(), 38)
+            ghost_note = drum_note(str(perc.get("ghost_note", "c")), drum_map)
             drum_tl = add_ghost_notes(drum_tl, rate=ghost_rate,
                                          note=ghost_note, rng=rng)
         pocket_cfg = perc.get("pocket")

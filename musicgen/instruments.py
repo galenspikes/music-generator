@@ -3,9 +3,10 @@
 """General MIDI instruments: the short aliases the CLI and song files use
 (``epiano``, ``strings``), the full 128-program catalog grouped into the
 16 GM families for the web app's picker, and :func:`resolve_instrument`,
-which accepts any of the three spellings. A leaf module.
+which accepts any of the three spellings.
 """
-
+from musicgen.errors import SpecError
+from musicgen.suggest import did_you_mean
 
 GM_ALIASES = {
     # pianos
@@ -129,7 +130,8 @@ def resolve_instrument(arg: str) -> int:
     """
     Accepts a GM program number (0-127), a friendly short alias (GM_ALIASES,
     e.g. "epiano"), or a full General MIDI instrument name (GM_CATALOG, e.g.
-    "Electric Piano 1"). Returns the GM program number.
+    "Electric Piano 1"). Returns the GM program number; an unknown name is a
+    :class:`errors.SpecError`.
     """
     s = arg.strip()
     if s.isdigit():
@@ -137,5 +139,9 @@ def resolve_instrument(arg: str) -> int:
     low = s.lower()
     if low in GM_ALIASES:
         return GM_ALIASES[low]
-    return _GM_NAME_TO_PROGRAM.get(low, 0)  # default to Acoustic Grand (0)
+    if low in _GM_NAME_TO_PROGRAM:
+        return _GM_NAME_TO_PROGRAM[low]
+    near = did_you_mean(s, [*GM_ALIASES, *_GM_NAME_TO_PROGRAM])
+    raise SpecError(f"Unknown instrument '{s}'.{near} Use a short name (epiano, "
+                    "strings, sax), a General MIDI name, or a program number 0-127.")
 

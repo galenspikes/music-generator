@@ -49,7 +49,7 @@ these rules.
 | **`paths`** | Where the engine's data lives: `library/`, `songs/`, `presets/`. | — |
 | **`ground`** | The ground state `HOME`: what plays when nothing is asked for (one Cmaj7, straight eighths, e-piano, 120 bpm, static voicing, no drums). The one definition the CLI flag defaults, the song format's `BASE_DEFAULTS` and the percussion fallback all read. | — |
 | **`notes`** | Note names and pitch classes, key-name parsing, token durations, `ChordDef`, the four voices' order, ranges and MIDI channels, register helpers. | errors |
-| **`instruments`** | General MIDI: the short aliases (`epiano`), the 128-program catalog grouped into families, `resolve_instrument`. | — |
+| **`instruments`** | General MIDI: the short aliases (`epiano`), the 128-program catalog grouped into families, `resolve_instrument`. | errors, suggest |
 | **`recipes`** | The chord-recipe catalog, loaded once from `library/chord_recipes.py`. | paths |
 | **`chord_tokens`** | Chord DSL: `parse_colon_key_token`, `*N`/`[...]*N` repetition, `key_roots` expansion. | notes, recipes |
 | **`percussion`** | Three layers: **`drum_map`** (letter → GM drum note, the active map), **`tokens`** (the drum DSL, `PercHit`, grid quantisation, pocket specs), **`timeline`** (`PercStage`/`PercPlan`, drum-timeline builders, `build_perc_from_args`). | notes, paths |
@@ -83,7 +83,10 @@ Key entry points:
   groove knobs (swing, ghost notes, pocket, kick-locked bass) that
   `arrangement.build_spec` expands between engine defaults and explicit values
   (`feel:` in `songs/*.yml`).
-- **`arrangement`** → core. The arrangement layer: a *song* is global settings
+- **`song_schema`** → core, lead, melody, feel. The song file format: every
+  setting and what it accepts. `check_song` reports misspelled settings and
+  values; `arrangement.build_spec` runs it first.
+- **`arrangement`** → core, song_schema. The arrangement layer: a *song* is global settings
   plus an ordered list of *sections*, each rendered through the core and
   concatenated into one evolving piece. Driven by YAML song files (`songs/*.yml`).
 - **`synth`** → (leaf, mido + numpy). In-process MIDI→WAV synthesis for the
@@ -179,7 +182,7 @@ musicgen.web         │          generator_api ──► param_schema, results,
                      │                │           token_inspect, storage
                      └──────────┬─────┘
                                 ▼
-render paths     flat_render         arrangement ──► lead, melody, feel
+render paths     flat_render         arrangement ──► song_schema, lead, melody, feel
                      │    params          │
                      └────────┬───────────┘
                               ▼

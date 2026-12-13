@@ -53,6 +53,10 @@ sections:
     keys: "A::min7, D::7, G::min, G::min"
 ```
 
+A misspelled setting or value is an error that says where it is and suggests the
+nearest real name. The [song format](../reference/song-format.md) lists every
+setting and what it accepts.
+
 ## Add a melody
 
 A section can carry a real tune on top of the harmony. Set `melody` to a line in

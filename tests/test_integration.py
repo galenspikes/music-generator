@@ -112,6 +112,15 @@ def test_render_song_no_perc_silences_drums(slug, tmp_path):
     assert not drum_notes
 
 
+def test_a_song_with_a_typo_exits_naming_it(slug, tmp_path, capsys):
+    song = tmp_path / "song.yml"
+    song.write_text("sections: [{name: a, keys: C, intrument: flute}]\n", encoding="utf-8")
+    with pytest.raises(SystemExit) as exit_info:
+        _run(["--song", str(song), "--out", slug])
+    assert exit_info.value.code == 2
+    assert "Did you mean 'instrument'?" in capsys.readouterr().err
+
+
 def test_render_counterpoint_voicing(slug):
     """Test counterpoint voice leading mode."""
     _run(["--keys", "C::maj,F::maj,G::maj",

@@ -5,6 +5,7 @@ build_parser, so the UI can never silently drop a real control."""
 
 import pytest
 
+from musicgen.errors import SpecError
 from musicgen.web import param_schema
 from musicgen.web.param_schema import (
     HIDDEN_PARAMS, ParameterSchema, namespace_from_spec, parameter_schema)
@@ -104,3 +105,12 @@ def test_values_are_coerced_to_the_flags_type(dest, value, expected):
 def test_the_class_backs_the_module_functions():
     assert ParameterSchema().specs() == parameter_schema()
     assert ParameterSchema.coerce(None, "x") == "x"
+
+
+@pytest.mark.parametrize("spec, says", [
+    ({"satb_style": "statik"}, "satb_style: 'statik' isn't one of .* Did you mean 'static'"),
+    ({"chords": ["triads", "sevnths"]}, "chords: 'sevnths' isn't one of .* Did you mean 'sevenths'"),
+])
+def test_a_value_outside_the_choices_is_an_error(spec, says):
+    with pytest.raises(SpecError, match=says):
+        namespace_from_spec(spec)

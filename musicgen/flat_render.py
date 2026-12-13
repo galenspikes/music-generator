@@ -23,7 +23,7 @@ from musicgen.instruments import resolve_instrument
 from musicgen.percussion.timeline import (
     add_ghost_notes, apply_pocket, build_drum_timeline_from_main, build_drum_timeline_stages,
     build_drum_timeline_with_fills, build_perc_from_args, kick_onsets)
-from musicgen.percussion.drum_map import get_drum_map
+from musicgen.percussion.drum_map import drum_note
 from musicgen.percussion.tokens import parse_chord_interrupters, parse_pocket_spec
 from musicgen.chord_tokens import key_roots
 
@@ -100,8 +100,7 @@ def build_flat_midi(args, rng=None,
 
 
     if args.perc_ghost_rate > 0.0:
-        ghost_note = (drum_map or get_drum_map()).get(
-            args.perc_ghost_note.lower(), 38)
+        ghost_note = drum_note(args.perc_ghost_note, drum_map)
         drum_tl = add_ghost_notes(drum_tl, rate=args.perc_ghost_rate,
                                   note=ghost_note, rng=rng)
     if getattr(args, "perc_pocket", None):

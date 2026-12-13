@@ -27,8 +27,9 @@ message-pattern matching in `generation_errors.classify_error()`.
 | `ERR_SYNTAX_000` | `invalid_syntax` | `TokenSyntaxError` (base) | Any other DSL parse error (bad inversion, too many `:` sections, …). | Points at the token grammar doc. |
 | `ERR_ARG_001` | `invalid_argument` | — (raised structured at the API boundary) | `seconds` out of the API's 0–600 range (non-positive or resource-abusive). | Pick a length from 1 to 600 seconds. |
 | `ERR_ARG_002` | `invalid_argument` | — (raised structured at the API boundary) | `bpm` out of the API's 1–960 range. | Pick a tempo between 40 and 300 BPM. |
-| `ERR_ARG_003` | `invalid_argument` | `SpecError` | The spec as a whole is invalid: malformed `--voice-instrument`, `--vamp` with a contradicting flag. | The message names the setting. |
+| `ERR_ARG_003` | `invalid_argument` | `SpecError` | The spec as a whole is invalid: malformed `--voice-instrument`, an unknown instrument or choice, `--vamp` with a contradicting flag. | The message names the setting. |
 | `ERR_SONG_001` | `invalid_song` | — (raised structured at the API boundary) | A song document sent to Generate & Play with no sections. | Add a section with some chords. |
+| `ERR_SONG_002` | `invalid_song` | `InvalidSongError` | A song file with an unknown setting, a value the setting can't take, or a missing part. One problem per line. | Points at the song format doc. |
 | `ERR_GEN_000` | `generation_error` | — (unclassified fallback) | Anything the registry doesn't recognise. | Points at the token grammar doc. |
 
 ## Conventions

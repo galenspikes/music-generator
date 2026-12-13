@@ -83,6 +83,7 @@ nav:
   - Reference:
       - reference/index.md
       - Token grammar: reference/token-grammar.md
+      - Song format: reference/song-format.md
       - CLI reference: reference/cli-reference.md
       - Chord recipes: reference/chord-recipes.md
       - Percussion letters: reference/percussion-letters.md
