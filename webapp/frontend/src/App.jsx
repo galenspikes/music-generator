@@ -47,7 +47,7 @@ export default function App() {
 
   const { toasts, push: pushToast, dismiss: dismissToast } = useToasts();
   const library = useLibrary();
-  const patch = usePatch({ params, library, pushToast, showTab: setTab });
+  const patch = usePatch({ library, pushToast, showTab: setTab });
   const generation = useGeneration(pushToast);
   const preview = useInstrumentPreview();
   const soundBank = useSoundBank();

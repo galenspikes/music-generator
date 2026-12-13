@@ -1,7 +1,11 @@
 // Music Generator — Copyright (c) 2026 Galen Spikes. MIT License.
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { loadPresetSpec, loadSongSpec } from "../backend.js";
 import { downloadAs, slugify } from "../util.js";
+
+// A seed keeps the rest of the music as it is while one control changes; without
+// one, every render is a new take.
+const FIRST_SEED = 42;
 
 // First-load overrides on top of the schema defaults (the engine's ground state,
 // musicgen/ground.py): a good-sounding start.
@@ -10,7 +14,6 @@ export const SEED_OVERRIDES = {
   instrument: "epiano",
   seconds: 16,
   bpm: 120,
-  seed: 42,
   chord_len: "q",
   chords_order: "roundrobin",
   bass_style: "root",
@@ -26,12 +29,16 @@ const schemaDefaults = (params) => Object.fromEntries(params.map((p) => [p.name,
  *  lead-sheet import, an imported settings file). Every way to replace it
  *  lives here.
  *
- *  `params` is the parameter schema, `library` the useLibrary() lists (for
- *  titles), and `showTab` switches tabs after a load. */
-export function usePatch({ params, library, pushToast, showTab }) {
+ *  Whatever is loaded starts from the same blank patch, so it sounds the same
+ *  whatever was loaded before it.
+ *
+ *  `library` is the useLibrary() lists (for titles), and `showTab` switches
+ *  tabs after a load. */
+export function usePatch({ library, pushToast, showTab }) {
   const [spec, setSpec] = useState(null);
   const [currentSong, setCurrentSong] = useState(null);
   const [importedTitle, setImportedTitle] = useState(null);
+  const defaultsRef = useRef({}); // the engine's own, from the schema
 
   const title = currentSong
     ? (library.songs.find((s) => s.name === currentSong)?.title || currentSong)
@@ -39,17 +46,19 @@ export function usePatch({ params, library, pushToast, showTab }) {
 
   const setField = (name) => (value) => setSpec((s) => ({ ...s, [name]: value }));
 
-  // A spec of just the engine's own schema defaults.
-  const defaultsSpec = () => schemaDefaults(params);
-
-  // A new source: no song, or a song by name; any other source has a title.
-  const setSource = (song, otherTitle = null) => {
+  /** Replace the patch with `values` over a blank one. It comes from the song
+   *  named `song`, or from something else with a `title`, or from neither. */
+  const replacePatch = (values, { song = null, title: otherTitle = null } = {}) => {
+    setSpec({ ...defaultsRef.current, seed: FIRST_SEED, ...values });
     setCurrentSong(song);
     setImportedTitle(otherTitle);
   };
 
   /** The first patch, from the schema the app booted with. */
-  const initialize = (schema) => setSpec({ ...schemaDefaults(schema), ...SEED_OVERRIDES });
+  const initialize = (schema) => {
+    defaultsRef.current = schemaDefaults(schema);
+    replacePatch(SEED_OVERRIDES);
+  };
 
   const loadFailed = (name) => (e) => {
     console.log("Load failed:", e.message);
@@ -60,16 +69,7 @@ export function usePatch({ params, library, pushToast, showTab }) {
   // loads pass false so the app doesn't greet itself.
   const loadSong = (name, { notify = true } = {}) =>
     loadSongSpec(name).then((data) => {
-      setSource(name);
-      // A stale song_yaml from a previous lead-sheet import would otherwise
-      // win over this song (the backend prefers inline song_yaml over a song
-      // path): clear it first.
-      setSpec((s) => {
-        if (!s) return s;
-        const clean = { ...s };
-        delete clean.song_yaml;
-        return { ...clean, ...data.spec };
-      });
+      replacePatch(data.spec, { song: name });
       showTab("listen");
       if (notify) {
         const songTitle = library.songs.find((s) => s.name === name)?.title || name;
@@ -79,13 +79,7 @@ export function usePatch({ params, library, pushToast, showTab }) {
 
   const loadPreset = (name, { notify = true } = {}) =>
     loadPresetSpec(name).then((data) => {
-      setSource(null);
-      setSpec((s) => {
-        const clean = { ...s };
-        delete clean.song_yaml;
-        delete clean.song;
-        return { ...clean, ...data.spec };
-      });
+      replacePatch(data.spec);
       showTab("listen");
       if (notify) {
         const presetTitle = library.presets.find((p) => p.name === name)?.title || name;
@@ -93,35 +87,25 @@ export function usePatch({ params, library, pushToast, showTab }) {
       }
     }).catch(loadFailed(name));
 
-  // Unlike a preset (which layers over whatever is loaded), a demo is laid
-  // over the engine defaults, so nothing from the previous patch leaks into
-  // the illustration.
   const loadDemo = (name) => {
     const demo = library.demos.find((d) => d.name === name);
     if (!demo) return;
-    setSource(null, demo.title);
-    setSpec({ ...defaultsSpec(), ...demo.spec });
+    replacePatch(demo.spec, { title: demo.title });
     showTab("listen");
     pushToast({ type: "success", message: `Loaded: ${demo.title}`, hint: demo.description });
   };
 
   // A song document as YAML text (from the lead-sheet importer), with the
-  // values it gives the controls. The rack has to show those: a control left
-  // at the previous patch's value would count as a change to the song.
+  // values it gives the controls. The rack has to show those: a control with
+  // any other value would count as a change to the song.
   const loadSongYaml = (songYaml, songSpec, yamlTitle) => {
-    setSource(null, yamlTitle || "imported chart");
-    setSpec((s) => {
-      const clean = { ...s };
-      delete clean.song;
-      return { ...clean, ...songSpec, song_yaml: songYaml };
-    });
+    replacePatch({ ...songSpec, song_yaml: songYaml }, { title: yamlTitle || "imported chart" });
     showTab("listen");
   };
 
   // "+ New": a fresh patch seeded to a good-sounding start.
   const newPatch = () => {
-    setSpec({ ...defaultsSpec(), ...SEED_OVERRIDES });
-    setSource(null);
+    replacePatch(SEED_OVERRIDES);
     showTab("editor");
   };
 
@@ -130,8 +114,7 @@ export function usePatch({ params, library, pushToast, showTab }) {
   const resetDefaults = () => {
     if (typeof window !== "undefined" &&
         !window.confirm("Reset all controls to their defaults?")) return;
-    setSpec(defaultsSpec());
-    setSource(null);
+    replacePatch({});
     pushToast({ type: "info", message: "Controls reset to defaults." });
   };
 
@@ -157,12 +140,10 @@ export function usePatch({ params, library, pushToast, showTab }) {
         if (!controls || typeof controls !== "object") throw new Error("no controls in file");
         // Accept only keys the schema knows (and the song, if the file is of
         // one), so an old or foreign file can't inject junk into the spec.
-        const known = new Set([...params.map((p) => p.name), "song", "song_yaml"]);
+        const known = new Set([...Object.keys(defaultsRef.current), "song", "song_yaml"]);
         const clean = Object.fromEntries(Object.entries(controls).filter(([k]) => known.has(k)));
         if (Object.keys(clean).length === 0) throw new Error("no recognized controls");
-        // The file says what plays: a song loaded before it doesn't stay.
-        setSpec((s) => ({ ...s, song: null, song_yaml: null, ...clean }));
-        setSource(null, data.name || "imported settings");
+        replacePatch(clean, { title: data.name || "imported settings" });
         showTab("listen");
         pushToast({ type: "success", message: `Imported: ${data.name || file.name}` });
       } catch (e) {
@@ -174,7 +155,7 @@ export function usePatch({ params, library, pushToast, showTab }) {
   };
 
   return {
-    spec, setSpec, setField, currentSong, setCurrentSong, title,
+    spec, setField, currentSong, setCurrentSong, title,
     initialize, loadSong, loadPreset, loadDemo, loadSongYaml,
     newPatch, resetDefaults, exportSettings, importSettings,
   };

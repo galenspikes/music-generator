@@ -229,7 +229,17 @@ class TestPresets:
     def test_a_new_preset_of_a_song_keeps_its_changes(self, presets_dir, songs):
         spec = {"song": str(songs("tune", {"sections": [SECTION]})), **self.OLD_RACK}
         storage.save_preset("new", spec)
-        assert storage.load_preset("new") == spec
+        assert storage.load_preset("new").items() >= spec.items()
+
+    def test_what_a_preset_of_a_song_leaves_unsaid_is_the_songs_own(self, presets_dir, songs):
+        # Saved before there was a swing control, say: any other value would
+        # count as a change to the song.
+        ref = str(songs("tune", {"defaults": {"swing": 0.3, "bass": {"lock_kick": True}},
+                                 "sections": [SECTION]}))
+        storage.save_preset("partial", {"song": ref, "bpm": 90})
+        own = {k: v for k, v in storage.load_song("tune").items() if k not in ("song", "keys")}
+        assert (own["swing"], own["bass_lock_kick"]) == (0.3, True)
+        assert storage.load_preset("partial") == {**own, "song": ref, "bpm": 90}
 
     def test_a_version_2_preset_drops_only_what_did_nothing_then(self, presets_dir, songs):
         spec = {"song": str(songs("tune", {"sections": [SECTION]})), **self.OLD_RACK,
