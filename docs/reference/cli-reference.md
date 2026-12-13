@@ -55,7 +55,9 @@ Harmony + percussion generator (independent parts, SATB, interrupters).
 options:
   -h, --help            show this help message and exit
   --song SONG           Path to a song file (YAML): an arrangement of
-                        sections. Most other settings don't apply to a song.
+                        sections. Flags for settings a song also has (tempo,
+                        instrument, swing...) replace its defaults; chords,
+                        length and the other groove settings don't apply.
   --keys KEYS           The chord progression, in the token grammar (e.g.
                         'C::maj7, A::min9, D::min7, G::13'). The heart of the
                         patch. Cycled to fill the piece; empty holds the home

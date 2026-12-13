@@ -87,7 +87,9 @@ class Setting:
     """One generation setting. ``name`` is its key in a spec and, dashed, its
     flag; ``flag`` is for the few that are spelled differently. ``rack=None``
     keeps it off the web rack. ``song`` is where it lives in a song file
-    (``bass.style``: ``style`` under ``bass``); ``None`` if songs don't have it."""
+    (``bass.style``: ``style`` under ``bass``); ``None`` if songs don't have it.
+    ``with_song`` marks the few that still work on a song without being in its
+    file; see :attr:`applies_to_songs`."""
     name: str
     kind: Kind
     default: object
@@ -96,6 +98,12 @@ class Setting:
     song: str | None = None
     flag: str | None = None
     metavar: str | None = None
+    with_song: bool = False
+
+    @property
+    def applies_to_songs(self) -> bool:
+        """Whether changing it changes a loaded song."""
+        return self.song is not None or self.with_song
 
     @property
     def option(self) -> str:
@@ -112,8 +120,9 @@ def _share_knob(panel: str) -> Rack:
 
 SETTINGS: tuple[Setting, ...] = (
     Setting("song", Text(), None,
-            "Path to a song file (YAML): an arrangement of sections. Most other "
-            "settings don't apply to a song."),
+            "Path to a song file (YAML): an arrangement of sections. Flags for "
+            "settings a song also has (tempo, instrument, swing...) replace its "
+            "defaults; chords, length and the other groove settings don't apply."),
 
     # --- harmony ---
     Setting("keys", Text(), None,
@@ -211,7 +220,7 @@ SETTINGS: tuple[Setting, ...] = (
             Rack("Percussion", multiline=True), song="perc.main"),
     Setting("no_perc", Flag(), False,
             "Silence the percussion entirely, whatever else is set.",
-            Rack("Percussion")),
+            Rack("Percussion"), with_song=True),
     Setting("perc_interrupters", ListOf(), None,
             "Fill motifs like 'sh,sh,skh,sh' that occasionally break up the main "
             "loop; how often is the perc fill rate.",
@@ -253,12 +262,12 @@ SETTINGS: tuple[Setting, ...] = (
     Setting("velocity_mode_chords", _VELOCITY_MODES, "uniform",
             "How hard chords are struck: uniform (even), random, or human (subtle "
             "natural variation). Reach for human on organic jazz or classical.",
-            Rack("Dynamics")),
+            Rack("Dynamics"), with_song=True),
     Setting("velocity_mode_drums", _VELOCITY_MODES, "uniform",
             "How hard drums are struck: uniform (even), random, or human (subtle "
             "natural variation). Human keeps a live-drummer feel; uniform suits "
             "electronic grooves.",
-            Rack("Dynamics")),
+            Rack("Dynamics"), with_song=True),
     Setting("chord_fill_rate", _SHARE, HOME.chord_fill_rate,
             "0 = every chord plays straight; higher = chord interrupter motifs break "
             "up the changes more often.",
@@ -277,7 +286,7 @@ SETTINGS: tuple[Setting, ...] = (
     Setting("seed", Number(whole=True), None,
             "The random seed. Same seed + same settings replays the exact same "
             "music; change it for a fresh variation.",
-            Rack("Engine", "int", low=0, high=999999)),
+            Rack("Engine", "int", low=0, high=999999), with_song=True),
     Setting("sf2", Text(), None, "Path to a SoundFont (.sf2)."),
     Setting("no_play", Flag(), False,
             "Generate MIDI only; do not launch FluidSynth."),

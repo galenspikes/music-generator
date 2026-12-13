@@ -441,7 +441,8 @@ midi-visualizer {
   border: 1px solid var(--line-hi); background: var(--slot); color: var(--text);
   border-radius: 8px; padding: 9px 12px; cursor: pointer; white-space: nowrap;
 }
-.preset:hover { border-color: var(--accent); color: #fff; }
+.preset:hover:not(:disabled) { border-color: var(--accent); color: #fff; }
+.preset:disabled, .recipe-insert:disabled { opacity: 0.4; cursor: default; }
 
 /* ---- modules grid ---- */
 .modules {
@@ -571,7 +572,12 @@ midi-visualizer {
   letter-spacing: 0;
 }
 .info[data-tip]:hover::after { opacity: 1; }
+.param-field { min-width: 0; margin: 0; padding: 0; border: 0; }
 .param-control { min-width: 0; display: flex; justify-content: flex-end; }
+/* plays no part in what's loaded; its help stays readable */
+.param.off .param-field { opacity: 0.35; filter: grayscale(1); pointer-events: none; }
+.param.off .param-label > span:first-child { opacity: 0.5; }
+.rack-note { margin: 0 0 14px; font-size: 13px; line-height: 1.5; color: var(--muted); }
 .param.wide .param-control { justify-content: stretch; }
 
 /* ---- knob (realistic metallic style from chord player) ---- */

@@ -32,24 +32,25 @@ const EDITORS = {
 };
 
 /** One parameter in a rack panel: its label (with the help tooltip) and its
- *  control. `ctx` = { vocab, preview } for the special editors. */
-export default function Param({ param, value, onChange, ctx }) {
+ *  control. `off` greys it out: it plays no part in what's loaded. `ctx` =
+ *  { vocab, preview } for the special editors. */
+export default function Param({ param, value, onChange, off = false, ctx }) {
   const editor = EDITORS[param.name];
   if (editor && !editor.boxed) {
     return (
-      <div className="param wide">
+      <div className={"param wide" + (off ? " off" : "")}>
         <ParamLabel param={param} />
-        {editor.render(value, onChange, ctx)}
+        <fieldset className="param-field" disabled={off}>{editor.render(value, onChange, ctx)}</fieldset>
       </div>
     );
   }
   const wide = !editor && (["text", "taglist", "chips"].includes(param.control) || param.multiline);
   return (
-    <div className={"param" + (wide ? " wide" : "")}>
+    <div className={"param" + (wide ? " wide" : "") + (off ? " off" : "")}>
       <ParamLabel param={param} />
-      <div className="param-control">
+      <fieldset className="param-field param-control" disabled={off}>
         {editor ? editor.render(value, onChange, ctx) : <Control param={param} value={value} onChange={onChange} />}
-      </div>
+      </fieldset>
     </div>
   );
 }

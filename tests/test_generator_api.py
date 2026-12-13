@@ -196,8 +196,6 @@ class TestGenerateSong:
         assert api.generate({"song": KISS, "seconds": 10**6}).mode == "song"
 
 
-# --- generate: failures -----------------------------------------------------------
-
     @pytest.mark.parametrize("generate", [
         lambda song: api.generate({"song_yaml": yaml.safe_dump(song)}),
         # as the rack posts it, with the song's own (limited) values
@@ -208,6 +206,41 @@ class TestGenerateSong:
         result = generate({"defaults": {"swing": 5}, "sections": [{"name": "A", "keys": "C"}]})
         assert result.warnings == ["defaults.swing: 5 is above the maximum, using 0.75."]
 
+    # A song that uses everything the rack can change in one...
+    SONG = yaml.safe_dump({
+        "defaults": {"satb": "counterpoint", "chord_length": "q",
+                     "bass": {"style": "walking"},
+                     "perc": {"main": "qb, qr, qc, qr", "interrupters": ["eb,eb,eb,eb"],
+                              "fill_rate": 0.5, "ghost_rate": 0.5}},
+        "sections": [{"name": "A", "keys": "C, F, G, Am", "bars": 8}]})
+    # ...and a different value for every control.
+    CHANGES = {
+        "keys": "D::min7", "random_roots": True, "full_progression": True,
+        "keys_preset": "modal_g_eb_gm_long", "chords": ["quartal"], "chords_order": "random",
+        "instrument": "organ", "voice_instrument": ["bass=organ"], "bass_style": "root",
+        "bass_step": 0.25, "bass_lock_kick": True, "bpm": 90, "chord_len": "h",
+        "chord_interrupters": ["er,ec"], "satb_style": "block", "voicing": "dense",
+        "counterpoint_step": 1.0, "counterpoint_suspension_prob": 0.9,
+        "counterpoint_anticipation_prob": 0.9, "perc_main": "qc, qb", "no_perc": True,
+        "perc_interrupters": ["qc,qc"], "perc_main_key": "funk:4/4:med",
+        "perc_intr_keys": ["funk:4/4:med"], "perc_stages": ["4:qc|qb"],
+        "perc_fill_curve": "0:1", "perc_ghost_rate": 1.0, "perc_ghost_note": "d",
+        "perc_pocket": "c:0.1", "perc_fill_rate": 0.0, "velocity_mode_chords": "human",
+        "velocity_mode_drums": "human", "chord_fill_rate": 1.0, "seconds": 5, "seed": 9,
+        "split_stems": False, "swing": 0.5, "pan_spread": 1.0,
+    }
+
+    def test_the_rack_says_which_controls_change_a_song(self):
+        rack = {**{p["name"]: p["default"] for p in parameter_schema()},
+                **song_values(yaml.safe_load(self.SONG)), "song_yaml": self.SONG, "seed": 4}
+        assert set(self.CHANGES) == {p["name"] for p in parameter_schema()}
+        untouched = api.generate(rack).midi
+        works = {name for name, value in self.CHANGES.items()
+                 if api.generate({**rack, name: value}).midi != untouched}
+        assert works == {p["name"] for p in parameter_schema() if p["applies_to_songs"]}
+
+
+# --- generate: failures -----------------------------------------------------------
 
 class TestGenerateErrors:
     @pytest.mark.parametrize("spec, error_type, code", [

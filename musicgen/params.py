@@ -222,12 +222,6 @@ def apply_arg_normalization(args) -> bool:
     return counterpoint_forced_split
 
 
-# Settings a song has that the CLI and the web rack don't change in it yet.
-_NOT_CONNECTED = frozenset((
-    "chords", "chords_order", "counterpoint_step", "counterpoint_suspension_prob",
-    "counterpoint_anticipation_prob", "perc_interrupters"))
-
-
 def song_overrides_from_args(args, include) -> dict:
     """Build the arrangement-override dict from parsed args, shared by the CLI
     and the web API.
@@ -239,10 +233,10 @@ def song_overrides_from_args(args, include) -> dict:
     only for values that differ from the song's own
     (:func:`args_from_song_defaults`).
     """
-    values = {s.name: getattr(args, s.name) for s in SETTINGS
-              if s.song and s.name not in _NOT_CONNECTED and include(s.name)}
-    if values.get("perc_main", "") is None:
-        del values["perc_main"]  # not set: keep the song's own groove
+    values = {s.name: getattr(args, s.name) for s in SETTINGS if s.song and include(s.name)}
+    # None is "not set": keep the song's own. (For the pocket it means "none".)
+    values = {name: value for name, value in values.items()
+              if value is not None or name == "perc_pocket"}
     if getattr(args, "no_perc", False):
         values["perc_main"] = ""  # explicit silence (gap-analysis I1)
     return to_song(values)

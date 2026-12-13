@@ -181,6 +181,35 @@ class TestPresets:
     def test_the_title_defaults_to_the_name(self, presets_dir):
         assert storage.save_preset("plain", {})["title"] == "plain"
 
+    OLD_RACK = {"chords": ["triads"], "counterpoint_step": 0.5, "perc_interrupters": ["sb"]}
+
+    @pytest.mark.parametrize("inline", [False, True])
+    def test_an_old_preset_of_a_song_keeps_the_songs_sound(self, presets_dir, songs, inline):
+        # Saved when these controls did nothing to a song: they hold whatever
+        # the rack had, which would now change it.
+        path = songs("tune", {"defaults": {"counterpoint": {"step": 0.25}, "chords": ["ninths"]},
+                              "sections": [SECTION]})
+        source = {"song_yaml": path.read_text()} if inline else {"song": str(path)}
+        saved = storage.save_preset("old", {**source, "bpm": 90, **self.OLD_RACK})
+        del saved["version"]
+        (presets_dir / "old.json").write_text(json.dumps(saved))
+        spec = storage.load_preset("old")
+        assert (spec["chords"], spec["counterpoint_step"], spec["perc_interrupters"]) == (
+            ["ninths"], 0.25, [])
+        assert spec["bpm"] == 90  # this one always worked
+
+    def test_a_new_preset_of_a_song_keeps_its_changes(self, presets_dir, songs):
+        spec = {"song": str(songs("tune", {"sections": [SECTION]})), **self.OLD_RACK}
+        storage.save_preset("new", spec)
+        assert storage.load_preset("new") == spec
+
+    @pytest.mark.parametrize("source", [{}, {"song": None}, {"song": "/no/such/song.yml"}])
+    def test_other_old_presets_load_as_they_are(self, presets_dir, source):
+        presets_dir.mkdir(parents=True)
+        spec = {**source, **self.OLD_RACK}
+        (presets_dir / "old.json").write_text(json.dumps({"spec": spec}))
+        assert storage.load_preset("old") == spec
+
     def test_deleting_a_missing_preset_is_fine(self, presets_dir):
         storage.delete_preset("never-existed")
 

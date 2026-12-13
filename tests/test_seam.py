@@ -17,6 +17,7 @@ from musicgen.midiout import MidiOut
 from musicgen.arrangement import resolve_defaults
 from musicgen.params import (
     apply_arg_normalization, args_from_song_defaults, build_parser, song_overrides_from_args)
+from musicgen.settings import SETTINGS
 
 
 def _flat_args(**over):
@@ -161,6 +162,26 @@ def test_song_overrides_only_set_flag_contributes():
     only_bpm = lambda dest, *flags: dest == "bpm"  # noqa: E731
     ov = song_overrides_from_args(args, only_bpm)
     assert ov == {"tempo": 90}
+
+
+def test_every_setting_a_song_has_can_override_it():
+    args = build_parser().parse_args(
+        ["--perc-main", "qk", "--perc-interrupters", "qc", "--counterpoint-step", "1"])
+    ov = song_overrides_from_args(args, lambda dest: True)
+    for setting in SETTINGS:
+        if setting.song:
+            place = ov
+            for key in setting.song.split("."):
+                assert key in place, setting.name
+                place = place[key]
+
+
+def test_a_setting_left_empty_does_not_override_the_song():
+    # e.g. an API caller posting perc_interrupters: null
+    args = build_parser().parse_args([])
+    assert (args.perc_main, args.perc_interrupters) == (None, None)
+    only = {"perc_main", "perc_interrupters"}
+    assert song_overrides_from_args(args, lambda dest: dest in only) == {}
 
 
 def test_every_song_override_has_a_song_value():

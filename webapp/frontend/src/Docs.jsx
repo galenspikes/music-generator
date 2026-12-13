@@ -7,7 +7,7 @@ import { marked } from "marked";
 // How-to, Reference, Explanation, …), plus the chord-recipe catalog as an
 // interactive browser instead of a static table — click a recipe to insert it
 // into the current progression.
-export default function Docs({ spec, setField, setTab }) {
+export default function Docs({ spec, isSong, setField, setTab }) {
   const [sections, setSections] = useState([]);
   const [slug, setSlug] = useState("recipes");
   const [content, setContent] = useState("");
@@ -118,7 +118,9 @@ export default function Docs({ spec, setField, setTab }) {
                     <div className="recipe-card" key={r.name}>
                       <div className="recipe-card-head">
                         <code className="recipe-name">{r.name}</code>
-                        <button className="recipe-insert" onClick={() => insertRecipe(r.name)}>+ insert</button>
+                        <button className="recipe-insert" disabled={isSong}
+                          title={isSong ? "A song has its own chords. Press + New to start a groove." : undefined}
+                          onClick={() => insertRecipe(r.name)}>+ insert</button>
                       </div>
                       {r.description && <div className="recipe-desc">{r.description}</div>}
                       <div className="recipe-meta">

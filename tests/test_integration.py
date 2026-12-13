@@ -6,6 +6,7 @@ and assert a valid, non-empty MIDI is produced. These guard the render paths
 import glob
 import shutil
 import sys
+from pathlib import Path
 
 import mido
 import pytest
@@ -133,6 +134,19 @@ def test_an_out_of_range_number_in_a_song_warns_and_renders(slug, tmp_path, capl
     _run(["--song", str(song), "--out", slug])
     _assert_valid_midi(slug)
     assert "WARNING: Section 'a': tempo: 5000 is above the maximum, using 960." in caplog.text
+
+
+def test_a_chord_family_flag_changes_a_song(slug, tmp_path):
+    song = tmp_path / "song.yml"
+    song.write_text("defaults: {chords: [triads]}\nsections: [{name: a, keys: 'C, F', bars: 2}]\n",
+                    encoding="utf-8")
+    notes = []
+    for flags in ([], ["--chords", "quartal"]):
+        _run(["--song", str(song), "--seed", "1", "--out", slug, *flags])
+        (path,) = glob.glob(str(OUT / slug / "*.mid"))
+        notes.append([m.note for t in mido.MidiFile(path).tracks for m in t if m.type == "note_on"])
+        Path(path).unlink()
+    assert notes[0] != notes[1]
 
 
 def test_render_counterpoint_voicing(slug):
