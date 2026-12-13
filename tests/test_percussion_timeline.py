@@ -1,19 +1,18 @@
 """Drum timelines (musicgen.percussion.timeline): choosing main vs fill patterns,
 unrolling them over time (flat, with fills, in stages), the timeline
-transforms (pocket, ghost notes, kick onsets), and the PercPlan built from
-CLI arguments."""
+transforms (pocket, ghost notes, kick onsets), and the PercPlan parsed from a
+section's settings."""
 
 import random
 
 import pytest
 
-from musicgen.params import build_parser
 from musicgen.percussion.drum_map import get_drum_map
 from musicgen.percussion.timeline import (
-    PercStage, add_ghost_notes, apply_pocket, build_drum_segment, build_drum_timeline_from_main,
-    build_drum_timeline_stages, build_drum_timeline_with_fills, build_perc_from_args,
-    choose_perc_pattern, kick_onsets)
-from musicgen.percussion.tokens import PercHit, parse_pattern, quantize_to_grid
+    PercPlan, PercStage, add_ghost_notes, apply_pocket, build_drum_segment,
+    build_drum_timeline_from_main, build_drum_timeline_stages, build_drum_timeline_with_fills,
+    choose_perc_pattern, kick_onsets, plan_percussion)
+from musicgen.percussion.tokens import PercHit, parse_pattern
 
 KICK = PercHit(note=36)
 SNARE = PercHit(note=38)
@@ -132,15 +131,34 @@ class TestTransforms:
         assert kick_onsets(build_drum_timeline_from_main(MAIN, beats_total=4.0)) == [0.0, 2.0]
         assert kick_onsets(build_drum_timeline_from_main([(1.0, [SNARE])], 2.0)) == []
 
-    def test_ghost_notes_fill_rests_only(self):
-        tl = build_drum_timeline_from_main([(1.0, [KICK]), (1.0, [])], beats_total=2.0)
+    def test_ghost_notes_take_every_16th_no_hit_starts_in(self):
+        tl = build_drum_timeline_from_main([(1.0, [KICK]), (0.5, []), (0.125, []), (0.375, [HAT])],
+                                           beats_total=2.0)
         out = add_ghost_notes(tl, rate=1.0, note=38, vel_offset=-40, rng=StubRng(0.0))
-        assert hits_of(out) == [[KICK], [PercHit(note=38, vel_offset=-40)]]
+        ghost = [PercHit(note=38, vel_offset=-40)]
+        # the hat starts inside the 16th at 1.5, so that one isn't empty
+        assert [(when, hits) for when, _dur, hits in out if hits] == [
+            (0.0, [KICK]), (0.25, ghost), (0.5, ghost), (0.75, ghost), (1.0, ghost),
+            (1.25, ghost), (1.625, [HAT]), (1.75, ghost)]
+
+    @pytest.mark.parametrize("rate", [0.2, 0.5, 1.0])
+    def test_ghost_notes_keep_the_steps_end_to_end(self, rate):
+        tl = build_drum_timeline_from_main(
+            [(1.0, [KICK]), (0.125, []), (0.125, [HAT]), (0.5, []), (0.25, [SNARE])], 7.9)
+        out = add_ghost_notes(tl, rate=rate, rng=random.Random(4))
+        cursor = 0.0
+        for when, dur, _hits in out:
+            assert when == pytest.approx(cursor) and dur > 0
+            cursor = when + dur
+        assert cursor == pytest.approx(7.9)
+        assert [(when, hits) for when, _d, hits in out if hits and hits[0].vel_offset == 0] == \
+            [(when, hits) for when, _d, hits in tl if hits]
 
     def test_ghost_notes_respect_their_rate(self):
         tl = build_drum_timeline_from_main([(1.0, [])], beats_total=1.0)
         assert hits_of(add_ghost_notes(tl, rate=0.5, rng=StubRng(0.99))) == [[]]
         assert add_ghost_notes(tl, rate=0.0) is tl
+        assert add_ghost_notes([], rate=1.0) == []      # no groove, no ghosts
 
     def test_pocket_delays_only_the_named_drums(self):
         out = apply_pocket(build_drum_timeline_from_main(MAIN, beats_total=2.0), {38: 0.03})
@@ -156,70 +174,64 @@ class TestTransforms:
         assert apply_pocket(tl, {}) is tl
 
 
-# --- the plan from CLI arguments ------------------------------------------------
+# --- the plan from a section's settings ------------------------------------------
 
-def plan(*argv):
-    return build_perc_from_args(build_parser().parse_args(["--keys", "C::maj7", *argv]))
-
-
-def main_of(text):
-    return quantize_to_grid(parse_pattern(text, get_drum_map()))
+def pattern(text):
+    return parse_pattern(text, get_drum_map())
 
 
-class TestPlanFromArgs:
+class TestPlan:
     def test_unset_is_the_home_no_drums_and_no_fills(self):
-        p = plan()
-        assert (p.main, p.interrupters) == ([], [])
-        assert (p.stages, p.fill_curve) == (None, None)
+        assert plan_percussion({}) == PercPlan([], [], None, None)
+        assert plan_percussion({"main": None, "interrupters": None, "stages": None}) == \
+            PercPlan([], [], None, None)
 
-    def test_perc_main_is_parsed_and_quantized(self):
-        p = plan("--perc-main", "qb[vel=10],eg")
-        assert p.main == main_of("qb[vel=10],eg")
+    def test_the_patterns_are_parsed_at_their_written_lengths(self):
+        p = plan_percussion({"main": "qb[vel=10],eg", "interrupters": ["sc,er"]})
+        assert [beats for beats, _ in p.main] == [1.0, 0.5]
         assert p.main[0][1][0].vel_offset == 10
+        assert p.interrupters == [pattern("sc,er")]
 
-    @pytest.mark.parametrize("argv", [["--perc-main", ""], ["--no-perc"]])
-    def test_silence_is_explicit(self, argv):
-        assert plan(*argv).main == []
+    def test_silence_is_explicit(self):
+        assert plan_percussion({"main": ""}).main == []
 
-    def test_an_explicitly_empty_interrupter_list_is_honoured(self):
-        assert plan("--perc-interrupters").interrupters == []
+    def test_a_library_groove_replaces_main_and_adds_its_fills(self):
+        p = plan_percussion({"main": "qb", "main_key": "funk:4/4:med", "interrupters": ["qc"]})
+        assert p.main == pattern("ekh,er,skh,er,ekh,er,skh,er")
+        assert p.interrupters == [pattern("qc"), pattern("sh,er,skh,sh,er,skh"),
+                                  pattern("skh,er,sh,er,sh")]
 
-    def test_a_library_groove_works_without_naming_the_library(self):
-        p = plan("--perc-main-key", "funk:4/4:med")
-        assert p.main == main_of("ekh,er,skh,er,ekh,er,skh,er")
-        # the groove's own fills join the default-less interrupter list
-        assert p.interrupters == [main_of("sh,er,skh,sh,er,skh"), main_of("skh,er,sh,er,sh")]
+    def test_an_unknown_groove_changes_nothing(self):
+        assert plan_percussion({"main": "qb", "main_key": "no-such-groove"}).main == pattern("qb")
 
-    def test_an_unknown_groove_keeps_the_default(self):
-        assert plan("--perc-main-key", "no-such-groove").main == []
-
-    def test_interrupter_keys_add_their_grooves_fills(self):
-        p = plan("--perc-interrupters", "qb", "--perc-interrupter-keys", "funk:4/4:med")
-        assert len(p.interrupters) == 3
+    def test_interrupter_keys_only_add_fills(self):
+        p = plan_percussion({"main": "qb", "interrupter_keys": ["funk:4/4:med"]})
+        assert p.main == pattern("qb")
+        assert len(p.interrupters) == 2
 
     def test_stages_take_a_main_then_fills(self):
-        p = plan("--perc-stages", "8:qb,qc|qr,qc", "4:@funk:4/4:med")
+        p = plan_percussion({"stages": ["8:qb,qc|qr,qc", "4:@funk:4/4:med"]})
         first, second = p.stages
-        assert (first.beats, first.main, first.fills) == (8.0, main_of("qb,qc"),
-                                                          (main_of("qr,qc"),))
-        assert (second.beats, second.main) == (4.0, main_of("ekh,er,skh,er,ekh,er,skh,er"))
+        assert (first.beats, first.main, first.fills) == (8.0, pattern("qb,qc"),
+                                                          (pattern("qr,qc"),))
+        assert (second.beats, second.main) == (4.0, pattern("ekh,er,skh,er,ekh,er,skh,er"))
         assert len(second.fills) == 2
 
     @pytest.mark.parametrize("stage", ["qb", "x:qb", "0:qb", "4:", "4:@no-such-groove"])
     def test_malformed_stages_raise(self, stage):
         with pytest.raises(ValueError):
-            plan("--perc-stages", stage)
+            plan_percussion({"stages": [stage]})
 
     def test_a_groove_stage_needs_a_library_with_grooves(self, tmp_path):
         lib = tmp_path / "lib.json"
         lib.write_text('{"drum_map": {}}')
         with pytest.raises(ValueError, match="without --perc-lib"):
-            plan("--perc-lib", str(lib), "--perc-stages", "4:@funk:4/4:med")
+            plan_percussion({"stages": ["4:@funk:4/4:med"]}, library=lib)
 
     def test_a_fill_curve_is_start_and_end(self):
-        assert plan("--perc-fill-curve", "0.1:0.9").fill_curve == (0.1, 0.9)
+        assert plan_percussion({"fill_curve": "0.1:0.9"}).fill_curve == (0.1, 0.9)
 
     @pytest.mark.parametrize("curve", ["0.5", "a:b", "0:2"])
     def test_malformed_fill_curves_raise(self, curve):
         with pytest.raises(ValueError):
-            plan("--perc-fill-curve", curve)
+            plan_percussion({"fill_curve": curve})

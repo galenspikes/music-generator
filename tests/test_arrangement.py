@@ -1,5 +1,7 @@
 """Tests for the arrangement layer (song spec -> events -> MIDI)."""
 
+import random
+
 import pytest
 
 from musicgen.composition import build_chord_timeline
@@ -419,7 +421,7 @@ def test_bass_without_lock_kick_uses_even_step():
     assert bass_whens == [0.0, 1.0, 2.0, 3.0]
 
 
-def test_perc_ghost_rate_fills_empty_slots():
+def test_perc_ghost_rate_fills_empty_16ths():
     raw = {
         "title": "t", "tempo": 120,
         "defaults": {"chord_length": "q",
@@ -435,7 +437,7 @@ def test_perc_ghost_rate_fills_empty_slots():
     snare_note = get_drum_map()["c"]
     ghost_hits = [h for hits in drum_hits for h in hits
                  if h.note == snare_note and h.vel_offset < 0]
-    assert len(ghost_hits) == 2  # both rests filled at rate=1.0
+    assert len(ghost_hits) == 14  # at rate=1.0, every 16th but the two kicks
 
 
 def test_perc_ghost_rate_zero_is_default_noop():
@@ -528,3 +530,28 @@ def test_transition_crash_skipped_on_last_section():
     crash_note = get_drum_map()["j"]
     assert not any(hit.note == crash_note for e in events
                   if isinstance(e, DrumHits) for hit in e.hits)
+
+
+# --- bare roots ---------------------------------------------------------------
+
+def _chart(**section):
+    spec = A.build_spec({"defaults": {"chord_length": "q"}, "sections": [
+        {"name": "a", "keys": "C, Am, F", "chords": ["triads", "sevenths", "quartal"],
+         "chords_order": "random", **section}]})
+    return A._section(spec.sections[0], spec, None, random.Random(2))
+
+
+def test_bare_roots_choose_a_chord_family_on_every_pass():
+    passes = _chart(repeat=8)
+    assert (len(passes.chords), passes.chart_len) == (24, 3)
+    labels = [c.label for c in passes.chords]
+    assert len({tuple(labels[i:i + 3]) for i in range(0, 24, 3)}) > 1
+    assert passes.chords[:3] == _chart(repeat=1).chords    # the first pass is as it was
+
+
+def test_bare_roots_cover_a_section_that_stops_mid_pass():
+    assert len(_chart(bars=1).chords) == 6                 # 4 beats: one pass and a bit
+
+
+def test_explicit_chords_are_one_pass_however_long_the_section():
+    assert len(_chart(keys="C::maj7, F::maj7", repeat=8).chords) == 2

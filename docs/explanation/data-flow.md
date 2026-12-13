@@ -82,9 +82,8 @@ FluidSynth (→ WAV) and ffmpeg (loudness normalize / boost), landing audio unde
 
 The strict left-to-right flow — *parse to data, realize, assemble, emit* — is what
 lets the token tests (`tests/test_chord_tokens.py`, `tests/test_percussion_tokens.py`) pin the parsers in isolation and the
-integration tests exercise each mode end to end. It also keeps the two render paths (the
-flat ostinato loop and the multi-section arrangement) as different *front ends* that
-converge on the same event-timeline → MIDI back end.
+integration tests exercise each mode end to end. There is one way
+through it: a song is a list of sections, and a groove is a piece with one.
 
 ## See also
 [Architecture](architecture.md) · [How harmony works](how-harmony-works.md) ·

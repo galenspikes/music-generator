@@ -1,4 +1,4 @@
-"""events: the typed event stream every render path builds, and its renderer.
+"""events: the typed event stream a piece is made of, and its renderer.
 
 Silence is stated: the drum lane is tiled end to end by hits and rests, and a
 written rest is a Rest of its own. Swing is covered in test_swing_pan.
@@ -10,7 +10,6 @@ from types import SimpleNamespace
 import pytest
 
 from musicgen import arrangement as A
-from musicgen import flat_render
 from musicgen.events import (
     CHORDS, DRUMS, BlockChord, Control, DenseChord, DrumHits, Note, Program, Rest, Tempo,
     drum_events, lane_rests, render_events, sort_events)
@@ -98,12 +97,12 @@ def test_rendering_something_else_is_an_error():
         render_events(MidiOut(120), [SimpleNamespace(when=0.0)])
 
 
-# --- every render path tiles the drum lane --------------------------------------
+# --- every piece tiles the drum lane --------------------------------------------
 
-def _flat_events(monkeypatch, spec):
+def _groove_events(monkeypatch, spec):
     captured = []
-    real = flat_render.render_events
-    monkeypatch.setattr(flat_render, "render_events",
+    real = A.render_events
+    monkeypatch.setattr(A, "render_events",
                         lambda midi, events, **kw: (captured.extend(events),
                                                     real(midi, events, **kw)))
     api.generate(spec)
@@ -111,12 +110,12 @@ def _flat_events(monkeypatch, spec):
 
 
 def test_the_home_drum_lane_is_one_rest(monkeypatch):
-    events = _flat_events(monkeypatch, {"seconds": 8})   # 16 beats at 120 bpm
+    events = _groove_events(monkeypatch, {"seconds": 8})   # 16 beats at 120 bpm
     assert _drum_lane(events) == [Rest(0.0, 16.0, DRUMS)]
 
 
-def test_a_flat_groove_tiles_the_drum_lane(monkeypatch):
-    events = _flat_events(monkeypatch, {"seconds": 8, "perc_main": "ek,er,ec,er",
+def test_a_groove_tiles_the_drum_lane(monkeypatch):
+    events = _groove_events(monkeypatch, {"seconds": 8, "perc_main": "ek,er,ec,er",
                                         "perc_interrupters": ["qk,qr"],
                                         "perc_fill_rate": 0.5})
     lane = _drum_lane(events)
@@ -145,12 +144,12 @@ def test_a_song_drum_lane_rests_through_a_section_without_drums():
 def test_a_chart_that_ends_on_a_written_rest_ends_silent(monkeypatch):
     # every beat is "chord, rest" — so the piece ends on a rest: no chord is
     # re-struck over it, and the drums are not cut short where the chords stop
-    events = _flat_events(monkeypatch, {"seconds": 2, "chord_interrupters": ["ec,er"],
+    events = _groove_events(monkeypatch, {"seconds": 2, "chord_interrupters": ["ec,er"],
                                         "chord_fill_rate": 1.0, "perc_main": "eb"})
     chord_lane = sorted((e for e in events if isinstance(e, BlockChord)
                          or (isinstance(e, Rest) and e.lane == CHORDS)), key=lambda e: e.when)
     assert chord_lane[-1] == Rest(3.5, 0.5, CHORDS)
     _tiles(chord_lane, 0.0, 4.0)
     drums = _drum_lane(events)
-    assert DrumHits(3.5, 0.125, drums[0].hits) in drums    # the kick under the last rest
+    assert DrumHits(3.5, 0.5, drums[0].hits) in drums    # the kick under the last rest
     _tiles(drums, 0.0, 4.0)

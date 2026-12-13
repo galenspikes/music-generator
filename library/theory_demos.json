@@ -311,11 +311,10 @@
       "slug": "circle-of-fifths",
       "title": "Circle of Fifths",
       "category": "Motion & Devices",
-      "description": "The whole circle of fifths (C–G–D–A…), once around, a seventh chord on each root.",
+      "description": "The whole circle of fifths (C–G–D–A…), round and round, a seventh chord on each root.",
       "args": [
         "--keys",
         "C, G, D, A, E, B, Gb, Db, Ab, Eb, Bb, F",
-        "--full-progression",
         "--chords",
         "sevenths",
         "--instrument",

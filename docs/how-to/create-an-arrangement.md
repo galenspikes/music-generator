@@ -264,8 +264,9 @@ sections:
   kick in its span, so the bass never goes silent — this means a very short
   `chord_length` (many slots) with a sparse kick pattern will show the lock
   in fewer places than a longer `chord_length`.
-- **`perc.ghost_rate`** fills empty (rest) slots in the drum pattern with a
-  low-velocity ghost hit at that probability per slot — `perc.ghost_note`
+- **`perc.ghost_rate`** puts low-velocity ghost hits on the empty 16ths of the
+  drum pattern, each at that probability. A 16th is empty when no hit starts in
+  it, so the ones inside a quarter-note kick count too. `perc.ghost_note`
   picks which drum-map letter (default `c` = snare). `0` (default) is a
   no-op.
 

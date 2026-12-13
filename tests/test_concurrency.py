@@ -4,7 +4,7 @@ What these pin down:
 
 - **Determinism**: the same seeded spec produces byte-identical MIDI, run
   after run, and is immune to unrelated global-RNG consumption between runs
-  (the flat path uses a private ``random.Random``).
+  (a seeded take uses a private ``random.Random``).
 - **Isolation**: concurrent ``generate()`` calls from many threads each get
   exactly the result they'd get serially — no cross-request RNG or
   drum-map bleed.
@@ -68,7 +68,7 @@ class TestDeterminism:
 
     def test_seeded_generation_immune_to_global_rng_noise(self):
         """Consuming the global RNG between runs must not change seeded
-        output — the flat path draws from a private Random."""
+        output: it draws from a private Random."""
         spec = SPECS[0]
         a = api.generate(spec).midi
         random.random()  # perturb the global stream

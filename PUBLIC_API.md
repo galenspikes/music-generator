@@ -68,14 +68,14 @@ explicit context passing — expect keyword-only *additions*:
   `build_arpeggio_events`, `build_counterpoint_lines`
 - `midiout.MidiOut` (constructor + `chord_block`, `dense_block`,
   `drums_block`, `play_voice_note`, `save`, `write_stems`)
-- `percussion.timeline.build_perc_from_args` and the `build_drum_timeline_*` family
-- `flat_render.build_flat_midi(args)`
+- `percussion.timeline.plan_percussion(perc)` and the `build_drum_timeline_*` family
+- `groove.groove_spec(args)`
 - `settings.SETTINGS`, `clamp_settings(args)`
 - `params.build_parser()`, `apply_vamp(args, is_set)`,
   `apply_arg_normalization(args)`, `resolve_keys_preset(args)`,
   `song_overrides_from_args(args, include)`, `args_from_song_defaults(defaults)`
 - `arrangement.resolve_defaults(raw)`, `arrangement.load_spec(path, ...)`,
-  `arrangement.render(spec, out)`
+  `arrangement.build_midi(spec)`, `arrangement.render(spec, out)`
 - `errors.SpecError`
 
 Import each name from the module that defines it. `music_generator` is the

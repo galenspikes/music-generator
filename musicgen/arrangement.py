@@ -1,6 +1,9 @@
 # Music Generator — Copyright (c) 2026 Galen Spikes. MIT License.
 # https://github.com/galenspikes/music-generator
-"""Arrangement layer: sequence multiple sections into one evolving piece.
+"""Arrangement layer: sequence sections into one piece, and render it.
+
+Everything the engine plays is rendered here. A groove is a piece of one
+section (:mod:`musicgen.groove` writes it); a song is several.
 
 A *song* is global settings plus an ordered list of *sections*. Each section
 overrides the song-level `defaults` and contributes its own chords,
@@ -19,6 +22,7 @@ See docs/design-notes/arrangement-plan.md for the design.
 from __future__ import annotations
 
 import copy
+import math
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -30,10 +34,10 @@ from musicgen.events import Control, DrumHits, Event, Program, Tempo, render_eve
 from musicgen.instruments import resolve_instrument
 from musicgen.lanes import Drums, Lead, Melody, Section, VoiceLeading, build_section
 from musicgen.midiout import MidiOut
-from musicgen.notes import DUR_MAP, VOICE_ORDER
+from musicgen.notes import DUR_MAP, VOICE_ORDER, ChordDef
 from musicgen.percussion.drum_map import drum_note, get_drum_map
-from musicgen.percussion.tokens import (
-    PercHit, parse_many_patterns, parse_pattern, parse_pocket_spec)
+from musicgen.percussion.timeline import plan_percussion
+from musicgen.percussion.tokens import PercHit, parse_chord_interrupters, parse_pocket_spec
 from musicgen.settings import SETTINGS, clamp
 from musicgen.song_schema import MIX_CONTROLS, check_song, to_song
 
@@ -90,6 +94,10 @@ class SongSpec:
     pan_spread: float = 0.0
     with_lead: bool = False  # any section carries a lead -> MidiOut 5th voice
     warnings: list[str] = field(default_factory=list)  # numbers moved to a limit
+    # Only a groove changes these:
+    split_stems: bool = True        # each voice on its own channel
+    block_chords: bool = False      # strike a chord as one event, at one velocity
+    perc_library: str | None = None  # grooves to look up by name; None: the bundled ones
 
 
 def _expand_form(raw: dict) -> list[dict]:
@@ -329,19 +337,22 @@ def _section_beats(sec: dict, seq_len: int, chord_len: float) -> float:
     return float(sec.get("repeat", 1)) * natural
 
 
-def _drums(sec: dict, drum_map: dict[str, int] | None) -> Drums:
+def _drums(sec: dict, drum_map: dict[str, int] | None, library: str | None) -> Drums:
     """A section's ``perc`` (and its transition's fill), parsed.
     ``dynamics.intensity`` scales how often fills come; how hard things are
     struck is handled when rendering (:func:`intensity_lookup`)."""
     perc = sec.get("perc") or {}
+    plan = plan_percussion(perc, drum_map, library)
     intensity = float((sec.get("dynamics") or {}).get("intensity", 1.0))
     ghost_rate = float(perc.get("ghost_rate", 0.0))
     pocket = perc.get("pocket")
     fill = (sec.get("transition") or {}).get("fill")
     return Drums(
-        main=parse_pattern(perc["main"], drum_map) if perc.get("main") else [],
-        fills=parse_many_patterns(perc.get("interrupters") or [], drum_map) or None,
+        main=plan.main,
+        fills=plan.interrupters,
         fill_rate=max(0.0, min(1.0, float(perc.get("fill_rate", 0.0)) * intensity)),
+        stages=plan.stages,
+        fill_curve=plan.fill_curve,
         ghost_rate=ghost_rate,
         ghost_note=(drum_note(str(perc.get("ghost_note", "c")), drum_map)
                     if ghost_rate > 0.0 else 38),
@@ -359,27 +370,49 @@ def _lead(config) -> Lead | None:
                 register=str(config.get("register", "high")))
 
 
-def _section(sec: dict, drum_map: dict[str, int] | None, rng) -> Section:
+def _progression(sec: dict, rng) -> list[ChordDef]:
+    """The section's chords, for :func:`lanes.build_section` to cycle. Bare roots
+    (``C``, no recipe) choose a chord family each time they come round, so their
+    chart is written out for every pass. A groove brings its own."""
+    if "progression" in sec:
+        return sec["progression"]
+    roots = key_roots("ostinato", sec["keys"])
+    passes = 1
+    if any(":" not in root for root in roots):
+        chord_len = DUR_MAP[sec["chord_length"]]
+        beats = _section_beats(sec, len(roots), chord_len)
+        passes = max(1, math.ceil(beats / (len(roots) * chord_len) - 1e-9))
+    return build_progression(roots, sec["chords"], sec["chords_order"],
+                             max_chords=passes * len(roots), rng=rng)
+
+
+def _section(sec: dict, spec: SongSpec, drum_map: dict[str, int] | None, rng) -> Section:
     """A resolved section config as what the lanes build from. Chooses the
     chords for its bare roots, so it draws from ``rng``."""
     chord_len = DUR_MAP[sec["chord_length"]]
-    roots = key_roots("ostinato", sec["keys"])
-    chords = build_progression(roots, sec["chords"], sec["chords_order"],
-                               max_chords=len(roots), rng=rng)
+    seq_len = len(key_roots("ostinato", sec["keys"]))
+    chords = _progression(sec, rng)
+    motifs = sec.get("chord_interrupters")
     bass, counterpoint = sec["bass"], sec["counterpoint"]
     melody = str(sec.get("melody") or "").strip()
     return Section(
-        beats=_section_beats(sec, len(chords), chord_len),
+        beats=_section_beats(sec, seq_len, chord_len),
         chords=chords,
         chord_len=chord_len,
+        chart_len=seq_len,
+        chord_motifs=parse_chord_interrupters(motifs) if motifs else None,
+        chord_fill_rate=float(sec.get("chord_fill_rate", 0.0)),
         satb_style=sec["satb"],
+        dense=sec.get("voicing") == "dense",
+        split_stems=spec.split_stems,
+        block_chords=spec.block_chords,
         bass_style=bass["style"],
         bass_step=float(bass["step"]),
         bass_lock_kick=bool(bass.get("lock_kick")),
         counterpoint_step=float(counterpoint["step"]),
         suspension_prob=float(counterpoint["suspension_prob"]),
         anticipation_prob=float(counterpoint["anticipation_prob"]),
-        drums=_drums(sec, drum_map),
+        drums=_drums(sec, drum_map, spec.perc_library),
         key=str(sec["key"]) if sec.get("key") else None,
         mode=sec.get("mode"),
         melody=Melody(melody, sec.get("melody_relative", "key")) if melody else None,
@@ -403,12 +436,12 @@ def build_events(spec: SongSpec, rng=None,
     voices = VoiceLeading()
 
     for sec_idx, sec in enumerate(spec.sections):
-        section = _section(sec, drum_map, rng)
+        section = _section(sec, spec, drum_map, rng)
         events.append(Tempo(start, int(sec["tempo"])))
         programs = sec.get("voices") or {}
         events += [Program(start, voice,
                            resolve_instrument(str(programs.get(voice, sec["instrument"]))))
-                   for voice in VOICE_ORDER]
+                   for voice in (VOICE_ORDER if spec.split_stems else ("ensemble",))]
 
         # per-section mix/FX: volume (CC7), pan (CC10), reverb (CC91), chorus
         # (CC93), per voice or "drums" — spatial/level dynamics without
@@ -456,29 +489,33 @@ def intensity_lookup(spec: SongSpec):
     return lookup
 
 
-def render(spec: SongSpec, out_path: str, stems: bool = False, rng=None,
-           drum_map: dict[str, int] | None = None) -> str:
-    """Render the arrangement to a MIDI file at out_path. Returns out_path.
-
-    `stems=True` also writes each voice + drums as its own standalone MIDI
-    file alongside `out_path` (see `MidiOut.write_stems`), for mixing/
-    mastering externally. ``rng``/``drum_map`` inject the randomness source
-    and drum map for hermetic rendering (see `build_events`).
-    """
+def build_midi(spec: SongSpec, rng=None,
+               drum_map: dict[str, int] | None = None) -> MidiOut:
+    """Render the piece in memory. ``rng``/``drum_map`` inject the randomness
+    source and drum map for hermetic rendering (see :func:`build_events`)."""
     events, total = build_events(spec, rng=rng, drum_map=drum_map)
-
-    midi = MidiOut(spec.tempo, out_path,
-                      vel_mode_chords=spec.vel_mode_chords,
-                      vel_mode_drums=spec.vel_mode_drums,
-                      split_stems=True,
-                      swing=spec.swing,
-                      pan_spread=spec.pan_spread,
-                      with_lead=spec.with_lead,
-                      rng=rng)
-
+    midi = MidiOut(spec.tempo, None,
+                   vel_mode_chords=spec.vel_mode_chords,
+                   vel_mode_drums=spec.vel_mode_drums,
+                   split_stems=spec.split_stems,
+                   swing=spec.swing,
+                   pan_spread=spec.pan_spread,
+                   with_lead=spec.with_lead,
+                   rng=rng)
     render_events(midi, events, intensity_at=intensity_lookup(spec))
     midi.flush_to_end(total)
-    midi.save()
+    return midi
+
+
+def render(spec: SongSpec, out_path: str, stems: bool = False, rng=None,
+           drum_map: dict[str, int] | None = None) -> str:
+    """:func:`build_midi`, written to a file at ``out_path`` (returned).
+
+    ``stems=True`` also writes each voice and the drums as their own MIDI files
+    alongside it (see ``MidiOut.write_stems``), for mixing externally.
+    """
+    midi = build_midi(spec, rng=rng, drum_map=drum_map)
+    midi.save(out_path)
     if stems:
         midi.write_stems(out_path)
     return out_path

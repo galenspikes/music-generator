@@ -64,8 +64,9 @@ options:
                         chord (C::maj7). Ignored if random roots is on.
   --random-roots        Ignore the keys and shuffle a circle of fifths for the
                         chord roots instead: a new take every run.
-  --full-progression    Play the keys through once instead of cycling them
-                        (with random roots: one shuffled circle of fifths).
+  --full-progression    Play the keys through once and stop, however many
+                        seconds that takes (with random roots: one shuffled
+                        circle of fifths).
   --keys-preset KEYS_PRESET
                         Name of a progression from library/keys_presets.json.
   --vamp CHORDS         Hold a chord (or a short vamp) literally, e.g. --vamp
@@ -150,7 +151,7 @@ options:
                         A ramp 'start:end' (0-1) for the fill rate across the
                         perc stages.
   --perc-ghost-rate PERC_GHOST_RATE
-                        Chance (0-1) that an empty drum slot gets a quiet
+                        Chance (0-1) that a 16th with no drum hit gets a quiet
                         ghost note.
   --perc-ghost-note PERC_GHOST_NOTE
                         The drum letter for ghost notes (c = snare).

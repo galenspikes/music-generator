@@ -446,7 +446,6 @@ def build_harmony_events(
 ) -> list[Event]:
     """Turn a chord timeline into playable harmony + bass events.
 
-    Shared by the flat single-render path and the arrangement orchestrator.
     `when_offset` shifts every event in time so a section can be placed on a
     global timeline. Each silence in the chord timeline (a written ``r`` in a
     chord interrupter) comes out as a :class:`events.Rest` on the chord lane,

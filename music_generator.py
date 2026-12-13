@@ -4,8 +4,8 @@
 """Music Generator — the command-line front end.
 
 Parses ``argv`` with :func:`params.build_parser`, resolves the spec, and
-renders either a YAML song (:mod:`arrangement`) or the flat path
-(:mod:`flat_render`), writing the ``.mid`` plus a sidecar manifest under
+renders either a YAML song or a groove (:mod:`groove`), both through
+:mod:`arrangement`, writing the ``.mid`` plus a sidecar manifest under
 ``output/{midi,audio,metadata}/<slug>/`` and updating the master catalog.
 Nothing imports this module: it is the top of the dependency graph (see
 ``docs/explanation/architecture.md``). Audio rendering lives in
@@ -20,7 +20,7 @@ from pathlib import Path
 
 from musicgen import arrangement
 from musicgen.errors import SpecError, TokenSyntaxError
-from musicgen.flat_render import build_flat_midi
+from musicgen.groove import groove_spec
 from musicgen.params import (
     apply_arg_normalization, apply_vamp, build_parser, cli_set_predicate, resolve_keys_preset,
     song_overrides_from_args)
@@ -192,9 +192,9 @@ def main():
 def _run(ap, args):
     """The CLI's whole run, after parsing: resolve presets/drum map/seed,
     then either render a YAML song via :mod:`arrangement` (honouring only
-    CLI flags the user actually set) or build the flat-mode MIDI in-process
-    (:func:`build_flat_midi`), writing the .mid plus its sidecar manifest
-    under ``output/``. Returns a process exit code. Raises
+    CLI flags the user actually set) or a groove (:func:`groove_spec`),
+    writing the .mid plus, for a groove, its sidecar manifest under
+    ``output/``. Returns a process exit code. Raises
     :class:`SpecError` for bad specs — ``main`` turns that into exit 2."""
     start_time = datetime.now()
     log.info("Starting music generation")
@@ -246,14 +246,15 @@ def _run(ap, args):
     sidecar_path = write_manifest(out_path, args)
     update_master_catalog(sidecar_path)
 
-    midi, meta = build_flat_midi(args)
+    spec = groove_spec(args)
+    midi = arrangement.build_midi(spec)
 
     append_manifest_fields(
         sidecar_path, {
             "chord_families_passed": args.chords,
             "chord_family_order": args.chords_order,
             "chord_family_preview_first16":
-                meta["chord_family_preview_first16"],
+                [chord.label for chord in spec.sections[0]["progression"][:16]],
             "keys_preset": preset_used,
             "satb_style": args.satb_style,
             "split_stems": args.split_stems,
@@ -264,11 +265,6 @@ def _run(ap, args):
             "counterpoint_suspension_prob": args.counterpoint_suspension_prob,
             "counterpoint_anticipation_prob": args.counterpoint_anticipation_prob,
             "counterpoint_forced_split": counterpoint_forced_split
-        })
-    append_manifest_fields(
-        sidecar_path, {
-            "perc_stages_declared": meta["perc_stages_declared"],
-            "perc_fill_curve": meta["perc_fill_curve"],
         })
 
     warn_if_overwriting(out_path, args.overwrite)

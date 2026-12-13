@@ -106,8 +106,8 @@ music-generator/
     midiout.py            #   MidiOut, the mido-backed MIDI writer
     events.py             #   the event stream and its dispatch onto MidiOut
     params.py             #   the parameter set (CLI flags = API schema) + spec resolution
-    flat_render.py        #   the flat render path: one chart + groove, looped
-    arrangement.py        #   YAML song-file arrangements
+    arrangement.py        #   renders everything: sections laid end to end; YAML songs
+    groove.py             #   a groove (one chart + drum loop) as a one-section piece
     melody.py, lead.py    #   scale-degree melodies and the lead/hook generator
     feel.py               #   genre feel presets (swing, ghost notes, pocket)
     synth.py              #   in-process MIDI -> WAV preview synthesis

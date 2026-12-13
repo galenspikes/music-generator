@@ -65,7 +65,7 @@ FALLBACK_DRUM_MAP = {
 # The process-global *active* drum map: a convenience default for the CLI
 # and one-off scripts. Concurrent embedders (the web API) should prefer
 # loading a map per request via load_drum_map_from() and passing it down
-# explicitly (parse_pattern(..., drum_map=...), build_perc_from_args(...,
+# explicitly (parse_pattern(..., drum_map=...), plan_percussion(...,
 # drum_map=...)) instead of mutating this global.
 _DRUM_MAP_CACHE: dict[str, int] | None = None
 _DRUM_MAP_LOCK = threading.Lock()
