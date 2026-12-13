@@ -90,7 +90,7 @@ Output from CLI generation lands in `output/{midi,audio,metadata}/<slug>/`
 
 ```
 music-generator/
-  music_generator.py      # the CLI: parse argv, render, write output/ + manifest
+  music_generator.py      # the CLI: parse argv, render, write output/midi/
   render.py               # audio rendering pipeline (FluidSynth, ffmpeg, metadata)
   play_music              # thin shim over render.py
   musicgen/               # the engine: everything the CLI and the web app run on
