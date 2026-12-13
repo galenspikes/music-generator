@@ -113,7 +113,7 @@ def _segment_keys(keys: str) -> list[dict]:
     return segs
 
 
-def parse_keys(keys: str, mode: str = "ostinato") -> dict:
+def parse_keys(keys: str) -> dict:
     """Parse a --keys chart into structured chords for the editor.
 
     Returns ``{ok, chords, segments, total, error, error_index, error_span}``.
@@ -128,7 +128,7 @@ def parse_keys(keys: str, mode: str = "ostinato") -> dict:
         # Nothing typed is an empty chart, not key_roots' default circle.
         return {"ok": True, "chords": [], "segments": [], "total": 0, "error": None}
     try:
-        expanded = key_roots(mode, keys)
+        expanded = key_roots(keys)
         chords = [_describe_token(t) for t in expanded]
         return {"ok": True, "chords": chords, "segments": _segment_keys(keys),
                 "total": len(chords), "error": None}
@@ -139,7 +139,7 @@ def parse_keys(keys: str, mode: str = "ostinato") -> dict:
             if not tok.strip():
                 continue
             try:
-                key_roots(mode, tok)
+                key_roots(tok)
             except Exception:
                 err_index = idx
                 err_span = [off, off + len(tok)]

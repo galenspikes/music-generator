@@ -29,11 +29,10 @@ class RecipeCache:
         self._lock = threading.Lock()
         self._recipes: dict[str, tuple[int, ...]] | None = None
 
-    def load(self, force_reload: bool = False) -> dict[str, tuple[int, ...]]:
+    def load(self) -> dict[str, tuple[int, ...]]:
         with self._lock:
-            if self._recipes is not None and not force_reload:
-                return self._recipes
-            self._recipes = self._load_from_disk()
+            if self._recipes is None:
+                self._recipes = self._load_from_disk()
             return self._recipes
 
     def get(self, name: str) -> list[int] | None:
@@ -88,12 +87,6 @@ class RecipeCache:
 
 
 _RECIPE_CACHE = RecipeCache(CHORD_RECIPES_PATH)
-
-
-def load_chord_recipes(
-        force_reload: bool = False) -> dict[str, tuple[int, ...]]:
-    """Load chord recipes from library/chord_recipes.py (cached, thread-safe)."""
-    return _RECIPE_CACHE.load(force_reload)
 
 
 def get_chord_recipe(name: str) -> list[int] | None:

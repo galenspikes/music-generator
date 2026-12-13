@@ -3,12 +3,12 @@ library/chord_recipes.py and cleaned on the way in."""
 
 import pytest
 
-from musicgen.recipes import RecipeCache, get_chord_recipe, load_chord_recipes
+from musicgen.recipes import CHORD_RECIPES_PATH, RecipeCache, get_chord_recipe
 
 
 def test_recipes_are_loaded_once():
-    assert load_chord_recipes() is load_chord_recipes()
-    assert load_chord_recipes(force_reload=True) == load_chord_recipes()
+    cache = RecipeCache(CHORD_RECIPES_PATH)
+    assert cache.load() is cache.load()
 
 
 @pytest.mark.parametrize("name, tones", [

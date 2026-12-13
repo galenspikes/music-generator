@@ -10,8 +10,8 @@ import pytest
 from musicgen.percussion.drum_map import get_drum_map
 from musicgen.percussion.timeline import (
     PercPlan, PercStage, add_ghost_notes, apply_pocket, build_drum_segment,
-    build_drum_timeline_from_main, build_drum_timeline_stages, build_drum_timeline_with_fills,
-    choose_perc_pattern, kick_onsets, plan_percussion)
+    build_drum_timeline_stages, build_drum_timeline_with_fills, choose_perc_pattern,
+    kick_onsets, plan_percussion)
 from musicgen.percussion.tokens import PercHit, parse_pattern
 
 KICK = PercHit(note=36)
@@ -56,19 +56,23 @@ class TestChoosePattern:
         assert 70 < fills < 130
 
 
+def main_only(pattern, beats_total):
+    return build_drum_timeline_with_fills(pattern, None, beats_total, 0.0)
+
+
 # --- unrolling ------------------------------------------------------------------
 
 class TestUnroll:
     def test_main_repeats_verbatim_and_is_cut_at_the_end(self):
-        tl = build_drum_timeline_from_main(MAIN, beats_total=3.0)
+        tl = main_only(MAIN, beats_total=3.0)
         assert tl == [(0.0, 1.0, [KICK]), (1.0, 1.0, [SNARE]), (2.0, 1.0, [KICK])]
 
     def test_a_partial_last_slot_is_shortened(self):
-        tl = build_drum_timeline_from_main([(1.0, [KICK])], beats_total=2.5)
+        tl = main_only([(1.0, [KICK])], beats_total=2.5)
         assert [dur for _, dur, _ in tl] == [1.0, 1.0, 0.5]
 
     def test_no_pattern_or_no_time_is_silence(self):
-        assert build_drum_timeline_from_main([], beats_total=4.0) == []
+        assert main_only([], beats_total=4.0) == []
         assert build_drum_segment(0.0, 0.0, MAIN, None, 0.0) == []
 
     def test_fills_fall_back_to_main_without_fills_or_fill_rate(self):
@@ -128,11 +132,11 @@ class TestStages:
 
 class TestTransforms:
     def test_kick_onsets_are_the_times_of_kick_hits(self):
-        assert kick_onsets(build_drum_timeline_from_main(MAIN, beats_total=4.0)) == [0.0, 2.0]
-        assert kick_onsets(build_drum_timeline_from_main([(1.0, [SNARE])], 2.0)) == []
+        assert kick_onsets(main_only(MAIN, beats_total=4.0)) == [0.0, 2.0]
+        assert kick_onsets(main_only([(1.0, [SNARE])], 2.0)) == []
 
     def test_ghost_notes_take_every_16th_no_hit_starts_in(self):
-        tl = build_drum_timeline_from_main([(1.0, [KICK]), (0.5, []), (0.125, []), (0.375, [HAT])],
+        tl = main_only([(1.0, [KICK]), (0.5, []), (0.125, []), (0.375, [HAT])],
                                            beats_total=2.0)
         out = add_ghost_notes(tl, rate=1.0, note=38, vel_offset=-40, rng=StubRng(0.0))
         ghost = [PercHit(note=38, vel_offset=-40)]
@@ -143,7 +147,7 @@ class TestTransforms:
 
     @pytest.mark.parametrize("rate", [0.2, 0.5, 1.0])
     def test_ghost_notes_keep_the_steps_end_to_end(self, rate):
-        tl = build_drum_timeline_from_main(
+        tl = main_only(
             [(1.0, [KICK]), (0.125, []), (0.125, [HAT]), (0.5, []), (0.25, [SNARE])], 7.9)
         out = add_ghost_notes(tl, rate=rate, rng=random.Random(4))
         cursor = 0.0
@@ -155,13 +159,13 @@ class TestTransforms:
             [(when, hits) for when, _d, hits in tl if hits]
 
     def test_ghost_notes_respect_their_rate(self):
-        tl = build_drum_timeline_from_main([(1.0, [])], beats_total=1.0)
+        tl = main_only([(1.0, [])], beats_total=1.0)
         assert hits_of(add_ghost_notes(tl, rate=0.5, rng=StubRng(0.99))) == [[]]
         assert add_ghost_notes(tl, rate=0.0) is tl
         assert add_ghost_notes([], rate=1.0) == []      # no groove, no ghosts
 
     def test_pocket_delays_only_the_named_drums(self):
-        out = apply_pocket(build_drum_timeline_from_main(MAIN, beats_total=2.0), {38: 0.03})
+        out = apply_pocket(main_only(MAIN, beats_total=2.0), {38: 0.03})
         assert [(h.note, h.timing_offset) for hits in hits_of(out) for h in hits] == \
             [(36, 0.0), (38, 0.03)]
 
@@ -170,7 +174,7 @@ class TestTransforms:
         assert out[0][2][0].timing_offset == 0.1
 
     def test_an_empty_pocket_changes_nothing(self):
-        tl = build_drum_timeline_from_main(MAIN, beats_total=2.0)
+        tl = main_only(MAIN, beats_total=2.0)
         assert apply_pocket(tl, {}) is tl
 
 

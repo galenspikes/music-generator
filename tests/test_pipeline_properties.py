@@ -19,17 +19,17 @@ import mido
 from hypothesis import HealthCheck, given, settings
 from hypothesis import strategies as st
 
+from library.chord_recipes import CHORD_RECIPES
 from musicgen.web import generator_api as api
 from musicgen.web import generation_errors
 from musicgen.web import results
-from musicgen.recipes import load_chord_recipes
 
 # Building blocks that are individually valid — the interesting bugs are in
 # their combinations (voicing × percussion × styles × durations).
 ROOTS = ["C", "Db", "D", "Eb", "E", "F", "Gb", "G", "Ab", "A", "Bb", "B",
          "Am", "Em", "Gm"]
 # Real recipe names from the catalog, spread across it for variety.
-RECIPES = sorted(load_chord_recipes().keys())[::9] or ["maj7"]
+RECIPES = sorted(CHORD_RECIPES)[::9] or ["maj7"]
 
 chord_tokens = st.one_of(
     st.sampled_from(ROOTS),

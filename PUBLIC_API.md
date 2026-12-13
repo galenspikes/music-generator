@@ -23,14 +23,14 @@ files under `output/` are touched. Import each name from its module.
 | `generator_api` | `generate_song(doc) -> GenerationResult` | Render an in-memory song document (defaults + sections). Raises `GenerationError`. |
 | `param_schema` | `parameter_schema() -> list[dict]` | Every setting on the web rack, from the `settings` table. |
 | `param_schema` | `namespace_from_spec(spec)` | A JSON spec → the `argparse.Namespace` the engine takes. |
-| `token_inspect` | `parse_keys(keys, mode) -> dict` | Chord chart → structured chips/segments for editors. Never raises. |
+| `token_inspect` | `parse_keys(keys) -> dict` | Chord chart → structured chips/segments for editors. Never raises. |
 | `token_inspect` | `parse_perc(pattern, kind) -> dict` | Percussion / interrupter motif → per-token structured info. Never raises. |
 | `generation_errors` | `GenerationError` | Structured failure: `.error_type`, `.suggestion`, `.code`, `.as_dict()`. |
 | `generation_errors` | `classify_exception(exc)` / `classify_error(msg)` | Error → `(error_type, suggestion, code)`. See [docs/reference/error-codes.md](docs/reference/error-codes.md). |
 | `results` | `GenerationResult`, `ValidationResult`, `TrackInfo` | Result value objects (`.as_dict()` shapes are the web API's JSON). |
 | `results` | `envelope_from_bytes(data, duration, buckets)` | MIDI bytes → note-density envelope for waveform visuals. |
 | `storage` | `list_songs()` / `load_song(name)` / `load_song_raw(name)` / `save_user_song(name, doc)` | Song catalog (`songs/*.yml`, user songs shadowing built-ins). Raises `StorageError`. |
-| `storage` | `list_presets()` / `load_preset()` / `save_preset()` / `delete_preset()` / `has_home_preset()` | User preset store. Raises `StorageError`. |
+| `storage` | `list_presets()` / `load_preset()` / `save_preset()` / `delete_preset()` | User preset store. Raises `StorageError`. |
 | `storage` | `list_demos()` | The bundled theory demos, each with its CLI args and web spec. |
 | `storage` | `slugify(name)` | Filesystem-safe identifier (the path-traversal guard). |
 | `synth` | `render_wav(midi_bytes, sample_rate)` | In-process MIDI→WAV preview synthesis (no FluidSynth/SoundFont); deterministic. |
@@ -49,7 +49,7 @@ The token grammars are the project's core asset
 ([docs/reference/token-grammar.md](docs/reference/token-grammar.md)), and these are their reference
 implementations:
 
-- `chord_tokens.key_roots(mode, keys_csv)`, `chord_tokens.parse_colon_key_token(token)`,
+- `chord_tokens.key_roots(keys_csv)`, `chord_tokens.parse_colon_key_token(token)`,
   `chord_tokens.parse_repetition_token(token)`, `chord_tokens.parse_chain_repetition(token)`
 - `percussion.tokens.parse_single_token(tok, drum_map=None)`,
   `percussion.tokens.parse_pattern(...)`, `percussion.tokens.parse_many_patterns(...)`

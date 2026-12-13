@@ -22,7 +22,6 @@ __all__ = [
     "PercStage",
     "PercPlan",
     "choose_perc_pattern",
-    "build_drum_timeline_from_main",
     "build_drum_timeline_with_fills",
     "build_drum_segment",
     "build_drum_timeline_stages",
@@ -62,17 +61,6 @@ def choose_perc_pattern(main, interrupters, fill_rate, rng=None):
     if interrupters and fill_rate > 0.0 and r.random() < fill_rate:
         return r.choice(interrupters)
     return main
-
-
-def build_drum_timeline_from_main(
-        main_pat: list[tuple[float, list[PercHit]]],
-        beats_total: float
-        ) -> list[tuple[float, float, list[PercHit]]]:
-    """
-    Repeat 'main_pat' verbatim until 'beats_total' is reached.
-    Returns list of (when_beats, duration_beats, hits_set).
-    """
-    return build_drum_segment(0.0, beats_total, main_pat, None, 0.0)
 
 
 def build_drum_timeline_with_fills(

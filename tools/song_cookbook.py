@@ -240,10 +240,6 @@ SONG_COOKBOOK: Dict[str, Dict[str, object]] = {
 }
 
 
-def recipe_keys() -> Iterable[str]:
-    return SONG_COOKBOOK.keys()
-
-
 def resolve_recipe(name: str) -> Tuple[str, Dict[str, object]]:
     slug = _slugify(name)
     if slug in SONG_COOKBOOK:

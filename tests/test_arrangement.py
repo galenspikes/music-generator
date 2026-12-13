@@ -280,7 +280,7 @@ def _spec_seconds(spec: A.SongSpec) -> float:
     total = 0.0
     for sec in spec.sections:
         chord_len = DUR_MAP[sec["chord_length"]]
-        seq_len = len(key_roots("ostinato", sec["keys"]))
+        seq_len = len(key_roots(sec["keys"]))
         beats = A._section_beats(sec, seq_len, chord_len)
         total += beats * 60.0 / sec["tempo"]
     return total

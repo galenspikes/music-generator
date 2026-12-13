@@ -176,7 +176,7 @@ def _extend_to_length(sections: list[dict], target_seconds: float) -> list[dict]
             if remaining <= 1e-9:
                 break
             chord_len = DUR_MAP[sec["chord_length"]]
-            seq_len = len(key_roots("ostinato", sec["keys"]))
+            seq_len = len(key_roots(sec["keys"]))
             sec_beats = _section_beats(sec, seq_len, chord_len)
             tempo = float(sec["tempo"])
             sec_seconds = sec_beats * 60.0 / tempo if tempo > 0 else 0.0
@@ -400,7 +400,7 @@ def _progression(sec: dict, rng) -> list[ChordDef]:
     chart is written out for every pass. A groove brings its own."""
     if "progression" in sec:
         return sec["progression"]
-    roots = key_roots("ostinato", sec["keys"])
+    roots = key_roots(sec["keys"])
     passes = 1
     if any(":" not in root for root in roots):
         chord_len = DUR_MAP[sec["chord_length"]]
@@ -414,7 +414,7 @@ def _section(sec: dict, spec: SongSpec, drum_map: dict[str, int] | None, rng) ->
     """A resolved section config as what the lanes build from. Chooses the
     chords for its bare roots, so it draws from ``rng``."""
     chord_len = DUR_MAP[sec["chord_length"]]
-    seq_len = len(key_roots("ostinato", sec["keys"]))
+    seq_len = len(key_roots(sec["keys"]))
     chords = _progression(sec, rng)
     motifs = sec["chord_interrupters"]
     bass, counterpoint = sec["bass"], sec["counterpoint"]
@@ -498,7 +498,7 @@ def _by_section(spec: SongSpec, value: Callable[[dict], float]) -> Callable[[flo
     cursor = 0.0
     for sec in spec.sections:
         chord_len = DUR_MAP[sec["chord_length"]]
-        seq_len = len(key_roots("ostinato", sec["keys"]))
+        seq_len = len(key_roots(sec["keys"]))
         cursor += _section_beats(sec, seq_len, chord_len)
         ends.append(cursor - 1e-9)
     values = [value(sec) for sec in spec.sections]

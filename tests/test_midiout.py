@@ -8,7 +8,6 @@ import pytest
 
 from musicgen.midiout import VOICE_PAN_POS, MidiOut
 from musicgen.notes import CHORD_CH, DRUM_CH, LEAD_CH
-from musicgen.instruments import resolve_instrument
 from musicgen.percussion.tokens import PercHit
 
 SATB = ("soprano", "alto", "tenor", "bass")
@@ -43,15 +42,6 @@ def absolute(track):
         t += m.time
         out.append((t, m))
     return out
-
-
-def programs_by_channel(out):
-    """channel → the last program_change on it, across all tracks."""
-    pc = {}
-    for track in out.mid.tracks:
-        for m in msgs(track, "program_change"):
-            pc[m.channel] = m.program
-    return pc
 
 
 # --- layout -------------------------------------------------------------------
@@ -100,34 +90,6 @@ class TestLayout:
 # --- programs and control changes ---------------------------------------------
 
 class TestPrograms:
-    def test_set_program_applies_to_every_voice_but_not_the_drums(self):
-        out = MidiOut(bpm=120, split_stems=True)
-        out.set_program(4)
-        pc = programs_by_channel(out)
-        assert [pc[ch] for ch in (0, 1, 2, 3)] == [4, 4, 4, 4]
-        assert pc[DRUM_CH] == 0
-
-    def test_set_program_sends_bank_select_first(self):
-        out = MidiOut(bpm=120)
-        out.set_program(program=5, bank_msb=1, bank_lsb=2)
-        track = out.chord_tracks["ensemble"]
-        assert msgs(track, "control_change", control=0)[-1].value == 1
-        assert msgs(track, "control_change", control=32)[-1].value == 2
-
-    def test_voice_programs_override_only_the_named_voices(self):
-        out = MidiOut(bpm=120, split_stems=True)
-        saw, strings, bass = (resolve_instrument(n) for n in ("saw", "strings", "bass"))
-        out.set_voice_programs({"soprano": saw, "bass": bass}, default_program=strings)
-        pc = programs_by_channel(out)
-        ch = out.chord_channels
-        assert (pc[ch["soprano"]], pc[ch["alto"]], pc[ch["tenor"]], pc[ch["bass"]]) == \
-            (saw, strings, strings, bass)
-
-    def test_merged_layout_uses_the_default_program(self):
-        out = MidiOut(bpm=120, split_stems=False)
-        out.set_voice_programs({"bass": 32}, default_program=4)
-        assert programs_by_channel(out)[CHORD_CH] == 4
-
     def test_program_change_at_lands_at_its_beat(self):
         out = MidiOut(bpm=120, split_stems=True)
         out.play_voice_note("soprano", 72, 0.0, 1.0)
@@ -343,11 +305,11 @@ class TestDrums:
             36: 100, 38: 96, 42: 78, 46: 104, 49: 112, 56: 118, 47: 96, 39: 102,
             37: 100, 99: 80}
 
-    def test_velk_vel_offset_and_vel_scale_shape_the_base(self):
+    def test_vel_offset_and_vel_scale_shape_the_base(self):
         out = MidiOut(bpm=120)
         out.drums_block([PercHit(note=36, vel_offset=10)], beats=1.0, when_beats=0.0,
-                        velk=90, vel_scale=0.5)
-        assert drum_ons(out) == [(0, 36, 55)]  # round(90 * 0.5) + 10
+                        vel_scale=0.5)
+        assert drum_ons(out) == [(0, 36, 60)]  # round(100 * 0.5) + 10
 
     def test_a_hit_plays_only_when_its_probability_roll_allows(self):
         out = MidiOut(bpm=120, rng=StubRng(roll=0.6))
@@ -401,21 +363,6 @@ class TestDrums:
         out = MidiOut(bpm=120)
         out.drums_block([PercHit(note=36, flam=10.0)], beats=0.5, when_beats=0.0)
         assert [t for t, _, _ in drum_ons(out)] == [0, out.ticks(0.5)]
-
-    def test_choke_closes_an_open_hat_shortly_after_it_sounds(self):
-        out = MidiOut(bpm=120)
-        out.drums_block([PercHit(note=46)], beats=1.0, when_beats=0.0,
-                        choke_openhat=True, choke_after_beats=0.25)
-        chokes = [t for t, m in absolute(out.tr_dr)
-                  if m.type == "note_on" and m.note == 42 and m.velocity == 1]
-        assert chokes == [out.ticks(0.25)]
-        assert out.active_dr == set() and out.dr_position == out.ticks(1.0)
-
-    def test_no_choke_without_an_open_hat(self):
-        out = MidiOut(bpm=120)
-        out.drums_block([PercHit(note=36)], beats=1.0, when_beats=0.0,
-                        choke_openhat=True, choke_after_beats=0.25)
-        assert not [m for m in out.tr_dr if m.type == "note_on" and m.note == 42]
 
 
 # --- finishing and writing ------------------------------------------------------

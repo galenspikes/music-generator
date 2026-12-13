@@ -32,7 +32,7 @@ class TestHierarchy:
 class TestParsersRaiseTypedErrors:
     def test_bad_key_bare_root(self):
         with pytest.raises(errors.InvalidKeyError):
-            chord_tokens.key_roots("ostinato", "ZZ")
+            chord_tokens.key_roots("ZZ")
 
     def test_bad_key_name(self):
         with pytest.raises(errors.InvalidKeyError):

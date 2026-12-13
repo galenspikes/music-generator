@@ -11,8 +11,7 @@ export const slugify = (text) => {
   return s || "untitled";
 };
 
-// The reserved preset name the app boots into, if the user has saved one;
-// see storage.HOME_PRESET_NAME.
+// The reserved preset name the app boots into, if the user has saved one.
 export const HOME_PRESET = "home";
 
 // Split a generation error into a short user-facing line and an optional raw
