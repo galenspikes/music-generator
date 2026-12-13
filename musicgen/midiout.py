@@ -566,29 +566,30 @@ class MidiOut:
             return
 
         events.sort(key=lambda item: item[0])
-        active_notes: set[int] = set()
 
         def strike(note: int, velocity: int, offset: float) -> None:
             delta = max(0, self.ticks(when_beats + offset) - self.dr_position)
+            self.dr_position += delta
+            if note in self.active_dr:  # struck again (a flam): the first hit ends
+                self.tr_dr.append(
+                    Message('note_off', note=note, velocity=0, channel=DRUM_CH,
+                            time=delta))
+                delta = 0
             self.tr_dr.append(
                 Message('note_on', note=note, velocity=velocity, channel=DRUM_CH,
                         time=delta))
-            self.dr_position += delta
             self.active_dr.add(note)
 
         for offset, note, velocity in events:
             strike(note, self._clamp_velocity(velocity), offset)
-            active_notes.add(note)
 
-        release = sorted(active_notes)
-        if 46 in active_notes and choke_openhat and choke_after_beats > 0:
+        if 46 in self.active_dr and choke_openhat and choke_after_beats > 0:
             strike(42, 1, min(choke_after_beats, beats))
-            release.insert(0, 42)
 
         # every hit rings to the end of the block, and for a tick at least
         delta = max(1, self.ticks(when_beats + beats) - self.dr_position)
         self.dr_position += delta
-        for i, note in enumerate(release):
+        for i, note in enumerate(sorted(self.active_dr)):
             self.tr_dr.append(
                 Message('note_off', note=note, velocity=0, channel=DRUM_CH,
                         time=0 if i else delta))
