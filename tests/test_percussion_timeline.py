@@ -7,6 +7,7 @@ import random
 
 import pytest
 
+from musicgen.errors import SpecError
 from musicgen.percussion.drum_map import get_drum_map
 from musicgen.percussion.timeline import (
     PercPlan, PercStage, add_ghost_notes, apply_pocket, build_drum_segment,
@@ -205,8 +206,12 @@ class TestPlan:
         assert p.interrupters == [pattern("qc"), pattern("sh,er,skh,sh,er,skh"),
                                   pattern("skh,er,sh,er,sh")]
 
-    def test_an_unknown_groove_changes_nothing(self):
-        assert plan_percussion({"main": "qb", "main_key": "no-such-groove"}).main == pattern("qb")
+    @pytest.mark.parametrize("perc", [
+        {"main_key": "funk:4/4:mde"}, {"interrupter_keys": ["funk:4/4:mde"]},
+        {"stages": ["4:@funk:4/4:mde"]}])
+    def test_an_unknown_groove_is_an_error(self, perc):
+        with pytest.raises(SpecError, match="'funk:4/4:mde' isn't in .* mean 'funk:4/4:med'"):
+            plan_percussion({"main": "qb", **perc})
 
     def test_interrupter_keys_only_add_fills(self):
         p = plan_percussion({"main": "qb", "interrupter_keys": ["funk:4/4:med"]})
@@ -221,21 +226,18 @@ class TestPlan:
         assert (second.beats, second.main) == (4.0, pattern("ekh,er,skh,er,ekh,er,skh,er"))
         assert len(second.fills) == 2
 
-    @pytest.mark.parametrize("stage", ["qb", "x:qb", "0:qb", "4:", "4:@no-such-groove"])
+    @pytest.mark.parametrize("stage", ["qb", "x:qb", "0:qb", "nan:qb", "4:", "4:@fills:4/4:tomrim"])
     def test_malformed_stages_raise(self, stage):
-        with pytest.raises(ValueError):
+        with pytest.raises(SpecError, match=f"ercussion stage.*{stage}"):
             plan_percussion({"stages": [stage]})
 
-    def test_a_groove_stage_needs_a_library_with_grooves(self, tmp_path):
-        lib = tmp_path / "lib.json"
-        lib.write_text('{"drum_map": {}}')
-        with pytest.raises(ValueError, match="without --perc-lib"):
-            plan_percussion({"stages": ["4:@funk:4/4:med"]}, library=lib)
+    def test_interrupters_can_be_switched_off(self):
+        assert plan_percussion({"main": "qb", "interrupters": False}).interrupters == []
 
     def test_a_fill_curve_is_start_and_end(self):
         assert plan_percussion({"fill_curve": "0.1:0.9"}).fill_curve == (0.1, 0.9)
 
-    @pytest.mark.parametrize("curve", ["0.5", "a:b", "0:2"])
+    @pytest.mark.parametrize("curve", ["0.5", "a:b", "0:2", "0:1:1", "nan:1"])
     def test_malformed_fill_curves_raise(self, curve):
-        with pytest.raises(ValueError):
+        with pytest.raises(SpecError, match="fill curve should be"):
             plan_percussion({"fill_curve": curve})

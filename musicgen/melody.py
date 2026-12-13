@@ -21,6 +21,7 @@ import re
 from collections import Counter
 from dataclasses import dataclass
 
+from musicgen.errors import TokenSyntaxError
 from musicgen.notes import DUR_MAP, clamp_to_range, nearest_in_register
 
 
@@ -64,7 +65,7 @@ _TOKEN_RE = re.compile(
 def parse_single_melody_token(tok: str) -> MelodyNote:
     m = _TOKEN_RE.match(tok.strip())
     if not m:
-        raise ValueError(f"Bad melody token '{tok}'")
+        raise TokenSyntaxError(f"Bad melody token '{tok}'")
     beats = DUR_MAP[m.group("dur")] * (1.5 if m.group("dot") else 1.0)
     if m.group("rest"):
         return MelodyNote(None, 0, 0, beats, True)

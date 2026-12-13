@@ -6,7 +6,8 @@ flag is defined in `musicgen/settings.py`.*
 
 A number past a setting's limit doesn't stop the render: the nearest limit is
 used and a warning says so (`WARNING: swing: 5 is above the maximum, using
-0.75.`).
+0.75.`). A name that doesn't exist, text that can't be read, or a file that
+isn't there stops it, with one line saying what's wrong and exit code 2.
 
 Duration codes used by `--chord-length` and throughout the token DSL:
 `w`=whole, `h`=half, `q`=quarter, `e`=eighth, `s`=sixteenth, `t`=thirty-second.
@@ -146,7 +147,7 @@ options:
   --perc-stages [PERC_STAGES ...]
                         Percussion that changes as the piece goes: stages like
                         '16:sh,sh,skh,sh|qk,er,qs,er' (beats:groove|fill) or
-                        '@grooveA'.
+                        '16:@funk:4/4:med' (a library groove).
   --perc-fill-curve PERC_FILL_CURVE
                         A ramp 'start:end' (0-1) for the fill rate across the
                         perc stages.

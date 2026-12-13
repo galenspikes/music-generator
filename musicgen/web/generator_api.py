@@ -28,9 +28,7 @@ import hashlib
 import json
 import logging
 import random
-from pathlib import Path
 
-import yaml
 
 from musicgen import arrangement
 from musicgen import errors
@@ -40,7 +38,7 @@ from musicgen.web.generation_errors import GenerationError, classified, classifi
 from musicgen.web.param_schema import namespace_from_spec, song_values
 from musicgen.params import (
     apply_arg_normalization, apply_vamp, resolve_keys_preset, song_overrides_from_args)
-from musicgen.percussion.drum_map import DEFAULT_PERC_LIB, load_drum_map_from
+from musicgen.percussion.drum_map import load_drum_map_from
 from musicgen.settings import clamp_settings
 from musicgen.song_schema import check_song
 from musicgen.web.storage import StorageError, song_file
@@ -153,8 +151,7 @@ def _generate_impl(spec: dict) -> GenerationResult:
     # Per-request context: a private drum map and (when seeded) a private
     # Random. random.Random(seed) yields the same stream random.seed(seed)
     # did, so seeded output is byte-identical to the old global-seeding path.
-    drum_map = load_drum_map_from(
-        Path(args.perc_lib) if args.perc_lib else DEFAULT_PERC_LIB)
+    drum_map = load_drum_map_from(args.perc_lib)
     rng = random.Random(args.seed) if args.seed is not None else None
 
     # ----- a song -----
@@ -162,7 +159,7 @@ def _generate_impl(spec: dict) -> GenerationResult:
         # The UI posts every control on every render, so being in the spec
         # doesn't mean the user touched it: only a value that differs from the
         # song's own overrides it.
-        raw = yaml.safe_load(song_yaml_text or _song_text(args.song))
+        raw = arrangement.parse_song(song_yaml_text or _song_text(args.song))
         check_song(raw)  # before reading its values
         own = namespace_from_spec(song_values(raw))
 
@@ -223,7 +220,7 @@ def generate_song(raw: dict) -> GenerationResult:
     try:
         piece = arrangement.build_spec(
             raw, vel_mode_chords="human", vel_mode_drums="human")
-        return _render(piece, "song", [], None, load_drum_map_from(DEFAULT_PERC_LIB))
+        return _render(piece, "song", [], None, load_drum_map_from(None))
     except GenerationError:
         raise
     except (errors.TokenSyntaxError, SpecError) as exc:

@@ -8,9 +8,11 @@ grammar, and pocket-spec parsing. Depends on :mod:`~musicgen.percussion.drum_map
 (for the default drum map) and :mod:`musicgen.notes`. Grammar reference:
 ``docs/reference/token-grammar.md``.
 """
+import math
 from dataclasses import dataclass
 
-from musicgen.errors import EmptyTokenError, InvalidDrumLetterError, InvalidDurationError
+from musicgen.errors import (
+    EmptyTokenError, InvalidDrumLetterError, InvalidDurationError, SpecError, TokenSyntaxError)
 from musicgen.notes import DUR_MAP
 from musicgen.percussion.drum_map import get_drum_map
 
@@ -74,7 +76,7 @@ def parse_single_token(tok: str,
             i += 1
             continue
         if ch == '[':
-            raise ValueError(f"Unexpected '[' in token '{tok}'")
+            raise TokenSyntaxError(f"Unexpected '[' in token '{tok}'")
         key = ch.lower()
         if key not in drum_map:
             raise InvalidDrumLetterError(f"Unknown drum letter '{ch}' in token '{tok}'")
@@ -86,7 +88,7 @@ def parse_single_token(tok: str,
         if i < rest_len and rest[i] == '[':
             end = rest.find(']', i)
             if end == -1:
-                raise ValueError(f"Unclosed modifier block in token '{tok}'")
+                raise TokenSyntaxError(f"Unclosed modifier block in token '{tok}'")
             block = rest[i + 1:end]
             i = end + 1
             if block.strip():
@@ -101,12 +103,12 @@ def parse_single_token(tok: str,
                             payload = payload[1:] if payload.startswith('=') else payload
                         payload = payload.strip()
                         if not payload:
-                            raise ValueError(
+                            raise TokenSyntaxError(
                                 f"Missing velocity offset in modifier '{part}'")
                         try:
                             offset_val = int(payload)
                         except ValueError as exc:
-                            raise ValueError(
+                            raise TokenSyntaxError(
                                 f"Bad velocity offset '{part}' in token '{tok}'") from exc
                         if lower.startswith('vel-') and not lower.startswith('vel-='):
                             offset_val = -abs(offset_val)
@@ -120,7 +122,7 @@ def parse_single_token(tok: str,
                         try:
                             probability = float(payload)
                         except ValueError as exc:
-                            raise ValueError(
+                            raise TokenSyntaxError(
                                 f"Bad probability '{part}' in token '{tok}'") from exc
                         probability = max(0.0, min(1.0, probability))
                     elif lower.startswith('flam'):
@@ -130,10 +132,10 @@ def parse_single_token(tok: str,
                         try:
                             flam_val = float(payload)
                         except ValueError as exc:
-                            raise ValueError(
+                            raise TokenSyntaxError(
                                 f"Bad flam offset '{part}' in token '{tok}'") from exc
                         if flam_val < 0.0:
-                            raise ValueError(
+                            raise TokenSyntaxError(
                                 f"Flam offset must be >=0 in token '{tok}'")
                         flam = flam_val
                     elif lower.startswith('to'):
@@ -142,12 +144,12 @@ def parse_single_token(tok: str,
                             payload = payload[1:] if payload.startswith('=') else payload
                         payload = payload.strip()
                         if not payload:
-                            raise ValueError(
+                            raise TokenSyntaxError(
                                 f"Missing timing offset in modifier '{part}'")
                         try:
                             offset_val = float(payload)
                         except ValueError as exc:
-                            raise ValueError(
+                            raise TokenSyntaxError(
                                 f"Bad timing offset '{part}' in token '{tok}'") from exc
                         if lower.startswith('to-') and not lower.startswith('to-='):
                             offset_val = -abs(offset_val)
@@ -155,7 +157,7 @@ def parse_single_token(tok: str,
                             offset_val = abs(offset_val)
                         timing_offset = offset_val
                     else:
-                        raise ValueError(
+                        raise TokenSyntaxError(
                             f"Unknown modifier '{part}' in token '{tok}'")
         note_val = drum_map[key]
         hits.append(
@@ -221,15 +223,12 @@ def parse_chord_interrupters(
     for m in motifs:
         seq = []
         for tok in [t.strip() for t in m.split(",") if t.strip()]:
-            ln = tok[0].lower()
-            if ln not in DUR_MAP:
-                raise ValueError(f"Bad chord interrupter token '{tok}'")
-            beats = DUR_MAP[ln]
-            flag = tok[1:].lower()
-            if flag not in ("c", "r"):
-                raise ValueError(
-                    f"Chord interrupter must end with c/r: '{tok}'")
-            seq.append((beats, flag))
+            length, flag = tok[0].lower(), tok[1:].lower()
+            if length not in DUR_MAP or flag not in ("c", "r"):
+                raise TokenSyntaxError(
+                    f"Bad chord interrupter token '{tok}': it should be a length "
+                    f"({', '.join(DUR_MAP)}), then c for the chord or r for a rest")
+            seq.append((DUR_MAP[length], flag))
         out.append(seq)
     return out
 
@@ -239,23 +238,22 @@ def parse_pocket_spec(spec: str,
     """Parse a pocket spec like ``"c:0.03,d:0.02"`` into {midi_note: beats}.
 
     Each entry is <drum letter>:<delay in beats>; the delay is applied by
-    :func:`musicgen.percussion.timeline.apply_pocket`. Raises ValueError on unknown
-    letters or bad numbers.
+    :func:`musicgen.percussion.timeline.apply_pocket`. Raises
+    :class:`errors.InvalidDrumLetterError` for an unknown letter and
+    :class:`errors.SpecError` for anything else it can't read.
     """
     drum_map = drum_map or get_drum_map()
     out: dict[int, float] = {}
     for part in (p.strip() for p in (spec or "").split(",") if p.strip()):
-        if ":" not in part:
-            raise ValueError(f"Pocket entry must be letter:beats, got '{part}'")
-        letter, raw = (s.strip() for s in part.split(":", 1))
-        if letter.lower() not in drum_map:
-            raise InvalidDrumLetterError(f"Unknown drum letter '{letter}' in pocket spec")
+        letter, _, raw = (s.strip() for s in part.partition(":"))
         try:
             beats = float(raw)
-        except ValueError as exc:
-            raise ValueError(f"Bad pocket delay '{raw}' for '{letter}'") from exc
-        if beats < 0.0:
-            raise ValueError(f"Pocket delay must be >=0 for '{letter}' "
-                             "(early nudges aren't supported)")
+        except ValueError:
+            beats = math.nan
+        if not (math.isfinite(beats) and beats >= 0.0):
+            raise SpecError("The drum pocket should be 'letter:beats', like 'c:0.03', "
+                            f"with beats 0 or more, not {part!r}.")
+        if letter.lower() not in drum_map:
+            raise InvalidDrumLetterError(f"Unknown drum letter '{letter}' in pocket spec")
         out[drum_map[letter.lower()]] = beats
     return out

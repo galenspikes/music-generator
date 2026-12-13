@@ -398,6 +398,8 @@ def test_run_generator_with_stems_writes_sibling_midis(slug):
     assert set(render.find_stem_midis(midi)) == {"soprano", "alto", "tenor", "bass", "drums"}
 
 
-def test_run_generator_exits_when_nothing_was_written():
-    with pytest.raises(SystemExit, match="No MIDI produced"):
+def test_run_generator_passes_on_the_generators_own_error(capfd):
+    with pytest.raises(SystemExit) as exit_info:
         render.run_generator(["--keys", "C::bogus", "--no-play"])
+    assert exit_info.value.code == 2
+    assert capfd.readouterr().err == "music_generator.py: error: Unknown chord recipe 'bogus' in token 'C::bogus'\n"

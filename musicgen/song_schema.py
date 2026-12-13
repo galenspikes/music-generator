@@ -35,7 +35,7 @@ from musicgen.melody import SCALES
 from musicgen.notes import VOICE_ORDER, parse_key_name
 from musicgen.percussion.timeline import library_grooves
 from musicgen.settings import (
-    SETTINGS, Choice, Flag, ListOf, Number, Setting, clamp, out_of_range)
+    SETTINGS, Choice, Flag, ListOf, Number, Setting, Text, clamp, clamp_text, out_of_range)
 from musicgen.suggest import did_you_mean, not_one_of
 
 __all__ = ["SONG", "DEFAULTS", "SECTION", "MIX_CONTROLS", "check_song",
@@ -122,9 +122,28 @@ def _from_song(setting: Setting, defaults: dict):
 # --- checks for one value ----------------------------------------------------------
 
 def _text(value, where, report):
-    if isinstance(value, (bool, dict, list)) or value is None:
-        report.problems.append(f"{where} should be text, not {value!r}.")
+    if not isinstance(value, str):
+        # YAML reads a bare 5, or 1:30, as a number
+        quote = ": put it in quotes" if isinstance(value, (int, float)) else ""
+        report.problems.append(f"{where} should be text, not {value!r}{quote}.")
     return value
+
+
+def _label(value, where, report):
+    """Text nothing reads but people, so a number will do (``title: 1999``)."""
+    plain_number = isinstance(value, (int, float)) and not isinstance(value, bool)
+    return value if plain_number else _text(value, where, report)
+
+
+def _text_within(limits: Number) -> Check:
+    """Text with numbers in it, each moved inside ``limits`` if it is past one."""
+    def check(value, where, report):
+        if not isinstance(value, str):
+            return _text(value, where, report)
+        value, moved = clamp_text(limits, value, where)
+        report.warnings += moved
+        return value
+    return check
 
 
 def _flag(value, where, report):
@@ -166,7 +185,7 @@ def _one_of(choices: Iterable[str], *, any_case: bool = False) -> Check:
 
 
 def _instrument(value, where, report):
-    _text(value, where, report)
+    _label(value, where, report)  # a name, or a program number
     if isinstance(value, (str, int)) and not isinstance(value, bool):
         try:
             resolve_instrument(str(value))
@@ -184,6 +203,8 @@ def _key(value, where, report):
 
 
 def _groove(value, where, report):
+    if not isinstance(value, str):
+        return _text(value, where, report)
     if value not in library_grooves():
         report.problems.append(f"{where}: {value!r} isn't in the percussion library."
                                f"{did_you_mean(value, library_grooves())}")
@@ -241,7 +262,7 @@ def _pocket(value, where, report):
     if isinstance(value, dict):  # letters are checked against the drum map at render time
         return {letter: _number(0.0)(delay, f"{where}.{letter}", report)
                 for letter, delay in value.items()}
-    return _text(value, where, report)  # the CLI's spelling: "c:0.03,d:0.02"
+    return _text_within(Number(0.0))(value, where, report)  # the CLI's spelling: "c:0.03,d:0.02"
 
 
 # --- the format ----------------------------------------------------------------------
@@ -258,6 +279,8 @@ def _shared(setting: Setting) -> Check:
             return _one_of(names)
         case ListOf(names):
             check = _list_of(_one_of(names) if names else _text)
+        case Text(Number() as limits):
+            check = _text_within(limits)
         case _:
             check = _text
     return check if setting.default else _or_blank(check)
@@ -286,7 +309,7 @@ SONG_WIDE: dict[str, Check] = {"pan_spread": _SHARED.pop("pan_spread")}
 
 # What a section (or a block, or one form entry's overrides) can set.
 SECTION: dict[str, Check] = {
-    "name": _text,
+    "name": _label,
     "keys": _or_none(_text),  # build_spec says which section is missing its chords
     "bars": _or_none(_number(0.25)),
     "repeat": _or_none(_number(0.25)),
@@ -342,10 +365,16 @@ def _form(value, where, report):
     out = []
     for i, entry in enumerate(value):
         if isinstance(entry, dict):  # {block: overrides}; _expand_form checks the shape
-            entry = {name: _check_settings(overrides, SECTION,
-                                           f"Form entry {i + 1} ({name}): ", report)
-                     if isinstance(overrides, dict) else overrides
-                     for name, overrides in entry.items()}
+            checked = {}
+            for name, overrides in entry.items():
+                where = f"Form entry {i + 1} ({name})"
+                if isinstance(overrides, dict):
+                    overrides = _check_settings(overrides, SECTION, f"{where}: ", report)
+                elif overrides:
+                    report.problems.append(
+                        f"{where} should hold a section's settings, not {overrides!r}.")
+                checked[name] = overrides
+            entry = checked
         out.append(entry)
     return out
 
@@ -361,8 +390,8 @@ _seconds = _shared(next(s for s in SETTINGS if s.name == "seconds"))
 
 # The top level of a song file.
 SONG: dict[str, Check] = {
-    "title": _or_none(_text),
-    "description": _or_none(_text),
+    "title": _or_none(_label),
+    "description": _or_none(_label),
     "tempo": SECTION["tempo"],
     "soundfont": _or_none(_text),
     "length": _or_none(_group({"seconds": _seconds})),

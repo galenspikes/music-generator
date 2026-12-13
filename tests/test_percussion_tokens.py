@@ -7,7 +7,8 @@ whenever a parser changes."""
 
 import pytest
 
-from musicgen.errors import EmptyTokenError, InvalidDrumLetterError, InvalidDurationError
+from musicgen.errors import (
+    EmptyTokenError, InvalidDrumLetterError, InvalidDurationError, SpecError, TokenSyntaxError)
 from musicgen.percussion.drum_map import get_drum_map
 from musicgen.percussion.tokens import (
     PercHit, parse_chord_interrupters, parse_many_patterns, parse_pattern,
@@ -129,11 +130,9 @@ def test_chord_interrupters_are_chord_or_rest_per_duration():
         [(0.5, "c"), (0.5, "r"), (0.25, "c")], [(4.0, "c")]]
 
 
-@pytest.mark.parametrize("bad, match", [
-    ("xc", "Bad chord interrupter"), ("qx", "must end with c/r"), ("q", "must end with c/r"),
-])
-def test_bad_chord_interrupters_raise(bad, match):
-    with pytest.raises(ValueError, match=match):
+@pytest.mark.parametrize("bad", ["xc", "qx", "q"])
+def test_bad_chord_interrupters_raise(bad):
+    with pytest.raises(TokenSyntaxError, match=f"Bad chord interrupter token '{bad}'"):
         parse_chord_interrupters([bad])
 
 
@@ -146,9 +145,10 @@ def test_a_pocket_spec_maps_drum_notes_to_delays():
 
 @pytest.mark.parametrize("bad, error", [
     ("zz:0.03", InvalidDrumLetterError),  # not a drum letter
-    ("c=0.03", ValueError),               # wrong separator
-    ("c:fast", ValueError),               # not a number
-    ("c:-0.02", ValueError),              # early nudges aren't supported
+    ("c=0.03", SpecError),                # wrong separator
+    ("c:fast", SpecError),                # not a number
+    ("c:-0.02", SpecError),               # early nudges aren't supported
+    ("c:nan", SpecError),
 ])
 def test_bad_pocket_specs_raise(bad, error):
     with pytest.raises(error):

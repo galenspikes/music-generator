@@ -250,7 +250,7 @@ def build_spec(raw: dict,
     raw, warnings = check_song(raw)
     defaults = resolve_defaults(raw)
     sections_raw = _expand_form(raw) if raw.get("form") else raw.get("sections")
-    if not sections_raw:
+    if not (sections_raw and isinstance(sections_raw, list)):
         raise errors.InvalidSongError(
             "Song file needs a non-empty 'sections' list (or 'form' + "
             "'blocks').")
@@ -304,14 +304,31 @@ def build_spec(raw: dict,
     )
 
 
+def parse_song(text: str, name: str = "The song") -> object:
+    """A song file's YAML ``text``, read but not checked (see :func:`build_spec`).
+    Broken YAML is a :class:`errors.InvalidSongError` saying where."""
+    import yaml
+    try:
+        return yaml.safe_load(text)
+    except yaml.YAMLError as exc:
+        mark, problem = getattr(exc, "problem_mark", None), getattr(exc, "problem", None)
+        where = f"line {mark.line + 1}, column {mark.column + 1}: {problem}" if mark else exc
+        raise errors.InvalidSongError(f"{name} isn't valid YAML: {where}.") from exc
+
+
 def load_spec(path: str,
               vel_mode_chords: str = "human",
               vel_mode_drums: str = "human",
               overrides: dict | None = None,
               no_perc: bool = False) -> SongSpec:
-    import yaml
-    raw = yaml.safe_load(Path(path).read_text(encoding="utf-8"))
-    return build_spec(raw, vel_mode_chords, vel_mode_drums, overrides, no_perc)
+    """:func:`build_spec` for the song file at ``path``."""
+    try:
+        text = Path(path).read_text(encoding="utf-8")
+    except OSError as exc:
+        raise errors.InvalidSongError(f"Can't read the song {path}: {exc.strerror}.") from exc
+    except UnicodeDecodeError as exc:
+        raise errors.InvalidSongError(f"The song {path} isn't a text file.") from exc
+    return build_spec(parse_song(text, f"The song {path}"), vel_mode_chords, vel_mode_drums, overrides, no_perc)
 
 
 def _pocket_offsets(cfg, drum_map: dict[str, int] | None = None) -> dict[int, float]:
@@ -330,7 +347,7 @@ def _pocket_offsets(cfg, drum_map: dict[str, int] | None = None) -> dict[int, fl
                 f"Unknown drum letter '{letter}' in perc.pocket")
         val = float(beats)
         if val < 0.0:
-            raise ValueError(f"perc.pocket delay must be >=0 for '{letter}'")
+            raise errors.SpecError(f"perc.pocket delay must be >=0 for '{letter}'")
         out[drum_map[key]] = val
     return out
 
