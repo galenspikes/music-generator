@@ -107,7 +107,8 @@ Loading a demo fills every control, so it doubles as a worked example: switch to
   lengths, so controls like *keys*, *seconds* and *random-roots* don't apply to it. Press
   **+ New** to start a groove, where they all do.
 - **A control changed only part of a song.** Your change replaces the song's overall
-  setting. A section that states its own (its own drums, say) keeps it.
+  setting. A section that states its own (its own bass style, say) keeps it. *No perc*
+  is the exception: it silences every section.
 
 ## Run it locally (developers)
 

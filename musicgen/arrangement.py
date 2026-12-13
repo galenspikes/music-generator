@@ -226,14 +226,16 @@ def resolve_defaults(raw: dict) -> dict:
 def build_spec(raw: dict,
                vel_mode_chords: str = "human",
                vel_mode_drums: str = "human",
-               overrides: dict | None = None) -> SongSpec:
+               overrides: dict | None = None,
+               no_perc: bool = False) -> SongSpec:
     """Validate a raw song dict and resolve per-section configs (merged over
     the song's defaults).
 
     ``overrides`` is applied on top of the YAML defaults but below any
     per-section explicit values — so a section that hard-codes
     ``instrument: saw`` keeps its saw even when the caller overrides the
-    default instrument.
+    default instrument. ``no_perc`` is the exception: it silences the drums of
+    every section, whatever the section says.
 
     A song may define sections directly (``sections: [...]``) or via a DRY
     ``blocks`` + ``form`` pair (define each section once, sequence by name;
@@ -281,6 +283,8 @@ def build_spec(raw: dict,
                 f"Section '{merged['name']}' is missing 'keys'.")
         if merged.get("bars") is None and merged.get("repeat") is None:
             merged["repeat"] = 1  # default: one pass through the chart
+        if no_perc:  # a transition is a drum fill and a crash
+            merged |= {"perc": {}, "transition": None}
         sections.append(merged)
 
     target_seconds = (raw.get("length") or {}).get("seconds")
@@ -304,10 +308,11 @@ def build_spec(raw: dict,
 def load_spec(path: str,
               vel_mode_chords: str = "human",
               vel_mode_drums: str = "human",
-              overrides: dict | None = None) -> SongSpec:
+              overrides: dict | None = None,
+              no_perc: bool = False) -> SongSpec:
     import yaml
     raw = yaml.safe_load(Path(path).read_text(encoding="utf-8"))
-    return build_spec(raw, vel_mode_chords, vel_mode_drums, overrides)
+    return build_spec(raw, vel_mode_chords, vel_mode_drums, overrides, no_perc)
 
 
 def _pocket_offsets(cfg, drum_map: dict[str, int] | None = None) -> dict[int, float]:

@@ -172,7 +172,8 @@ def _generate_impl(spec: dict) -> GenerationResult:
         piece = arrangement.build_spec(
             raw, vel_mode_chords=args.velocity_mode_chords,
             vel_mode_drums=args.velocity_mode_drums,
-            overrides=song_overrides_from_args(args, changed))
+            overrides=song_overrides_from_args(args, changed),
+            no_perc=args.no_perc)
         return _render(piece, "song", warnings, rng, drum_map)
 
     # ----- a groove -----
