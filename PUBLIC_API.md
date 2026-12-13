@@ -72,8 +72,9 @@ explicit context passing — expect keyword-only *additions*:
 - `flat_render.build_flat_midi(args)`
 - `params.build_parser()`, `apply_vamp(args, is_set)`,
   `apply_arg_normalization(args)`, `resolve_keys_preset(args)`,
-  `song_overrides_from_args(args, include)`
-- `arrangement.load_spec(path, ...)`, `arrangement.render(spec, out)`
+  `song_overrides_from_args(args, include)`, `args_from_song_defaults(defaults)`
+- `arrangement.resolve_defaults(raw)`, `arrangement.load_spec(path, ...)`,
+  `arrangement.render(spec, out)`
 - `errors.SpecError`
 
 Import each name from the module that defines it. `music_generator` is the

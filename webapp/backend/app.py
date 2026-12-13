@@ -29,6 +29,7 @@ import mimetypes
 import pathlib
 import sys
 
+import yaml
 from fastapi import FastAPI, HTTPException, Response, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
@@ -258,14 +259,20 @@ class EmitChartRequest(BaseModel):
     transpose: int = 0
 
 
+def _song_response(song_yaml: str) -> dict:
+    """An emitted song, with the values it gives the rack's controls."""
+    return {"song_yaml": song_yaml,
+            "song_spec": param_schema.song_values(yaml.safe_load(song_yaml))}
+
+
 def _chart_response(chart: dict, warnings: list[str]) -> dict:
-    song_yaml = None
+    song = {"song_yaml": None, "song_spec": None}
     if chart.get("sections"):
         try:
-            song_yaml = leadsheet.ir_to_song_yml(chart)
+            song = _song_response(leadsheet.ir_to_song_yml(chart))
         except leadsheet.LeadSheetError as exc:
             warnings = [*warnings, f"Couldn't generate song.yml yet: {exc}"]
-    return {"chart": chart, "warnings": warnings, "song_yaml": song_yaml}
+    return {"chart": chart, "warnings": warnings, **song}
 
 
 @app.post("/api/leadsheet/extract")
@@ -290,7 +297,7 @@ def emit_leadsheet(req: EmitChartRequest) -> dict:
         song_yaml = leadsheet.ir_to_song_yml(req.chart, transpose=req.transpose)
     except leadsheet.LeadSheetError as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
-    return {"song_yaml": song_yaml}
+    return _song_response(song_yaml)
 
 
 # The full docs/ tree (Diátaxis: tutorials / how-to / reference / explanation,

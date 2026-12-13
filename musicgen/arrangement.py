@@ -201,6 +201,25 @@ def _extend_to_length(sections: list[dict], target_seconds: float) -> list[dict]
     return out
 
 
+def resolve_defaults(raw: dict) -> dict:
+    """A song's own song-level settings, complete: the engine defaults, under
+    the song's ``feel``, under its written-out ``defaults``.
+
+    A feel expands *between* the engine defaults and the explicit ones, so
+    naming a feel never overrides written-out values.
+    """
+    if not isinstance(raw, dict):
+        raise ValueError("Song file must be a mapping at the top level.")
+    user_defaults = raw.get("defaults") or {}
+    base = BASE_DEFAULTS
+    if user_defaults.get("feel"):
+        base = _deep_merge(base, feelmod.expand_feel(user_defaults["feel"]))
+    defaults = _deep_merge(base, user_defaults)
+    defaults["tempo"] = user_defaults.get(
+        "tempo", int(raw.get("tempo", BASE_DEFAULTS["tempo"])))
+    return defaults
+
+
 def build_spec(raw: dict,
                vel_mode_chords: str = "human",
                vel_mode_drums: str = "human",
@@ -222,8 +241,7 @@ def build_spec(raw: dict,
     duration, trimming the final repeat to land exactly on target (see
     :func:`_extend_to_length`).
     """
-    if not isinstance(raw, dict):
-        raise ValueError("Song file must be a mapping at the top level.")
+    defaults = resolve_defaults(raw)
     sections_raw = _expand_form(raw) if raw.get("form") else raw.get("sections")
     if not sections_raw:
         raise ValueError(
@@ -231,19 +249,8 @@ def build_spec(raw: dict,
             "'blocks').")
 
     global_tempo = int(raw.get("tempo", BASE_DEFAULTS["tempo"]))
-    # A song-level feel expands *between* the engine defaults and the user's
-    # explicit defaults, so naming a feel never overrides written-out values.
-    user_defaults = raw.get("defaults") or {}
-    base_defaults = BASE_DEFAULTS
-    if user_defaults.get("feel"):
-        base_defaults = _deep_merge(
-            BASE_DEFAULTS, feelmod.expand_feel(user_defaults["feel"]))
-    defaults = _deep_merge(base_defaults, user_defaults)
     if overrides:
         defaults = _deep_merge(defaults, overrides)
-    # Restore YAML tempo only when not explicitly overridden by the caller.
-    if not (overrides and "tempo" in overrides):
-        defaults["tempo"] = raw.get("defaults", {}).get("tempo", global_tempo)
 
     # When the caller overrides tempo, scale per-section explicit tempos
     # proportionally so the arrangement speeds up/slows down as a whole.

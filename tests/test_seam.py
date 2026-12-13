@@ -14,7 +14,9 @@ import music_generator as mg
 from musicgen.errors import SpecError
 from musicgen.flat_render import build_flat_midi
 from musicgen.midiout import MidiOut
-from musicgen.params import apply_arg_normalization, build_parser, song_overrides_from_args
+from musicgen.arrangement import resolve_defaults
+from musicgen.params import (
+    apply_arg_normalization, args_from_song_defaults, build_parser, song_overrides_from_args)
 
 
 def _flat_args(**over):
@@ -169,3 +171,15 @@ def test_song_overrides_only_set_flag_contributes():
     only_bpm = lambda dest, *flags: dest == "bpm"  # noqa: E731
     ov = song_overrides_from_args(args, only_bpm)
     assert ov == {"tempo": 90}
+
+
+def test_every_song_override_has_a_song_value():
+    # The web API overrides a song only where a control differs from the song's
+    # own value, so a parameter song_overrides_from_args reads but
+    # args_from_song_defaults doesn't state would clobber the song.
+    read = set()
+    args = build_parser().parse_args(
+        ["--perc-main", "qk", "--perc-pocket", "c:0.1", "--voice-instrument", "bass=bass"])
+    song_overrides_from_args(args, lambda dest: bool(read.add(dest)))
+    assert {"bpm", "swing", "perc_pocket", "voice_instrument"} <= read
+    assert read <= set(args_from_song_defaults(resolve_defaults({})))

@@ -31,12 +31,14 @@ import random
 import tempfile
 from pathlib import Path
 
+import yaml
+
 from musicgen import arrangement
 from musicgen import errors
 from musicgen.errors import SpecError
 from musicgen.flat_render import build_flat_midi
 from musicgen.web.generation_errors import GenerationError, classified, classified_exc
-from musicgen.web.param_schema import namespace_from_spec
+from musicgen.web.param_schema import namespace_from_spec, song_values
 from musicgen.params import (
     apply_arg_normalization, apply_vamp, resolve_keys_preset, song_overrides_from_args)
 from musicgen.percussion.drum_map import DEFAULT_PERC_LIB, load_drum_map_from
@@ -170,23 +172,21 @@ def _generate_impl(spec: dict) -> GenerationResult:
 
     # ----- arrangement (YAML song): renders to disk; round-trip a temp file -----
     if args.song or song_yaml_text:
-        # Forward every UI param as an override so changes (bpm, instrument, …)
-        # take effect. Unlike the CLI — which forwards only flags the user set,
-        # to preserve a song's authored defaults — every web control carries an
-        # explicit value, so the include predicate is always true. Params
-        # load_song() doesn't extract (chords, chords_order) keep the YAML's own
-        # defaults.
-        arr_overrides = song_overrides_from_args(args, lambda dest: True)
+        # The UI posts every control on every render, so being in the spec
+        # doesn't mean the user touched it: only a value that differs from the
+        # song's own overrides it.
+        raw = yaml.safe_load(
+            song_yaml_text or Path(args.song).read_text(encoding="utf-8"))
+        own = namespace_from_spec(song_values(raw))
 
+        def changed(dest: str) -> bool:
+            return dest in spec and getattr(args, dest) != getattr(own, dest)
+
+        song_spec = arrangement.build_spec(
+            raw, vel_mode_chords=args.velocity_mode_chords,
+            vel_mode_drums=args.velocity_mode_drums,
+            overrides=song_overrides_from_args(args, changed))
         with tempfile.TemporaryDirectory(prefix="mg_song_") as tmp:
-            song_path = args.song
-            if song_yaml_text:
-                song_path = str(Path(tmp) / "uploaded_song.yml")
-                Path(song_path).write_text(song_yaml_text, encoding="utf-8")
-            song_spec = arrangement.load_spec(
-                song_path, vel_mode_chords=args.velocity_mode_chords,
-                vel_mode_drums=args.velocity_mode_drums,
-                overrides=arr_overrides)
             out = str(Path(tmp) / "song.mid")
             arrangement.render(song_spec, out, rng=rng, drum_map=drum_map)
             data = Path(out).read_bytes()

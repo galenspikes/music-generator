@@ -9,6 +9,7 @@ import json
 import pytest
 import yaml
 
+from musicgen.ground import HOME
 from musicgen.web import storage
 from musicgen.web.storage import StorageError
 
@@ -100,11 +101,29 @@ class TestSongs:
             "bass_style": "octaves", "bass_step": 0.5, "satb_style": "arpeggio",
             "chord_len": "h", "perc_main": "qb", "perc_interrupters": ["qc"],
             "perc_fill_rate": 0.2, "keys": "C, F, C, F, G",
+            # what the song leaves unsaid is stated too, so nothing from the
+            # patch loaded before it stays on the rack
+            "swing": 0.0, "pan_spread": 0.0, "bass_lock_kick": False, "no_perc": False,
+            "perc_ghost_rate": 0.0, "perc_ghost_note": "c", "perc_pocket": None,
         }
 
-    def test_a_bare_song_is_just_its_path(self, songs):
+    def test_a_feel_shows_up_as_the_values_it_stands_for(self, songs):
+        songs("felt", {"defaults": {"feel": "funk", "swing": 0.3}, "sections": [SECTION]})
+        spec = storage.load_song("felt")
+        assert (spec["swing"], spec["bass_lock_kick"]) == (0.3, True)  # explicit swing wins
+        assert (spec["perc_ghost_rate"], spec["perc_pocket"]) == (0.22, "c:0.015,d:0.015")
+
+    def test_a_bare_song_is_its_path_and_the_ground_state(self, songs):
         path = songs("bare", {"title": "Bare"})
-        assert storage.load_song("bare") == {"song": str(path)}
+        spec = storage.load_song("bare")
+        assert (spec["song"], spec["bpm"], spec["instrument"], spec["perc_main"]) == (
+            str(path), HOME.bpm, HOME.instrument, "")
+        assert "keys" not in spec
+
+    def test_a_song_with_bad_defaults_is_a_storage_error(self, songs):
+        songs("odd", {"defaults": {"feel": "nope"}, "sections": [SECTION]})
+        with pytest.raises(StorageError, match="Unknown feel"):
+            storage.load_song("odd")
 
     def test_load_song_raw_is_the_whole_document(self, songs):
         doc = {"title": "Raw", "sections": [SECTION]}

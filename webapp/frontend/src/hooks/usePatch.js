@@ -115,13 +115,15 @@ export function usePatch({ params, library, pushToast, showTab }) {
     pushToast({ type: "success", message: `Loaded: ${demo.title}`, hint: demo.description });
   };
 
-  // A song document as YAML text (from the lead-sheet importer).
-  const loadSongYaml = (songYaml, yamlTitle) => {
+  // A song document as YAML text (from the lead-sheet importer), with the
+  // values it gives the controls. The rack has to show those: a control left
+  // at the previous patch's value would count as a change to the song.
+  const loadSongYaml = (songYaml, songSpec, yamlTitle) => {
     setSource(null, yamlTitle || "imported chart");
     setSpec((s) => {
       const clean = { ...s };
       delete clean.song;
-      return { ...clean, song_yaml: songYaml };
+      return { ...clean, ...songSpec, song_yaml: songYaml };
     });
     showTab("listen");
   };
