@@ -9,6 +9,8 @@ explain or teach. Structured for looking things up, not reading start to finish.
   percussion, and melody mini-languages. *(Source of truth; pinned by
   `tests/test_chord_tokens.py`, `tests/test_percussion_tokens.py` and
   `tests/test_melody.py`.)*
+- **[Song format](song-format.md)** — every setting of a `songs/*.yml` file, and what
+  it accepts. *(Pinned by `tests/test_song_schema.py`.)*
 - **[CLI reference](cli-reference.md)** — every flag of `music_generator.py` and
   `render.py`. *(Generated from `--help`.)*
 - **[Chord recipe reference](chord-recipes.md)** — all 81 named recipes with
@@ -30,7 +32,6 @@ explain or teach. Structured for looking things up, not reading start to finish.
 
 ## Planned
 
-- [ ] **Song YAML schema** — the arrangement file format.
 - [ ] **API reference** — auto-generated from docstrings *(stretch goal)*.
 
 ## Regenerating

@@ -10,8 +10,6 @@ import React, { useEffect, useMemo, useState } from "react";
 // edited song in memory (POST /api/generate-song) into the shared player.
 
 const MODES = ["major", "minor", "dorian", "phrygian", "lydian", "mixolydian", "locrian"];
-const SATB = ["arpeggio", "block", "broken"];
-const CHORD_LEN = ["w", "h", "q", "e"]; // whole / half / quarter / eighth
 
 const blankSong = () => ({
   title: "Untitled song",
@@ -22,7 +20,7 @@ const blankSong = () => ({
   ],
 });
 
-export default function SongEditor({ currentSong, instruments, status, onGenerate, onSaved }) {
+export default function SongEditor({ currentSong, instruments, params, status, onGenerate, onSaved }) {
   const [song, setSong] = useState(null);
   const [loadedFrom, setLoadedFrom] = useState(null); // which song name is in the editor
   const [saveMsg, setSaveMsg] = useState("");
@@ -31,6 +29,9 @@ export default function SongEditor({ currentSong, instruments, status, onGenerat
     () => (instruments || []).map((x) => (typeof x === "string" ? x : x.value || x.name || x.id)).filter(Boolean),
     [instruments]
   );
+
+  // The engine's own choices for a parameter, from the schema.
+  const choicesOf = (name) => params.find((p) => p.name === name)?.choices || [];
 
   // Load the raw arrangement for the current song the first time we open it (or
   // when the app switches songs). If nothing is loaded, start from a blank one.
@@ -142,8 +143,8 @@ export default function SongEditor({ currentSong, instruments, status, onGenerat
         <Field label="key" value={defaults.key ?? "C"} onChange={(v) => setDefault("key", v)} />
         <Field label="mode" value={defaults.mode ?? "major"} onChange={(v) => setDefault("mode", v)} list={MODES} listId="modes" />
         <Field label="instrument" value={defaults.instrument ?? "epiano"} onChange={(v) => setDefault("instrument", v)} list={instrOptions} listId="instrs" />
-        <Field label="voicing" value={defaults.satb ?? "arpeggio"} onChange={(v) => setDefault("satb", v)} list={SATB} listId="satb" />
-        <Field label="chord len" value={defaults.chord_length ?? "h"} onChange={(v) => setDefault("chord_length", v)} list={CHORD_LEN} listId="clen" />
+        <Field label="voicing" value={defaults.satb ?? "arpeggio"} onChange={(v) => setDefault("satb", v)} list={choicesOf("satb_style")} listId="satb" />
+        <Field label="chord len" value={defaults.chord_length ?? "h"} onChange={(v) => setDefault("chord_length", v)} list={choicesOf("chord_len")} listId="clen" />
       </div>
 
       <div className="song-sections">

@@ -8,9 +8,11 @@ import random
 
 import pytest
 
+from musicgen.errors import SpecError
 from musicgen.events import CHORDS, BlockChord, Note, Rest
 from musicgen.composition import (
-    build_progression, build_chord_timeline, build_harmony_events, circle_of_fifths_sequence,
+    CHORD_FAMILIES, build_progression, build_chord_timeline, build_harmony_events,
+    circle_of_fifths_sequence,
     make_triad, make_seventh, make_ninth, make_extended_chord, make_quartal,
     invert_chord, next_mode_picker, compute_max_gap_beats)
 from musicgen.notes import ChordDef, pc
@@ -167,6 +169,16 @@ class TestBuildProgression:
         prog = build_progression(['C'], [], 'ordered', max_chords=4)
         assert len(prog) == 4
         assert all(len(cd.pcs) >= 3 for cd in prog)
+
+
+    @pytest.mark.parametrize("family", CHORD_FAMILIES)
+    def test_every_family_builds_a_labelled_chord(self, family):
+        (chord,) = build_progression(["Gm"], [family], "roundrobin", max_chords=1)
+        assert chord.label == family and chord.pcs
+
+    def test_an_unknown_family_is_an_error(self):
+        with pytest.raises(SpecError, match="Did you mean 'triads'"):
+            build_progression(["C"], ["traids"], "roundrobin")
 
 
 class TestBuildChordTimeline:

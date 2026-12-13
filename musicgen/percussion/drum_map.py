@@ -5,12 +5,13 @@
 Owns loading a drum map from a percussion-library JSON
 (``library/percussion_library.json`` by default, with a hardcoded GM
 fallback) and the process-global *active* map that token parsing defaults
-to. Depends only on :mod:`musicgen.paths`.
+to. Depends only on :mod:`musicgen.errors` and :mod:`musicgen.paths`.
 """
 import json
 import threading
 from pathlib import Path
 
+from musicgen.errors import InvalidDrumLetterError
 from musicgen.paths import LIBRARY_DIR
 
 __all__ = [
@@ -19,6 +20,7 @@ __all__ = [
     "load_drum_map_from",
     "set_active_drum_map",
     "get_drum_map",
+    "drum_note",
 ]
 
 DEFAULT_PERC_LIB = LIBRARY_DIR / "percussion_library.json"
@@ -114,3 +116,11 @@ def get_drum_map() -> dict[str, int]:
     if mapping is None:
         return set_active_drum_map(None)
     return mapping
+
+
+def drum_note(letter: str, drum_map: dict[str, int] | None = None) -> int:
+    """The MIDI note of one drum letter (default: in the active map)."""
+    mapping = drum_map or get_drum_map()
+    if letter.strip().lower() not in mapping:
+        raise InvalidDrumLetterError(f"Unknown drum letter '{letter}'")
+    return mapping[letter.strip().lower()]

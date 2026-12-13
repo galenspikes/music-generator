@@ -12,7 +12,9 @@ from __future__ import annotations
 import argparse
 
 from musicgen.arrangement import resolve_defaults
+from musicgen.errors import SpecError
 from musicgen.params import args_from_song_defaults, build_parser
+from musicgen.suggest import not_one_of
 
 
 class ParameterSchema:
@@ -36,10 +38,15 @@ class ParameterSchema:
 
     @staticmethod
     def coerce(action: argparse.Action | None, value):
-        """Coerce a JSON-decoded value to what the engine expects for this flag."""
+        """Coerce a JSON-decoded value to what the engine expects for this
+        flag. Like the CLI, a value outside the flag's choices is an error."""
         if action is None or value is None:
             return value
         is_list = action.nargs in ("*", "+") or isinstance(action, argparse._AppendAction)
+        if action.choices:
+            for v in value if is_list and isinstance(value, (list, tuple)) else [value]:
+                if v not in action.choices and not (is_list and v == ""):
+                    raise SpecError(f"{action.dest}: {not_one_of(v, action.choices)}")
         if is_list:
             if isinstance(value, (list, tuple)):
                 return [str(v) for v in value]

@@ -9,13 +9,17 @@ events (:func:`build_harmony_events`). Depends on notes, chord_tokens and voicin
 """
 import random
 
+from musicgen.errors import SpecError
 from musicgen.events import CHORDS, BlockChord, Event, Note, lane_rests
 from musicgen.notes import ChordDef, parse_key_name, pc
+from musicgen.suggest import not_one_of
 from musicgen.chord_tokens import parse_colon_key_token
 from musicgen.voicing import (
     build_arpeggio_events, build_bass_line, build_counterpoint_lines, realize_SATB, realize_dense)
 
 __all__ = [
+    "CHORD_FAMILIES",
+    "CHORD_ORDERS",
     "make_triad",
     "make_seventh",
     "make_ninth",
@@ -216,6 +220,31 @@ def make_extended_chord(pc_root: int, is_minor_key: bool = False, rng=None) -> l
     return _apply_random_inversion(pc_root, offs, rng=rng)
 
 
+def _on_root(make):
+    """A chord maker as a family: the chord sits on the key's own root."""
+    def family(pc_root: int, is_minor_key: bool = False, rng=None) -> tuple[int, list[int]]:
+        return pc_root, make(pc_root, is_minor_key=is_minor_key, rng=rng)
+    return family
+
+
+# What a bare root can become: family name -> maker, taking the key's root and
+# returning (chord root, pitch classes). The one list of family names.
+CHORD_FAMILIES = {
+    "chromatic-mediants": chromatic_mediant_from_key,
+    "extended-chords": _on_root(make_extended_chord),
+    "triads": _on_root(make_triad),
+    "sevenths": _on_root(make_seventh),
+    "ninths": _on_root(make_ninth),
+    "quartal": _on_root(make_quartal),
+    "sus": _on_root(make_sus),
+    "add6": _on_root(make_add6),
+    "lyd-dom": _on_root(make_lyd_dom),
+}
+
+# How the next family is picked when several are on (see next_mode_picker).
+CHORD_ORDERS = ("random", "roundrobin")
+
+
 def circle_of_fifths_sequence(keys: list[str],
                               max_chords: int | None = None) -> list[ChordDef]:
     """
@@ -289,36 +318,10 @@ def build_progression(keys: list[str],
         rkey, is_minor_key = parse_key_name(kname)
         mode = pick()
 
-        if mode == "chromatic-mediants":
-            chord_root, chord_pcs = chromatic_mediant_from_key(
-                rkey, is_minor_key=is_minor_key, rng=rng)
-        elif mode == "extended-chords":
-            chord_root, chord_pcs = rkey, make_extended_chord(
-                rkey, is_minor_key=is_minor_key, rng=rng)
-        elif mode == "triads":
-            chord_root, chord_pcs = rkey, make_triad(
-                rkey, is_minor_key=is_minor_key, rng=rng)
-        elif mode == "sevenths":
-            chord_root, chord_pcs = rkey, make_seventh(
-                rkey, is_minor_key=is_minor_key, rng=rng)
-        elif mode == "ninths":
-            chord_root, chord_pcs = rkey, make_ninth(
-                rkey, is_minor_key=is_minor_key, rng=rng)
-        elif mode == "quartal":
-            chord_root, chord_pcs = rkey, make_quartal(
-                rkey, is_minor_key=is_minor_key, rng=rng)
-        elif mode == "sus":
-            chord_root, chord_pcs = rkey, make_sus(
-                rkey, is_minor_key=is_minor_key, rng=rng)
-        elif mode == "add6":
-            chord_root, chord_pcs = rkey, make_add6(
-                rkey, is_minor_key=is_minor_key, rng=rng)
-        elif mode == "lyd-dom":
-            chord_root, chord_pcs = rkey, make_lyd_dom(
-                rkey, is_minor_key=is_minor_key, rng=rng)
-        else:
-            chord_root, chord_pcs = rkey, make_extended_chord(
-                rkey, is_minor_key=is_minor_key, rng=rng)
+        make = CHORD_FAMILIES.get(mode)
+        if make is None:
+            raise SpecError(f"Chord family {not_one_of(mode, CHORD_FAMILIES)}")
+        chord_root, chord_pcs = make(rkey, is_minor_key=is_minor_key, rng=rng)
 
         pcs = tuple(sorted({n % 12 for n in chord_pcs}))
         seq.append(ChordDef(root_pc=chord_root, pcs=pcs, label=mode))

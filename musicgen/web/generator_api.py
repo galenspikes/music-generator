@@ -42,6 +42,7 @@ from musicgen.web.param_schema import namespace_from_spec, song_values
 from musicgen.params import (
     apply_arg_normalization, apply_vamp, resolve_keys_preset, song_overrides_from_args)
 from musicgen.percussion.drum_map import DEFAULT_PERC_LIB, load_drum_map_from
+from musicgen.song_schema import check_song
 from musicgen.web.results import (
     GenerationResult, ValidationResult, result_from_bytes, result_from_midi)
 
@@ -177,6 +178,7 @@ def _generate_impl(spec: dict) -> GenerationResult:
         # song's own overrides it.
         raw = yaml.safe_load(
             song_yaml_text or Path(args.song).read_text(encoding="utf-8"))
+        check_song(raw)  # before reading its values
         own = namespace_from_spec(song_values(raw))
 
         def changed(dest: str) -> bool:
@@ -241,7 +243,7 @@ def generate_song(raw: dict) -> GenerationResult:
         return result_from_bytes(data, "song")
     except GenerationError:
         raise
-    except errors.TokenSyntaxError as exc:
+    except (errors.TokenSyntaxError, SpecError) as exc:
         raise classified_exc(exc) from exc
     except Exception as exc:
         raise classified(f"{type(exc).__name__}: {exc}") from exc

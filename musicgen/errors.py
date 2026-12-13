@@ -27,6 +27,7 @@ __all__ = [
     "InvalidDurationError",
     "InvalidPresetError",
     "InvalidRepetitionError",
+    "InvalidSongError",
     "EmptyTokenError",
 ]
 
@@ -105,3 +106,12 @@ class SpecError(ValueError):
 
     error_type = "invalid_argument"
     code = "ERR_ARG_003"
+
+
+class InvalidSongError(SpecError):
+    """A song file that can't be played as written: an unknown setting, a
+    value the setting doesn't take, or a missing part. The message has one
+    problem per line."""
+
+    error_type = "invalid_song"
+    code = "ERR_SONG_002"

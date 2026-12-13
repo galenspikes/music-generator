@@ -151,6 +151,7 @@ export default function App() {
         <SongEditor
           currentSong={patch.currentSong}
           instruments={vocab.instruments}
+          params={params}
           status={generation.status}
           onGenerate={generateSong}
           onSaved={(name) => { library.refreshSongs(); patch.setCurrentSong(name); }}

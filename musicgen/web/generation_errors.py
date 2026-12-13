@@ -117,6 +117,8 @@ class ErrorClassifier:
                 "nothing after it."),
             errors.TokenSyntaxError: lambda: (
                 "Check the chord and percussion tokens against Docs → Token grammar."),
+            errors.InvalidSongError: lambda: (
+                "Fix the song's settings — see Docs → Song format."),
             errors.SpecError: lambda: (
                 "Two settings contradict each other or one is malformed — the "
                 "message names it."),

@@ -3,6 +3,7 @@ aliases, and resolving any spelling of an instrument to its program."""
 
 import pytest
 
+from musicgen.errors import SpecError
 from musicgen.instruments import (GM_ALIASES, GM_CATALOG, GM_FAMILIES, _gm_family,
                                   resolve_instrument)
 
@@ -35,10 +36,18 @@ def test_a_program_outside_gm_has_no_family():
     ("42", 42), ("0", 0), ("200", 127),             # numbers, clamped
     ("epiano", 4), ("EPiano", 4), (" strings ", 48),  # short aliases
     ("Electric Piano 1", 4), ("tenor sax", 66),     # full GM names, any case
-    ("not-a-real-instrument", 0),                   # unknown: Acoustic Grand
 ])
 def test_resolve_instrument(arg, program):
     assert resolve_instrument(arg) == program
+
+
+@pytest.mark.parametrize("arg, nearest", [
+    ("epaino", "epiano"), ("Tenor Saxx", "tenor sax"), ("zzz", None), ("", None)])
+def test_an_unknown_instrument_is_an_error_not_a_piano(arg, nearest):
+    with pytest.raises(SpecError, match="Unknown instrument") as info:
+        resolve_instrument(arg)
+    assert ("Did you mean" in str(info.value)) == bool(nearest)
+    assert nearest is None or f"'{nearest}'" in str(info.value)
 
 
 def test_every_alias_is_a_gm_program():
