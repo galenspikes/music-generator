@@ -37,8 +37,8 @@ real sections and make them **go somewhere**:
   --song songs/track_01.yml --out track_01 --normalize
 ```
 
-`--normalize` gives consistent loudness across tracks; add a small `--boost-db` if a
-track sits quiet. Stems are split by default, so you can take the per-voice WAVs
+`--normalize` brings tracks to a similar loudness without flattening a build. One
+with sharp peaks can end up a little quieter than the rest. Stems are split by default, so you can take the per-voice WAVs
 into a DAW for real mixing if you want more than the built-in render.
 
 ## 5. Sequence the EP

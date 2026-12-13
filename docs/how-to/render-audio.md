@@ -27,9 +27,9 @@ You also need a SoundFont (`.sf2`). `SoundFonts/` is gitignored — supply your 
 | Flag | Effect |
 |---|---|
 | `--save-wav` | render and keep a WAV (otherwise MIDI only) |
-| `--sf2 PATH` | SoundFont (also forwarded to the generator) |
+| `--sf2 PATH` | SoundFont; without it, the song file's own `soundfont`, then `default_sf2` in `config.json` |
 | `--fx {chorus-super,lush,dry,none}` | FX preset (or `--chorus-super`) |
-| `--normalize` | ffmpeg loudnorm to −14 LUFS |
+| `--normalize` | one volume change for the whole piece, to −14 LUFS or as near as its peaks allow |
 | `--boost-db N` / `--boost-normalize N` | volume boost (after normalize) |
 | `--no-play` | skip playback |
 | `--output-dir DIR` | WAV output directory |
@@ -41,8 +41,9 @@ Everything goes under `output/{midi,audio,metadata}/<slug>/`. The `output/` tree
 gitignored.
 
 ## Tips
-- For a polished master: `--normalize` (consistent loudness) then a small
-  `--boost-db` if needed.
+- `--normalize` keeps the distance between a piece's quiet and loud parts, and
+  leaves its loudest peak at −1 dBTP at most. A `--boost-normalize` of more than
+  1 dB on top can therefore clip.
 
 ## Stems for external mixing
 

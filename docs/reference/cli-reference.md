@@ -213,11 +213,14 @@ options:
   -h, --help            show this help message and exit
   --sf2 SF2             SoundFont path, or a bare name resolved against
                         SoundFonts/ (e.g. --sf2 arachno for
-                        SoundFonts/arachno.sf2).
+                        SoundFonts/arachno.sf2). Default: the song file's own
+                        'soundfont', then 'default_sf2' in config.json.
   --list-soundfonts     List .sf2 files found in SoundFonts/ and exit.
   --fx FX
   --chorus-super
-  --normalize
+  --normalize           Bring the piece to -14 LUFS with one volume change, so
+                        its quiet and loud parts keep their distance; less if
+                        its loudest peak would pass -1 dBTP.
   --boost-db BOOST_DB
   --boost-normalize BOOST_AFTER_NORM
   --no-play
