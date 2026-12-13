@@ -254,7 +254,7 @@ def load_preset(name: str) -> dict:
     spec = data.get("spec") or {}
     if spec.get("perc_lib") and not Path(spec["perc_lib"]).is_file():
         spec = {k: v for k, v in spec.items() if k != "perc_lib"}  # from another machine
-    return _upgrade_preset(spec, data.get("version", 1))
+    return _complete_preset(spec, data.get("version", 1))
 
 
 # The controls that began to change a song with each version of the preset file
@@ -269,22 +269,21 @@ _CONNECTED_IN = {
 _PRESET_VERSION = max(_CONNECTED_IN)
 
 
-def _upgrade_preset(spec: dict, version: int) -> dict:
-    """The spec of a preset saved as ``version``, with the song's own values for
-    the controls that had no effect on it, so it sounds as it did then."""
+def _complete_preset(spec: dict, version: int) -> dict:
+    """The spec of a preset saved as ``version``. One of a song gets the song's
+    own values for the controls it doesn't state, and for those that had no
+    effect on a song then, so it sounds as it did."""
     had_no_effect = [name for since, names in _CONNECTED_IN.items() if since > version
                      for name in names]
-    if not had_no_effect:
-        return spec
     try:
         text = spec.get("song_yaml") or (
             song_file(spec["song"]).read_text(encoding="utf-8") if spec.get("song") else None)
         if not text:
-            return spec  # a groove: they always worked
+            return spec  # a groove
         own = song_values(yaml.safe_load(text))
     except (AttributeError, OSError, StorageError, TypeError, ValueError, yaml.YAMLError):
         return spec  # no song to read: generating says what is wrong with it
-    return {**spec, **{name: own[name] for name in had_no_effect}}
+    return {**own, **spec, **{name: own[name] for name in had_no_effect}}
 
 
 def save_preset(name: str, spec: dict, title: str = "", description: str = "") -> dict:

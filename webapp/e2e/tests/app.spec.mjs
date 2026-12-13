@@ -192,6 +192,44 @@ test.describe("web instrument", () => {
     await expect(page.locator(".lib-row", { hasText: "E2E Groove" })).toBeVisible();
   });
 
+  test("a preset or a song opens the same whatever was open before", async ({ page }) => {
+    await bootApp(page, "/app/");
+    // A preset from before most of the controls: it doesn't mention them.
+    await page.evaluate(() => fetch("/api/presets/early", {
+      method: "POST", headers: { "content-type": "application/json" },
+      body: JSON.stringify({ title: "Early Groove", spec: { keys: "C::maj7", seconds: 4 } }),
+    }));
+    await bootApp(page, "/app/"); // so the library lists it
+    const controls = async () => {
+      const downloading = page.waitForEvent("download");
+      await page.getByRole("button", { name: /Export/ }).click();
+      return JSON.parse(await readFile(await (await downloading).path(), "utf8")).controls;
+    };
+    const open = async (title) => {
+      await page.locator(".tabbar .tab", { hasText: "Library" }).click();
+      const row = page.locator(".lib-row", { hasText: title });
+      if (!(await row.isVisible())) await page.locator("summary", { hasText: "Presets" }).click();
+      await row.click();
+      await expect(page.locator(".toast-success", { hasText: `Loaded: ${title}` }).last()).toBeVisible();
+      return controls();
+    };
+    const presetFirst = await open("Early Groove"); // after the opening song
+    const songFirst = await open("Autumn Leaves");
+
+    await page.locator(".song-actions input[type=file]").setInputFiles({
+      name: "busy.json", mimeType: "application/json",
+      buffer: Buffer.from(JSON.stringify({ name: "Busy", controls: {
+        keys: "F::7", seconds: 4, swing: 0.5, no_perc: true, bass_lock_kick: true,
+        perc_pocket: "c:0.1", seed: 7, velocity_mode_chords: "random",
+      } })),
+    });
+    await expect(page.locator(".song-current")).toContainText("Busy");
+    expect((await controls()).seed).toBe(7);
+    expect(await open("Early Groove")).toEqual(presetFirst);
+    expect(presetFirst).toMatchObject({ keys: "C::maj7", swing: 0, no_perc: false });
+    expect(await open("Autumn Leaves")).toEqual(songFirst);
+  });
+
   test("an imported settings file plays what's in it: a groove, or the song it came from", async ({ page }) => {
     await bootApp(page, "/app/"); // the opening song
     await expect.poll(() => playerNotes(page)).toBeGreaterThan(0);
