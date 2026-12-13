@@ -226,6 +226,7 @@ def test_leadsheet_extract_endpoint(tmp_path):
     assert body["chart"]["title"] == "Test Tune"
     assert body["chart"]["sections"][0]["name"] == "A"
     assert "C::min7" in body["song_yaml"]
+    assert body["song_spec"]["perc_main"] == ""  # the chart's own settings, for the rack
     assert body["warnings"] == []
 
 
@@ -236,11 +237,12 @@ def test_leadsheet_extract_rejects_non_pdf():
 
 
 def test_leadsheet_emit_endpoint():
-    chart = {"title": "t", "tempo": 120,
+    chart = {"title": "t", "tempo": 88,
             "sections": [{"name": "A", "measures": [["Cmaj7"]]}]}
     r = client.post("/api/leadsheet/emit", json={"chart": chart})
     assert r.status_code == 200
     assert "C::maj7" in r.json()["song_yaml"]
+    assert r.json()["song_spec"]["bpm"] == 88
 
 
 def test_leadsheet_emit_applies_transpose():

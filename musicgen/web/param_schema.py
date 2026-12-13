@@ -11,7 +11,8 @@ from __future__ import annotations
 
 import argparse
 
-from musicgen.params import build_parser
+from musicgen.arrangement import resolve_defaults
+from musicgen.params import args_from_song_defaults, build_parser
 
 
 class ParameterSchema:
@@ -144,6 +145,13 @@ def namespace_from_spec(spec: dict) -> argparse.Namespace:
     """The engine's namespace for a JSON spec. See
     :meth:`ParameterSchema.namespace_from_spec`."""
     return _SCHEMA.namespace_from_spec(spec)
+
+
+def song_values(song: dict) -> dict:
+    """What a song document itself sets each parameter to: the values the rack
+    shows for it, and the ones :func:`generator_api.generate` compares a spec
+    against to find what the user changed."""
+    return args_from_song_defaults(resolve_defaults(song))
 
 
 def parameter_schema() -> list[dict]:

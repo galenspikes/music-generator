@@ -15,6 +15,9 @@ const measuresToText = (measures) =>
 const textToMeasures = (text) =>
   text.split("|").map((seg) => seg.trim().split(/\s+/).filter(Boolean)).filter((m) => m.length);
 
+const emittedSong = (data) =>
+  (data.song_yaml ? { yaml: data.song_yaml, spec: data.song_spec } : null);
+
 export default function LeadSheetImport({ onLoad }) {
   const [busy, setBusy] = useState(false);
   const [dragging, setDragging] = useState(false);
@@ -22,13 +25,13 @@ export default function LeadSheetImport({ onLoad }) {
   const [chart, setChart] = useState(null);
   const [warnings, setWarnings] = useState([]);
   const [transpose, setTranspose] = useState(0);
-  const [songYaml, setSongYaml] = useState("");
+  const [song, setSong] = useState(null); // { yaml, spec } once the chart emits
   const [emitError, setEmitError] = useState("");
   const fileRef = useRef(null);
 
   const reset = () => {
     setChart(null); setWarnings([]); setError("");
-    setTranspose(0); setSongYaml(""); setEmitError("");
+    setTranspose(0); setSong(null); setEmitError("");
   };
 
   async function handleFile(file) {
@@ -43,7 +46,7 @@ export default function LeadSheetImport({ onLoad }) {
       if (!res.ok) throw new Error(data.detail || `HTTP ${res.status}`);
       setChart(data.chart);
       setWarnings(data.warnings || []);
-      setSongYaml(data.song_yaml || "");
+      setSong(emittedSong(data));
     } catch (e) {
       setError(String(e.message || e));
     } finally {
@@ -63,9 +66,9 @@ export default function LeadSheetImport({ onLoad }) {
       .then(async (res) => {
         const data = await res.json().catch(() => ({}));
         if (cancelled) return;
-        if (!res.ok) { setEmitError(data.detail || `HTTP ${res.status}`); setSongYaml(""); return; }
+        if (!res.ok) { setEmitError(data.detail || `HTTP ${res.status}`); setSong(null); return; }
         setEmitError("");
-        setSongYaml(data.song_yaml || "");
+        setSong(emittedSong(data));
       })
       .catch((e) => { if (!cancelled) setEmitError(String(e.message || e)); });
     return () => { cancelled = true; };
@@ -166,8 +169,8 @@ export default function LeadSheetImport({ onLoad }) {
             <div className="modal-actions">
               <button onClick={reset}>Cancel</button>
               <button
-                disabled={!songYaml || !!emitError}
-                onClick={() => { onLoad(songYaml, chart.title); reset(); }}
+                disabled={!song || !!emitError}
+                onClick={() => { onLoad(song.yaml, song.spec, chart.title); reset(); }}
               >
                 Load into player
               </button>

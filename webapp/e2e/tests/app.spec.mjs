@@ -9,6 +9,33 @@ const player = (page) => page.locator("midi-player").first();
 const playerNotes = (page) =>
   player(page).evaluate((el) => el.noteSequence?.notes?.length ?? 0);
 
+/** A one-page lead sheet with a text layer: title, tempo, one section. */
+function chartPdf() {
+  const line = (font, size, y, text) => `BT /${font} ${size} Tf 72 ${y} Td (${text}) Tj ET\n`;
+  const content = line("F1", 18, 720, "Test Tune") + line("F1", 10, 700, "Tempo: 137")
+    + line("F1", 12, 660, "A") + line("F2", 11, 640, "Cm7  F7  |  Bbmaj7  Ebmaj7");
+  const objects = [
+    "<< /Type /Catalog /Pages 2 0 R >>",
+    "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+    "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 4 0 R"
+      + " /Resources << /Font << /F1 5 0 R /F2 6 0 R >> >> >>",
+    `<< /Length ${content.length} >>\nstream\n${content}endstream`,
+    "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold >>",
+    "<< /Type /Font /Subtype /Type1 /BaseFont /Courier >>",
+  ];
+  let pdf = "%PDF-1.4\n";
+  const offsets = objects.map((body, i) => {
+    const at = pdf.length;
+    pdf += `${i + 1} 0 obj\n${body}\nendobj\n`;
+    return at;
+  });
+  const xref = pdf.length;
+  pdf += `xref\n0 ${objects.length + 1}\n0000000000 65535 f \n`
+    + offsets.map((at) => `${String(at).padStart(10, "0")} 00000 n \n`).join("")
+    + `trailer\n<< /Size ${objects.length + 1} /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF\n`;
+  return Buffer.from(pdf, "latin1");
+}
+
 test.describe("web instrument", () => {
   test.beforeEach(async ({ page }) => {
     // Skip the first-visit welcome except in the test that checks it.
@@ -78,6 +105,25 @@ test.describe("web instrument", () => {
     await expect(page.locator(".song-current")).toContainText("Autumn Leaves");
     await expect(status(page)).toHaveText("ready");
     await expect.poll(() => playerNotes(page)).toBeGreaterThan(0);
+  });
+
+  test("an imported lead sheet plays with its own settings, not the last patch's", async ({ page }) => {
+    await bootApp(page, "/app/"); // the opening song: its own tempo, with drums
+    await expect.poll(() => playerNotes(page)).toBeGreaterThan(0);
+    await page.locator(".tabbar .tab", { hasText: "Library" }).click();
+    await page.locator(".import-widget input[type=file]").setInputFiles({
+      name: "chart.pdf", mimeType: "application/pdf", buffer: chartPdf(),
+    });
+    const load = page.getByRole("button", { name: "Load into player" });
+    await expect(load).toBeEnabled();
+    await load.click();
+
+    await expect(page.locator(".song-current")).toContainText("Test Tune");
+    await expect.poll(() => player(page).evaluate((el) => ({
+      tempo: Math.round(el.noteSequence?.tempos?.[0]?.qpm ?? 0),
+      drums: (el.noteSequence?.notes ?? []).some((n) => n.isDrum),
+    }))).toEqual({ tempo: 137, drums: false });
+    await expect(page.locator(".transport-bpm")).toContainText("137");
   });
 
   test("a saved preset persists on this device across a reload", async ({ page }) => {

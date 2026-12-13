@@ -22,6 +22,7 @@ import yaml
 
 from musicgen import paths
 from musicgen.params import build_parser
+from musicgen.web.param_schema import song_values
 
 
 class StorageError(Exception):
@@ -116,49 +117,16 @@ def _read_song(name: str) -> tuple[Path, dict]:
 
 
 def load_song(name: str) -> dict:
-    """Load a song YAML and return all params (defaults + derived)."""
+    """Load a song YAML as a play spec: its path, the value it gives every
+    parameter that can override it, and its chords."""
     song_path, song_data = _read_song(name)
 
-    spec = {"song": str(song_path)}
-
-    # Extract top-level song properties
-    if "tempo" in song_data:
-        spec["bpm"] = song_data["tempo"]
+    try:
+        spec = {"song": str(song_path), **song_values(song_data)}
+    except (AttributeError, TypeError, ValueError) as e:
+        raise StorageError(f"Failed to read song '{name}': {e}") from e
     if "soundfont" in song_data:
         spec["sf2"] = song_data["soundfont"]
-
-    # Extract defaults section
-    defaults = song_data.get("defaults", {})
-    if "instrument" in defaults:
-        spec["instrument"] = defaults["instrument"]
-    if "voices" in defaults:
-        voices = defaults["voices"]
-        if voices:
-            voice_instrument = []
-            for voice, instr in voices.items():
-                voice_instrument.append(f"{voice}={instr}")
-            spec["voice_instrument"] = voice_instrument
-
-    bass_cfg = defaults.get("bass", {})
-    if isinstance(bass_cfg, dict):
-        if "style" in bass_cfg:
-            spec["bass_style"] = bass_cfg["style"]
-        if "step" in bass_cfg:
-            spec["bass_step"] = bass_cfg["step"]
-
-    if "satb" in defaults:
-        spec["satb_style"] = defaults["satb"]
-    if "chord_length" in defaults:
-        spec["chord_len"] = defaults["chord_length"]
-
-    perc_cfg = defaults.get("perc", {})
-    if isinstance(perc_cfg, dict):
-        if "main" in perc_cfg:
-            spec["perc_main"] = perc_cfg["main"]
-        if "interrupters" in perc_cfg:
-            spec["perc_interrupters"] = perc_cfg["interrupters"]
-        if "fill_rate" in perc_cfg:
-            spec["perc_fill_rate"] = perc_cfg["fill_rate"]
 
     # Extract chord progression from sections
     sections = song_data.get("sections", [])

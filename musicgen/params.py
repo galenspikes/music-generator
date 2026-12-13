@@ -27,6 +27,7 @@ __all__ = [
     "KEY_PRESETS_PATH",
     "load_key_presets", "resolve_keys_preset", "build_parser", "apply_vamp",
     "cli_set_predicate", "apply_arg_normalization", "song_overrides_from_args",
+    "args_from_song_defaults",
 ]
 
 KEY_PRESETS_PATH = LIBRARY_DIR / "keys_presets.json"
@@ -464,10 +465,11 @@ def song_overrides_from_args(args, include) -> dict:
     and the web API.
 
     ``include(dest) -> bool`` decides whether a parameter contributes an
-    override. The CLI passes :func:`cli_set_predicate` (true only for flags
-    the user actually set), so a song's authored YAML defaults aren't
-    clobbered by argparse defaults; the web API passes ``lambda dest: True``
-    because every UI control is an explicit value.
+    override, so a song's authored defaults aren't clobbered by values nobody
+    chose. The CLI passes :func:`cli_set_predicate` (true only for flags the
+    user actually set); the web API, whose UI posts every control, passes true
+    only for values that differ from the song's own
+    (:func:`args_from_song_defaults`).
     """
     ov: dict = {}
     if include("bpm"):
@@ -502,11 +504,11 @@ def song_overrides_from_args(args, include) -> dict:
         perc["ghost_rate"] = float(args.perc_ghost_rate)
     if include("perc_ghost_note"):
         perc["ghost_note"] = args.perc_ghost_note
-    if getattr(args, "perc_pocket", None) and include("perc_pocket"):
-        perc["pocket"] = args.perc_pocket
+    if include("perc_pocket"):
+        perc["pocket"] = args.perc_pocket or ""
     if perc:
         ov["perc"] = perc
-    if args.voice_instrument:
+    if include("voice_instrument"):
         voices: dict = {}
         for vi in args.voice_instrument:
             if "=" in str(vi):
@@ -515,3 +517,38 @@ def song_overrides_from_args(args, include) -> dict:
         if voices:
             ov["voices"] = voices
     return ov
+
+
+def args_from_song_defaults(defaults: dict) -> dict:
+    """The reverse of :func:`song_overrides_from_args`: a song's resolved
+    defaults (:func:`musicgen.arrangement.resolve_defaults`) as parameter
+    values, ``{dest: value}``.
+
+    Every parameter that can override a song is stated, so comparing against
+    these values tells which ones the user changed.
+    """
+    bass = defaults.get("bass") or {}
+    perc = defaults.get("perc") or {}
+    pocket = perc.get("pocket")
+    if isinstance(pocket, dict):
+        pocket = ",".join(f"{letter}:{beats}" for letter, beats in pocket.items())
+    return {
+        "bpm": int(defaults["tempo"]),
+        "instrument": str(defaults["instrument"]),
+        "voice_instrument": [f"{voice}={name}" for voice, name
+                             in (defaults.get("voices") or {}).items()],
+        "chord_len": defaults["chord_length"],
+        "satb_style": defaults["satb"],
+        "swing": float(defaults.get("swing") or 0.0),
+        "pan_spread": float(defaults.get("pan_spread") or 0.0),
+        "bass_style": bass.get("style", "follow"),
+        "bass_step": float(bass.get("step", 0.5)),
+        "bass_lock_kick": bool(bass.get("lock_kick")),
+        "no_perc": False,
+        "perc_main": perc.get("main") or "",
+        "perc_interrupters": list(perc.get("interrupters") or []),
+        "perc_fill_rate": float(perc.get("fill_rate", 0.0)),
+        "perc_ghost_rate": float(perc.get("ghost_rate", 0.0)),
+        "perc_ghost_note": str(perc.get("ghost_note", "c")),
+        "perc_pocket": pocket or None,
+    }

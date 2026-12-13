@@ -104,14 +104,15 @@ What the web backend builds on, one module per job. Nothing else in
 - **`generator_api`** → params, flat_render, arrangement and the modules
   below. The **API seam**: `generate(spec)` / `validate(spec)` /
   `generate_song(doc)`, in memory, sharing one render path with the CLI.
-- **`param_schema`** → params. Spec ↔ CLI flags by introspection, and
+- **`param_schema`** → params, arrangement. Spec ↔ CLI flags by introspection,
+  a song's own value for each of them (`song_values`), and
   the UI's parameter list (`HIDDEN_PARAMS`, `PARAM_ANNOTATIONS`).
 - **`results`** → notes. The result types and their serializer.
 - **`generation_errors`** → errors, percussion. `GenerationError` and
   the classifier that adds a code and a suggestion to every failure.
 - **`token_inspect`** → chord_tokens, percussion. `parse_keys` / `parse_perc`:
   tokens described for the editors' chip strips.
-- **`storage`** → params, paths. Songs, presets and theory demos on disk.
+- **`storage`** → params, paths, param_schema. Songs, presets and theory demos on disk.
 
 ### Front ends (outside the package)
 - **`music_generator.py`** → params, flat_render, arrangement. The **CLI**:

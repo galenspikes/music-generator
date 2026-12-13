@@ -11,10 +11,17 @@ test_token_inspect.py (the editors' token descriptions) and test_storage.py
 import glob
 import io
 import logging
+import random
+from pathlib import Path
 
 import mido
 import pytest
+import yaml
 
+from musicgen import arrangement
+from musicgen.events import render_events
+from musicgen.midiout import MidiOut
+from musicgen.web.param_schema import parameter_schema, song_values
 from musicgen.web import generator_api as api
 import music_generator as mg
 from musicgen.web.generation_errors import GenerationError
@@ -94,6 +101,53 @@ class TestGenerateFlat:
 
 # --- generate: the song path ------------------------------------------------------
 
+# Uses every song default the rack can override, through a feel and by name.
+SONG = """
+title: Everything
+tempo: 90
+defaults:
+  tempo: 100
+  feel: funk
+  instrument: strings
+  voices: {bass: 33}
+  swing: 0.4
+  pan_spread: 0.5
+  satb: block
+  chord_length: q
+  bass: {style: walking, step: 1.0}
+  perc: {main: "qb, er, eb, qc, qr", interrupters: ["ec,ec,qb"], fill_rate: 0.3}
+sections:
+  - {name: A, keys: "C::maj7, F::maj7", bars: 4}
+  - {name: B, keys: "D::min7, G::13", bars: 4, tempo: 120, perc: {pocket: {b: 0.02}}}
+"""
+
+
+@pytest.fixture
+def song_file(tmp_path):
+    path = tmp_path / "everything.yml"
+    path.write_text(SONG)
+    return str(path)
+
+
+def rack(path):
+    """What the web app posts after loading a song: every control."""
+    defaults = {p["name"]: p["default"] for p in parameter_schema()}
+    song = yaml.safe_load(Path(path).read_text())
+    return {**defaults, **song_values(song), "song": path, "seed": 7}
+
+
+def as_written(path):
+    """The song rendered by the engine with no overrides at all."""
+    spec = arrangement.load_spec(path, vel_mode_chords="uniform", vel_mode_drums="uniform")
+    rng = random.Random(7)
+    events, total = arrangement.build_events(spec, rng=rng)
+    midi = MidiOut(spec.tempo, split_stems=True, swing=spec.swing, pan_spread=spec.pan_spread,
+                   with_lead=spec.with_lead, rng=rng)
+    render_events(midi, events, intensity_at=arrangement.intensity_lookup(spec))
+    midi.flush_to_end(total)
+    return midi.to_bytes()
+
+
 class TestGenerateSong:
     def test_a_song_file_renders_as_a_song(self):
         r = api.generate({"song": KISS})
@@ -111,6 +165,26 @@ class TestGenerateSong:
         assert any(m.channel == DRUM_CH for m in notes(api.generate({"song": KISS}).midi))
         silenced = api.generate({"song": KISS, "no_perc": True})
         assert not any(m.channel == DRUM_CH for m in notes(silenced.midi))
+
+    def test_a_song_left_alone_on_the_rack_keeps_its_own_settings(self, song_file):
+        # The web app posts every control on every render. Untouched ones hold
+        # the song's own values, so they must not count as overrides: the
+        # section's extra pocket and tempo still merge with the song's.
+        assert api.generate(rack(song_file)).midi == as_written(song_file)
+
+    @pytest.mark.parametrize("path", sorted(glob.glob("songs/*.yml")))
+    def test_every_shipped_song_plays_as_written_from_the_rack(self, path):
+        assert api.generate(rack(path)).midi == as_written(path)
+
+    def test_settings_absent_from_the_spec_stay_the_songs_own(self, song_file):
+        assert api.generate({"song": song_file, "seed": 7}).midi == as_written(song_file)
+
+    @pytest.mark.parametrize("change", [
+        {"bpm": 140}, {"swing": 0.0}, {"pan_spread": 0.0}, {"instrument": "organ"},
+        {"bass_lock_kick": False}, {"perc_ghost_rate": 0.0}, {"perc_pocket": "c:0.1"},
+        {"voice_instrument": ["bass=organ"]}, {"satb_style": "arpeggio"}, {"perc_main": ""}])
+    def test_a_control_moved_off_the_songs_value_overrides_it(self, song_file, change):
+        assert api.generate({**rack(song_file), **change}).midi != as_written(song_file)
 
     def test_the_length_bounds_do_not_apply_to_songs(self):
         assert api.generate({"song": KISS, "seconds": 10**6}).mode == "song"
