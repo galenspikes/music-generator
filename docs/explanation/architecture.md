@@ -59,7 +59,8 @@ these rules.
 | **`events`** | The event stream every render path produces: the event types (`Tempo`, `Program`, `Control`, `Note`, `BlockChord`, `DenseChord`, `DrumHits`, and `Rest`, which states each lane's silences), swing, and `render_events`, which dispatches events onto a `MidiOut`. | midiout |
 | **`settings`** | The one table of generation settings (`SETTINGS`): each one's kind, default, limits, help text and place on the web rack. The CLI's flags, the web controls and the song format's shared settings are all made from it. `clamp_settings` moves an out-of-range number to the nearest limit and returns a warning. | errors, suggest, ground, notes, composition, voicing |
 | **`params`** | The CLI parser made from that table (`build_parser`), and spec resolution shared by every front end: `--vamp`, settings that depend on each other (`apply_arg_normalization`), key presets, song overrides, the CLI's "was this flag set?" predicate. | settings, song_schema, errors, paths |
-| **`flat_render`** | `build_flat_midi`: one chord chart + one groove looped to a length, the non-song render path. | composition, events, midiout, percussion, chord_tokens |
+| **`lanes`** | A `Section` (a stretch of music, resolved) → its events: `build_section`, one builder per lane (chords, drums, harmony and bass, melody, lead), each able to read the lanes before it. Shared by both render paths. | composition, events, percussion, melody, lead |
+| **`flat_render`** | `build_flat_midi`: one chord chart + one groove looped to a length, the non-song render path: a single `Section`. | lanes, composition, midiout, percussion, chord_tokens |
 
 Key entry points:
 
@@ -69,6 +70,7 @@ Key entry points:
 | operator expansion (`*N`) | `parse_repetition_token` / `parse_chain_repetition` | [musicgen/chord_tokens.py](https://github.com/galenspikes/music-generator/blob/main/musicgen/chord_tokens.py) |
 | percussion token → hits | `parse_single_token` | [musicgen/percussion/tokens.py](https://github.com/galenspikes/music-generator/blob/main/musicgen/percussion/tokens.py) |
 | interrupter substitution | `choose_perc_pattern` | [musicgen/percussion/timeline.py](https://github.com/galenspikes/music-generator/blob/main/musicgen/percussion/timeline.py) |
+| a section → its events | `build_section` | [musicgen/lanes.py](https://github.com/galenspikes/music-generator/blob/main/musicgen/lanes.py) |
 | SATB voicing | `realize_SATB` | [musicgen/voicing.py](https://github.com/galenspikes/music-generator/blob/main/musicgen/voicing.py) |
 | soprano voice-leading | `pick_soprano` | [musicgen/voicing.py](https://github.com/galenspikes/music-generator/blob/main/musicgen/voicing.py) |
 | chord event timeline | `build_chord_timeline` | [musicgen/composition.py](https://github.com/galenspikes/music-generator/blob/main/musicgen/composition.py) |
@@ -89,8 +91,8 @@ Key entry points:
   from `settings`. `check_song` reports misspelled settings and values, and moves
   out-of-range numbers to their limits with a warning; `arrangement.build_spec`
   runs it first. `to_song`/`from_song` convert between the two spellings.
-- **`arrangement`** → core, song_schema. The arrangement layer: a *song* is global settings
-  plus an ordered list of *sections*, each rendered through the core and
+- **`arrangement`** → core, lanes, song_schema. The arrangement layer: a *song* is global
+  settings plus an ordered list of *sections*, each built by `lanes` and
   concatenated into one evolving piece. Driven by YAML song files (`songs/*.yml`).
 - **`synth`** → (leaf, mido + numpy). In-process MIDI→WAV synthesis for the
   web preview path (`POST /api/audio`): additive harmonics per GM family plus
@@ -185,12 +187,15 @@ musicgen.web         │          generator_api ──► param_schema, results,
                      │                │           token_inspect, storage
                      └──────────┬─────┘
                                 ▼
-render paths     flat_render         arrangement ──► song_schema, lead, melody, feel
+render paths     flat_render         arrangement ──► song_schema, feel
                      │    params          │
                      │       │            │
                      │       ▼            │
                      │    settings        │
                      └────────┬───────────┘
+                              ▼
+                            lanes ──► lead, melody
+                              │
                               ▼
 engine        composition ──► chord_tokens, voicing    events ──► midiout
                               │                                    │

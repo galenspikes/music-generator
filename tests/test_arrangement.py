@@ -11,6 +11,7 @@ from musicgen.instruments import resolve_instrument
 from musicgen.percussion.drum_map import get_drum_map
 from musicgen.chord_tokens import key_roots
 from musicgen import arrangement as A
+from musicgen import lanes
 
 
 RAW = {
@@ -163,7 +164,7 @@ def test_build_events_threads_prev_sop_between_sections(monkeypatch):
         calls.append(kwargs.get("prev_sop"))
         return orig(*args, **kwargs)
 
-    monkeypatch.setattr(A, "build_chord_timeline", spy)
+    monkeypatch.setattr(lanes, "build_chord_timeline", spy)
     spec = A.build_spec(RAW)
     A.build_events(spec)
     assert len(calls) == 2
@@ -178,23 +179,6 @@ def test_parse_transition_fill_units():
     assert A._parse_transition_fill("2bars") == 8.0
     assert A._parse_transition_fill("0.5bar") == 2.0
     assert A._parse_transition_fill(1.5) == 6.0
-
-
-def test_apply_transition_fill_replaces_tail():
-    from musicgen.percussion.timeline import build_drum_timeline_with_fills
-    from musicgen.percussion.tokens import parse_pattern, quantize_to_grid
-    main = quantize_to_grid(parse_pattern("qk,qk,qk,qk"))
-    fill = quantize_to_grid(parse_pattern("er,er,er,er,er,er,er,er"))
-    drum_tl = build_drum_timeline_with_fills(main, None, 4.0, 0.0)
-
-    out = A._apply_transition_fill(drum_tl, 4.0, "1bar", main, [fill])
-
-    kept = [h for w, d, h in out if w < 3.0]
-    tail = [(w, d, h) for w, d, h in out if w >= 3.0]
-    assert kept  # untouched head remains
-    assert tail  # fill occupies the last bar
-    assert all(w >= 3.0 for w, _, _ in tail)
-    assert sum(d for _, d, _ in out) == pytest.approx(4.0)
 
 
 def test_transition_crash_added_at_next_section_downbeat():

@@ -11,21 +11,18 @@ from __future__ import annotations
 import logging
 import random
 
-from musicgen.composition import (
-    build_chord_timeline, build_dense_timeline, build_harmony_events, build_progression,
-    next_mode_picker)
+from musicgen.chord_tokens import key_roots
+from musicgen.composition import build_progression, next_mode_picker
 from musicgen.errors import SpecError
-from musicgen.events import DenseChord, drum_events, render_events
+from musicgen.events import render_events
 from musicgen.ground import HOME
+from musicgen.instruments import resolve_instrument
+from musicgen.lanes import Drums, Section, build_section
 from musicgen.midiout import MidiOut
 from musicgen.notes import DUR_MAP, VOICE_ORDER
-from musicgen.instruments import resolve_instrument
-from musicgen.percussion.timeline import (
-    add_ghost_notes, apply_pocket, build_drum_timeline_from_main, build_drum_timeline_stages,
-    build_drum_timeline_with_fills, build_perc_from_args, kick_onsets)
 from musicgen.percussion.drum_map import drum_note
+from musicgen.percussion.timeline import build_perc_from_args
 from musicgen.percussion.tokens import parse_chord_interrupters, parse_pocket_spec
-from musicgen.chord_tokens import key_roots
 
 log = logging.getLogger(__name__)
 
@@ -75,39 +72,34 @@ def build_flat_midi(args, rng=None,
     chord_intr = parse_chord_interrupters(
         args.chord_interrupters) if args.chord_interrupters else None
 
-    chord_tl = build_chord_timeline(seq, beats_total, chord_len_beats,
-                                    chord_intr,
-                                    chord_fill_rate=args.chord_fill_rate,
-                                    static=(args.satb_style == "static"),
-                                    rng=rng)
-
     perc_plan = build_perc_from_args(args, drum_map=drum_map)
-    main_pat = perc_plan.main
-    intr_pats = perc_plan.interrupters
-    stage_specs = perc_plan.stages or []
-    fill_curve = perc_plan.fill_curve
-
-    if stage_specs:
-        drum_tl = build_drum_timeline_stages(stage_specs, beats_total, main_pat,
-                                             intr_pats, args.perc_fill_rate,
-                                             fill_curve, rng=rng)
-    elif intr_pats and args.perc_fill_rate > 0.0:
-        drum_tl = build_drum_timeline_with_fills(main_pat, intr_pats,
-                                                 beats_total,
-                                                 args.perc_fill_rate, rng=rng)
-    else:
-        drum_tl = build_drum_timeline_from_main(main_pat, beats_total)
-
-
-    if args.perc_ghost_rate > 0.0:
-        ghost_note = drum_note(args.perc_ghost_note, drum_map)
-        drum_tl = add_ghost_notes(drum_tl, rate=args.perc_ghost_rate,
-                                  note=ghost_note, rng=rng)
-    if getattr(args, "perc_pocket", None):
-        drum_tl = apply_pocket(
-            drum_tl, parse_pocket_spec(args.perc_pocket, drum_map=drum_map))
-
-    bass_kick_times = kick_onsets(drum_tl) if args.bass_lock_kick else None
+    section = Section(
+        beats=beats_total,
+        chords=seq,
+        chord_len=chord_len_beats,
+        chord_motifs=chord_intr,
+        chord_fill_rate=args.chord_fill_rate,
+        satb_style=args.satb_style,
+        dense=args.voicing == "dense",
+        split_stems=args.split_stems,
+        block_chords=True,
+        bass_style=args.bass_style,
+        bass_step=args.bass_step,
+        bass_lock_kick=args.bass_lock_kick,
+        counterpoint_step=args.counterpoint_step,
+        suspension_prob=args.counterpoint_suspension_prob,
+        anticipation_prob=args.counterpoint_anticipation_prob,
+        drums=Drums(
+            main=perc_plan.main,
+            fills=perc_plan.interrupters,
+            fill_rate=args.perc_fill_rate,
+            stages=perc_plan.stages,
+            fill_curve=perc_plan.fill_curve,
+            ghost_rate=args.perc_ghost_rate,
+            ghost_note=(drum_note(args.perc_ghost_note, drum_map)
+                        if args.perc_ghost_rate > 0.0 else 38),
+            pocket=(parse_pocket_spec(args.perc_pocket, drum_map=drum_map)
+                    if args.perc_pocket else {})))
 
     midi = MidiOut(args.bpm, None, tpb=tpb,
                    vel_mode_chords=args.velocity_mode_chords,
@@ -142,32 +134,13 @@ def build_flat_midi(args, rng=None,
 
     midi.set_voice_programs(voice_programs, program)
 
-    if args.voicing == "dense":
-        events = [DenseChord(w, d, tuple(notes))
-                  for w, d, notes in build_dense_timeline(seq, beats_total, chord_len_beats)]
-    else:
-        events = build_harmony_events(
-            chord_tl,
-            satb_style=args.satb_style,
-            bass_style=args.bass_style,
-            bass_step=args.bass_step,
-            bass_kick_times=bass_kick_times,
-            counterpoint_step=args.counterpoint_step,
-            counterpoint_suspension_prob=args.counterpoint_suspension_prob,
-            counterpoint_anticipation_prob=args.counterpoint_anticipation_prob,
-            split_stems=args.split_stems,
-            end_beats=beats_total,
-            logger=log,
-            rng=rng,
-        )
-    events += drum_events(drum_tl, 0.0, beats_total)
-
+    events, _voices = build_section(section, rng=rng)
     render_events(midi, events)
     midi.flush_to_end(beats_total)
 
     meta = {
         "chord_family_preview_first16": preview_modes,
-        "perc_stages_declared": len(stage_specs),
-        "perc_fill_curve": fill_curve,
+        "perc_stages_declared": len(perc_plan.stages or []),
+        "perc_fill_curve": perc_plan.fill_curve,
     }
     return midi, meta

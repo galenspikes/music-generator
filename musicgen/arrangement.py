@@ -19,28 +19,21 @@ See docs/design-notes/arrangement-plan.md for the design.
 from __future__ import annotations
 
 import copy
-import math
-import random
 from dataclasses import dataclass, field
 from pathlib import Path
 
 from musicgen import errors
 from musicgen import feel as feelmod
-from musicgen import lead as leadgen
-from musicgen import melody as mel
-from musicgen.composition import build_chord_timeline, build_harmony_events, build_progression
-from musicgen.events import (
-    BlockChord, Control, DrumHits, Event, Note, Program, Tempo, drum_events, render_events,
-    sort_events)
-from musicgen.midiout import MidiOut
-from musicgen.notes import DUR_MAP, SOP_RANGE, VOICE_ORDER, parse_key_name
+from musicgen.chord_tokens import key_roots
+from musicgen.composition import build_progression
+from musicgen.events import Control, DrumHits, Event, Program, Tempo, render_events, sort_events
 from musicgen.instruments import resolve_instrument
+from musicgen.lanes import Drums, Lead, Melody, Section, VoiceLeading, build_section
+from musicgen.midiout import MidiOut
+from musicgen.notes import DUR_MAP, VOICE_ORDER
+from musicgen.percussion.drum_map import drum_note, get_drum_map
 from musicgen.percussion.tokens import (
     PercHit, parse_many_patterns, parse_pattern, parse_pocket_spec)
-from musicgen.percussion.timeline import (
-    add_ghost_notes, apply_pocket, build_drum_segment, build_drum_timeline_with_fills, kick_onsets)
-from musicgen.percussion.drum_map import drum_note, get_drum_map
-from musicgen.chord_tokens import key_roots
 from musicgen.settings import SETTINGS, clamp
 from musicgen.song_schema import MIX_CONTROLS, check_song, to_song
 
@@ -328,29 +321,6 @@ def _parse_transition_fill(val) -> float:
     return float(s.strip()) * BEATS_PER_BAR
 
 
-def _apply_transition_fill(drum_tl: list[tuple[float, float, list]],
-                           sec_beats: float,
-                           fill_spec,
-                           main_pat: list,
-                           intr_pats: list[list] | None,
-                           rng=None
-                           ) -> list[tuple[float, float, list]]:
-    """Replace the last `fill_spec` beats of a section's drum timeline with a
-    fill motif (an interrupter pattern played back-to-back, or the main
-    pattern if no interrupters are configured)."""
-    fill_beats = min(_parse_transition_fill(fill_spec), sec_beats)
-    if fill_beats <= 0.0:
-        return drum_tl
-    cut = sec_beats - fill_beats
-    kept = [(w, d, h) for (w, d, h) in drum_tl if w < cut]
-    if kept and kept[-1][0] + kept[-1][1] > cut:
-        w, d, h = kept[-1]
-        kept[-1] = (w, cut - w, h)
-    fill_pat = (rng or random).choice(intr_pats) if intr_pats else main_pat
-    fill_tl = build_drum_segment(cut, fill_beats, fill_pat, None, 0.0)
-    return kept + fill_tl
-
-
 def _section_beats(sec: dict, seq_len: int, chord_len: float) -> float:
     """Length of a section in beats, from `bars` (preferred) or `repeat`."""
     if sec.get("bars") is not None:
@@ -359,210 +329,105 @@ def _section_beats(sec: dict, seq_len: int, chord_len: float) -> float:
     return float(sec.get("repeat", 1)) * natural
 
 
-def _section_key(sec: dict, seq: list) -> tuple[int, str]:
-    """Resolve (tonic_pc, mode) for a section's melody. Explicit key/mode win;
-    otherwise infer from the section's chords."""
-    kname = sec.get("key")
-    mode = sec.get("mode")
-    if kname:
-        pc, is_minor = parse_key_name(str(kname))
-        return pc, (mode or ("minor" if is_minor else "major"))
-    ikey, imode = mel.infer_key(seq)
-    return ikey, (mode or imode)
+def _drums(sec: dict, drum_map: dict[str, int] | None) -> Drums:
+    """A section's ``perc`` (and its transition's fill), parsed.
+    ``dynamics.intensity`` scales how often fills come; how hard things are
+    struck is handled when rendering (:func:`intensity_lookup`)."""
+    perc = sec.get("perc") or {}
+    intensity = float((sec.get("dynamics") or {}).get("intensity", 1.0))
+    ghost_rate = float(perc.get("ghost_rate", 0.0))
+    pocket = perc.get("pocket")
+    fill = (sec.get("transition") or {}).get("fill")
+    return Drums(
+        main=parse_pattern(perc["main"], drum_map) if perc.get("main") else [],
+        fills=parse_many_patterns(perc.get("interrupters") or [], drum_map) or None,
+        fill_rate=max(0.0, min(1.0, float(perc.get("fill_rate", 0.0)) * intensity)),
+        ghost_rate=ghost_rate,
+        ghost_note=(drum_note(str(perc.get("ghost_note", "c")), drum_map)
+                    if ghost_rate > 0.0 else 38),
+        pocket=_pocket_offsets(pocket, drum_map) if pocket else {},
+        closing_fill=_parse_transition_fill(fill) if fill else 0.0)
 
 
-def _chord_root_spans(seq: list, chord_len: float,
-                      sec_beats: float) -> list[tuple[float, float, int]]:
-    """Root pitch-class per chord slot across the section (for chord-relative
-    melody). Mirrors build_chord_timeline's straight stepping."""
-    spans: list[tuple[float, float, int]] = []
-    pos, i = 0.0, 0
-    while pos < sec_beats and seq:
-        root = seq[i % len(seq)].root_pc
-        spans.append((pos, min(pos + chord_len, sec_beats), root))
-        pos += chord_len
-        i += 1
-    return spans
+def _lead(config) -> Lead | None:
+    if not isinstance(config, dict):
+        return None
+    return Lead(program=resolve_instrument(str(config.get("instrument", "sax"))),
+                motif=config.get("motif"),
+                density=float(config.get("density", 0.5)),
+                rests=float(config.get("rests", 0.3)),
+                register=str(config.get("register", "high")))
 
 
-def _chord_spans(seq: list, chord_len: float,
-                 sec_beats: float) -> list[tuple[float, float, object]]:
-    """Full ChordDef per chord slot (the lead generator needs the chord's
-    pitch classes for strong-beat snapping, not just its root)."""
-    spans: list[tuple[float, float, object]] = []
-    pos, i = 0.0, 0
-    while pos < sec_beats and seq:
-        spans.append((pos, min(pos + chord_len, sec_beats), seq[i % len(seq)]))
-        pos += chord_len
-        i += 1
-    return spans
+def _section(sec: dict, drum_map: dict[str, int] | None, rng) -> Section:
+    """A resolved section config as what the lanes build from. Chooses the
+    chords for its bare roots, so it draws from ``rng``."""
+    chord_len = DUR_MAP[sec["chord_length"]]
+    roots = key_roots("ostinato", sec["keys"])
+    chords = build_progression(roots, sec["chords"], sec["chords_order"],
+                               max_chords=len(roots), rng=rng)
+    bass, counterpoint = sec["bass"], sec["counterpoint"]
+    melody = str(sec.get("melody") or "").strip()
+    return Section(
+        beats=_section_beats(sec, len(chords), chord_len),
+        chords=chords,
+        chord_len=chord_len,
+        satb_style=sec["satb"],
+        bass_style=bass["style"],
+        bass_step=float(bass["step"]),
+        bass_lock_kick=bool(bass.get("lock_kick")),
+        counterpoint_step=float(counterpoint["step"]),
+        suspension_prob=float(counterpoint["suspension_prob"]),
+        anticipation_prob=float(counterpoint["anticipation_prob"]),
+        drums=_drums(sec, drum_map),
+        key=str(sec["key"]) if sec.get("key") else None,
+        mode=sec.get("mode"),
+        melody=Melody(melody, sec.get("melody_relative", "key")) if melody else None,
+        lead=_lead(sec.get("lead")))
 
 
 def build_events(spec: SongSpec, rng=None,
                  drum_map: dict[str, int] | None = None) -> tuple[list, float]:
     """Build the full, time-sorted event stream for the arrangement.
 
-    Every section states its tempo and programs at its first beat; harmony
-    is per-voice :class:`events.Note` (arrange always routes per voice); the
-    drum lane is :class:`events.DrumHits` and :class:`events.Rest` end to end.
-    Returns (events, total_beats).
+    Every section states its tempo, programs and mix at its first beat; what it
+    plays comes from :func:`lanes.build_section`, its voices leading on from the
+    section before. Returns (events, total_beats).
 
     ``rng`` (random.Random-like) and ``drum_map`` may be injected for
     hermetic, concurrency-safe rendering; they default to the global
     ``random`` module and the process-global active drum map.
     """
     events: list[Event] = []
-    cursor = 0.0
-    prev_sop: int | None = None
-    bass_anchor = 43
+    start = 0.0
+    voices = VoiceLeading()
 
     for sec_idx, sec in enumerate(spec.sections):
-        start = cursor
-        chord_len = DUR_MAP[sec["chord_length"]]
-        roots = key_roots("ostinato", sec["keys"])
-        seq = build_progression(roots, sec["chords"], sec["chords_order"],
-                                   max_chords=len(roots), rng=rng)
-        sec_beats = _section_beats(sec, len(seq), chord_len)
-        chord_tl = build_chord_timeline(seq, sec_beats, chord_len,
-                                           static=(sec["satb"] == "static"),
-                                           prev_sop=prev_sop,
-                                           bass_anchor=bass_anchor,
-                                           rng=rng)
-        if chord_tl:
-            prev_sop = chord_tl[-1][2][0]
-            bass_anchor = chord_tl[-1][2][3]
-
-        # tempo + per-voice programs at the boundary
+        section = _section(sec, drum_map, rng)
         events.append(Tempo(start, int(sec["tempo"])))
-        default_prog = resolve_instrument(str(sec["instrument"]))
-        voices = sec.get("voices") or {}
-        for voice in VOICE_ORDER:
-            prog = (resolve_instrument(str(voices[voice]))
-                    if voice in voices else default_prog)
-            events.append(Program(start, voice, prog))
+        programs = sec.get("voices") or {}
+        events += [Program(start, voice,
+                           resolve_instrument(str(programs.get(voice, sec["instrument"]))))
+                   for voice in VOICE_ORDER]
 
         # per-section mix/FX: volume (CC7), pan (CC10), reverb (CC91), chorus
         # (CC93), per voice or "drums" — spatial/level dynamics without
         # swapping soundfonts or re-authoring the whole song's pan_spread.
         for target, fx in (sec.get("mix") or {}).items():
-            if not isinstance(fx, dict):
-                continue
-            for key, control in MIX_CONTROLS.items():
-                if key in fx:
-                    events.append(Control(start, target, control, int(fx[key])))
+            events += [Control(start, target, control, int(fx[key]))
+                       for key, control in MIX_CONTROLS.items() if key in (fx or {})]
 
-        # percussion — built before harmony/bass so a kick-locked bass line
-        # (bass.lock_kick) can read this section's kick-hit onsets.
-        # dynamics.intensity scales fill density (velocity is handled
-        # separately, at render time, via intensity_lookup).
-        perc = sec.get("perc") or {}
-        intensity = float((sec.get("dynamics") or {}).get("intensity", 1.0))
-        main_pat = (parse_pattern(perc["main"], drum_map)
-                    if perc.get("main") else [])
-        intr = parse_many_patterns(perc.get("interrupters") or [],
-                                      drum_map) or None
-        fill_rate = max(0.0, min(1.0, float(perc.get("fill_rate", 0.0)) * intensity))
-        drum_tl = build_drum_timeline_with_fills(
-            main_pat, intr, sec_beats, fill_rate, rng=rng)
+        played, voices = build_section(section, start, voices, rng)
+        events += played
+        start += section.beats
 
-        ghost_rate = float(perc.get("ghost_rate", 0.0))
-        if ghost_rate > 0.0:
-            ghost_note = drum_note(str(perc.get("ghost_note", "c")), drum_map)
-            drum_tl = add_ghost_notes(drum_tl, rate=ghost_rate,
-                                         note=ghost_note, rng=rng)
-        pocket_cfg = perc.get("pocket")
-        if pocket_cfg:
-            drum_tl = apply_pocket(drum_tl,
-                                      _pocket_offsets(pocket_cfg, drum_map))
-
-        # transition: replace the section's tail with a fill, and/or crash
-        # into the next section's downbeat (hard cut stays the default).
-        transition = sec.get("transition") or {}
+        # a transition's crash lands on the next section's downbeat
         is_last = sec_idx == len(spec.sections) - 1
-        fill_spec = transition.get("fill")
-        if fill_spec and main_pat:
-            drum_tl = _apply_transition_fill(drum_tl, sec_beats, fill_spec,
-                                             main_pat, intr, rng=rng)
-        events += drum_events(drum_tl, start, start + sec_beats)
-        if transition.get("crash") and not is_last:
-            crash_note = (drum_map or get_drum_map()).get("j", 49)
-            events.append(DrumHits(start + sec_beats, 0.0, (PercHit(note=crash_note),)))
+        if (sec.get("transition") or {}).get("crash") and not is_last:
+            crash = (drum_map or get_drum_map()).get("j", 49)
+            events.append(DrumHits(start, 0.0, (PercHit(note=crash),)))
 
-        # harmony + bass (shared builder), offset onto the global timeline
-        bass = sec["bass"]
-        cp = sec["counterpoint"]
-        bass_kick_times = (kick_onsets(drum_tl)
-                           if bass.get("lock_kick") else None)
-        h_events = build_harmony_events(
-            chord_tl,
-            satb_style=sec["satb"],
-            bass_style=bass["style"],
-            bass_step=float(bass["step"]),
-            bass_kick_times=bass_kick_times,
-            counterpoint_step=float(cp["step"]),
-            counterpoint_suspension_prob=float(cp["suspension_prob"]),
-            counterpoint_anticipation_prob=float(cp["anticipation_prob"]),
-            split_stems=True,
-            when_offset=start,
-            end_beats=sec_beats,
-            rng=rng,
-        )
-        mel_text = sec.get("melody")
-        has_melody = bool(mel_text and str(mel_text).strip())
-
-        # arrange always routes per-voice (so programs apply per voice); expand
-        # any block chord into the four voices. When a melody is set it takes
-        # over the soprano channel, so the SATB soprano is dropped here.
-        for ev in h_events:
-            if isinstance(ev, BlockChord):
-                events += [Note(ev.when, ev.dur, voice, note)
-                           for voice, note in zip(VOICE_ORDER, ev.notes)
-                           if not (has_melody and voice == "soprano")]
-            elif not (has_melody and isinstance(ev, Note) and ev.voice == "soprano"):
-                events.append(ev)
-
-        # melody: a real tune on the soprano channel, tiled to fill the section
-        if has_melody:
-            mel_notes = mel.parse_melody(str(mel_text))
-            mel_beats = sum(n.beats for n in mel_notes)
-            if mel_beats > 0:
-                key_pc, mode = _section_key(sec, seq)
-                relative = sec.get("melody_relative", "key")
-                chord_roots = (_chord_root_spans(seq, chord_len, sec_beats)
-                               if relative == "chord" else None)
-                reps = max(1, int(math.ceil(sec_beats / mel_beats)))
-                lo, hi = SOP_RANGE
-                realized = mel.realize_melody(
-                    mel_notes * reps, key_pc, mode, base_octave=5,
-                    lo=lo, hi=hi, relative=relative, chord_roots=chord_roots)
-                for when, dur, note in realized:
-                    if when >= sec_beats:
-                        break
-                    dur = min(dur, sec_beats - when)
-                    if dur > 0:
-                        events.append(Note(start + when, dur, "soprano", note))
-
-        # lead: motif-based hook on its own channel (full SATB underneath)
-        lead_cfg = sec.get("lead")
-        if isinstance(lead_cfg, dict):
-            key_pc, mode = _section_key(sec, seq)
-            lead_events = leadgen.build_lead_events(
-                _chord_spans(seq, chord_len, sec_beats),
-                key_pc, mode,
-                motif_text=lead_cfg.get("motif"),
-                density=float(lead_cfg.get("density", 0.5)),
-                rests=float(lead_cfg.get("rests", 0.3)),
-                register=str(lead_cfg.get("register", "high")),
-                rng=rng)
-            lead_prog = resolve_instrument(
-                str(lead_cfg.get("instrument", "sax")))
-            events.append(Program(start, "lead", lead_prog))
-            events += [Note(start + when, dur, "lead", note)
-                       for when, dur, note in lead_events]
-
-        cursor += sec_beats
-
-    return sort_events(events), cursor
+    return sort_events(events), start
 
 
 def intensity_lookup(spec: SongSpec):
