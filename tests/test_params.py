@@ -1,6 +1,6 @@
-"""params: the key presets behind ``--keys-preset``. The parser, argument
-normalization and song overrides are covered by test_seam.py and
-test_vamp.py."""
+"""params: the key presets behind ``--keys-preset``, and overriding a song's
+drums. The parser, argument normalization and the other song overrides are
+covered by test_seam.py and test_vamp.py."""
 
 import argparse
 import json
@@ -8,8 +8,11 @@ import json
 import pytest
 
 from musicgen import params
+from musicgen.arrangement import build_events, build_spec
 from musicgen.errors import InvalidPresetError
-from musicgen.params import load_key_presets, resolve_keys_preset
+from musicgen.events import DrumHits
+from musicgen.params import (
+    build_parser, load_key_presets, resolve_keys_preset, song_overrides_from_args)
 
 
 @pytest.fixture
@@ -81,3 +84,23 @@ def test_an_unknown_preset_is_an_error(presets_file):
     presets_file({})
     with pytest.raises(InvalidPresetError, match="Unknown keys preset 'nope'"):
         resolve_keys_preset(argparse.Namespace(keys=None, keys_preset="nope"))
+
+
+# --- overriding a song ------------------------------------------------------------
+
+@pytest.mark.parametrize("perc", [
+    {"main": "qb"}, {"main_key": "funk:4/4:med"}, {"stages": ["4:qb"]}])
+def test_no_perc_silences_however_a_song_chose_its_groove(perc):
+    args = build_parser().parse_args(["--no-perc"])
+    overrides = song_overrides_from_args(args, lambda dest: dest == "no_perc")
+    spec = build_spec({"defaults": {"perc": perc}, "sections": [{"name": "a", "keys": "C"}]},
+                      overrides=overrides)
+    assert not [e for e in build_events(spec)[0] if isinstance(e, DrumHits)]
+
+
+def test_clearing_a_songs_library_groove_plays_its_pattern():
+    args = build_parser().parse_args([])      # perc_main_key None, as the rack posts "none"
+    overrides = song_overrides_from_args(args, lambda dest: dest == "perc_main_key")
+    spec = build_spec({"defaults": {"perc": {"main": "wb", "main_key": "funk:4/4:med"}},
+                       "sections": [{"name": "a", "keys": "C", "bars": 1}]}, overrides=overrides)
+    assert len([e for e in build_events(spec)[0] if isinstance(e, DrumHits)]) == 1

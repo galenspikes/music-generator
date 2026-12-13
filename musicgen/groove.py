@@ -65,16 +65,9 @@ def groove_spec(args, rng=None, max_seconds: float | None = None) -> SongSpec:
         "progression": progression,
         "bars": beats / BEATS_PER_BAR,
         "voices": _voices(args),
-        "voicing": args.voicing,
-        "chord_interrupters": args.chord_interrupters,
-        "chord_fill_rate": args.chord_fill_rate,
     }
-    section["perc"] = {} if args.no_perc else section["perc"] | {
-        "main_key": args.perc_main_key,
-        "interrupter_keys": args.perc_intr_keys,
-        "stages": args.perc_stages,
-        "fill_curve": args.perc_fill_curve,
-    }
+    if args.no_perc:
+        section["perc"] = {}
     return SongSpec(
         title="groove",
         tempo=args.bpm,

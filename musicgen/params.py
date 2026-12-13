@@ -20,7 +20,7 @@ import threading
 from musicgen.errors import InvalidPresetError, SpecError
 from musicgen.paths import LIBRARY_DIR
 from musicgen.settings import SETTINGS, Choice, Flag, ListOf, Number, Text
-from musicgen.song_schema import from_song, to_song
+from musicgen.song_schema import NONE_BY_DEFAULT, from_song, to_song
 
 __all__ = [
     "KEY_PRESETS_PATH",
@@ -234,11 +234,11 @@ def song_overrides_from_args(args, include) -> dict:
     (:func:`args_from_song_defaults`).
     """
     values = {s.name: getattr(args, s.name) for s in SETTINGS if s.song and include(s.name)}
-    # None is "not set": keep the song's own. (For the pocket it means "none".)
+    # None is "not set": keep the song's own. For these it means "none".
     values = {name: value for name, value in values.items()
-              if value is not None or name == "perc_pocket"}
-    if getattr(args, "no_perc", False):
-        values["perc_main"] = ""  # explicit silence (gap-analysis I1)
+              if value is not None or name in NONE_BY_DEFAULT}
+    if getattr(args, "no_perc", False):  # no groove, however the song chooses one
+        values |= {"perc_main": "", "perc_main_key": None, "perc_stages": []}
     return to_song(values)
 
 

@@ -555,3 +555,69 @@ def test_bare_roots_cover_a_section_that_stops_mid_pass():
 
 def test_explicit_chords_are_one_pass_however_long_the_section():
     assert len(_chart(keys="C::maj7, F::maj7", repeat=8).chords) == 2
+
+
+# --- what a section can do that a groove can ----------------------------------
+
+def _drum_starts(song, note=None):
+    """When drums are hit (``note``'s, or any), per section."""
+    spec = A.build_spec(song)
+    events, _ = A.build_events(spec, random.Random(1))
+    return [e.when for e in events if isinstance(e, DrumHits)
+            and (note is None or any(h.note == note for h in e.hits))]
+
+
+def _perc_song(defaults, *sections):
+    return {"defaults": {"chord_length": "w", "perc": defaults},
+            "sections": [{"name": f"s{i}", "keys": "C::maj", "perc": perc}
+                         for i, perc in enumerate(sections)]}
+
+
+KICK, SNARE = 36, 38
+
+
+@pytest.mark.parametrize("inherited", [
+    {"main": "qb"}, {"main_key": "funk:4/4:med"}, {"stages": ["4:qb"]},
+    {"main": "qb", "main_key": "funk:4/4:med", "stages": ["4:qb"]}])
+@pytest.mark.parametrize("own, kicks, snares", [
+    ({"main": ""}, [], []), ({"main": "qc"}, [], [0.0, 1.0, 2.0, 3.0]),
+    ({"stages": ["4:hc"]}, [], [0.0, 2.0])])
+def test_a_sections_own_groove_replaces_the_inherited_one(inherited, own, kicks, snares):
+    song = _perc_song(inherited, own)
+    assert (_drum_starts(song, KICK), _drum_starts(song, SNARE)) == (kicks, snares)
+
+
+def test_a_library_groove_replaces_inherited_stages():
+    by_name = _drum_starts(_perc_song({"stages": ["4:hc"]}, {"main_key": "funk:4/4:med"}))
+    assert by_name == _drum_starts(_perc_song({}, {"main_key": "funk:4/4:med"})) != []
+
+
+def test_a_section_that_only_changes_the_fill_rate_keeps_the_groove():
+    assert _drum_starts(_perc_song({"stages": ["4:hb"]}, {"fill_rate": 0.1})) == [0.0, 2.0]
+
+
+def test_a_form_entry_can_replace_its_blocks_groove():
+    song = {"defaults": {"chord_length": "w"},
+            "blocks": {"a": {"keys": "C::maj", "perc": {"main_key": "funk:4/4:med"}}},
+            "form": [{"a": {"perc": {"main": "wb"}}}]}
+    assert _drum_starts(song) == [0.0]
+
+
+def test_intensity_scales_a_fill_curve():
+    sec = A.build_spec({"sections": [{"name": "a", "keys": "C", "dynamics": {"intensity": 0.5},
+                                      "perc": {"stages": ["4:qb"], "fill_curve": "0.2:1"}}]}).sections[0]
+    assert A._drums(sec, None, None).fill_curve == (0.1, 0.5)
+
+
+def test_a_dense_section_between_four_voice_ones_keeps_time():
+    spec = A.build_spec({"defaults": {"chord_length": "w"}, "sections": [
+        {"name": "a", "keys": "C::maj9"}, {"name": "b", "keys": "C::maj9", "voicing": "dense"},
+        {"name": "c", "keys": "C::maj9"}]})
+    starts = {}
+    for track in A.build_midi(spec).mid.tracks:
+        when = 0
+        for msg in track:
+            when += msg.time
+            if msg.type == "note_on" and msg.velocity:
+                starts.setdefault(when / 480, set()).add(msg.channel)
+    assert starts == dict.fromkeys((0.0, 4.0, 8.0), {0, 1, 2, 3})

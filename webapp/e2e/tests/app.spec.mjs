@@ -164,10 +164,10 @@ test.describe("web instrument", () => {
     const field = (name) => page.locator(".param",
       { has: page.getByText(name, { exact: true }) }).locator("> fieldset");
     await expect(page.locator(".rack-note")).toBeVisible();
-    for (const name of ["keys", "seconds", "voicing"]) {
+    for (const name of ["keys", "seconds", "random roots"]) {
       await expect(field(name)).toHaveJSProperty("disabled", true);
     }
-    for (const name of ["chords", "seed", "swing"]) {
+    for (const name of ["chords", "seed", "swing", "voicing", "perc main key"]) {
       await expect(field(name)).toHaveJSProperty("disabled", false);
     }
 

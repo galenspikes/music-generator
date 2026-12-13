@@ -44,6 +44,11 @@ class TestWhatIsWrong:
         (section(chord_length="Z"), "Section 'A': chord_length: 'Z' isn't one of"),
         (section(mix={"sopranoo": {"vol": 3}}), "Section 'A': mix.sopranoo isn't a setting."),
         (section(perc={"interrupters": "qb,qc"}), "Section 'A': perc.interrupters should be a list"),
+        (section(perc={"main_key": "funk:4/4:mde"}),
+         "Section 'A': perc.main_key: 'funk:4/4:mde' isn't in the percussion library. Did you mean 'funk:4/4:med'?"),
+        (section(perc={"interrupter_keys": ["fils:4/4:tomrim"]}),
+         "Section 'A': perc.interrupter_keys #1: 'fils:4/4:tomrim' isn't in the percussion library."),
+        (section(voicing="dens"), "Section 'A': voicing: 'dens' isn't one of satb, dense."),
         (section(perc={"pocket": {"c": "late"}}), "Section 'A': perc.pocket.c should be a number, not 'late'."),
         (section(tempo="fast"), "Section 'A': tempo should be a number, not 'fast'."),
         (section(tempo=True), "Section 'A': tempo should be a number, not True."),
@@ -148,7 +153,7 @@ class TestTheSharedSettings:
         # except the chord families a bare root draws from, and their order
         defaults = from_song(BASE_DEFAULTS)
         differ = {s.name for s in SETTINGS if s.song and defaults[s.name] != (
-            s.default if s.default is not None or s.name == "perc_pocket" else
+            s.default if s.default is not None or s.name in song_schema.NONE_BY_DEFAULT else
             "" if isinstance(s.kind, Text) else [])}
         assert differ == {"chords", "chords_order"}
 
@@ -162,7 +167,10 @@ class TestTheSharedSettings:
             "bpm": 90, "instrument": "organ", "voice_instrument": ["bass=slapbass"],
             "bass_style": "walking", "bass_step": 1.0, "counterpoint_step": 0.25,
             "chords": ["ninths"], "perc_main": "qb", "perc_interrupters": ["qc"],
-            "perc_pocket": "c:0.03", "swing": 0.3}
+            "perc_pocket": "c:0.03", "swing": 0.3, "voicing": "dense",
+            "chord_interrupters": ["ec,er"], "chord_fill_rate": 0.5,
+            "perc_main_key": "funk:4/4:med", "perc_intr_keys": ["fills:4/4:tomrim"],
+            "perc_stages": ["4:qb"], "perc_fill_curve": "0:1"}
         back = from_song(to_song(values))
         assert {name: back[name] for name in values} == values
 
@@ -178,6 +186,9 @@ class TestWhatIsFine:
         {"instrument": 33, "voices": {"bass": "Electric Bass (finger)"}, "tempo": "96"},
         {"mode": "Dorian", "feel": "Funk", "key": "Am"},
         {"transition": {"fill": 1.5}}, {"transition": {"fill": "2bars"}},
+        {"perc": {"main_key": None, "interrupter_keys": None, "stages": None, "fill_curve": ""}},
+        {"perc": {"main_key": "funk:4/4:med", "stages": ["4:qb|qc"], "fill_curve": "0:1"}},
+        {"voicing": "dense", "chord_interrupters": [], "chord_fill_rate": 0},
         {"perc": {"pocket": "c:0.03"}}, {"perc": {"pocket": {"c": 0.03}}},
     ])
     def test_accepted(self, settings):
@@ -204,7 +215,7 @@ class TestTheDocs:
         text = Path("docs/reference/song-format.md").read_text()
         named = set(re.findall(r"`([a-z_]+)`", text))
         nested = {"style", "step", "lock_kick", "main", "interrupters", "fill_rate", "ghost_rate",
-                  "ghost_note", "pocket", "suspension_prob", "anticipation_prob", "motif", "density",
+                  "ghost_note", "pocket", "main_key", "interrupter_keys", "stages", "fill_curve", "suspension_prob", "anticipation_prob", "motif", "density",
                   "rests", "register", "intensity", "fill", "crash", "seconds",
                   *song_schema.MIX_CONTROLS}
         assert (set(SONG) | set(DEFAULTS) | set(SECTION) | nested) - named == set()

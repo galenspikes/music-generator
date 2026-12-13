@@ -279,6 +279,43 @@ All three are also available on the flat `--keys` CLI path:
 `--bass-lock-kick`, `--perc-ghost-rate`, `--perc-ghost-note`,
 `--perc-pocket "c:0.03"`.
 
+## Library grooves, drum stages, broken-up chords, dense chords
+
+Everything a groove can do with its drums and chords, a section can too:
+
+```yaml
+defaults:
+  perc: { main_key: "funk:4/4:med", fill_rate: 0.1 }
+sections:
+  - name: intro
+    keys: "C::maj7, F::maj7"
+    perc: { main: "" }                       # no drums here
+  - name: build
+    keys: "C::maj7, F::maj7"
+    bars: 8
+    perc:
+      stages: ["8:qb,er,eg", "16:qb,eg,qc,eg|sc,sc,sc,sc"]
+      fill_curve: "0:0.5"
+    chord_interrupters: ["ec,er,sc,sr"]
+    chord_fill_rate: 0.3
+  - name: wide
+    keys: "C::maj9, F::maj9"
+    voicing: dense
+```
+
+- **`perc.main_key`** plays a groove from `library/percussion_library.json` by
+  name, with its fills.
+- **`perc.stages`** change the drums within a section: each is
+  `beats:groove|fill`. **`perc.fill_curve`** ramps how often fills come, from the
+  first stage to the last.
+- **`chord_interrupters`** are rhythms that break up the chords, and
+  **`chord_fill_rate`** is how often one comes.
+- **`voicing: dense`** sounds every chord tone, shared out among the four voices.
+  It has no separate bass line. A `melody` still gets the soprano to itself.
+
+A section that chooses its own groove, in any of these ways or with `main`,
+replaces the one from `defaults`.
+
 ## Feel presets
 
 Instead of tuning swing/ghosts/pocket/bass-lock individually, name a *feel*

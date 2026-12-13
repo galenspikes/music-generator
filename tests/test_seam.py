@@ -130,7 +130,8 @@ def test_song_overrides_only_set_flag_contributes():
 
 def test_every_setting_a_song_has_can_override_it():
     args = build_parser().parse_args(
-        ["--perc-main", "qk", "--perc-interrupters", "qc", "--counterpoint-step", "1"])
+        ["--perc-main", "qk", "--perc-interrupters", "qc", "--counterpoint-step", "1",
+         "--perc-interrupter-keys", "funk:4/4:med", "--perc-stages", "4:qk"])
     ov = song_overrides_from_args(args, lambda dest: True)
     for setting in SETTINGS:
         if setting.song:

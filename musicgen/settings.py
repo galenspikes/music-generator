@@ -122,7 +122,7 @@ SETTINGS: tuple[Setting, ...] = (
     Setting("song", Text(), None,
             "Path to a song file (YAML): an arrangement of sections. Flags for "
             "settings a song also has (tempo, instrument, swing...) replace its "
-            "defaults; chords, length and the other groove settings don't apply."),
+            "defaults; the ones that choose a groove's chords and length don't apply."),
 
     # --- harmony ---
     Setting("keys", Text(), None,
@@ -189,7 +189,7 @@ SETTINGS: tuple[Setting, ...] = (
     Setting("chord_interrupters", ListOf(), [],
             "Rhythm motifs like 'ec,er,sc' that break up the chord changes; how "
             "often is the chord fill rate.",
-            Rack("Harmony")),
+            Rack("Harmony"), song="chord_interrupters"),
     Setting("satb_style", Choice(SATB_STYLES), HOME.satb_style,
             "How the four voices move. Static = hold one voicing while the chord "
             "stays (no wobble). Block = re-voice every hit. Counterpoint / arpeggio "
@@ -199,7 +199,7 @@ SETTINGS: tuple[Setting, ...] = (
             "SATB = clean 4-voice harmony. Dense = sounds every chord tone across "
             "the register (lush 11ths/13ths, clusters) on one timbre: richer and "
             "more complex.",
-            Rack("Voicing")),
+            Rack("Voicing"), song="voicing"),
     Setting("counterpoint_step", Number(0.1), 0.5,
             "How fast counterpoint and arpeggio lines move, in beats per note: "
             "lower is faster and busier.",
@@ -231,18 +231,19 @@ SETTINGS: tuple[Setting, ...] = (
     Setting("perc_main_key", Text(), None,
             "A named groove from the percussion library, instead of typing a "
             "pattern.",
-            Rack("Percussion")),
+            Rack("Percussion"), song="perc.main_key"),
     Setting("perc_intr_keys", ListOf(), None,
             "Percussion-library grooves whose fills join the interrupters (e.g. "
             "funk:4/4:med).",
-            Rack("Percussion"), flag="--perc-interrupter-keys"),
+            Rack("Percussion"), song="perc.interrupter_keys",
+            flag="--perc-interrupter-keys"),
     Setting("perc_stages", ListOf(), None,
             "Percussion that changes as the piece goes: stages like "
             "'16:sh,sh,skh,sh|qk,er,qs,er' (beats:groove|fill) or '@grooveA'.",
-            Rack("Percussion")),
+            Rack("Percussion"), song="perc.stages"),
     Setting("perc_fill_curve", Text(), None,
             "A ramp 'start:end' (0-1) for the fill rate across the perc stages.",
-            Rack("Percussion")),
+            Rack("Percussion"), song="perc.fill_curve"),
     Setting("perc_ghost_rate", _SHARE, 0.0,
             "Chance (0-1) that a 16th with no drum hit gets a quiet ghost note.",
             _share_knob("Percussion"), song="perc.ghost_rate"),
@@ -271,7 +272,7 @@ SETTINGS: tuple[Setting, ...] = (
     Setting("chord_fill_rate", _SHARE, HOME.chord_fill_rate,
             "0 = every chord plays straight; higher = chord interrupter motifs break "
             "up the changes more often.",
-            _share_knob("Harmony")),
+            _share_knob("Harmony"), song="chord_fill_rate"),
 
     # --- the run ---
     Setting("seconds", Number(1.0), 60.0,

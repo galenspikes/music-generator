@@ -214,7 +214,9 @@ class TestGenerateSong:
     SONG = yaml.safe_dump({
         "defaults": {"satb": "counterpoint", "chord_length": "q",
                      "bass": {"style": "walking"},
+                     "chord_interrupters": ["ec,er"], "chord_fill_rate": 0.5,
                      "perc": {"main": "qb, qr, qc, qr", "interrupters": ["eb,eb,eb,eb"],
+                              "stages": ["8:qb,qg|eg,eg"],
                               "fill_rate": 0.5, "ghost_rate": 0.5}},
         "sections": [{"name": "A", "keys": "C, F, G, Am", "bars": 8}]})
     # ...and a different value for every control.
@@ -223,7 +225,7 @@ class TestGenerateSong:
         "keys_preset": "modal_g_eb_gm_long", "chords": ["quartal"], "chords_order": "random",
         "instrument": "organ", "voice_instrument": ["bass=organ"], "bass_style": "root",
         "bass_step": 0.25, "bass_lock_kick": True, "bpm": 90, "chord_len": "h",
-        "chord_interrupters": ["er,ec"], "satb_style": "block", "voicing": "dense",
+        "chord_interrupters": ["sr,sc"], "satb_style": "block", "voicing": "dense",
         "counterpoint_step": 1.0, "counterpoint_suspension_prob": 0.9,
         "counterpoint_anticipation_prob": 0.9, "perc_main": "qc, qb", "no_perc": True,
         "perc_interrupters": ["qc,qc"], "perc_main_key": "funk:4/4:med",
@@ -236,7 +238,7 @@ class TestGenerateSong:
 
     def test_the_rack_says_which_controls_change_a_song(self):
         rack = {**{p["name"]: p["default"] for p in parameter_schema()},
-                **song_values(yaml.safe_load(self.SONG)), "song_yaml": self.SONG, "seed": 4}
+                **song_values(yaml.safe_load(self.SONG)), "song_yaml": self.SONG, "seed": 5}
         assert set(self.CHANGES) == {p["name"] for p in parameter_schema()}
         untouched = api.generate(rack).midi
         works = {name for name, value in self.CHANGES.items()

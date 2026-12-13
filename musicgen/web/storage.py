@@ -254,20 +254,28 @@ def load_preset(name: str) -> dict:
     spec = data.get("spec") or {}
     if spec.get("perc_lib") and not Path(spec["perc_lib"]).is_file():
         spec = {k: v for k, v in spec.items() if k != "perc_lib"}  # from another machine
-    return spec if data.get("version", 1) >= 2 else _upgrade_preset(spec)
+    return _upgrade_preset(spec, data.get("version", 1))
 
 
-# Version 2 (December 2026): these controls now change a song. Before, they did
-# nothing to one, so a preset of a song holds whatever the rack had at the time.
-_PRESET_VERSION = 2
-_CONNECTED_IN_V2 = (
-    "chords", "chords_order", "counterpoint_step", "counterpoint_suspension_prob",
-    "counterpoint_anticipation_prob", "perc_interrupters")
+# The controls that began to change a song with each version of the preset file
+# (both December 2026). Before, they did nothing to one, so an older preset of a
+# song holds whatever the rack had at the time.
+_CONNECTED_IN = {
+    2: ("chords", "chords_order", "counterpoint_step", "counterpoint_suspension_prob",
+        "counterpoint_anticipation_prob", "perc_interrupters"),
+    3: ("voicing", "chord_interrupters", "chord_fill_rate", "perc_main_key", "perc_intr_keys",
+        "perc_stages", "perc_fill_curve"),
+}
+_PRESET_VERSION = max(_CONNECTED_IN)
 
 
-def _upgrade_preset(spec: dict) -> dict:
-    """A version 1 preset's spec, with the song's own values for the controls
-    that had no effect on it, so it sounds as it did when it was saved."""
+def _upgrade_preset(spec: dict, version: int) -> dict:
+    """The spec of a preset saved as ``version``, with the song's own values for
+    the controls that had no effect on it, so it sounds as it did then."""
+    had_no_effect = [name for since, names in _CONNECTED_IN.items() if since > version
+                     for name in names]
+    if not had_no_effect:
+        return spec
     try:
         text = spec.get("song_yaml") or (
             song_file(spec["song"]).read_text(encoding="utf-8") if spec.get("song") else None)
@@ -276,7 +284,7 @@ def _upgrade_preset(spec: dict) -> dict:
         own = song_values(yaml.safe_load(text))
     except (AttributeError, OSError, StorageError, TypeError, ValueError, yaml.YAMLError):
         return spec  # no song to read: generating says what is wrong with it
-    return {**spec, **{name: own[name] for name in _CONNECTED_IN_V2}}
+    return {**spec, **{name: own[name] for name in had_no_effect}}
 
 
 def save_preset(name: str, spec: dict, title: str = "", description: str = "") -> dict:
