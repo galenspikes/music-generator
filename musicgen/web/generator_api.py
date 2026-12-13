@@ -160,7 +160,7 @@ def _generate_impl(spec: dict) -> GenerationResult:
         # doesn't mean the user touched it: only a value that differs from the
         # song's own overrides it.
         raw = arrangement.parse_song(song_yaml_text or _song_text(args.song))
-        check_song(raw)  # before reading its values
+        check_song(raw, args.perc_lib)  # before reading its values
         own = namespace_from_spec(song_values(raw))
 
         def changed(dest: str) -> bool:
@@ -170,7 +170,8 @@ def _generate_impl(spec: dict) -> GenerationResult:
             raw, vel_mode_chords=args.velocity_mode_chords,
             vel_mode_drums=args.velocity_mode_drums,
             overrides=song_overrides_from_args(args, changed),
-            no_perc=args.no_perc)
+            no_perc=args.no_perc,
+            library=args.perc_lib)
         return _render(piece, "song", warnings, rng, drum_map)
 
     # ----- a groove -----

@@ -110,10 +110,10 @@ class SongSpec:
     pan_spread: float = 0.0
     with_lead: bool = False  # any section carries a lead -> MidiOut 5th voice
     warnings: list[str] = field(default_factory=list)  # numbers moved to a limit
+    perc_library: str | None = None  # grooves to look up by name; None: the bundled ones
     # Only a groove changes these:
     split_stems: bool = True        # each voice on its own channel
     block_chords: bool = False      # strike a chord as one event, at one velocity
-    perc_library: str | None = None  # grooves to look up by name; None: the bundled ones
 
 
 def _expand_form(raw: dict) -> list[dict]:
@@ -228,7 +228,8 @@ def build_spec(raw: dict,
                vel_mode_chords: str = "human",
                vel_mode_drums: str = "human",
                overrides: dict | None = None,
-               no_perc: bool = False) -> SongSpec:
+               no_perc: bool = False,
+               library: str | None = None) -> SongSpec:
     """Validate a raw song dict and resolve per-section configs (merged over
     the song's defaults).
 
@@ -236,7 +237,8 @@ def build_spec(raw: dict,
     per-section explicit values — so a section that hard-codes
     ``instrument: saw`` keeps its saw even when the caller overrides the
     default instrument. ``no_perc`` is the exception: it silences the drums of
-    every section, whatever the section says.
+    every section, whatever the section says. ``library`` is the percussion
+    library that grooves are named from (default: the bundled one).
 
     A song may define sections directly (``sections: [...]``) or via a DRY
     ``blocks`` + ``form`` pair (define each section once, sequence by name;
@@ -247,7 +249,7 @@ def build_spec(raw: dict,
     duration, trimming the final repeat to land exactly on target (see
     :func:`_extend_to_length`).
     """
-    raw, warnings = check_song(raw)
+    raw, warnings = check_song(raw, library)
     defaults = resolve_defaults(raw)
     sections_raw = _expand_form(raw) if raw.get("form") else raw.get("sections")
     if not (sections_raw and isinstance(sections_raw, list)):
@@ -301,6 +303,7 @@ def build_spec(raw: dict,
         pan_spread=float(defaults.get("pan_spread", 0.0) or 0.0),
         with_lead=any(isinstance(s.get("lead"), dict) for s in sections),
         warnings=warnings,
+        perc_library=library,
     )
 
 
@@ -320,7 +323,8 @@ def load_spec(path: str,
               vel_mode_chords: str = "human",
               vel_mode_drums: str = "human",
               overrides: dict | None = None,
-              no_perc: bool = False) -> SongSpec:
+              no_perc: bool = False,
+              library: str | None = None) -> SongSpec:
     """:func:`build_spec` for the song file at ``path``."""
     try:
         text = Path(path).read_text(encoding="utf-8")
@@ -328,7 +332,8 @@ def load_spec(path: str,
         raise errors.InvalidSongError(f"Can't read the song {path}: {exc.strerror}.") from exc
     except UnicodeDecodeError as exc:
         raise errors.InvalidSongError(f"The song {path} isn't a text file.") from exc
-    return build_spec(parse_song(text, f"The song {path}"), vel_mode_chords, vel_mode_drums, overrides, no_perc)
+    return build_spec(parse_song(text, f"The song {path}"), vel_mode_chords,
+                      vel_mode_drums, overrides, no_perc, library)
 
 
 def _pocket_offsets(cfg, drum_map: dict[str, int] | None = None) -> dict[int, float]:

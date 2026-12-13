@@ -231,7 +231,9 @@ SETTINGS: tuple[Setting, ...] = (
             Rack("Percussion"), song="perc.interrupters"),
     Setting("perc_lib", Text(), None,
             "Path to a percussion library (JSON) to use instead of "
-            "library/percussion_library.json."),
+            "library/percussion_library.json: the grooves you can name, and any "
+            "drum letters it changes.",
+            with_song=True),
     Setting("perc_main_key", Text(), None,
             "A named groove from the percussion library, instead of typing a "
             "pattern.",

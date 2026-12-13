@@ -110,7 +110,8 @@ def _run(ap, args):
             vel_mode_chords=args.velocity_mode_chords,
             vel_mode_drums=args.velocity_mode_drums,
             overrides=song_overrides_from_args(args, is_set),
-            no_perc=args.no_perc)
+            no_perc=args.no_perc,
+            library=args.perc_lib)
         slug = Path(args.song).stem
         settings = {name: value for name, value in vars(args).items() if is_set(name)}
     else:
