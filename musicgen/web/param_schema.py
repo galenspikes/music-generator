@@ -71,6 +71,7 @@ def parameter_schema() -> list[dict]:
             "help": setting.help,
             "group": rack.panel,
             "control": rack.control or control,
+            "applies_to_songs": setting.applies_to_songs,
         }
         travel = {"min": rack.low, "max": rack.high, "step": rack.step,
                   "multiline": rack.multiline or None}

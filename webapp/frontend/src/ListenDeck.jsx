@@ -12,7 +12,7 @@ const QUICK_CHARTS = [
 /** The Listen tab: the player, piano roll and stems. Always mounted (hidden on
  *  other tabs) because the players live here: a take keeps playing while you
  *  edit, and the hidden preview player auditions instruments. */
-export default function ListenDeck({ hidden, generation, previewPlayerRef, soundFontUrl, onChart }) {
+export default function ListenDeck({ hidden, generation, previewPlayerRef, soundFontUrl, isSong, onChart }) {
   const { playerRef, vizRef, envelope, tracks, downloadUrl } = generation;
   return (
     <section className={"deck" + (hidden ? " tab-hidden" : "")}>
@@ -36,7 +36,8 @@ export default function ListenDeck({ hidden, generation, previewPlayerRef, sound
       </div>
       <div className="presets">
         {QUICK_CHARTS.map((c) => (
-          <button key={c.label} className="preset" title={c.keys}
+          <button key={c.label} className="preset" disabled={isSong}
+            title={isSong ? "A song has its own chords. Press + New to start a groove." : c.keys}
             onClick={() => onChart(c.keys)}>{c.label}</button>
         ))}
       </div>

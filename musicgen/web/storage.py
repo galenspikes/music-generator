@@ -230,7 +230,30 @@ def load_preset(name: str) -> dict:
         raise StorageError(f"Failed to load preset '{name}': {e}") from e
     if not isinstance(data, dict):
         raise StorageError(f"Failed to load preset '{name}': not a preset file")
-    return data.get("spec", {})
+    spec = data.get("spec", {})
+    return spec if data.get("version", 1) >= 2 else _upgrade_preset(spec)
+
+
+# Version 2 (December 2026): these controls now change a song. Before, they did
+# nothing to one, so a preset of a song holds whatever the rack had at the time.
+_PRESET_VERSION = 2
+_CONNECTED_IN_V2 = (
+    "chords", "chords_order", "counterpoint_step", "counterpoint_suspension_prob",
+    "counterpoint_anticipation_prob", "perc_interrupters")
+
+
+def _upgrade_preset(spec: dict) -> dict:
+    """A version 1 preset's spec, with the song's own values for the controls
+    that had no effect on it, so it sounds as it did when it was saved."""
+    try:
+        text = spec.get("song_yaml") or (
+            Path(spec["song"]).read_text(encoding="utf-8") if spec.get("song") else None)
+        if not text:
+            return spec  # a groove: they always worked
+        own = song_values(yaml.safe_load(text))
+    except (AttributeError, OSError, TypeError, ValueError, yaml.YAMLError):
+        return spec  # no song to read: generating says what is wrong with it
+    return {**spec, **{name: own[name] for name in _CONNECTED_IN_V2}}
 
 
 def save_preset(name: str, spec: dict, title: str = "", description: str = "") -> dict:
@@ -242,6 +265,7 @@ def save_preset(name: str, spec: dict, title: str = "", description: str = "") -
         "title": title or name,
         "description": description,
         "spec": spec,
+        "version": _PRESET_VERSION,
         "saved": datetime.now().isoformat(),
     }
 

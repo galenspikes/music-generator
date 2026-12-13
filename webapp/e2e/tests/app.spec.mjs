@@ -155,6 +155,30 @@ test.describe("web instrument", () => {
     expect(Math.abs(seconds - length)).toBeLessThanOrEqual(2);
   });
 
+  test("with a song loaded, controls that don't apply are greyed out and the rest change it", async ({ page }) => {
+    await bootApp(page, "/app/"); // the opening song
+    await expect.poll(() => playerNotes(page)).toBeGreaterThan(0);
+    await expect(page.locator(".preset").first()).toBeDisabled(); // the quick charts
+    await page.locator(".tabbar .tab", { hasText: "Editor" }).click();
+    const field = (name) => page.locator(".param",
+      { has: page.getByText(name, { exact: true }) }).locator("> fieldset");
+    await expect(page.locator(".rack-note")).toBeVisible();
+    for (const name of ["keys", "seconds", "voicing"]) {
+      await expect(field(name)).toHaveJSProperty("disabled", true);
+    }
+    for (const name of ["chords", "seed", "swing"]) {
+      await expect(field(name)).toHaveJSProperty("disabled", false);
+    }
+
+    const before = await player(page).evaluate((el) => el.src);
+    await field("chords order").getByRole("button", { name: "random" }).click();
+    await expect.poll(() => player(page).evaluate((el) => el.src)).not.toBe(before);
+
+    await page.getByRole("button", { name: "+ New" }).click(); // a groove: all of it applies
+    await expect(page.locator(".rack-note")).toHaveCount(0);
+    await expect(field("keys")).toHaveJSProperty("disabled", false);
+  });
+
   test("a saved preset persists on this device across a reload", async ({ page }) => {
     await bootApp(page, "/app/");
     await page.getByRole("button", { name: "Save", exact: true }).first().click();

@@ -19,9 +19,10 @@ const GROUP_ACCENT = {
  *  only the picked group's panel shows, with a module picker to switch.
  *
  *  `view` = { collapsed: {group: bool}, module } is kept by the caller, so it
- *  survives switching tabs. `ctx` carries what the special editors need:
+ *  survives switching tabs. While a song is loaded (`isSong`), the parameters
+ *  that don't apply to songs are greyed out. `ctx` carries what the special editors need:
  *  { vocab, preview }. */
-export default function EditorRack({ params, spec, setField, view, onViewChange, ctx }) {
+export default function EditorRack({ params, spec, isSong, setField, view, onViewChange, ctx }) {
   const isPhone = useMediaQuery("(max-width: 640px)");
   const grouped = useMemo(() => {
     const by = {};
@@ -35,12 +36,19 @@ export default function EditorRack({ params, spec, setField, view, onViewChange,
 
   return (
     <>
+      {isSong && (
+        <p className="rack-note">
+          A song is loaded. It has its own chords and section lengths, so the greyed-out
+          controls don't apply. Press + New to start a groove, where they all do.
+        </p>
+      )}
       <main className="modules">
         {grouped.filter(([group]) => !isPhone || group === view.module).map(([group, ps]) => (
           <Panel key={group} group={group} accent={GROUP_ACCENT[group] || "#9aa4b8"}
             collapsed={!!view.collapsed[group]} onToggle={() => toggle(group)}>
             {ps.map((p) => (
-              <Param key={p.name} param={p} value={spec[p.name]} onChange={setField(p.name)} ctx={ctx} />
+              <Param key={p.name} param={p} value={spec[p.name]} onChange={setField(p.name)}
+                off={isSong && !p.applies_to_songs} ctx={ctx} />
             ))}
           </Panel>
         ))}

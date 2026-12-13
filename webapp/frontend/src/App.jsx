@@ -116,8 +116,8 @@ export default function App() {
     return <div className="boot">{bootError ? `error: ${bootError}` : "booting the rack…"}</div>;
   }
 
-  // Songs have their own per-section lengths, so `seconds` plays no part in
-  // them: the Engine panel shows the song's real length instead.
+  // A song brings its own chords and lengths, so the controls for those are
+  // greyed out while one is loaded. `seconds` shows the song's real length.
   const isSong = !!(spec.song || spec.song_yaml);
   const shownSpec = isSong && takeSeconds ? { ...spec, seconds: takeSeconds } : spec;
 
@@ -137,7 +137,7 @@ export default function App() {
 
       <ListenDeck hidden={tab !== "listen"} generation={generation}
         previewPlayerRef={preview.playerRef} soundFontUrl={soundBank.url}
-        onChart={patch.setField("keys")} />
+        isSong={isSong} onChart={patch.setField("keys")} />
 
       {tab === "library" && (
         <LibraryPage library={library} filter={libraryFilter} onFilterChange={setLibraryFilter}
@@ -146,7 +146,7 @@ export default function App() {
       )}
 
       {tab === "editor" && (
-        <EditorRack params={params} spec={shownSpec} setField={patch.setField}
+        <EditorRack params={params} spec={shownSpec} isSong={isSong} setField={patch.setField}
           view={rackView} onViewChange={setRackView} ctx={{ vocab, preview }} />
       )}
 
@@ -161,7 +161,7 @@ export default function App() {
         />
       )}
 
-      {tab === "docs" && <Docs spec={spec} setField={patch.setField} setTab={setTab} />}
+      {tab === "docs" && <Docs spec={spec} isSong={isSong} setField={patch.setField} setTab={setTab} />}
 
       {showSave && (
         <SavePresetDialog spec={spec} onClose={() => setShowSave(false)}
