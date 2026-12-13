@@ -166,6 +166,20 @@ test.describe("web instrument", () => {
     await page.locator(".tabbar .tab", { hasText: "Library" }).click();
     await expect(page.locator(".lib-row", { hasText: "E2E Groove" })).toBeVisible();
   });
+
+  test("an out-of-range setting plays at the nearest limit, and says so", async ({ page }) => {
+    await bootApp(page, "/app/");
+    await page.locator(".song-actions input[type=file]").setInputFiles({
+      name: "too-fast.json", mimeType: "application/json",
+      buffer: Buffer.from(JSON.stringify({
+        name: "Too Fast", controls: { keys: "C::maj7", seconds: 4, bpm: 5000 },
+      })),
+    });
+    await expect(page.locator(".toast-warning"))
+      .toContainText("bpm: 5000 is above the maximum, using 960.");
+    await expect.poll(() => player(page).evaluate(
+      (el) => Math.round(el.noteSequence?.tempos?.[0]?.qpm ?? 0))).toBe(960);
+  });
 });
 
 test("the first visit shows the welcome, once", async ({ page }) => {

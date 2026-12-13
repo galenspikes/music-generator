@@ -57,7 +57,8 @@ these rules.
 | **`midiout`** | The `MidiOut` writer — mido-backed Type-1 serializer with stem splitting, humanisation, drum/chord scheduling. | notes, percussion.tokens |
 | **`composition`** | `build_progression` + the chord families (`CHORD_FAMILIES`), `build_chord_timeline`, `build_dense_timeline`, `build_harmony_events`. | notes, chord_tokens, voicing |
 | **`events`** | The event stream every render path produces: the event types (`Tempo`, `Program`, `Control`, `Note`, `BlockChord`, `DenseChord`, `DrumHits`, and `Rest`, which states each lane's silences), swing, and `render_events`, which dispatches events onto a `MidiOut`. | midiout |
-| **`params`** | The parameter set (`build_parser`, also the web API's schema source) and spec resolution shared by every front end: `--vamp`, guardrails (`apply_arg_normalization`), key presets, song overrides, the CLI's "was this flag set?" predicate. | errors, notes, voicing |
+| **`settings`** | The one table of generation settings (`SETTINGS`): each one's kind, default, limits, help text and place on the web rack. The CLI's flags and the web controls are both made from it. `clamp_settings` moves an out-of-range number to the nearest limit and returns a warning. | errors, suggest, ground, notes, composition, voicing |
+| **`params`** | The CLI parser made from that table (`build_parser`), and spec resolution shared by every front end: `--vamp`, settings that depend on each other (`apply_arg_normalization`), key presets, song overrides, the CLI's "was this flag set?" predicate. | settings, errors, paths |
 | **`flat_render`** | `build_flat_midi`: one chord chart + one groove looped to a length, the non-song render path. | composition, events, midiout, percussion, chord_tokens |
 
 Key entry points:
@@ -108,9 +109,9 @@ What the web backend builds on, one module per job. Nothing else in
 - **`generator_api`** → params, flat_render, arrangement and the modules
   below. The **API seam**: `generate(spec)` / `validate(spec)` /
   `generate_song(doc)`, in memory, sharing one render path with the CLI.
-- **`param_schema`** → params, arrangement. Spec ↔ CLI flags by introspection,
-  a song's own value for each of them (`song_values`), and
-  the UI's parameter list (`HIDDEN_PARAMS`, `PARAM_ANNOTATIONS`).
+- **`param_schema`** → settings, params, arrangement. A JSON spec → the engine's
+  namespace, a song's own value for each setting (`song_values`), and
+  the UI's parameter list (every setting with a place on the rack).
 - **`results`** → notes. The result types and their serializer.
 - **`generation_errors`** → errors, percussion. `GenerationError` and
   the classifier that adds a code and a suggestion to every failure.
@@ -184,6 +185,9 @@ musicgen.web         │          generator_api ──► param_schema, results,
                                 ▼
 render paths     flat_render         arrangement ──► song_schema, lead, melody, feel
                      │    params          │
+                     │       │            │
+                     │       ▼            │
+                     │    settings        │
                      └────────┬───────────┘
                               ▼
 engine        composition ──► chord_tokens, voicing    events ──► midiout

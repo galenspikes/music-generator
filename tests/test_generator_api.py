@@ -219,17 +219,16 @@ class TestGenerateErrors:
         err = failure({"keys": "C", "perc_stages": ["x:qb"]})
         assert str(err).startswith("ValueError: Bad perc stage length")
 
-    @pytest.mark.parametrize("spec, code", [
-        ({"seconds": -1.5}, "ERR_ARG_001"),
-        ({"seconds": 0}, "ERR_ARG_001"),
-        ({"seconds": 10**6}, "ERR_ARG_001"),
-        ({"seconds": 4, "bpm": 0}, "ERR_ARG_002"),
-        ({"seconds": 4, "bpm": 12862}, "ERR_ARG_002"),
-    ])
-    def test_length_and_tempo_are_bounded(self, spec, code):
+    @pytest.mark.parametrize("spec, seconds, warning", [
         # found by fuzzing: seconds=-1.5 used to 'succeed' with a negative duration
-        err = failure({"keys": "C", **spec})
-        assert (err.error_type, err.code) == ("invalid_argument", code)
+        ({"seconds": -1.5}, 1, "seconds: -1.5 is below the minimum, using 1."),
+        ({"seconds": 10**6}, 600, "seconds: 1e+06 is above the maximum, using 600."),
+        ({"seconds": 4, "bpm": 0}, 4, "bpm: 0 is below the minimum, using 20."),
+        ({"seconds": 4, "swing": 5}, 4, "swing: 5 is above the maximum, using 0.75."),
+    ])
+    def test_out_of_range_plays_at_the_limit_with_a_warning(self, spec, seconds, warning):
+        r = api.generate({"keys": "C", "seed": 1, **spec})
+        assert (r.duration_seconds, r.warnings) == (seconds, [warning])
 
     def test_the_bounds_themselves_are_allowed(self):
         assert api.generate({"keys": "C", "seconds": 600, "bpm": 40, "seed": 1}

@@ -2,27 +2,24 @@
 # https://github.com/galenspikes/music-generator
 """The generation parameters: what a spec can say, and how it is resolved.
 
-One definition serves every front end. :func:`build_parser` is the full
-parameter set (the CLI parses ``argv`` with it; the web API introspects it
-to build its schema and coerces specs through it). The helpers here resolve
-a parsed spec before rendering — ``--vamp`` expansion, the shared guardrails
-(:func:`apply_arg_normalization`), song-arrangement overrides, key presets —
-and take an ``is_set(dest)`` predicate so each front end decides what counts
+The settings themselves are defined in :mod:`musicgen.settings`;
+:func:`build_parser` turns that table into the CLI's flags. The helpers here
+resolve a parsed spec before rendering — ``--vamp`` expansion, settings that
+depend on each other (:func:`apply_arg_normalization`), song-arrangement
+overrides, key presets — and take an ``is_set(dest)`` predicate so each front end decides what counts
 as explicitly set (CLI: the flag is in ``argv``; API: the key is in the spec).
 """
 from __future__ import annotations
 
 import argparse
+import copy
 import json
 import sys
 import threading
 
-from musicgen.composition import CHORD_FAMILIES, CHORD_ORDERS
 from musicgen.errors import InvalidPresetError, SpecError
-from musicgen.ground import HOME
-from musicgen.notes import DUR_MAP
 from musicgen.paths import LIBRARY_DIR
-from musicgen.voicing import BASS_STYLES, SATB_STYLES
+from musicgen.settings import SETTINGS, Choice, Flag, ListOf, Number, Text
 
 __all__ = [
     "KEY_PRESETS_PATH",
@@ -123,250 +120,31 @@ def resolve_keys_preset(args) -> str | None:
 
 
 def build_parser() -> argparse.ArgumentParser:
-    """Construct the full CLI parser.
-
-    Extracted from ``main`` so the web API can introspect every flag (its type,
-    choices, default, help) and render a control for each — the UI schema is
-    generated from this, never hand-mirrored.
-    """
+    """The CLI's parser: one flag per :data:`settings.SETTINGS` entry. An
+    on/off setting that is on by default also gets a ``--no-`` flag."""
     ap = argparse.ArgumentParser(
-        description=
-        "Harmony + Percussion generator (independent parts, SATB, interrupters)."
-    )
-    ap.add_argument(
-        "--song",
-        type=str,
-        default=None,
-        help="Path to a YAML song file (arrangement of sections). When set, "
-        "section-based rendering is used and most other flags are ignored.")
-    ap.add_argument(
-        "--keys",
-        type=str,
-        default=None,
-        help="Comma list of keys/chords (e.g. 'C::maj7,F::maj7,G::13'), "
-        "cycled to fill the piece. Without it the home chord "
-        f"({HOME.keys}) is held. Ignored if --random-roots is set.")
-    ap.add_argument(
-        "--random-roots",
-        action="store_true",
-        help="Shuffle a circle-of-fifths for the chord roots each run, "
-        "ignoring --keys. Loops to fill the piece.")
-    ap.add_argument(
-        "--full-progression",
-        action="store_true",
-        help="Play the --keys chart through once with no looping/repeats, "
-        "instead of cycling it (with --random-roots: one shuffled "
-        "circle-of-fifths walk).")
-    ap.add_argument("--keys-preset",
-                    type=str,
-                    default=None,
-                    help="Name of preset from library/keys_presets.json")
-    ap.add_argument(
-        "--vamp",
-        type=str,
-        default=None,
-        metavar="CHORDS",
-        help="Hold a chord (or a short vamp) literally, e.g. --vamp C::maj7: "
-        "the home with these chords, the same voicing on every hit and "
-        "nothing added. Other flags still apply (e.g. add --perc-main ... "
-        "for drums). Not combinable with --song, --keys, "
-        "--random-roots, --full-progression or --keys-preset.")
-    ap.add_argument("--chords",
-                    nargs="+",
-                    default=["triads"],
-                    choices=list(CHORD_FAMILIES),
-                    help="Chord families to use.")
-    ap.add_argument("--chords-order",
-                    choices=list(CHORD_ORDERS),
-                    default="random",
-                    help="How to pick among multiple chord families each step.")
-    ap.add_argument(
-        "--instrument",
-        type=str,
-        default=HOME.instrument,
-        help="GM program: name alias (e.g., 'strings', 'flute') or 0–127")
-    ap.add_argument(
-        "--voice-instrument",
-        action="append",
-        default=[],
-        metavar="VOICE=NAME",
-        help="Per-voice instrument override, e.g. --voice-instrument bass=bass "
-        "(repeatable). Voices: soprano, alto, tenor, bass. Voices not set use "
-        "--instrument. Requires split stems (the default).")
-    ap.add_argument(
-        "--bass-style",
-        choices=list(BASS_STYLES),
-        default=HOME.bass_style,
-        help="Bass line generator: 'follow' (bass tracks the SATB voicing), "
-        "'none' (no bass voice at all — in SATB voicing that drops the "
-        "chord's lowest voice, usually its root), or an independent line: root, "
-        "octaves, fifths, walking, arp. Requires split stems.")
-    ap.add_argument(
-        "--bass-step",
-        type=float,
-        default=0.5,
-        help="Subdivision (in beats) for the bass line when --bass-style is not "
-        "'follow' (0.5 = eighths, 1.0 = quarters).")
-    ap.add_argument(
-        "--bass-lock-kick",
-        action="store_true",
-        help="Lock the independent bass line's timing to the drum pattern's "
-        "kick hits instead of the even --bass-step subdivision (pitch pattern "
-        "is unchanged). Requires --bass-style other than 'follow'/'none'.")
-    ap.add_argument("--bpm", type=int, default=HOME.bpm)
-    ap.add_argument("--chord-length",
-                    dest="chord_len",
-                    choices=list(DUR_MAP.keys()),
-                    default=HOME.chord_len)
-    ap.add_argument("--chord-interrupters",
-                    nargs="*",
-                    default=[],
-                    help='Motifs like "ec,er,sc" (multiple allowed)')
-    ap.add_argument("--satb-style",
-                    choices=list(SATB_STYLES),
-                    default=HOME.satb_style,
-                    help="Voicing style for SATB harmony: static (the default: "
-                    "voice-leads between chords and holds the voicing across an "
-                    "unchanged chord), block (also re-voices a repeated chord "
-                    "each hit), or counterpoint/arpeggio lines.")
-    ap.add_argument(
-        "--voicing",
-        choices=["satb", "dense"],
-        default=HOME.voicing,
-        help="satb = 4-voice voicing (default). dense = sound EVERY chord tone "
-        "spread across the register (full 11ths/13ths, quartal, clusters, "
-        "mystic/messiaen) on one timbre — for rich, colorful harmony.")
-    ap.add_argument("--counterpoint-step",
-                    type=float,
-                    default=0.5,
-                    help="Subdivision length in beats when using counterpoint SATB style.")
-    ap.add_argument(
-        "--counterpoint-suspension-prob",
-        type=float,
-        default=0.3,
-        help=
-        "Probability per voice that a chord change introduces a suspension (0–1)."
-    )
-    ap.add_argument(
-        "--counterpoint-anticipation-prob",
-        type=float,
-        default=0.25,
-        help=
-        "Probability per voice that a chord change introduces an anticipation (0–1)."
-    )
-
-    # Percussion args (either explicit patterns or library lookups)
-    ap.add_argument("--perc-main",
-                    type=str,
-                    default=None,
-                    help='Pattern like "qk,eh,esh,er". Default: no drums.')
-    ap.add_argument("--no-perc",
-                    action="store_true",
-                    help="Silence percussion entirely (same as --perc-main '').")
-    ap.add_argument("--perc-interrupters",
-                    nargs="*",
-                    default=None,
-                    help='Motifs like "sh,sh,skh,sh" ...')
-    ap.add_argument("--perc-lib", type=str, default=None)
-    ap.add_argument("--perc-main-key", type=str, default=None)
-    ap.add_argument("--perc-interrupter-keys",
-                    dest="perc_intr_keys",
-                    nargs="*",
-                    default=None,
-                    help="Percussion-library groove keys whose fills join the "
-                         "interrupters (e.g. funk:4/4:med)")
-    ap.add_argument("--perc-stages",
-                    nargs="*",
-                    default=None,
-                    help=(
-                        "Sequential percussion stages like "
-                        "'16:sh,sh,skh,sh|qk,er,qs,er' or '@grooveA'."))
-    ap.add_argument("--perc-fill-curve",
-                    type=str,
-                    default=None,
-                    help="Linear fill-rate ramp 'start:end' (0-1) applied across perc stages.")
-    ap.add_argument(
-        "--perc-ghost-rate",
-        type=float,
-        default=0.0,
-        help="0-1. Probability of filling an empty drum slot with a "
-        "low-velocity ghost note (default: snare). Default=0.0 (off).")
-    ap.add_argument(
-        "--perc-ghost-note",
-        type=str,
-        default="c",
-        help="Drum-map letter for the ghost note (default 'c' = snare).")
-    ap.add_argument(
-        "--perc-pocket",
-        type=str,
-        default=None,
-        help="Lay drums back in the pocket: 'letter:beats[,letter:beats...]' "
-        "delays every hit of those drums, e.g. 'c:0.03' for a laid-back "
-        "snare. Delay-only; applied after the pattern is built.")
-    ap.add_argument(
-        "--perc-fill-rate",
-        type=float,
-        default=HOME.perc_fill_rate,
-        help=
-        "0–1. Probability a *percussion* interrupter replaces the main pattern. "
-        f"Default={HOME.perc_fill_rate:.2f}."
-    )
-    ap.set_defaults(split_stems=True)
-    ap.add_argument("--velocity-mode-chords",
-                    choices=["uniform", "random", "human"],
-                    default="uniform",
-                    help="Chord velocity behaviour: uniform, random, or humanised")
-    ap.add_argument("--velocity-mode-drums",
-                    choices=["uniform", "random", "human"],
-                    default="uniform",
-                    help="Drum velocity behaviour: uniform, random, or humanised")
-    ap.add_argument(
-        "--chord-fill-rate",
-        type=float,
-        default=HOME.chord_fill_rate,
-        help=
-        "0–1. Probability a *chord* interrupter replaces the straight chord slice. "
-        f"Default={HOME.chord_fill_rate:.2f}."
-    )
-    ap.add_argument("--seconds", type=float, default=60.0)
-    ap.add_argument("--out", type=str, default="out")
-    ap.add_argument("--overwrite",
-                    action="store_true",
-                    help="Silence the warning when the output MIDI path "
-                         "already exists (it is overwritten either way).")
-    ap.add_argument("--seed", type=int, default=None)
-    ap.add_argument("--sf2", required=False, help="Path to SoundFont (.sf2)")
-    ap.add_argument("--no-play",
-                    action="store_true",
-                    help="Generate MIDI only; do not launch FluidSynth.")
-    ap.add_argument("--split-stems",
-                    dest="split_stems",
-                    action="store_true",
-                    help="Write SATB voices to separate MIDI tracks/channels (default).")
-    ap.add_argument("--no-split-stems",
-                    dest="split_stems",
-                    action="store_false",
-                    help="Merge SATB voices into a single MIDI track.")
-    ap.add_argument(
-        "--swing",
-        type=float,
-        default=0.0,
-        help="0–0.75. Off-beat swing: delays the 'and' of each beat "
-             "(0=straight eighths, 0.5=triplet swing). Default=0.0.")
-    ap.add_argument(
-        "--pan-spread",
-        dest="pan_spread",
-        type=float,
-        default=0.0,
-        help="0–1. Stereo width of the SATB voices across the field "
-             "(0=centred/mono, 1=widest). Needs split stems. Default=0.0.")
-    ap.add_argument(
-        "--stems",
-        action="store_true",
-        help="Also write each voice + drums as its own standalone MIDI file "
-             "alongside the main output, for mixing externally. Needs split "
-             "stems (the default).")
-
+        description="Harmony + percussion generator (independent parts, SATB, interrupters).")
+    for setting in SETTINGS:
+        option, default = setting.option, copy.copy(setting.default)
+        about = {"dest": setting.name, "default": default, "help": setting.help}
+        match setting.kind:
+            case Flag():
+                ap.add_argument(option, action="store_true", **about)
+                if default:
+                    ap.add_argument("--no-" + option.removeprefix("--"), action="store_false",
+                                    dest=setting.name, default=default,
+                                    help=f"Turn off {option}.")
+            case Number(whole=whole):
+                ap.add_argument(option, type=int if whole else float, **about)
+            case Choice(names):
+                ap.add_argument(option, choices=list(names), **about)
+            case ListOf(repeats=True):
+                ap.add_argument(option, action="append", metavar=setting.metavar, **about)
+            case ListOf(names):
+                ap.add_argument(option, nargs="+" if names else "*",
+                                choices=list(names) or None, **about)
+            case Text():
+                ap.add_argument(option, metavar=setting.metavar, **about)
     return ap
 
 
@@ -426,30 +204,16 @@ def cli_set_predicate(ap, args, argv=None):
 
 
 def apply_arg_normalization(args) -> bool:
-    """Clamp/normalize counterpoint + voicing-dependent args in place.
+    """Settle the settings that depend on each other, in place.
 
     Shared by the CLI and the web API so both honour the same guardrails
     (counterpoint forces split stems; dense voicing disables them). Returns
     whether split-stems was force-enabled by the counterpoint style.
     """
     counterpoint_forced_split = False
-    if args.satb_style in ("counterpoint", "arpeggio"):
-        if args.counterpoint_step <= 0.0:
-            args.counterpoint_step = 0.5
-        args.counterpoint_step = max(0.1, float(args.counterpoint_step))
-        args.counterpoint_suspension_prob = max(
-            0.0, min(1.0, float(args.counterpoint_suspension_prob)))
-        args.counterpoint_anticipation_prob = max(
-            0.0, min(1.0, float(args.counterpoint_anticipation_prob)))
-        if not args.split_stems:
-            args.split_stems = True
-            counterpoint_forced_split = True
-    else:
-        args.counterpoint_step = max(0.1, float(args.counterpoint_step))
-        args.counterpoint_suspension_prob = max(
-            0.0, min(1.0, float(args.counterpoint_suspension_prob)))
-        args.counterpoint_anticipation_prob = max(
-            0.0, min(1.0, float(args.counterpoint_anticipation_prob)))
+    if args.satb_style in ("counterpoint", "arpeggio") and not args.split_stems:
+        args.split_stems = True
+        counterpoint_forced_split = True
 
     # Dense voicing sounds every chord tone on one ensemble channel/timbre.
     if args.voicing == "dense":

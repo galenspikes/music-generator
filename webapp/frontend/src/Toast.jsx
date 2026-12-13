@@ -36,7 +36,7 @@ export function useToasts() {
   return { toasts, push, dismiss };
 }
 
-const ICON = { error: "⚠", success: "✓", info: "◆" };
+const ICON = { error: "⚠", warning: "⚠", success: "✓", info: "◆" };
 
 export function ToastStack({ toasts, onDismiss }) {
   if (!toasts || toasts.length === 0) return null;

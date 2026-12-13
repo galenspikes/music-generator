@@ -1,0 +1,373 @@
+# Music Generator — Copyright (c) 2026 Galen Spikes. MIT License.
+# https://github.com/galenspikes/music-generator
+"""Every generation setting, stated once: :data:`SETTINGS`.
+
+A :class:`Setting` says what a setting is called, what values it takes, its
+default, what it does, and where it sits on the web rack. The CLI's flags
+(:func:`params.build_parser`) and the web app's controls
+(:func:`musicgen.web.param_schema.parameter_schema`) are both generated from
+the table, so adding a setting means adding an entry here and the engine code
+that reads it.
+
+Out-of-range numbers are not errors: :func:`clamp_settings` moves them to the
+nearest limit and says so. Names that don't exist and text where a number
+belongs have no nearest value, so those are.
+"""
+from __future__ import annotations
+
+import math
+from dataclasses import dataclass
+from typing import Union
+
+from musicgen.composition import CHORD_FAMILIES, CHORD_ORDERS
+from musicgen.errors import SpecError
+from musicgen.ground import HOME
+from musicgen.notes import DUR_MAP
+from musicgen.suggest import not_one_of
+from musicgen.voicing import BASS_STYLES, SATB_STYLES
+
+__all__ = ["Text", "Flag", "Number", "Choice", "ListOf", "Kind", "Rack", "Setting",
+           "SETTINGS", "read_value", "clamp", "out_of_range", "clamp_settings"]
+
+
+# --- the kinds of value --------------------------------------------------------------
+
+@dataclass(frozen=True)
+class Text:
+    """Free text: a pattern, a name, a path."""
+
+
+@dataclass(frozen=True)
+class Flag:
+    """On or off."""
+
+
+@dataclass(frozen=True)
+class Number:
+    """A number within hard limits (``None``: no limit on that side)."""
+    low: float | None = None
+    high: float | None = None
+    whole: bool = False
+
+
+@dataclass(frozen=True)
+class Choice:
+    """One of ``names``."""
+    names: tuple[str, ...]
+
+
+@dataclass(frozen=True)
+class ListOf:
+    """Several values: any text, or each one of ``names``. On the command line
+    they follow one flag, or each takes its own when ``repeats``."""
+    names: tuple[str, ...] = ()
+    repeats: bool = False
+
+
+Kind = Union[Text, Flag, Number, Choice, ListOf]
+
+
+# --- a setting -----------------------------------------------------------------------
+
+@dataclass(frozen=True)
+class Rack:
+    """Where a setting sits on the web rack: its panel, and its control if not
+    the usual one for its kind. ``low``/``high``/``step`` are a dial's travel,
+    which can be narrower than the setting's hard limits."""
+    panel: str
+    control: str | None = None
+    low: float | None = None
+    high: float | None = None
+    step: float | None = None
+    multiline: bool = False
+
+
+@dataclass(frozen=True)
+class Setting:
+    """One generation setting. ``name`` is its key in a spec and, dashed, its
+    flag; ``flag`` is for the few that are spelled differently. ``rack=None``
+    keeps it off the web rack."""
+    name: str
+    kind: Kind
+    default: object
+    help: str
+    rack: Rack | None = None
+    flag: str | None = None
+    metavar: str | None = None
+
+    @property
+    def option(self) -> str:
+        return self.flag or "--" + self.name.replace("_", "-")
+
+
+_SHARE = Number(0.0, 1.0)
+_VELOCITY_MODES = Choice(("uniform", "random", "human"))
+
+
+def _share_knob(panel: str) -> Rack:
+    return Rack(panel, low=0, high=1, step=0.01)
+
+
+SETTINGS: tuple[Setting, ...] = (
+    Setting("song", Text(), None,
+            "Path to a song file (YAML): an arrangement of sections. Most other "
+            "settings don't apply to a song."),
+
+    # --- harmony ---
+    Setting("keys", Text(), None,
+            "The chord progression, in the token grammar (e.g. 'C::maj7, A::min9, "
+            "D::min7, G::13'). The heart of the patch. Cycled to fill the piece; "
+            f"empty holds the home chord ({HOME.keys}). Ignored if random roots is on.",
+            Rack("Harmony", multiline=True)),
+    Setting("random_roots", Flag(), False,
+            "Ignore the keys and shuffle a circle of fifths for the chord roots "
+            "instead: a new take every run.",
+            Rack("Harmony")),
+    Setting("full_progression", Flag(), False,
+            "Play the keys through once instead of cycling them (with random roots: "
+            "one shuffled circle of fifths).",
+            Rack("Harmony")),
+    Setting("keys_preset", Text(), None,
+            "Name of a progression from library/keys_presets.json.",
+            Rack("Harmony")),
+    Setting("vamp", Text(), None,  # off the rack: shorthand for what it already shows
+            "Hold a chord (or a short vamp) literally, e.g. --vamp C::maj7: the home "
+            "with these chords, the same voicing on every hit and nothing added. "
+            "Other flags still apply (e.g. add --perc-main ... for drums). Not "
+            "combinable with --song, --keys, --random-roots, --full-progression or "
+            "--keys-preset.",
+            metavar="CHORDS"),
+    Setting("chords", ListOf(tuple(CHORD_FAMILIES)), ["triads"],
+            "The chord families a bare root (C, Gm) draws from. A root with a recipe "
+            "(C::maj7) is played as written.",
+            Rack("Harmony")),
+    Setting("chords_order", Choice(CHORD_ORDERS), "random",
+            "With several chord families on, how the next one is chosen: random, or "
+            "roundrobin (cycles through them in turn).",
+            Rack("Harmony")),
+
+    # --- voicing and bass ---
+    Setting("instrument", Text(), HOME.instrument,
+            "The sound for the harmony: a short name like 'epiano' or 'strings', a "
+            "General MIDI name, or a program number 0-127.",
+            Rack("Voicing")),
+    Setting("voice_instrument", ListOf(repeats=True), [],
+            "A voice's own instrument, e.g. bass=slapbass. Voices: soprano, alto, "
+            "tenor, bass; the rest use the main instrument. Needs split stems.",
+            Rack("Voicing"), metavar="VOICE=NAME"),
+    Setting("bass_style", Choice(BASS_STYLES), HOME.bass_style,
+            "How the bass line is built: 'follow' tracks the harmony; root, octaves, "
+            "fifths, walking and arp are independent lines. 'none' drops the bass "
+            "entirely (usually the chord's root). Needs split stems.",
+            Rack("Bass")),
+    Setting("bass_step", Number(0.0625), 0.5,
+            "Bass note speed, in beats: 0.5 = eighths, 1 = quarters. Ignored when "
+            "the bass style is 'follow'.",
+            Rack("Bass", low=0.125, high=2, step=0.125)),
+    Setting("bass_lock_kick", Flag(), False,
+            "Time the bass line to the kick drum instead of the even bass step. "
+            "Needs a bass style other than 'follow' or 'none'.",
+            Rack("Bass")),
+    Setting("bpm", Number(20, 960, whole=True), HOME.bpm,
+            "Tempo, in beats per minute: higher is faster.",
+            Rack("Engine", low=40, high=300, step=1)),
+    Setting("chord_len", Choice(tuple(DUR_MAP)), HOME.chord_len,
+            "How long each chord rings before the next: w=whole, h=half, q=quarter, "
+            "e=eighth, s=sixteenth, t=thirty-second. Shorter = busier.",
+            Rack("Engine", "segmented"), flag="--chord-length"),
+    Setting("chord_interrupters", ListOf(), [],
+            "Rhythm motifs like 'ec,er,sc' that break up the chord changes; how "
+            "often is the chord fill rate.",
+            Rack("Harmony")),
+    Setting("satb_style", Choice(SATB_STYLES), HOME.satb_style,
+            "How the four voices move. Static = hold one voicing while the chord "
+            "stays (no wobble). Block = re-voice every hit. Counterpoint / arpeggio "
+            "= flowing, independent melodic lines.",
+            Rack("Voicing")),
+    Setting("voicing", Choice(("satb", "dense")), HOME.voicing,
+            "SATB = clean 4-voice harmony. Dense = sounds every chord tone across "
+            "the register (lush 11ths/13ths, clusters) on one timbre: richer and "
+            "more complex.",
+            Rack("Voicing")),
+    Setting("counterpoint_step", Number(0.1), 0.5,
+            "How fast counterpoint and arpeggio lines move, in beats per note: "
+            "lower is faster and busier.",
+            Rack("Voicing", low=0.1, high=2, step=0.05)),
+    Setting("counterpoint_suspension_prob", _SHARE, 0.3,
+            "Chance (0-1) that a counterpoint voice holds its note through a chord "
+            "change (a suspension) for tension.",
+            _share_knob("Voicing")),
+    Setting("counterpoint_anticipation_prob", _SHARE, 0.25,
+            "Chance (0-1) that a counterpoint voice moves early into the next chord "
+            "(an anticipation).",
+            _share_knob("Voicing")),
+
+    # --- percussion ---
+    Setting("perc_main", Text(), None,
+            "The main drum loop, as tokens (e.g. 'qb, eg, qc, eg'). Empty for no "
+            "drums.",
+            Rack("Percussion", multiline=True)),
+    Setting("no_perc", Flag(), False,
+            "Silence the percussion entirely, whatever else is set.",
+            Rack("Percussion")),
+    Setting("perc_interrupters", ListOf(), None,
+            "Fill motifs like 'sh,sh,skh,sh' that occasionally break up the main "
+            "loop; how often is the perc fill rate.",
+            Rack("Percussion")),
+    Setting("perc_lib", Text(), None,
+            "Path to a percussion library (JSON) to use instead of "
+            "library/percussion_library.json."),
+    Setting("perc_main_key", Text(), None,
+            "A named groove from the percussion library, instead of typing a "
+            "pattern.",
+            Rack("Percussion")),
+    Setting("perc_intr_keys", ListOf(), None,
+            "Percussion-library grooves whose fills join the interrupters (e.g. "
+            "funk:4/4:med).",
+            Rack("Percussion"), flag="--perc-interrupter-keys"),
+    Setting("perc_stages", ListOf(), None,
+            "Percussion that changes as the piece goes: stages like "
+            "'16:sh,sh,skh,sh|qk,er,qs,er' (beats:groove|fill) or '@grooveA'.",
+            Rack("Percussion")),
+    Setting("perc_fill_curve", Text(), None,
+            "A ramp 'start:end' (0-1) for the fill rate across the perc stages.",
+            Rack("Percussion")),
+    Setting("perc_ghost_rate", _SHARE, 0.0,
+            "Chance (0-1) that an empty drum slot gets a quiet ghost note.",
+            _share_knob("Percussion")),
+    Setting("perc_ghost_note", Text(), "c",
+            "The drum letter for ghost notes (c = snare).",
+            Rack("Percussion")),
+    Setting("perc_pocket", Text(), None,
+            "Lay drums back behind the beat: 'letter:beats[,letter:beats...]', e.g. "
+            "'c:0.03' for a laid-back snare.",
+            Rack("Percussion")),
+    Setting("perc_fill_rate", _SHARE, HOME.perc_fill_rate,
+            "0 = a locked, repeating groove; higher = drums swap in fill motifs more "
+            "often. 1 = constantly changing.",
+            _share_knob("Percussion")),
+
+    # --- feel ---
+    Setting("velocity_mode_chords", _VELOCITY_MODES, "uniform",
+            "How hard chords are struck: uniform (even), random, or human (subtle "
+            "natural variation). Reach for human on organic jazz or classical.",
+            Rack("Dynamics")),
+    Setting("velocity_mode_drums", _VELOCITY_MODES, "uniform",
+            "How hard drums are struck: uniform (even), random, or human (subtle "
+            "natural variation). Human keeps a live-drummer feel; uniform suits "
+            "electronic grooves.",
+            Rack("Dynamics")),
+    Setting("chord_fill_rate", _SHARE, HOME.chord_fill_rate,
+            "0 = every chord plays straight; higher = chord interrupter motifs break "
+            "up the changes more often.",
+            _share_knob("Harmony")),
+
+    # --- the run ---
+    Setting("seconds", Number(1.0), 60.0,
+            "How long the piece runs, in seconds. Songs use their own section "
+            "lengths instead.",
+            Rack("Engine", "slider", low=4, high=600, step=2)),
+    Setting("out", Text(), "out",
+            "Name for the output: files go to output/midi/NAME/."),
+    Setting("overwrite", Flag(), False,
+            "Silence the warning when the output MIDI path already exists (it is "
+            "overwritten either way)."),
+    Setting("seed", Number(whole=True), None,
+            "The random seed. Same seed + same settings replays the exact same "
+            "music; change it for a fresh variation.",
+            Rack("Engine", "int", low=0, high=999999)),
+    Setting("sf2", Text(), None, "Path to a SoundFont (.sf2)."),
+    Setting("no_play", Flag(), False,
+            "Generate MIDI only; do not launch FluidSynth."),
+    Setting("split_stems", Flag(), True,
+            "On = each voice on its own MIDI track and channel (needed for per-voice "
+            "instruments and an independent bass). Off = merge into one track.",
+            Rack("Render")),
+    Setting("swing", Number(0.0, 0.75), 0.0,
+            "Delays each off-beat for a swung feel. 0 = straight eighths, 0.5 = "
+            "triplet swing, 0.75 at most.",
+            Rack("Dynamics", low=0, high=0.75, step=0.01)),
+    Setting("pan_spread", _SHARE, 0.0,
+            "Spreads the voices across the stereo field. 0 = centred, 1 = wide. "
+            "Needs split stems.",
+            _share_knob("Dynamics")),
+    Setting("stems", Flag(), False,
+            "Also write each voice and the drums as its own MIDI file alongside the "
+            "main output, for mixing externally. Needs split stems."),
+)
+
+
+# --- reading values ------------------------------------------------------------------
+
+def _number(setting: Setting, value) -> float | int:
+    try:
+        number = float(value)
+        if math.isfinite(number):
+            return int(number) if setting.kind.whole else number
+        if not math.isnan(number) and clamp(setting.kind, number) != number:
+            return number  # infinity, on a side that has a limit to move it to
+    except (TypeError, ValueError):
+        pass
+    raise SpecError(f"{setting.name} should be a number, not {value!r}.")
+
+
+def read_value(setting: Setting, value):
+    """``value`` as it arrives in a JSON spec, as the type the engine expects
+    for ``setting``. ``None`` stays ``None`` (not set). A name that isn't one
+    of the choices, or a number that isn't one, is a :class:`errors.SpecError`.
+    """
+    if value is None:
+        return None
+    match setting.kind:
+        case Flag():
+            return bool(value)
+        case Number():
+            return _number(setting, value)
+        case Choice(names):
+            if value not in names:
+                raise SpecError(f"{setting.name}: {not_one_of(value, names)}")
+            return value
+        case ListOf(names):
+            if isinstance(value, str) and not value.strip():
+                return []
+            items = [str(v) for v in value] if isinstance(value, (list, tuple)) else [str(value)]
+            for item in items:
+                if names and item not in names:
+                    raise SpecError(f"{setting.name}: {not_one_of(item, names)}")
+            return items
+    return value
+
+
+def clamp(kind: Number, value: float) -> float:
+    """``value``, moved to the nearest limit if it is past one."""
+    if kind.low is not None and value < kind.low:
+        return kind.low
+    if kind.high is not None and value > kind.high:
+        return kind.high
+    return value
+
+
+def out_of_range(name: str, value: float, used: float) -> str:
+    """The warning for a number that had to be moved to a limit."""
+    side = "below the minimum" if value < used else "above the maximum"
+    return f"{name}: {value:g} is {side}, using {used:g}."
+
+
+def clamp_settings(args) -> list[str]:
+    """Move every out-of-range number in ``args`` to its nearest limit, in
+    place, and return a warning for each. Shared by the CLI and the web API.
+
+    >>> import argparse
+    >>> args = argparse.Namespace(swing=5.0, bpm=120)
+    >>> clamp_settings(args), args.swing
+    (['swing: 5 is above the maximum, using 0.75.'], 0.75)
+    """
+    warnings = []
+    for setting in SETTINGS:
+        value = getattr(args, setting.name, None)
+        if isinstance(setting.kind, Number) and value is not None:
+            used = clamp(setting.kind, value)
+            if used != value:
+                setattr(args, setting.name, used)
+                warnings.append(out_of_range(setting.name, value, used))
+    return warnings
