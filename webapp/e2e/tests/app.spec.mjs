@@ -126,6 +126,35 @@ test.describe("web instrument", () => {
     await expect(page.locator(".transport-bpm")).toContainText("137");
   });
 
+  test("loading a song renders it once, and the Engine panel shows its length", async ({ page }) => {
+    // A second render would replace the take in the player, and stop it.
+    await page.addInitScript(() => {
+      window.takes = 0;
+      const create = URL.createObjectURL.bind(URL);
+      URL.createObjectURL = (blob) => {
+        if (blob.type === "audio/midi") window.takes += 1;
+        return create(blob);
+      };
+    });
+    await bootApp(page, "/app/");
+    await expect.poll(() => playerNotes(page)).toBeGreaterThan(0);
+    await page.waitForTimeout(3000); // let the opening song settle
+    const takes = () => page.evaluate(() => window.takes);
+    const before = await takes();
+
+    await page.locator(".tabbar .tab", { hasText: "Library" }).click();
+    await page.locator(".lib-row", { hasText: "Autumn Leaves" }).click();
+    await expect.poll(takes).toBe(before + 1);
+    await page.waitForTimeout(3000); // past the re-render delay, and a render
+    expect(await takes()).toBe(before + 1);
+
+    const length = await player(page).evaluate((el) => Math.round(el.noteSequence.totalTime));
+    await page.locator(".tabbar .tab", { hasText: "Editor" }).click();
+    const shown = page.locator(".param", { has: page.getByText("seconds", { exact: true }) });
+    const seconds = Number((await shown.locator(".param-control").innerText()).match(/\d+/)[0]);
+    expect(Math.abs(seconds - length)).toBeLessThanOrEqual(2);
+  });
+
   test("a saved preset persists on this device across a reload", async ({ page }) => {
     await bootApp(page, "/app/");
     await page.getByRole("button", { name: "Save", exact: true }).first().click();

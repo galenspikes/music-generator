@@ -41,6 +41,10 @@ export default function App() {
   const [libraryFilter, setLibraryFilter] = useState("");
   const [rackView, setRackView] = useState({ collapsed: {}, module: "Harmony" });
 
+  // How long the last take runs. Not part of the patch: changing the patch
+  // renders it again, which would stop the player.
+  const [takeSeconds, setTakeSeconds] = useState(null);
+
   const { toasts, push: pushToast, dismiss: dismissToast } = useToasts();
   const library = useLibrary();
   const patch = usePatch({ params, library, pushToast, showTab: setTab });
@@ -90,13 +94,7 @@ export default function App() {
     if (!spec) return;
     const id = setTimeout(async () => {
       const data = await generation.render("/api/generate", { spec });
-      // Songs have their own per-section lengths, so `seconds` plays no part
-      // in them. Show the song's real length in the Engine panel instead of
-      // whatever was left over from the chord path.
-      if (data && data.mode === "song" && typeof data.duration_seconds === "number") {
-        const rounded = Math.round(data.duration_seconds);
-        patch.setSpec((s) => (s.seconds === rounded ? s : { ...s, seconds: rounded }));
-      }
+      if (data) setTakeSeconds(Math.round(data.duration_seconds));
     }, 320);
     return () => clearTimeout(id);
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -117,6 +115,11 @@ export default function App() {
   if (!spec || !params) {
     return <div className="boot">{bootError ? `error: ${bootError}` : "booting the rack…"}</div>;
   }
+
+  // Songs have their own per-section lengths, so `seconds` plays no part in
+  // them: the Engine panel shows the song's real length instead.
+  const isSong = !!(spec.song || spec.song_yaml);
+  const shownSpec = isSong && takeSeconds ? { ...spec, seconds: takeSeconds } : spec;
 
   return (
     <div className="rack">
@@ -143,7 +146,7 @@ export default function App() {
       )}
 
       {tab === "editor" && (
-        <EditorRack params={params} spec={spec} setField={patch.setField}
+        <EditorRack params={params} spec={shownSpec} setField={patch.setField}
           view={rackView} onViewChange={setRackView} ctx={{ vocab, preview }} />
       )}
 

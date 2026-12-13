@@ -74,7 +74,7 @@ for example `python3 -m http.server -d dist-browser`.
 
 `e2e/` drives both browser builds in Chromium with
 [Playwright](https://playwright.dev): the engine boots, a take generates and
-plays, every tab renders, a library song loads, an
+plays, every tab renders, a library song loads (once), an
 imported lead sheet keeps its own settings, and presets and ChordBuilder
 progressions survive a reload. Any page or console error fails the test. CI
 runs it in the `browser-build` job; on failure the report and traces are
