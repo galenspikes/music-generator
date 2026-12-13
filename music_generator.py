@@ -4,12 +4,11 @@
 """Music Generator — the command-line front end.
 
 Parses ``argv`` with :func:`params.build_parser`, resolves the spec, and
-renders either a YAML song or a groove (:mod:`groove`), both through
-:mod:`arrangement`, writing the ``.mid`` plus a sidecar manifest under
-``output/{midi,audio,metadata}/<slug>/`` and updating the master catalog.
-Nothing imports this module: it is the top of the dependency graph (see
-``docs/explanation/architecture.md``). Audio rendering lives in
-``render.py``.
+renders a YAML song or a groove (:mod:`groove`) through :mod:`arrangement`,
+writing ``output/midi/<slug>/<take>.mid`` and, next to it, a record of how it
+was made (``<take>.args.json``). Nothing imports this module: it is the top of
+the dependency graph (see ``docs/explanation/architecture.md``). Audio
+rendering lives in ``render.py``.
 """
 import json
 import logging
@@ -25,122 +24,22 @@ from musicgen.params import (
     apply_arg_normalization, apply_vamp, build_parser, cli_set_predicate, resolve_keys_preset,
     song_overrides_from_args)
 from musicgen.settings import clamp_settings
-from musicgen.percussion.drum_map import set_active_drum_map
+from musicgen.percussion.drum_map import DEFAULT_PERC_LIB, load_drum_map_from
 
 log = logging.getLogger("music_generator")
 
-# --- output folders (relative to the repo root) ---
-OUTPUT_DIR = Path(__file__).resolve().parent / "output"
-AUDIO_DIR = OUTPUT_DIR / "audio"
-META_DIR = OUTPUT_DIR / "metadata"
-MIDI_DIR = OUTPUT_DIR / "midi"
+MIDI_DIR = Path(__file__).resolve().parent / "output" / "midi"
 
 
-def ensure_dirs():
-    OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
-    AUDIO_DIR.mkdir(parents=True, exist_ok=True)
-    META_DIR.mkdir(parents=True, exist_ok=True)
-    MIDI_DIR.mkdir(parents=True, exist_ok=True)
-
-
-def write_manifest(out_path: str, args_ns) -> str:
-    """Create/overwrite the args sidecar JSON and return its path."""
-    sidecar = out_path.replace(".mid", ".args.json")
-
-    # Predicted companion paths (mirror the slug subdir layout render.py uses:
-    # output/{midi,audio,metadata}/<slug>/<base>.*)
-    base_name = Path(out_path).stem
-    slug = Path(out_path).parent.name
-    audio_path = str(AUDIO_DIR / slug / f"{base_name}.wav")
-    metadata_path = str(META_DIR / slug / f"{base_name}.json")
-
-    data = {
-        "generated_utc":
-            datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
-        "midi": out_path,
-        "audio": audio_path,
-        "metadata": metadata_path,
-        "args": vars(args_ns),
-        "file_catalog": {
-            "midi_file": out_path,
-            "audio_file": audio_path,
-            "metadata_file": metadata_path,
-            "args_file": sidecar,
-            "base_name": base_name,
-            "output_dir": str(OUTPUT_DIR),
-            "midi_dir": str(MIDI_DIR),
-            "audio_dir": str(AUDIO_DIR),
-            "metadata_dir": str(META_DIR)
-        }
-    }
-    with open(sidecar, "w", encoding="utf-8") as f:
-        json.dump(data, f, indent=2)
-    return sidecar
-
-
-def append_manifest_fields(sidecar: str, extra: dict):
-    """Safely merge extra fields into the sidecar JSON."""
-    try:
-        with open(sidecar, "r", encoding="utf-8") as f:
-            data = json.load(f)
-    except Exception:
-        data = {}
-    data.update(extra or {})
-    with open(sidecar, "w", encoding="utf-8") as f:
-        json.dump(data, f, indent=2)
-
-
-def update_master_catalog(manifest_path: str):
-    """Update the master catalog with a new song entry."""
-    catalog_path = OUTPUT_DIR / "master_catalog.json"
-
-    # Load existing catalog or create new one
-    try:
-        with open(catalog_path, "r", encoding="utf-8") as f:
-            catalog = json.load(f)
-    except (FileNotFoundError, json.JSONDecodeError):
-        catalog = {"songs": [], "last_updated": None}
-    # Guard against a malformed/legacy catalog missing the expected shape.
-    if not isinstance(catalog, dict) or not isinstance(catalog.get("songs"), list):
-        catalog = {"songs": [], "last_updated": None}
-
-    # Load the manifest data
-    try:
-        with open(manifest_path, "r", encoding="utf-8") as f:
-            manifest = json.load(f)
-    except Exception:
-        return  # Skip if manifest can't be read
-
-    # Add song entry
-    song_entry = {
-        "base_name": manifest.get("file_catalog", {}).get("base_name", "unknown"),
-        "generated_utc": manifest.get("generated_utc", "unknown"),
-        "manifest_file": manifest_path,
-        "midi_file": manifest.get("midi", ""),
-        "audio_file": manifest.get("audio", ""),
-        "metadata_file": manifest.get("metadata", ""),
-        "args": manifest.get("args", {}),
-        "keys": manifest.get("args", {}).get("keys", ""),
-        "bpm": manifest.get("args", {}).get("bpm", 0),
-        "seconds": manifest.get("args", {}).get("seconds", 0),
-        "instrument": manifest.get("args", {}).get("instrument", ""),
-        "out": manifest.get("args", {}).get("out", "")
-    }
-
-    # Add to catalog (avoid duplicates)
-    existing = next((s for s in catalog["songs"]
-                     if s.get("manifest_file") == manifest_path), None)
-    if not existing:
-        catalog["songs"].append(song_entry)
-        catalog["last_updated"] = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
-
-        # Keep only last 100 songs to prevent catalog from growing too large
-        if len(catalog["songs"]) > 100:
-            catalog["songs"] = catalog["songs"][-100:]
-
-        # Write updated catalog
-        with open(catalog_path, "w", encoding="utf-8") as f:
-            json.dump(catalog, f, indent=2)
+def write_record(midi_path: str, settings: dict) -> str:
+    """Write how a take was made next to it, and return the file's path."""
+    path = Path(midi_path).with_suffix(".args.json")
+    path.write_text(json.dumps({
+        "generated_utc": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+        "midi": midi_path,
+        "args": settings,
+    }, indent=2), encoding="utf-8")
+    return str(path)
 
 
 def ts_filename(stem: str) -> str:
@@ -190,103 +89,51 @@ def main():
 
 
 def _run(ap, args):
-    """The CLI's whole run, after parsing: resolve presets/drum map/seed,
-    then either render a YAML song via :mod:`arrangement` (honouring only
-    CLI flags the user actually set) or a groove (:func:`groove_spec`),
-    writing the .mid plus, for a groove, its sidecar manifest under
-    ``output/``. Returns a process exit code. Raises
+    """The CLI's whole run, after parsing: settle the settings, then render the
+    song or groove they describe and write it with its record. Raises
     :class:`SpecError` for bad specs — ``main`` turns that into exit 2."""
-    start_time = datetime.now()
-    log.info("Starting music generation")
-
     is_set = cli_set_predicate(ap, args)
     apply_vamp(args, is_set)
+    resolve_keys_preset(args)
+    warnings = clamp_settings(args)
+    apply_arg_normalization(args)
+    if args.seed is None:
+        args.seed = random.randrange(1_000_000)
+        log.info(f"Seed: {args.seed} (--seed {args.seed} plays this take again)")
+    rng = random.Random(args.seed)
 
-    preset_used = resolve_keys_preset(args)
-
-    ensure_dirs()
-
-    if args.perc_lib:
-        set_active_drum_map(args.perc_lib)
-    else:
-        set_active_drum_map(None)
-
-    for warning in clamp_settings(args):
-        log.warning(f"WARNING: {warning}")
-    counterpoint_forced_split = apply_arg_normalization(args)
-
-    if args.seed is not None:
-        random.seed(args.seed)
-
-    # ----- arrangement (song file) path -----
     if args.song:
-        default_slug = Path(args.song).stem
-        song_out = resolve_out_path(args.out, default_slug)
-        # Only override a song's YAML defaults with a flag the user actually
-        # set; otherwise argparse defaults (--bpm 120, --chord-length e, ...)
-        # would silently clobber the authored arrangement.
-        arr_overrides = song_overrides_from_args(args, is_set)
-        warn_if_overwriting(song_out, args.overwrite)
-        spec = arrangement.load_spec(
+        # Only a flag the user set overrides the song: the parser's defaults
+        # (--bpm 120, --chord-len e, ...) would clobber what it says.
+        piece = arrangement.load_spec(
             args.song,
             vel_mode_chords=args.velocity_mode_chords,
             vel_mode_drums=args.velocity_mode_drums,
-            overrides=arr_overrides,
+            overrides=song_overrides_from_args(args, is_set),
             no_perc=args.no_perc)
-        for warning in spec.warnings:
-            log.warning(f"WARNING: {warning}")
-        arrangement.render(spec, song_out, stems=args.stems)
-        log.info(f"Wrote {song_out}")
-        print(f"Wrote {song_out}")
-        if args.stems:
-            print(f"Wrote stems alongside {song_out}")
-        return 0
+        slug = Path(args.song).stem
+        settings = {name: value for name, value in vars(args).items() if is_set(name)}
+    else:
+        piece = groove_spec(args, rng=rng)
+        slug = "out"
+        settings = vars(args)
+    for warning in warnings + piece.warnings:
+        log.warning(f"WARNING: {warning}")
+    stems = args.stems and piece.split_stems
+    if args.stems and not stems:
+        log.warning("--stems has no effect without split stems "
+                    "(all voices share one channel); ignoring.")
 
-    # ----- output path + sidecar JSON -----
-    out_path = resolve_out_path(args.out, "out")
-    sidecar_path = write_manifest(out_path, args)
-    update_master_catalog(sidecar_path)
-
-    spec = groove_spec(args)
-    midi = arrangement.build_midi(spec)
-
-    append_manifest_fields(
-        sidecar_path, {
-            "chord_families_passed": args.chords,
-            "chord_family_order": args.chords_order,
-            "chord_family_preview_first16":
-                [chord.label for chord in spec.sections[0]["progression"][:16]],
-            "keys_preset": preset_used,
-            "satb_style": args.satb_style,
-            "split_stems": args.split_stems,
-            "voice_instruments": args.voice_instrument,
-            "bass_style": args.bass_style,
-            "bass_step": args.bass_step,
-            "counterpoint_step": args.counterpoint_step,
-            "counterpoint_suspension_prob": args.counterpoint_suspension_prob,
-            "counterpoint_anticipation_prob": args.counterpoint_anticipation_prob,
-            "counterpoint_forced_split": counterpoint_forced_split
-        })
-
+    out_path = resolve_out_path(args.out, slug)
     warn_if_overwriting(out_path, args.overwrite)
-    midi.save(out_path)
-    if args.stems:
-        if args.split_stems:
-            midi.write_stems(out_path)
-        else:
-            log.warning(
-                "--stems has no effect without split stems "
-                "(all voices share one channel); ignoring.")
+    drum_map = load_drum_map_from(Path(args.perc_lib) if args.perc_lib else DEFAULT_PERC_LIB)
+    arrangement.render(piece, out_path, stems=stems, rng=rng, drum_map=drum_map)
+    write_record(out_path, settings)
 
-    # music_generator.py is MIDI-only; audio rendering/preview lives in render.py.
+    # render.py reads this line to find the take.
     print(f"Wrote {out_path}")
-    if args.stems and args.split_stems:
+    if stems:
         print(f"Wrote stems alongside {out_path}")
-
-    # Log completion
-    end_time = datetime.now()
-    duration = (end_time - start_time).total_seconds()
-    log.info(f"Music generation completed in {duration:.3f}s")
 
 
 if __name__ == "__main__":

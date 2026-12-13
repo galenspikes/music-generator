@@ -124,8 +124,8 @@ What the web backend builds on, one module per job. Nothing else in
 
 ### Front ends (outside the package)
 - **`music_generator.py`** → params, groove, arrangement. The **CLI**:
-  parses `argv`, renders a song or a groove, writes the `.mid` plus its
-  manifest under `output/`, updates the master catalog. Nothing imports it.
+  parses `argv`, renders a song or a groove, writes the `.mid` and a record of
+  its settings and seed under `output/midi/`. Nothing imports it.
 - **`render.py`** — the audio wrapper (Python port of the old `play_music` zsh
   script). Pipeline: `music_generator.py → FluidSynth (WAV) → ffmpeg
   (normalize/boost) → play`. Consumes wrapper flags (`--sf2`, `--fx`,

@@ -137,7 +137,8 @@ voicing → MidiOut → render); a README architecture section; and a docstring
 sweep on public functions that still lack one.
 
 ### Tier 4 — Decide & document ✅ DONE
-- **4.1 Catalog: finished + documented.** `update_master_catalog` now guards
+- **4.1 Catalog: finished + documented.** *(Since removed: the reader in #30, the rest
+  in December 2026.)* `update_master_catalog` now guards
   against a malformed/legacy catalog shape; `query_catalog.py` resolves its path
   script-relative (works from any CWD), tolerates missing/None fields in every
   view, and has a top-level error guard. Covered by `tests/test_music_generator.py` and

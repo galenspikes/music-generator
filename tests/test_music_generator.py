@@ -1,11 +1,10 @@
 """music_generator, the CLI: where a take lands on disk (output paths, the
-overwrite warning), the sidecar manifest written next to it, and the master
-catalog of recent takes. Rendering is covered end to end by
+overwrite warning), and the record of how it was made. Rendering is covered end to end by
 test_integration.py; the shared builders by test_seam.py."""
 
 import json
 import re
-from argparse import Namespace
+import shutil
 from pathlib import Path
 
 import pytest
@@ -15,10 +14,8 @@ import music_generator as mg
 
 @pytest.fixture
 def output(tmp_path, monkeypatch):
-    """Point every output folder at tmp_path."""
-    monkeypatch.setattr(mg, "OUTPUT_DIR", tmp_path)
-    for name in ("AUDIO", "META", "MIDI"):
-        monkeypatch.setattr(mg, f"{name}_DIR", tmp_path / name.lower())
+    """Write takes under tmp_path."""
+    monkeypatch.setattr(mg, "MIDI_DIR", tmp_path / "midi")
     return tmp_path
 
 
@@ -35,11 +32,6 @@ def test_resolve_out_path_files_takes_by_slug(output, out, folder):
     path = Path(mg.resolve_out_path(out, "fallback"))
     assert path.parent == output / "midi" / folder and path.parent.is_dir()
     assert path.name.startswith(f"{folder}_") and path.suffix == ".mid"
-
-
-def test_ensure_dirs_makes_the_output_folders(output):
-    mg.ensure_dirs()
-    assert sorted(p.name for p in output.iterdir()) == ["audio", "meta", "midi"]
 
 
 class TestWarnIfOverwriting:
@@ -60,79 +52,51 @@ class TestWarnIfOverwriting:
         assert capsys.readouterr().err == ""
 
 
-# --- the sidecar manifest ---------------------------------------------------------
+# --- a take and its record ----------------------------------------------------------
 
-def test_write_manifest_records_the_args_and_the_companion_paths(output):
-    midi = output / "midi" / "groove" / "take.mid"
-    midi.parent.mkdir(parents=True)
-    sidecar = mg.write_manifest(str(midi), Namespace(keys="C::maj7", bpm=90))
-    assert sidecar == str(midi.parent / "take.args.json")
-    data = json.loads(Path(sidecar).read_text())
-    assert data["args"] == {"keys": "C::maj7", "bpm": 90}
-    assert (data["midi"], data["audio"], data["metadata"]) == (
-        str(midi), str(output / "audio" / "groove" / "take.wav"),
-        str(output / "meta" / "groove" / "take.json"))
-    assert data["file_catalog"]["base_name"] == "take"
-    assert data["file_catalog"]["args_file"] == sidecar
-
-
-def test_append_manifest_fields_merges(tmp_path):
-    sidecar = tmp_path / "take.args.json"
-    sidecar.write_text('{"a": 1}')
-    mg.append_manifest_fields(str(sidecar), {"b": 2})
-    mg.append_manifest_fields(str(sidecar), None)
-    assert json.loads(sidecar.read_text()) == {"a": 1, "b": 2}
+@pytest.fixture
+def run(output, monkeypatch):
+    """Run the CLI; returns (the take's MIDI bytes, its record)."""
+    def run(*argv):
+        shutil.rmtree(mg.MIDI_DIR, ignore_errors=True)
+        monkeypatch.setattr(mg.sys, "argv", ["music_generator.py", *argv, "--no-play"])
+        mg.main()
+        midi, = (p for p in mg.MIDI_DIR.rglob("*.mid") if not p.stem.endswith("_bass"))
+        record, = mg.MIDI_DIR.rglob("*.args.json")
+        assert record.name == midi.stem + ".args.json"
+        return midi.read_bytes(), json.loads(record.read_text())
+    return run
 
 
-def test_append_manifest_fields_starts_over_from_an_unreadable_file(tmp_path):
-    sidecar = tmp_path / "take.args.json"
-    sidecar.write_text("{broken")
-    mg.append_manifest_fields(str(sidecar), {"b": 2})
-    assert json.loads(sidecar.read_text()) == {"b": 2}
+GROOVE = ("--keys", "C, Am", "--seconds", "4", "--chords-order", "random",
+          "--perc-main", "qb,qc", "--perc-ghost-rate", "0.5")
+SONG = ("--song", "songs/kiss.yml")
 
 
-# --- the master catalog -----------------------------------------------------------
-
-def write_manifest(folder, base_name="song_a", keys="C::maj7, A::min9"):
-    manifest = {
-        "file_catalog": {"base_name": base_name},
-        "generated_utc": "2026-07-02T00:00:00Z",
-        "midi": f"output/midi/{base_name}/{base_name}.mid", "audio": "", "metadata": "",
-        "args": {"keys": keys, "bpm": 120, "seconds": 60, "instrument": "piano",
-                 "out": base_name},
-    }
-    path = folder / f"{base_name}.args.json"
-    path.write_text(json.dumps(manifest))
-    return str(path)
+def test_a_groove_records_every_setting(run):
+    _, record = run(*GROOVE, "--bpm", "90", "--seed", "3")
+    args = record["args"]
+    assert (args["keys"], args["bpm"], args["seed"], args["swing"]) == ("C, Am", 90, 3, 0.0)
+    assert Path(record["midi"]).name.startswith("out_") and record["generated_utc"]
 
 
-def catalog(folder):
-    return json.loads((folder / "master_catalog.json").read_text())
+def test_a_song_records_what_was_set_on_top_of_it(run):
+    _, record = run(*SONG, "--bpm", "90", "--seed", "3")
+    assert record["args"] == {"song": "songs/kiss.yml", "bpm": 90, "seed": 3, "no_play": True}
+    assert Path(record["midi"]).name.startswith("kiss_")
 
 
-class TestMasterCatalog:
-    def test_takes_are_added_once(self, output):
-        first = write_manifest(output, "song_a", keys="C::maj7")
-        mg.update_master_catalog(first)
-        (song,) = catalog(output)["songs"]
-        assert (song["base_name"], song["keys"], song["bpm"]) == ("song_a", "C::maj7", 120)
-        assert catalog(output)["last_updated"]
+@pytest.mark.parametrize("argv", [GROOVE, SONG])
+def test_a_take_without_a_seed_can_be_played_again(run, argv, caplog):
+    caplog.set_level("INFO")
+    take, record = run(*argv)
+    seed = record["args"]["seed"]
+    assert f"--seed {seed} plays this take again" in caplog.text
+    assert run(*argv, "--seed", str(seed))[0] == take
+    assert run(*argv, "--seed", str(seed + 1))[0] != take
 
-        mg.update_master_catalog(write_manifest(output, "song_b"))
-        mg.update_master_catalog(first)   # already there: a no-op
-        assert [s["base_name"] for s in catalog(output)["songs"]] == ["song_a", "song_b"]
 
-    def test_only_the_last_100_takes_are_kept(self, output):
-        for i in range(101):
-            mg.update_master_catalog(write_manifest(output, f"song_{i}"))
-        songs = catalog(output)["songs"]
-        assert len(songs) == 100 and songs[0]["base_name"] == "song_1"
-
-    def test_a_malformed_catalog_starts_over(self, output):
-        (output / "master_catalog.json").write_text(json.dumps(["garbage"]))
-        mg.update_master_catalog(write_manifest(output))
-        assert [s["base_name"] for s in catalog(output)["songs"]] == ["song_a"]
-
-    def test_an_unreadable_manifest_is_skipped(self, output):
-        mg.update_master_catalog(str(output / "does_not_exist.json"))
-        assert not (output / "master_catalog.json").exists()
+def test_a_take_that_fails_leaves_nothing_behind(run, output):
+    with pytest.raises(SystemExit):
+        run("--keys", "C::nope")
+    assert not list(output.rglob("*.*"))

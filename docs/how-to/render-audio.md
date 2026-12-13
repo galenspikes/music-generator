@@ -40,6 +40,10 @@ You also need a SoundFont (`.sf2`). `SoundFonts/` is gitignored — supply your 
 Everything goes under `output/{midi,audio,metadata}/<slug>/`. The `output/` tree is
 gitignored.
 
+Next to each `.mid` is a `.args.json` with the settings and the random seed it was
+made with. Without `--seed` every take is different; to play one again, run the same
+command with the seed from its record (it is also printed when the take is made).
+
 ## Tips
 - `--normalize` keeps the distance between a piece's quiet and loud parts, and
   leaves its loudest peak at −1 dBTP at most. A `--boost-normalize` of more than
