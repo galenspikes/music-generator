@@ -151,7 +151,8 @@ Run each from the repository root as a module (`python -m tools.<name>`).
 ### Web instrument
 - **`webapp/frontend/`** (React + Vite) — the instrument UI. `App.jsx` only
   wires state to the page. The state lives in hooks (`src/hooks/`):
-  `usePatch` (the spec and every way to load or reset it), `useLibrary`,
+  `usePatch` (the spec, every way to load or reset it, and the Song editor's
+  draft of its song), `useLibrary`,
   `useGeneration` (rendering takes into the player), `useSoundBank`,
   `useInstrumentPreview` and the shortcut/welcome hooks. Each tab is its own
   component (`ListenDeck`, `LibraryPage`, `EditorRack` → `Param`,

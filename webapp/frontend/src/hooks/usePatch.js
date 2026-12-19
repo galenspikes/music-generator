@@ -1,7 +1,7 @@
 // Music Generator — Copyright (c) 2026 Galen Spikes. MIT License.
 import { useRef, useState } from "react";
-import { loadPresetSpec, loadSongSpec } from "../backend.js";
-import { downloadAs, slugify } from "../util.js";
+import { emitSong, loadPresetSpec, loadSongSpec, openSong, saveSong } from "../backend.js";
+import { downloadAs, friendlyError, isSongSpec, slugify } from "../util.js";
 
 // A seed keeps the rest of the music as it is while one control changes; without
 // one, every render is a new take.
@@ -22,6 +22,17 @@ export const SEED_OVERRIDES = {
   perc_fill_rate: 0.2,
 };
 
+const BLANK_SONG = {
+  title: "Untitled song",
+  tempo: 120,
+  defaults: { key: "C", mode: "major", instrument: "epiano", satb: "arpeggio", chord_length: "h" },
+  sections: [
+    { name: "A", repeat: 2, keys: "C::maj7, A::min7, D::min7, G::7", melody: "" },
+  ],
+};
+
+const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+
 const schemaDefaults = (params) => Object.fromEntries(params.map((p) => [p.name, p.default]));
 
 /** The patch: the spec the engine plays (CLI flag names → values), and where
@@ -32,13 +43,22 @@ const schemaDefaults = (params) => Object.fromEntries(params.map((p) => [p.name,
  *  Whatever is loaded starts from the same blank patch, so it sounds the same
  *  whatever was loaded before it.
  *
+ *  The Song editor works on a draft: the document of the patch's song, or a
+ *  blank one over a groove. It is kept here, so it's still there after a look at
+ *  another tab. Playing or saving it makes it the patch's song, and everything
+ *  that works on the patch (new takes, presets, export) then works on it.
+ *
  *  `library` is the useLibrary() lists (for titles), and `showTab` switches
  *  tabs after a load. */
 export function usePatch({ library, pushToast, showTab }) {
   const [spec, setSpec] = useState(null);
   const [currentSong, setCurrentSong] = useState(null);
   const [importedTitle, setImportedTitle] = useState(null);
+  // { song, inPatch }: `inPatch` is the version the patch plays and what that
+  // gives the controls, { song, spec }, or null if it doesn't play this song.
+  const [draft, setDraft] = useState(null);
   const defaultsRef = useRef({}); // the engine's own, from the schema
+  const loadsRef = useRef(0); // how many times the patch was replaced
 
   const title = currentSong
     ? (library.songs.find((s) => s.name === currentSong)?.title || currentSong)
@@ -52,6 +72,62 @@ export function usePatch({ library, pushToast, showTab }) {
     setSpec({ ...defaultsRef.current, seed: FIRST_SEED, ...values });
     setCurrentSong(song);
     setImportedTitle(otherTitle);
+    loadsRef.current += 1;
+    // The draft was of the last song. One begun over a groove, and not played
+    // yet, stays while you try other grooves.
+    setDraft((d) => (d && !d.inPatch && !isSongSpec(values) ? d : null));
+  };
+
+  /** Start the draft, for the Song editor to show. */
+  const openDraft = async () => {
+    const load = loadsRef.current;
+    const opened = isSongSpec(spec) ? await openSong(spec) : null;
+    if (load !== loadsRef.current) return; // something else was loaded meanwhile
+    const { song, song_spec: songSpec } = opened || { song: BLANK_SONG };
+    setDraft((d) => d || { song, inPatch: opened && { song, spec: songSpec } });
+  };
+
+  const editDraft = (edit) => setDraft((d) => ({ ...d, song: edit(d.song) }));
+
+  /** Make the draft the patch's song. Resolves to whether it is. */
+  const playDraft = async () => {
+    const { song, inPatch } = draft;
+    const load = loadsRef.current;
+    let emitted;
+    try {
+      emitted = await emitSong(song);
+    } catch (e) {
+      const { message, details } = friendlyError(e.message);
+      pushToast({ type: "error", message: `Couldn't play the song — ${message}`,
+        hint: e.structured?.suggestion || "", details });
+      return false;
+    }
+    if (load !== loadsRef.current) return false;
+    const { song_yaml: songYaml, song_spec: songSpec } = emitted;
+    setSpec((s) => {
+      if (!inPatch) return { ...defaultsRef.current, seed: FIRST_SEED, ...songSpec, song_yaml: songYaml };
+      // An edit to the patch's song moves the controls it gives a new value;
+      // the others stay where the user has them.
+      const { song: _file, ...controls } = s;
+      const moved = Object.entries(songSpec).filter(([k, v]) => !same(v, inPatch.spec[k]));
+      return { ...controls, ...Object.fromEntries(moved), song_yaml: songYaml };
+    });
+    setCurrentSong(null);
+    setImportedTitle(String(song.title || "Untitled song"));
+    setDraft((d) => d && { ...d, inPatch: { song, spec: songSpec } });
+    return true;
+  };
+
+  /** Save the draft as a user song, and play that version. Resolves to the name
+   *  it was saved under. */
+  const saveDraft = async () => {
+    const { song, inPatch } = draft;
+    const load = loadsRef.current;
+    const { name } = await saveSong(String(song.title || "").trim() || "song", song);
+    library.refreshSongs();
+    const playsIt = song === inPatch?.song || await playDraft();
+    if (playsIt && load === loadsRef.current) setCurrentSong(name);
+    return name;
   };
 
   /** The first patch, from the schema the app booted with. */
@@ -106,6 +182,7 @@ export function usePatch({ library, pushToast, showTab }) {
   // "+ New": a fresh patch seeded to a good-sounding start.
   const newPatch = () => {
     replacePatch(SEED_OVERRIDES);
+    setDraft(null);
     showTab("editor");
   };
 
@@ -155,7 +232,8 @@ export function usePatch({ library, pushToast, showTab }) {
   };
 
   return {
-    spec, setField, currentSong, setCurrentSong, title,
+    spec, setField, currentSong, title,
+    draft, openDraft, editDraft, playDraft, saveDraft,
     initialize, loadSong, loadPreset, loadDemo, loadSongYaml,
     newPatch, resetDefaults, exportSettings, importSettings,
   };

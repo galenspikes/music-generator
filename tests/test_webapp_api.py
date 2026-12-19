@@ -311,6 +311,47 @@ def test_generate_song_rejects_empty():
     assert r.status_code == 422
 
 
+def test_an_edited_song_becomes_a_spec_that_plays_it():
+    loaded = client.get("/api/songs/kiss").json()["spec"]
+    opened = client.post("/api/song/open", json={"spec": loaded}).json()
+    assert opened["song"] == client.get("/api/songs/kiss/raw").json()["song"]
+    # what it gives the controls is what loading it from the library does
+    assert {"song": loaded["song"], **opened["song_spec"]} == loaded
+
+    song = {**opened["song"], "title": "Möte", "tempo": 151}
+    emitted = client.post("/api/song/emit", json={"song": song}).json()
+    assert emitted["song_spec"] == {**opened["song_spec"], "bpm": 151}
+    spec = {**emitted["song_spec"], "song_yaml": emitted["song_yaml"], "seed": 3}
+    r = client.post("/api/generate", json={"spec": spec})
+    assert r.status_code == 200, r.text
+    # and it opens again as it was
+    assert client.post("/api/song/open", json={"spec": spec}).json()["song"] == song
+
+
+def test_opening_a_song_that_is_gone_or_broken_says_so():
+    def opening(**spec):
+        return client.post("/api/song/open", json={"spec": spec})
+    assert opening(song="songs/user/gone.yml").status_code == 404
+    assert opening(song_yaml="sections: [").status_code == 404
+    assert opening(song_yaml="- a list").status_code == 404
+    assert opening().status_code == 404
+
+
+def test_emitting_a_song_with_a_typo_says_what_is_wrong():
+    song = {"sections": [{"name": "A", "keys": "C", "bass": {"style": "wlaking"}}]}
+    r = client.post("/api/song/emit", json={"song": song})
+    assert r.status_code == 422
+    assert "Did you mean 'walking'" in r.json()["detail"]["message"]
+
+
+@pytest.mark.parametrize("repeat", [None, 0, 1.5, 2])
+def test_a_song_opens_whatever_its_repeats(repeat):
+    song = {"sections": [{"name": "A", "keys": "C", "repeat": repeat}]}
+    r = client.post("/api/song/emit", json={"song": song})
+    assert r.status_code == 200, r.text
+    assert r.json()["song_spec"]["keys"] == ("C, C" if repeat == 2 else "C")
+
+
 def test_save_and_reload_user_song(tmp_path, monkeypatch):
     from musicgen.web import storage
     monkeypatch.setattr(storage, "USER_SONGS_DIR", tmp_path)

@@ -7,8 +7,8 @@ import { downloadAs, friendlyError, midiObjectUrl } from "../util.js";
  *
  *  `render(url, payload)` posts a generate-style request, loads the MIDI into
  *  the (always mounted) player and visualizer, and resolves to the response,
- *  or to null when it failed or a newer request overtook it. Failures are
- *  reported through `pushToast`. `status` is idle | generating | ready |
+ *  to null when it failed, or to undefined when a newer request overtook it.
+ *  Failures are reported through `pushToast`. `status` is idle | generating | ready |
  *  error, and `elapsed` counts the seconds of the request in flight. */
 export function useGeneration(pushToast) {
   const [status, setStatus] = useState("idle");
@@ -71,13 +71,14 @@ export function useGeneration(pushToast) {
     setStatus("generating");
     try {
       const data = await postJson(url, payload);
-      if (id !== requestRef.current) return null;
+      if (id !== requestRef.current) return undefined;
       load(data);
       warn(data.warnings || []);
       setStatus("ready");
       return data;
     } catch (err) {
-      if (id === requestRef.current) report(err);
+      if (id !== requestRef.current) return undefined;
+      report(err);
       return null;
     }
   }

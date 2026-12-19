@@ -30,6 +30,7 @@ files under `output/` are touched. Import each name from its module.
 | `results` | `GenerationResult`, `ValidationResult`, `TrackInfo` | Result value objects (`.as_dict()` shapes are the web API's JSON). |
 | `results` | `envelope_from_bytes(data, duration, buckets)` | MIDI bytes → note-density envelope for waveform visuals. |
 | `storage` | `list_songs()` / `load_song(name)` / `load_song_raw(name)` / `save_user_song(name, doc)` | Song catalog (`songs/*.yml`, user songs shadowing built-ins). Raises `StorageError`. |
+| `storage` | `song_document(spec)` / `song_spec(doc)` / `song_text(doc)` | The document of the song a spec plays; what a document gives the rack's controls; a document as YAML. |
 | `storage` | `list_presets()` / `load_preset()` / `save_preset()` / `delete_preset()` | User preset store. Raises `StorageError`. |
 | `storage` | `list_demos()` | The bundled theory demos, each with its CLI args and web spec. |
 | `storage` | `slugify(name)` | Filesystem-safe identifier (the path-traversal guard). |

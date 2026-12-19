@@ -34,5 +34,10 @@ export const loadPresetSpec = (name) => getJson(presetUrl(name));
 export const savePreset = (name, { spec, title, description = "" }) =>
   postJson(presetUrl(name), { spec, title: title || name, description });
 export const deletePreset = (name) => send("DELETE", presetUrl(name));
+export const saveSong = (name, song) => postJson(`/api/songs/${encodeURIComponent(name)}`, { song });
+/** The document of the song a spec plays, and what it gives the controls. */
+export const openSong = ({ song, song_yaml }) => postJson("/api/song/open", { spec: { song, song_yaml } });
+/** An edited document as song_yaml, and what it gives the controls. */
+export const emitSong = (song) => postJson("/api/song/emit", { song });
 export const listSongs = () => getJson("/api/songs").then((d) => d.songs || []);
 export const listPresets = () => getJson("/api/presets").then((d) => d.presets || []);
