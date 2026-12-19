@@ -192,6 +192,46 @@ test.describe("web instrument", () => {
     await expect(page.locator(".lib-row", { hasText: "E2E Groove" })).toBeVisible();
   });
 
+  test("tabs open at the same time keep each other's presets and songs", async ({ page, context }) => {
+    const request = (tab, path, method = "GET", body = undefined) =>
+      tab.evaluate(async ([url, options]) => {
+        const res = await fetch(url, options);
+        if (!res.ok) throw new Error(`${url}: HTTP ${res.status}`);
+        return res.json();
+      }, [path, { method, body: body && JSON.stringify(body),
+                  headers: { "content-type": "application/json" } }]);
+    const savePreset = (tab, name) =>
+      request(tab, `/api/presets/${name}`, "POST", { spec: { keys: "C::maj7" } });
+    const saved = async (tab) => [
+      ...(await request(tab, "/api/presets")).presets.map((p) => p.name),
+      ...(await request(tab, "/api/songs")).songs.map((s) => s.name),
+    ].filter((name) => name.startsWith("tab-"));
+
+    const other = await context.newPage();
+    const chordBuilder = await context.newPage();
+    await bootApp(page, "/app/");
+    await bootApp(other, "/app/");
+    await bootApp(chordBuilder, "/chordbuilder/");
+
+    // Saved after the other tabs started, and at the same moment in two.
+    await request(page, "/api/songs/tab-song", "POST",
+      { song: { title: "Tab song", sections: [{ name: "A", keys: "C::maj7" }] } });
+    await Promise.all([savePreset(page, "tab-one"), savePreset(other, "tab-two")]);
+    expect((await saved(page)).sort()).toEqual(["tab-one", "tab-song", "tab-two"]);
+
+    // Playing in one tab, or adding a chord in ChordBuilder, loses nothing.
+    await request(other, "/api/generate", "POST", { spec: { keys: "C::maj7", seconds: 4 } });
+    await chordBuilder.getByRole("button", { name: "+ Chord" }).click();
+    await expect(chordBuilder.locator(".card-chord-label")).not.toHaveText("…");
+    // Deleted in one tab is deleted in all of them.
+    await request(other, "/api/presets/tab-one", "DELETE");
+    for (const tab of [page, other, chordBuilder]) {
+      expect((await saved(tab)).sort()).toEqual(["tab-song", "tab-two"]);
+    }
+    await bootApp(page, "/app/"); // and it's all still there later
+    expect((await saved(page)).sort()).toEqual(["tab-song", "tab-two"]);
+  });
+
   test("a preset or a song opens the same whatever was open before", async ({ page }) => {
     await bootApp(page, "/app/");
     // A preset from before most of the controls: it doesn't mention them.
