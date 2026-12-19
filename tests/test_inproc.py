@@ -120,7 +120,7 @@ def test_requests_that_save_are_known():
     not_saving = {("POST", p) for p in (
         "/api/validate", "/api/parse-keys", "/api/parse-perc", "/api/audio",
         "/api/generate", "/api/generate-song", "/api/leadsheet/extract",
-        "/api/leadsheet/emit")}
+        "/api/leadsheet/emit", "/api/song/open", "/api/song/emit")}
     reading = {"GET", "HEAD"}
     routes = {(method, path) for path, methods in inproc.backend.app.openapi()["paths"].items()
               for method in map(str.upper, methods)}

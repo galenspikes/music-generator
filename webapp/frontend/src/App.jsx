@@ -4,7 +4,7 @@
 // The web instrument. This component wires state to the page: the hooks own
 // the state (the patch, the library, rendering, playback settings), and each
 // tab is its own component.
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import Docs from "./Docs.jsx";
 import EditorRack from "./EditorRack.jsx";
 import Footer from "./Footer.jsx";
@@ -25,7 +25,7 @@ import { useLibrary } from "./hooks/useLibrary.js";
 import { usePatch } from "./hooks/usePatch.js";
 import { useSoundBank } from "./hooks/useSoundBank.js";
 import { useWelcome } from "./hooks/useWelcome.js";
-import { HOME_PRESET } from "./util.js";
+import { HOME_PRESET, isSongSpec } from "./util.js";
 
 const EMPTY_VOCAB = { grooves: [], drums: {}, instruments: [], instrumentCatalog: [] };
 
@@ -35,6 +35,10 @@ export default function App() {
   const [vocab, setVocab] = useState(EMPTY_VOCAB);
   const [bootError, setBootError] = useState("");
   const [tab, setTab] = useState("listen"); // listen | library | song | editor | docs
+  // Generate & Play shows the Listen tab once the take is in, unless another
+  // tab was opened meanwhile.
+  const listenNext = useRef(false);
+  const openTab = (name) => { listenNext.current = false; setTab(name); };
   const [showSave, setShowSave] = useState(false);
   const [showHelp, setShowHelp] = useState(false);
   // Kept here rather than in the tabs, so they survive switching tabs.
@@ -47,7 +51,7 @@ export default function App() {
 
   const { toasts, push: pushToast, dismiss: dismissToast } = useToasts();
   const library = useLibrary();
-  const patch = usePatch({ library, pushToast, showTab: setTab });
+  const patch = usePatch({ library, pushToast, showTab: openTab });
   const generation = useGeneration(pushToast);
   const preview = useInstrumentPreview();
   const soundBank = useSoundBank();
@@ -94,7 +98,12 @@ export default function App() {
     if (!spec) return;
     const id = setTimeout(async () => {
       const data = await generation.render("/api/generate", { spec });
-      if (data) setTakeSeconds(Math.round(data.duration_seconds));
+      if (data) {
+        setTakeSeconds(Math.round(data.duration_seconds));
+        if (listenNext.current) openTab("listen");
+      } else if (data === null) {
+        listenNext.current = false; // it failed: stay where it can be fixed
+      }
     }, 320);
     return () => clearTimeout(id);
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -107,9 +116,8 @@ export default function App() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [soundBank.url]);
 
-  // Render a song document from the Song editor, then listen to it.
-  const generateSong = async (songDoc) => {
-    if (await generation.render("/api/generate-song", { song: songDoc })) setTab("listen");
+  const playSong = async () => {
+    if (await patch.playDraft()) listenNext.current = true;
   };
 
   if (!spec || !params) {
@@ -118,7 +126,7 @@ export default function App() {
 
   // A song brings its own chords and lengths, so the controls for those are
   // greyed out while one is loaded. `seconds` shows the song's real length.
-  const isSong = !!(spec.song || spec.song_yaml);
+  const isSong = isSongSpec(spec);
   const shownSpec = isSong && takeSeconds ? { ...spec, seconds: takeSeconds } : spec;
 
   return (
@@ -129,7 +137,7 @@ export default function App() {
 
       <ToastStack toasts={toasts} onDismiss={dismissToast} />
 
-      <TabBar tab={tab} onTab={setTab} />
+      <TabBar tab={tab} onTab={openTab} />
 
       <SongBar title={patch.title} onNew={patch.newPatch} onSave={() => setShowSave(true)}
         onReset={patch.resetDefaults} onExport={patch.exportSettings}
@@ -152,16 +160,19 @@ export default function App() {
 
       {tab === "song" && (
         <SongEditor
-          currentSong={patch.currentSong}
+          draft={patch.draft}
+          source={spec.song_yaml || spec.song}
+          onOpen={patch.openDraft}
+          onEdit={patch.editDraft}
           instruments={vocab.instruments}
           params={params}
           status={generation.status}
-          onGenerate={generateSong}
-          onSaved={(name) => { library.refreshSongs(); patch.setCurrentSong(name); }}
+          onPlay={playSong}
+          onSave={patch.saveDraft}
         />
       )}
 
-      {tab === "docs" && <Docs spec={spec} isSong={isSong} setField={patch.setField} setTab={setTab} />}
+      {tab === "docs" && <Docs spec={spec} isSong={isSong} setField={patch.setField} setTab={openTab} />}
 
       {showSave && (
         <SavePresetDialog spec={spec} onClose={() => setShowSave(false)}
@@ -170,7 +181,7 @@ export default function App() {
 
       {welcome.show && (
         <WelcomeDialog onDismiss={welcome.dismiss}
-          onPlayDemo={() => { welcome.dismiss(); setTab("listen"); }}
+          onPlayDemo={() => { welcome.dismiss(); openTab("listen"); }}
           onStartFresh={() => { welcome.dismiss(); patch.newPatch(); }} />
       )}
 

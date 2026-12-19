@@ -11,6 +11,8 @@ or a ``sys.argv`` hack. Endpoints:
     GET  /api/schema    every control on the rack, from the settings table
     POST /api/validate  does this spec parse? (inline editor feedback)
     POST /api/generate  spec -> { midi (base64), tracks, duration, warnings }
+    POST /api/song/open  spec of a song -> its document, for the Song editor
+    POST /api/song/emit  an edited document -> the song_yaml of a spec
     POST /api/audio     spec -> WAV bytes (in-process synth; no FluidSynth)
     GET  /api/docs      the docs/ tree (Diátaxis sections) for the Docs tab
     GET  /api/docs/{slug}  one doc's raw markdown (slug = path under docs/)
@@ -45,9 +47,11 @@ if str(REPO_ROOT) not in sys.path:
 
 from library.chord_recipes import CHORD_RECIPES, recipe_catalog  # noqa: E402
 from musicgen import leadsheet, leadsheet_extract  # noqa: E402
+from musicgen.errors import SpecError  # noqa: E402
 from musicgen.instruments import GM_ALIASES, GM_CATALOG  # noqa: E402
+from musicgen.song_schema import check_song  # noqa: E402
 from musicgen.web import generator_api, param_schema, storage, token_inspect  # noqa: E402
-from musicgen.web.generation_errors import GenerationError  # noqa: E402
+from musicgen.web.generation_errors import GenerationError, classified_exc  # noqa: E402
 
 app = FastAPI(title="Music Generator", version="0.2.0")
 
@@ -200,6 +204,33 @@ def save_song(name: str, req: SongRequest) -> dict:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
 
 
+@app.post("/api/song/open")
+def open_song(req: SpecRequest) -> dict:
+    """The document of the song a spec plays, for the Song editor, and what it
+    gives the rack's controls."""
+    try:
+        song = storage.song_document(req.spec)
+    except storage.StorageError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+    return {"song": song, "song_spec": _song_spec(song)}
+
+
+@app.post("/api/song/emit")
+def emit_song(req: SongRequest) -> dict:
+    """An edited song document as the ``song_yaml`` of a spec that plays it."""
+    return {"song_yaml": storage.song_text(req.song), "song_spec": _song_spec(req.song)}
+
+
+def _song_spec(song: dict) -> dict:
+    try:
+        check_song(song)  # says what's wrong in words
+        return storage.song_spec(song)
+    except SpecError as exc:
+        raise HTTPException(status_code=422, detail=classified_exc(exc).as_dict()) from exc
+    except (AttributeError, TypeError, ValueError) as exc:
+        raise HTTPException(status_code=422, detail=f"Couldn't read that song: {exc}") from exc
+
+
 @app.get("/api/demos")
 def list_demos() -> dict:
     """The bundled theory demos (one short render per harmonic idea)."""
@@ -260,7 +291,7 @@ class EmitChartRequest(BaseModel):
 def _song_response(song_yaml: str) -> dict:
     """An emitted song, with the values it gives the rack's controls."""
     return {"song_yaml": song_yaml,
-            "song_spec": param_schema.song_values(yaml.safe_load(song_yaml))}
+            "song_spec": storage.song_spec(yaml.safe_load(song_yaml))}
 
 
 def _chart_response(chart: dict, warnings: list[str]) -> dict:

@@ -6,24 +6,16 @@ import React, { useEffect, useMemo, useState } from "react";
 // that lives in the YAML (defaults + a list of sections, each with its own
 // chord progression, melody, and groove). It round-trips the full document:
 // only the fields exposed here are edited, everything else (voices, bass
-// config, interrupters, …) is preserved on save. "Generate & Play" renders the
-// edited song in memory (POST /api/generate-song) into the shared player.
+// config, interrupters, …) is preserved. The document is the patch's draft
+// (usePatch): this component only shows it and changes it. `source` is where the
+// patch's song comes from, if it plays one.
 
 const MODES = ["major", "minor", "dorian", "phrygian", "lydian", "mixolydian", "locrian"];
 
-const blankSong = () => ({
-  title: "Untitled song",
-  tempo: 120,
-  defaults: { key: "C", mode: "major", instrument: "epiano", satb: "arpeggio", chord_length: "h" },
-  sections: [
-    { name: "A", repeat: 2, keys: "C::maj7, A::min7, D::min7, G::7", melody: "" },
-  ],
-});
-
-export default function SongEditor({ currentSong, instruments, params, status, onGenerate, onSaved }) {
-  const [song, setSong] = useState(null);
-  const [loadedFrom, setLoadedFrom] = useState(null); // which song name is in the editor
+export default function SongEditor({ draft, source, onOpen, onEdit, instruments, params, status, onPlay, onSave }) {
+  const [openError, setOpenError] = useState("");
   const [saveMsg, setSaveMsg] = useState("");
+  const song = draft?.song;
 
   const instrOptions = useMemo(
     () => (instruments || []).map((x) => (typeof x === "string" ? x : x.value || x.name || x.id)).filter(Boolean),
@@ -33,48 +25,44 @@ export default function SongEditor({ currentSong, instruments, params, status, o
   // The engine's own choices for a parameter, from the schema.
   const choicesOf = (name) => params.find((p) => p.name === name)?.choices || [];
 
-  // Load the raw arrangement for the current song the first time we open it (or
-  // when the app switches songs). If nothing is loaded, start from a blank one.
+  // Nothing open yet, or another song was loaded: open the patch's song.
   useEffect(() => {
-    if (song && loadedFrom === (currentSong || "__blank__")) return;
-    if (currentSong) {
-      fetch(`/api/songs/${currentSong}/raw`)
-        .then((r) => r.json())
-        .then((d) => {
-          const doc = d.song && d.song.sections ? d.song : blankSong();
-          setSong(doc);
-          setLoadedFrom(currentSong);
-        })
-        .catch(() => { setSong(blankSong()); setLoadedFrom(currentSong); });
-    } else {
-      setSong(blankSong());
-      setLoadedFrom("__blank__");
-    }
+    if (song) return undefined;
+    let stale = false;
+    setOpenError("");
+    onOpen().catch((e) => { if (!stale) setOpenError(e.message); });
+    return () => { stale = true; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [currentSong]);
+  }, [!song, source]);
 
-  if (!song) return <section className="song-editor"><div className="song-empty">Loading…</div></section>;
+  if (!song) {
+    return (
+      <section className="song-editor">
+        <div className="song-empty">{openError ? `Couldn't open this song: ${openError}` : "Loading…"}</div>
+      </section>
+    );
+  }
 
   const sections = song.sections || [];
   const defaults = song.defaults || {};
   const busy = status === "generating";
 
   // --- immutable updates (unknown fields are always preserved) ---------------
-  const setTop = (k, v) => setSong((s) => ({ ...s, [k]: v }));
-  const setDefault = (k, v) => setSong((s) => ({ ...s, defaults: { ...(s.defaults || {}), [k]: v } }));
+  const setTop = (k, v) => onEdit((s) => ({ ...s, [k]: v }));
+  const setDefault = (k, v) => onEdit((s) => ({ ...s, defaults: { ...(s.defaults || {}), [k]: v } }));
   const setSection = (i, patch) =>
-    setSong((s) => ({ ...s, sections: s.sections.map((sec, j) => (j === i ? { ...sec, ...patch } : sec)) }));
+    onEdit((s) => ({ ...s, sections: s.sections.map((sec, j) => (j === i ? { ...sec, ...patch } : sec)) }));
   const setSectionPerc = (i, k, v) =>
     setSection(i, { perc: { ...((sections[i] || {}).perc || {}), [k]: v } });
 
   const addSection = () =>
-    setSong((s) => ({
+    onEdit((s) => ({
       ...s,
-      sections: [...s.sections, { name: `Section ${s.sections.length + 1}`, repeat: 1, keys: "", melody: "" }],
+      sections: [...(s.sections || []), { name: `Section ${(s.sections || []).length + 1}`, repeat: 1, keys: "", melody: "" }],
     }));
-  const removeSection = (i) => setSong((s) => ({ ...s, sections: s.sections.filter((_, j) => j !== i) }));
+  const removeSection = (i) => onEdit((s) => ({ ...s, sections: s.sections.filter((_, j) => j !== i) }));
   const dupSection = (i) =>
-    setSong((s) => {
+    onEdit((s) => {
       const copy = JSON.parse(JSON.stringify(s.sections[i]));
       copy.name = `${copy.name || "Section"} copy`;
       const next = [...s.sections];
@@ -82,7 +70,7 @@ export default function SongEditor({ currentSong, instruments, params, status, o
       return { ...s, sections: next };
     });
   const moveSection = (i, dir) =>
-    setSong((s) => {
+    onEdit((s) => {
       const j = i + dir;
       if (j < 0 || j >= s.sections.length) return s;
       const next = [...s.sections];
@@ -93,20 +81,7 @@ export default function SongEditor({ currentSong, instruments, params, status, o
   const save = async () => {
     setSaveMsg("");
     try {
-      const nm = (song.title || "song").trim() || "song";
-      const res = await fetch(`/api/songs/${encodeURIComponent(nm)}`, {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({ song }),
-      });
-      if (!res.ok) {
-        const j = await res.json().catch(() => ({}));
-        throw new Error(j.detail || `HTTP ${res.status}`);
-      }
-      const data = await res.json();
-      setLoadedFrom(data.name);
-      setSaveMsg(`saved as “${data.name}”`);
-      onSaved && onSaved(data.name);
+      setSaveMsg(`saved as “${await onSave()}”`);
       setTimeout(() => setSaveMsg(""), 3000);
     } catch (e) {
       setSaveMsg(`save failed: ${e.message}`);
@@ -132,7 +107,7 @@ export default function SongEditor({ currentSong, instruments, params, status, o
         <div className="song-toolbar-actions">
           {saveMsg && <span className="song-savemsg">{saveMsg}</span>}
           <button className="song-btn" onClick={save}>Save</button>
-          <button className="song-btn primary" onClick={() => onGenerate(song)} disabled={busy}>
+          <button className="song-btn primary" onClick={onPlay} disabled={busy}>
             {busy ? "Rendering…" : "▸ Generate & Play"}
           </button>
         </div>

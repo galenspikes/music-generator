@@ -180,6 +180,116 @@ test.describe("web instrument", () => {
     await expect(field("keys")).toHaveJSProperty("disabled", false);
   });
 
+  const openTab = (page, name) => page.locator(".tabbar .tab", { hasText: name }).click();
+  const tempo = (page) => player(page).evaluate(
+    (el) => Math.round(el.noteSequence?.tempos?.[0]?.qpm ?? 0));
+  const exported = async (page) => {
+    const downloading = page.waitForEvent("download");
+    await page.getByRole("button", { name: /Export/ }).click();
+    return readFile(await (await downloading).path());
+  };
+
+  test("an edited song stays in the Song editor, and is what plays from then on", async ({ page }) => {
+    await bootApp(page, "/app/"); // the opening song
+    await expect.poll(() => playerNotes(page)).toBeGreaterThan(0);
+    const title = page.locator(".song-title-input");
+    const chords = page.locator(".song-section textarea").first();
+
+    // Edits are still there after a look at another tab.
+    await openTab(page, "Song");
+    await title.fill("My Version");
+    await page.locator(".song-tempo input").fill("151");
+    await openTab(page, "Docs");
+    await openTab(page, "Song");
+    await expect(title).toHaveValue("My Version");
+
+    // Playing it makes it what's loaded, and keeps the controls the edit didn't touch.
+    await page.getByRole("button", { name: /new take/i }).click();
+    const { controls: { seed } } = JSON.parse(await exported(page));
+    await page.getByRole("button", { name: /Generate & Play/ }).click();
+    await expect(player(page)).toBeVisible(); // the Listen tab
+    expect(await tempo(page)).toBe(151);
+    await expect(page.locator(".song-current")).toHaveText("My Version");
+    await expect(page.locator(".transport-bpm")).toContainText("151");
+    expect(JSON.parse(await exported(page)).controls.seed).toBe(seed);
+
+    // A new take is of the edited song, and the editor still has it.
+    const before = await player(page).evaluate((el) => el.src);
+    await page.getByRole("button", { name: /new take/i }).click();
+    await expect.poll(() => player(page).evaluate((el) => el.src)).not.toBe(before);
+    await expect.poll(() => tempo(page)).toBe(151);
+    await openTab(page, "Song");
+    await expect(title).toHaveValue("My Version");
+
+    // Saving plays the version saved; the library has it, and it opens.
+    await page.locator(".song-tempo input").fill("163");
+    await page.locator(".song-toolbar").getByRole("button", { name: "Save" }).click();
+    await expect(page.locator(".song-savemsg")).toContainText("my-version");
+    await expect.poll(() => tempo(page)).toBe(163);
+    await openTab(page, "Library");
+    await expect(page.locator(".lib-row.active", { hasText: "My Version" })).toBeVisible();
+
+    // A song that can't play says so, and stays in the editor to be fixed.
+    await openTab(page, "Song");
+    await chords.fill("ZZ::maj7");
+    await page.getByRole("button", { name: /Generate & Play/ }).click();
+    await expect(page.locator(".toast-error")).toBeVisible();
+    await expect(chords).toHaveValue("ZZ::maj7");
+
+    await page.getByRole("button", { name: "+ New" }).click(); // a blank song again
+    await openTab(page, "Song");
+    await expect(title).toHaveValue("Untitled song");
+    await expect(chords).toHaveValue(/^C::maj7/);
+  });
+
+  test("the Song editor opens the song that's loaded, wherever it came from", async ({ page }) => {
+    await bootApp(page, "/app/");
+    const title = page.locator(".song-title-input");
+    const importSettings = (buffer) => page.locator(".song-actions input[type=file]")
+      .setInputFiles({ name: "settings.json", mimeType: "application/json", buffer });
+
+    await openTab(page, "Library"); // an imported chart
+    await page.locator(".import-widget input[type=file]").setInputFiles({
+      name: "chart.pdf", mimeType: "application/pdf", buffer: chartPdf(),
+    });
+    await page.getByRole("button", { name: "Load into player" }).click();
+    await openTab(page, "Song");
+    await expect(title).toHaveValue("Test Tune");
+    await expect(page.locator(".song-section textarea").first()).toHaveValue(/C::min7/);
+    const chart = await exported(page);
+
+    await openTab(page, "Library"); // a song from the library
+    await page.locator(".lib-row", { hasText: "Autumn Leaves" }).click();
+    await expect(page.locator(".song-current")).toContainText("Autumn Leaves");
+    await openTab(page, "Song");
+    await expect(title).toHaveValue(/Autumn Leaves/);
+
+    await importSettings(chart); // a settings file with a song in it
+    await expect(page.locator(".song-current")).toContainText("Test Tune");
+    await openTab(page, "Song");
+    await expect(title).toHaveValue("Test Tune");
+
+    await openTab(page, "Library"); // a preset of a song
+    const row = page.locator(".lib-row", { hasText: "kiss-slow" });
+    if (!(await row.isVisible())) await page.locator("summary", { hasText: "Presets" }).click();
+    await row.click();
+    await expect(page.locator(".toast-success", { hasText: "Loaded: kiss-slow" })).toBeVisible();
+    await openTab(page, "Song");
+    await expect(title).toHaveValue(/Kiss/i);
+
+    // A song begun over a groove stays while you try other grooves.
+    const groove = (name) => Buffer.from(JSON.stringify({ name, controls: { keys: "C::maj7", seconds: 4 } }));
+    await importSettings(groove("One"));
+    await expect(page.locator(".song-current")).toContainText("One");
+    await openTab(page, "Song");
+    await expect(title).toHaveValue("Untitled song");
+    await title.fill("Begun");
+    await importSettings(groove("Two"));
+    await expect(page.locator(".song-current")).toContainText("Two");
+    await openTab(page, "Song");
+    await expect(title).toHaveValue("Begun");
+  });
+
   test("a saved preset persists on this device across a reload", async ({ page }) => {
     await bootApp(page, "/app/");
     await page.getByRole("button", { name: "Save", exact: true }).first().click();

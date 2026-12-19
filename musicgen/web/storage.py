@@ -143,26 +143,40 @@ def load_song(name: str) -> dict:
     song_path, song_data = _read_song(name)
 
     try:
-        spec = {"song": _song_ref(song_path), **song_values(song_data)}
+        return {"song": _song_ref(song_path), **song_spec(song_data)}
     except (AttributeError, TypeError, ValueError) as e:
         raise StorageError(f"Failed to read song '{name}': {e}") from e
-    if "soundfont" in song_data:
-        spec["sf2"] = song_data["soundfont"]
 
-    # Extract chord progression from sections
-    sections = song_data.get("sections", [])
-    if sections:
-        keys_list = []
-        for section in sections:
-            section_keys = section.get("keys", "")
-            if section_keys:
-                reps = section.get("repeat", 1)
-                for _ in range(reps):
-                    keys_list.append(section_keys)
-        if keys_list:
-            spec["keys"] = ", ".join(keys_list)
 
+def song_spec(song: dict) -> dict:
+    """What the rack shows for a song document: the value it gives every
+    parameter that can override it, its soundfont and its chords."""
+    spec = song_values(song)
+    if "soundfont" in song:
+        spec["sf2"] = song["soundfont"]
+    keys = [section["keys"] for section in song.get("sections") or [] if section.get("keys")
+            for _ in range(max(1, int(section.get("repeat") or 1)))]
+    if keys:
+        spec["keys"] = ", ".join(keys)
     return spec
+
+
+def song_document(spec: dict) -> dict:
+    """The document of the song that ``spec`` plays: the one written out in its
+    ``song_yaml``, or the file its ``song`` names."""
+    try:
+        text = spec.get("song_yaml") or song_file(str(spec.get("song"))).read_text(encoding="utf-8")
+        song = yaml.safe_load(text)
+    except (OSError, yaml.YAMLError) as e:
+        raise StorageError(f"Failed to read the song: {e}") from e
+    if not isinstance(song, dict):
+        raise StorageError("Failed to read the song: it isn't a song document")
+    return song
+
+
+def song_text(song: dict) -> str:
+    """A song document as the YAML of a song file."""
+    return yaml.safe_dump(song, sort_keys=False, allow_unicode=True)
 
 
 def load_song_raw(name: str) -> dict:
@@ -179,8 +193,7 @@ def save_user_song(name: str, data: dict) -> dict:
     USER_SONGS_DIR.mkdir(parents=True, exist_ok=True)
     path = _safe_path_for(USER_SONGS_DIR, str(name), ".yml")
     slug = path.stem
-    path.write_text(yaml.safe_dump(data, sort_keys=False, allow_unicode=True),
-                    encoding="utf-8")
+    path.write_text(song_text(data), encoding="utf-8")
     return {"name": slug, "path": str(path), "user": True}
 
 
@@ -275,13 +288,11 @@ def _complete_preset(spec: dict, version: int) -> dict:
     effect on a song then, so it sounds as it did."""
     had_no_effect = [name for since, names in _CONNECTED_IN.items() if since > version
                      for name in names]
+    if not (spec.get("song") or spec.get("song_yaml")):
+        return spec  # a groove
     try:
-        text = spec.get("song_yaml") or (
-            song_file(spec["song"]).read_text(encoding="utf-8") if spec.get("song") else None)
-        if not text:
-            return spec  # a groove
-        own = song_values(yaml.safe_load(text))
-    except (AttributeError, OSError, StorageError, TypeError, ValueError, yaml.YAMLError):
+        own = song_values(song_document(spec))
+    except (AttributeError, StorageError, TypeError, ValueError):
         return spec  # no song to read: generating says what is wrong with it
     return {**own, **spec, **{name: own[name] for name in had_no_effect}}
 

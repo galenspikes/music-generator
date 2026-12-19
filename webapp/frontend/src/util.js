@@ -14,6 +14,9 @@ export const slugify = (text) => {
 // The reserved preset name the app boots into, if the user has saved one.
 export const HOME_PRESET = "home";
 
+/** Whether a spec plays a song, rather than a groove. */
+export const isSongSpec = (spec) => !!(spec.song || spec.song_yaml);
+
 // Split a generation error into a short user-facing line and an optional raw
 // "Details" body. The backend already returns human-written GenerationError
 // text (never a stack trace), so the message stays as-is; details only carries
