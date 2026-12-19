@@ -223,6 +223,22 @@ test.describe("ChordBuilder", () => {
     await expect(page.locator(".builder-err")).toHaveCount(0);
   });
 
+  test("a chord without a quality is a plain triad", async ({ page }) => {
+    const sounds = await watchSounds(page);
+    await page.addInitScript(() =>
+      localStorage.setItem("chords_draft_v1", JSON.stringify({ keys: "C, Am/G, [F]*2" })));
+    await bootApp(page, "/chordbuilder/");
+    await expect(statusLine(page)).toContainText("4 chords");
+    for (const [i, label] of ["Cmaj", "Amin/G", "Fmaj"].entries())
+      await expect(card(page, i).locator(".card-chord-label")).toHaveText(label);
+    await button(card(page, 0), "Play chord").click();
+    await expect.poll(sounds.started).toBe(3);
+
+    await card(page, 0).locator(".chip-recipe").click(); // and there's no choosing "none"
+    await expect(page.locator(".recipe-card-btn").first()).toBeVisible();
+    await expect(page.getByText("bare")).toHaveCount(0);
+  });
+
   test("a progression keeps how each chord plays", async ({ page }) => {
     await bootApp(page, "/chordbuilder/");
     const name = page.locator(".build-status-name");

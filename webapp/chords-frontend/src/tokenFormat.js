@@ -6,7 +6,6 @@
 // which this app's tap-driven builder replaces with popups/steppers.
 
 export const ROOTS = ["C", "Db", "D", "Eb", "E", "F", "Gb", "G", "Ab", "A", "Bb", "B"];
-export const BARE = "(bare)";
 
 // A stable id per block (not part of the token grammar) so ephemeral,
 // per-chord UI state — like which chord is ringing — survives reordering
@@ -62,7 +61,8 @@ function parseChordToken(raw) {
     kind: "chord",
     id: makeId(),
     root,
-    recipe: recipe || (m[2] ? "min" : BARE),
+    // Every chord here has a quality: without one it's the grammar's plain triad.
+    recipe: recipe || (m[2] ? "min" : "maj"),
     inv: inv === "" ? "" : inv,
     bass: bass || "",
     rep,
@@ -104,11 +104,7 @@ export function serializeToken(b) {
     // A group always has a count, also ×1. An emptied one is no token at all.
     return b.chords.length ? `[${b.chords.map(serializeToken).join(", ")}]*${b.rep}` : "";
   }
-  const hasRecipe = b.recipe && b.recipe !== BARE;
-  let s;
-  if (b.inv !== "" && b.inv != null) s = `${b.root}:${b.inv}:${hasRecipe ? b.recipe : ""}`;
-  else if (hasRecipe) s = `${b.root}::${b.recipe}`;
-  else s = b.root;
+  let s = `${b.root}:${b.inv}:${b.recipe}`;
   if (b.bass) s += `/${b.bass}`;
   if (b.rep && b.rep > 1) s += `*${b.rep}`;
   return s;
