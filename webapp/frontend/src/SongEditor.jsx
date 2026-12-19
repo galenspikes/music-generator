@@ -10,6 +10,11 @@ import React, { useEffect, useMemo, useState } from "react";
 // (usePatch): this component only shows it and changes it. `source` is where the
 // patch's song comes from, if it plays one.
 
+// An emptied field is a setting the song doesn't have: it plays the default,
+// which is what the empty field shows in grey.
+const textOf = (e) => e.target.value || undefined;
+const numberOf = (e) => (e.target.value === "" ? undefined : Number(e.target.value));
+
 const MODES = ["major", "minor", "dorian", "phrygian", "lydian", "mixolydian", "locrian"];
 
 export default function SongEditor({ draft, source, onOpen, onEdit, instruments, params, status, onPlay, onSave }) {
@@ -22,8 +27,8 @@ export default function SongEditor({ draft, source, onOpen, onEdit, instruments,
     [instruments]
   );
 
-  // The engine's own choices for a parameter, from the schema.
-  const choicesOf = (name) => params.find((p) => p.name === name)?.choices || [];
+  // The engine's own choices and default for a parameter, from the schema.
+  const paramOf = (name) => params.find((p) => p.name === name) || {};
 
   // Nothing open yet, or another song was loaded: open the patch's song.
   useEffect(() => {
@@ -52,8 +57,11 @@ export default function SongEditor({ draft, source, onOpen, onEdit, instruments,
   const setDefault = (k, v) => onEdit((s) => ({ ...s, defaults: { ...(s.defaults || {}), [k]: v } }));
   const setSection = (i, patch) =>
     onEdit((s) => ({ ...s, sections: s.sections.map((sec, j) => (j === i ? { ...sec, ...patch } : sec)) }));
-  const setSectionPerc = (i, k, v) =>
-    setSection(i, { perc: { ...((sections[i] || {}).perc || {}), [k]: v } });
+  const setSectionPerc = (i, k, v) => {
+    const perc = { ...sections[i].perc, [k]: v };
+    const isSet = Object.values(perc).some((value) => value !== undefined);
+    setSection(i, { perc: isSet ? perc : undefined });
+  };
 
   const addSection = () =>
     onEdit((s) => ({
@@ -101,8 +109,8 @@ export default function SongEditor({ draft, source, onOpen, onEdit, instruments,
         <label className="song-tempo">
           <span>♩=</span>
           <input
-            type="number" min="20" max="300" value={song.tempo ?? 120}
-            onChange={(e) => setTop("tempo", Number(e.target.value))}
+            type="number" min="20" max="300" value={song.tempo ?? ""} placeholder={paramOf("bpm").default}
+            onChange={(e) => setTop("tempo", numberOf(e))}
           />
         </label>
         <div className="song-toolbar-actions">
@@ -116,11 +124,11 @@ export default function SongEditor({ draft, source, onOpen, onEdit, instruments,
 
       <div className="song-defaults">
         <div className="song-defaults-label">Defaults</div>
-        <Field label="key" value={defaults.key ?? "C"} onChange={(v) => setDefault("key", v)} />
-        <Field label="mode" value={defaults.mode ?? "major"} onChange={(v) => setDefault("mode", v)} list={MODES} listId="modes" />
-        <Field label="instrument" value={defaults.instrument ?? "epiano"} onChange={(v) => setDefault("instrument", v)} list={instrOptions} listId="instrs" />
-        <Field label="voicing" value={defaults.satb ?? "arpeggio"} onChange={(v) => setDefault("satb", v)} list={choicesOf("satb_style")} listId="satb" />
-        <Field label="chord len" value={defaults.chord_length ?? "h"} onChange={(v) => setDefault("chord_length", v)} list={choicesOf("chord_len")} listId="clen" />
+        <Field label="key" value={defaults.key} placeholder="from chords" onChange={(v) => setDefault("key", v)} />
+        <Field label="mode" value={defaults.mode} placeholder="from chords" onChange={(v) => setDefault("mode", v)} list={MODES} listId="modes" />
+        <Field label="instrument" value={defaults.instrument} placeholder={paramOf("instrument").default} onChange={(v) => setDefault("instrument", v)} list={instrOptions} listId="instrs" />
+        <Field label="voicing" value={defaults.satb} placeholder={paramOf("satb_style").default} onChange={(v) => setDefault("satb", v)} list={paramOf("satb_style").choices} listId="satb" />
+        <Field label="chord len" value={defaults.chord_length} placeholder={paramOf("chord_len").default} onChange={(v) => setDefault("chord_length", v)} list={paramOf("chord_len").choices} listId="clen" />
       </div>
 
       <div className="song-sections">
@@ -134,12 +142,12 @@ export default function SongEditor({ draft, source, onOpen, onEdit, instruments,
                 onChange={(e) => setSection(i, { name: e.target.value })}
               />
               <label className="song-inline-num">×
-                <input type="number" min="1" max="64" value={sec.repeat ?? 1}
-                  onChange={(e) => setSection(i, { repeat: Number(e.target.value) })} />
+                <input type="number" min="1" max="64" value={sec.repeat ?? ""} placeholder="1"
+                  onChange={(e) => setSection(i, { repeat: numberOf(e) })} />
               </label>
               <label className="song-inline-num" title="tempo override (blank = song tempo)">♩
                 <input type="number" min="20" max="300" value={sec.tempo ?? ""} placeholder="—"
-                  onChange={(e) => setSection(i, { tempo: e.target.value === "" ? undefined : Number(e.target.value) })} />
+                  onChange={(e) => setSection(i, { tempo: numberOf(e) })} />
               </label>
               <div className="song-section-ctrls">
                 <button title="move up" onClick={() => moveSection(i, -1)} disabled={i === 0}>↑</button>
@@ -164,14 +172,15 @@ export default function SongEditor({ draft, source, onOpen, onEdit, instruments,
               <summary>groove</summary>
               <label className="song-field">
                 <span>perc pattern</span>
-                <input className="mono" value={(sec.perc && sec.perc.main) || ""} placeholder="e.g. ebg,eg,ecg,eg  (blank = song default)"
-                  onChange={(e) => setSectionPerc(i, "main", e.target.value)} />
+                <input className="mono" value={sec.perc?.main || ""}
+                  placeholder={sec.perc?.main === "" ? "no drums" : "e.g. ebg,eg,ecg,eg  (blank = song default)"}
+                  onChange={(e) => setSectionPerc(i, "main", textOf(e))} />
               </label>
               <label className="song-field">
                 <span>fill rate</span>
                 <input type="number" step="0.05" min="0" max="1" value={(sec.perc && sec.perc.fill_rate) ?? ""}
                   placeholder="0–1"
-                  onChange={(e) => setSectionPerc(i, "fill_rate", e.target.value === "" ? undefined : Number(e.target.value))} />
+                  onChange={(e) => setSectionPerc(i, "fill_rate", numberOf(e))} />
               </label>
             </details>
           </div>
@@ -182,13 +191,13 @@ export default function SongEditor({ draft, source, onOpen, onEdit, instruments,
   );
 }
 
-function Field({ label, value, onChange, list, listId }) {
+function Field({ label, value, placeholder, onChange, list, listId }) {
   return (
     <label className="song-deffield">
       <span>{label}</span>
       <input
-        className="mono" value={value} list={list ? listId : undefined}
-        onChange={(e) => onChange(e.target.value)}
+        className="mono" value={value ?? ""} placeholder={placeholder} list={list ? listId : undefined}
+        onChange={(e) => onChange(textOf(e))}
       />
       {list && (
         <datalist id={listId}>

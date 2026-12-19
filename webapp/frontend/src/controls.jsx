@@ -65,10 +65,7 @@ export function Knob({ value, min = 0, max = 1, step = 0.01, onChange }) {
   };
 
   const commitEdit = () => {
-    const parsed = Number(draft);
-    if (!isNaN(parsed)) {
-      onChange(snap(clamp(parsed, min, max), step, min));
-    }
+    if (draft !== "") onChange(snap(clamp(Number(draft), min, max), step, min));
     setEditing(false);
   };
 
@@ -230,13 +227,18 @@ export function TagList({ value = [], onChange, placeholder }) {
   );
 }
 
-export function TextField({ value, onChange, multiline, mono = true, placeholder }) {
+/** `whenEmpty` is the value an emptied field stands for. */
+export function TextField({ value, onChange, multiline, mono = true, placeholder, whenEmpty = "" }) {
   const cls = "textfield" + (mono ? " mono" : "");
   // Local draft, committed on blur (and Enter for single-line) — keeps live
   // regeneration from firing on every keystroke.
   const [draft, setDraft] = useState(value ?? "");
   useEffect(() => { setDraft(value ?? ""); }, [value]);
-  const commit = () => { if (draft !== (value ?? "")) onChange(draft); };
+  const commit = () => {
+    const next = draft === "" ? whenEmpty : draft;
+    setDraft(next ?? "");
+    if ((next ?? "") !== (value ?? "")) onChange(next);
+  };
   if (multiline) {
     return (
       <textarea
@@ -279,6 +281,6 @@ export function Control({ param, value, onChange }) {
       return <TagList {...common} />;
     case "text":
     default:
-      return <TextField {...common} multiline={param.multiline} />;
+      return <TextField {...common} multiline={param.multiline} whenEmpty={param.default} />;
   }
 }

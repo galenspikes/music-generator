@@ -43,7 +43,7 @@ function parseToken(raw) {
   const recipe = (seg[2] || "").trim();
   return {
     kind: "chord", root,
-    recipe: recipe || (m[2] ? "min" : BARE),
+    recipe: recipe || (m[2] ? "min" : seg.length > 1 ? "maj" : BARE),
     inv: inv === "" ? "" : inv,
     bass: bass || "",
     rep,
@@ -52,11 +52,10 @@ function parseToken(raw) {
 
 function serializeToken(b) {
   if (b.kind === "raw") return b.text;
-  const hasRecipe = b.recipe && b.recipe !== BARE;
-  let s;
-  if (b.inv !== "" && b.inv != null) s = `${b.root}:${b.inv}:${hasRecipe ? b.recipe : ""}`;
-  else if (hasRecipe) s = `${b.root}::${b.recipe}`;
-  else s = b.root;
+  // A bare root can't have an inversion or a bass note: those need the colons,
+  // which make it a chord with a quality, a plain triad.
+  const bare = b.recipe === BARE && b.inv === "" && !b.bass;
+  let s = bare ? b.root : `${b.root}:${b.inv}:${b.recipe === BARE ? "maj" : b.recipe}`;
   if (b.bass) s += `/${b.bass}`;
   if (b.rep && b.rep > 1) s += `*${b.rep}`;
   return s;
@@ -138,7 +137,8 @@ export default function HarmonyEditor({ value, onChange }) {
                 <select value={b.root} onChange={(e) => editBlock(i, { root: e.target.value })}>
                   {ROOTS.map((r) => <option key={r}>{r}</option>)}
                 </select>
-                <select className="rec" value={b.recipe} onChange={(e) => editBlock(i, { recipe: e.target.value })}>
+                <select className="rec" value={b.recipe} onChange={(e) =>
+                  editBlock(i, e.target.value === BARE ? { recipe: BARE, inv: "", bass: "" } : { recipe: e.target.value })}>
                   <option value={BARE}>{BARE}</option>
                   {recipes.map((r) => <option key={r}>{r}</option>)}
                 </select>

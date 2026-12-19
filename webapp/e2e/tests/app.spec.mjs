@@ -115,24 +115,22 @@ test.describe("web instrument", () => {
     await expect.poll(() => playerNotes(page)).toBeGreaterThan(0);
     await expect(page.locator(".preset").first()).toBeDisabled(); // the quick charts
     await page.locator(".tabbar .tab", { hasText: "Editor" }).click();
-    const field = (name) => page.locator(".param",
-      { has: page.getByText(name, { exact: true }) }).locator("> fieldset");
     await expect(page.locator(".rack-note")).toBeVisible();
     for (const name of ["keys", "seconds", "random roots"]) {
-      await expect(field(name)).toHaveJSProperty("disabled", true);
+      await expect(field(page, name)).toHaveJSProperty("disabled", true);
     }
     for (const name of ["chords", "seed", "swing", "voicing", "perc main key"]) {
-      await expect(field(name)).toHaveJSProperty("disabled", false);
+      await expect(field(page, name)).toHaveJSProperty("disabled", false);
     }
 
     const before = await player(page).evaluate((el) => el.src);
-    await field("chords order").getByRole("button", { name: "random" }).click();
+    await field(page, "chords order").getByRole("button", { name: "random" }).click();
     await expect.poll(() => player(page).evaluate((el) => el.src)).not.toBe(before);
 
     page.once("dialog", (d) => d.accept()); // the song was changed
     await page.getByRole("button", { name: "+ New" }).click(); // a groove: all of it applies
     await expect(page.locator(".rack-note")).toHaveCount(0);
-    await expect(field("keys")).toHaveJSProperty("disabled", false);
+    await expect(field(page, "keys")).toHaveJSProperty("disabled", false);
   });
 
   const openTab = (page, name) => page.locator(".tabbar .tab", { hasText: name }).click();
@@ -249,6 +247,98 @@ test.describe("web instrument", () => {
     await expect(page.locator(".song-current")).toContainText("Two");
     await openTab(page, "Song");
     await expect(title).toHaveValue("Begun");
+  });
+
+  // A field of the rack, by its label.
+  const field = (page, name) => page.locator(".param",
+    { has: page.getByText(name, { exact: true }) }).locator("> fieldset");
+
+  test("an emptied field is one that isn't set", async ({ page }) => {
+    await bootApp(page, "/app/");
+    const song = `
+      title: Bare Bones
+      defaults: {perc: {main: "qb,qc"}}
+      sections: [{name: A, keys: "C::maj7*8", repeat: 3, tempo: 90, perc: {main: "qg"}}]`;
+    await page.locator(".song-actions input[type=file]").setInputFiles({
+      name: "settings.json", mimeType: "application/json",
+      buffer: Buffer.from(JSON.stringify({ name: "Bare Bones", controls: { song_yaml: song } })),
+    });
+    await expect(page.locator(".song-current")).toHaveText("Bare Bones");
+
+    // What the song doesn't set shows what the engine plays, not a guess.
+    await openTab(page, "Song");
+    const shown = (label) => page.locator(".song-deffield", { hasText: label }).locator("input");
+    for (const [label, plays] of [["voicing", "static"], ["chord len", "e"], ["instrument", "epiano"]]) {
+      await expect(shown(label)).toHaveValue("");
+      await expect(shown(label)).toHaveAttribute("placeholder", plays);
+    }
+
+    // Emptied, a field is the song's default again: not 0, and not silence.
+    await shown("voicing").fill("block");
+    await shown("voicing").fill("");
+    const section = page.locator(".song-section");
+    await page.locator(".song-tempo input").fill("99");
+    await page.locator(".song-tempo input").fill("");
+    await section.locator("summary").click();
+    for (const input of await section.locator("input[type=number]").all()) await input.fill("");
+    await section.getByPlaceholder(/blank = song default/).fill("");
+    await page.getByRole("button", { name: /Generate & Play/ }).click();
+    await expect(player(page)).toBeVisible();
+    await expect.poll(() => tempo(page)).toBe(120);
+    expect(await player(page).evaluate(
+      (el) => [...new Set(el.noteSequence.notes.filter((n) => n.isDrum).map((n) => n.pitch))].sort()))
+      .toEqual([36, 38]); // the song's kick and snare
+    await expect(page.locator(".toast-warning, .toast-error")).toHaveCount(0);
+
+    // On the rack: a knob keeps its value, and text goes back to its default.
+    page.once("dialog", (d) => d.accept());
+    await page.getByRole("button", { name: "+ New" }).click();
+    const knob = field(page, "perc fill rate").locator(".knob");
+    await knob.locator(".knob-val").click();
+    await knob.locator("input").fill("");
+    await knob.locator("input").press("Enter");
+    await expect(knob.locator(".knob-val")).toHaveText("0.20");
+    const ghost = field(page, "perc ghost note").locator("input");
+    await ghost.fill("");
+    await ghost.press("Enter");
+    await expect(ghost).toHaveValue("c");
+  });
+
+  test("the chord editor: a chord with a bass note has a quality", async ({ page }) => {
+    await bootApp(page, "/app/");
+    await page.getByRole("button", { name: "+ New" }).click();
+    const keys = field(page, "keys");
+    await keys.locator("textarea").fill("C, F::min7/Eb");
+    await keys.getByRole("button", { name: "build" }).click();
+    const block = (n) => keys.locator(".cblock").nth(n);
+    await block(0).locator(".bass").selectOption("G");
+    await expect(block(0).locator(".rec")).toHaveValue("maj");
+    await block(1).locator(".rec").selectOption("(bare)"); // nothing to put a bass under
+    await expect(block(1).locator(".bass")).toHaveValue("");
+    await expect(keys.locator(".cchip")).toHaveText(["Cmaj/G", "F"]);
+    await expect(keys.locator(".harm-err")).toHaveCount(0);
+    await keys.getByRole("button", { name: "code" }).click();
+    await expect(keys.locator("textarea")).toHaveValue("C::maj/G, F");
+  });
+
+  test("a delete or a new home that fails says so", async ({ page }) => {
+    await bootApp(page, "/app/");
+    await openTab(page, "Library");
+    const row = page.locator(".lib-row", { hasText: "kiss-slow" });
+    if (!(await row.isVisible())) await page.locator("summary", { hasText: "Presets" }).click();
+    await page.evaluate(() => {
+      const { fetch } = window;
+      window.fetch = (url, init) => (["POST", "DELETE"].includes(init?.method) && url.includes("/presets/")
+        ? Promise.resolve(new Response(JSON.stringify({ detail: "The storage is full." }), { status: 507 }))
+        : fetch(url, init));
+    });
+    const error = page.locator(".toast-error");
+    page.once("dialog", (d) => d.accept());
+    await row.getByTitle("delete preset").click();
+    await expect(error.filter({ hasText: "Couldn't delete" })).toContainText("The storage is full.");
+    await expect(row).toBeVisible();
+    await row.getByTitle(/set as home/).click();
+    await expect(error.filter({ hasText: "Couldn't make" })).toContainText("The storage is full.");
   });
 
   test("a saved preset persists on this device across a reload", async ({ page }) => {

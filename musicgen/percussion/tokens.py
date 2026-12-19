@@ -208,9 +208,10 @@ def parse_pattern(text: str,
 def parse_many_patterns(items: list[str],
                         drum_map: dict[str, int] | None = None
                         ) -> list[list[tuple[float, list[PercHit]]]]:
-    """List of pattern strings -> list of parsed patterns."""
+    """List of pattern strings -> list of parsed patterns, without the empty ones:
+    they last no time, so a drum line can't be filled with them."""
     drum_map = drum_map or get_drum_map()
-    return [parse_pattern(s, drum_map) for s in items]
+    return [pattern for s in items if (pattern := parse_pattern(s, drum_map))]
 
 
 def parse_chord_interrupters(
@@ -218,6 +219,7 @@ def parse_chord_interrupters(
     """
     Motif token grammar (chords): same lengths; 'c' means play chord, 'r' rest.
     Example: "ec,er,sc" -> [(0.5,'c'), (0.5,'r'), (0.25,'c')]
+    Empty motifs are left out: they last no time.
     """
     out = []
     for m in motifs:
@@ -229,7 +231,8 @@ def parse_chord_interrupters(
                     f"Bad chord interrupter token '{tok}': it should be a length "
                     f"({', '.join(DUR_MAP)}), then c for the chord or r for a rest")
             seq.append((DUR_MAP[length], flag))
-        out.append(seq)
+        if seq:
+            out.append(seq)
     return out
 
 

@@ -118,9 +118,9 @@ def test_empty_items_are_skipped():
     assert len(parse_pattern(",,qb, ,")) == 1
 
 
-def test_parse_many_patterns_parses_each_item():
-    many = parse_many_patterns(["qb", "qc,qr", ""])
-    assert [len(p) for p in many] == [1, 2, 0]
+def test_parse_many_patterns_parses_each_item_that_isnt_empty():
+    many = parse_many_patterns(["qb", "", "qc,qr", " , "])
+    assert [len(p) for p in many] == [1, 2]
 
 
 # --- chord interrupters ---------------------------------------------------------

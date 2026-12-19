@@ -300,7 +300,7 @@ def plan_percussion(perc: dict, drum_map: dict[str, int] | None = None,
             elif main is None:
                 main = parse_pattern(piece, drum_map)
             else:
-                fills.append(parse_pattern(piece, drum_map))
+                fills += parse_many_patterns([piece], drum_map)
         if main is None:
             raise SpecError(f"Percussion stage {text!r} has fills but no main groove.")
         return PercStage(beats=beats, main=main, fills=tuple(fills) or None)
