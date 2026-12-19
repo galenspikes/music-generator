@@ -150,7 +150,7 @@ export default function App() {
       {tab === "library" && (
         <LibraryPage library={library} filter={libraryFilter} onFilterChange={setLibraryFilter}
           currentSong={patch.currentSong} onOpenSong={patch.loadSong} onOpenDemo={patch.loadDemo}
-          onOpenPreset={patch.loadPreset} />
+          onOpenPreset={patch.loadPreset} pushToast={pushToast} />
       )}
 
       {tab === "editor" && (
