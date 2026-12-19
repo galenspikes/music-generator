@@ -5,7 +5,7 @@
 // tempo. Fed by Builder's playback state (see onStatus).
 import React from "react";
 
-const MODE_LABEL = { strike: "strike", sustain: "sustain", arpeggio: "arp", loop: "loop" };
+const MODE_LABEL = { strike: "strike", sustain: "sustain", arpeggio: "arp" };
 
 export default function Monitor({ playing, label, pos, total, mode, stepCount, instrumentLabel, bpm }) {
   return (

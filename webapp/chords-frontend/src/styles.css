@@ -593,7 +593,6 @@ input {
 }
 
 .picker-btn.on { background: var(--amber); color: var(--rack); font-weight: 600; }
-.bare-btn { width: 100%; margin-bottom: 10px; font-family: var(--sans); font-size: 0.9rem; }
 
 .recipe-search {
   width: 100%;

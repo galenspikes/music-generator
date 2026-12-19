@@ -5,7 +5,6 @@
 // like flipping through a synth's patch bank.
 import React, { useMemo, useState } from "react";
 import Sheet from "./Sheet.jsx";
-import { BARE } from "./tokenFormat.js";
 
 export default function RecipePicker({ value, recipes, onChange }) {
   const [open, setOpen] = useState(false);
@@ -46,9 +45,6 @@ export default function RecipePicker({ value, recipes, onChange }) {
           value={search}
           onChange={(e) => setSearch(e.target.value)}
         />
-        <button className={"picker-btn bare-btn" + (value === BARE ? " on" : "")} onClick={() => choose(BARE)}>
-          {BARE} — quality from families
-        </button>
         {grouped.map(([cat, items]) => (
           <div className="recipe-group" key={cat}>
             <div className="recipe-group-label">{cat}</div>

@@ -6,11 +6,10 @@
 // which this app's tap-driven builder replaces with popups/steppers.
 
 export const ROOTS = ["C", "Db", "D", "Eb", "E", "F", "Gb", "G", "Ab", "A", "Bb", "B"];
-export const BARE = "(bare)";
 
 // A stable id per block (not part of the token grammar) so ephemeral,
-// per-chord UI state — like the Strike/Sustain/Arpeggio/Loop playback mode —
-// survives reordering instead of being keyed by array index.
+// per-chord UI state — like which chord is ringing — survives reordering
+// instead of being keyed by array index.
 let nextId = 1;
 export const makeId = () => nextId++;
 
@@ -62,7 +61,8 @@ function parseChordToken(raw) {
     kind: "chord",
     id: makeId(),
     root,
-    recipe: recipe || (m[2] ? "min" : BARE),
+    // Every chord here has a quality: without one it's the grammar's plain triad.
+    recipe: recipe || (m[2] ? "min" : "maj"),
     inv: inv === "" ? "" : inv,
     bass: bass || "",
     rep,
@@ -101,25 +101,38 @@ export function parseToken(raw) {
 export function serializeToken(b) {
   if (b.kind === "raw") return b.text;
   if (b.kind === "group") {
-    const inner = b.chords.map(serializeToken).join(", ");
-    return b.rep && b.rep > 1 ? `[${inner}]*${b.rep}` : `[${inner}]`;
+    // A group always has a count, also ×1. An emptied one is no token at all.
+    return b.chords.length ? `[${b.chords.map(serializeToken).join(", ")}]*${b.rep}` : "";
   }
-  const hasRecipe = b.recipe && b.recipe !== BARE;
-  let s;
-  if (b.inv !== "" && b.inv != null) s = `${b.root}:${b.inv}:${hasRecipe ? b.recipe : ""}`;
-  else if (hasRecipe) s = `${b.root}::${b.recipe}`;
-  else s = b.root;
+  let s = `${b.root}:${b.inv}:${b.recipe}`;
   if (b.bass) s += `/${b.bass}`;
   if (b.rep && b.rep > 1) s += `*${b.rep}`;
   return s;
 }
 
-export const blocksToKeys = (blocks) => blocks.map(serializeToken).join(", ");
+export const blocksToKeys = (blocks) => blocks.map(serializeToken).filter(Boolean).join(", ");
 
-export function defaultChordBlock() {
-  return { kind: "chord", id: makeId(), root: "C", recipe: "maj7", inv: "", bass: "", rep: 1 };
+// The chord cards in order, in and out of groups.
+const chordsOf = (blocks) =>
+  blocks.flatMap((b) => (b.kind === "group" ? b.chords : [b])).filter((b) => b.kind === "chord");
+
+// How each chord plays (Strike/Sustain/Arp) isn't part of the token grammar, so
+// a progression keeps it next to its keys: one mode per chord card, in order.
+export const blocksToModes = (blocks) => chordsOf(blocks).map((c) => c.mode);
+
+export function toBlocks(keys, modes = []) {
+  const blocks = splitTopLevel(keys).map(parseToken);
+  chordsOf(blocks).forEach((c, i) => (c.mode = modes[i] || "strike"));
+  return blocks;
 }
 
-export function defaultGroupBlock() {
-  return { kind: "group", id: makeId(), rep: 2, chords: [defaultChordBlock(), defaultChordBlock()] };
+// What the engine made of each block and each chord in a group, by block id.
+export function segmentsById(blocks, segments) {
+  const sent = blocks.filter(serializeToken);
+  return new Map(
+    sent.flatMap((b, i) => [
+      [b.id, segments[i]],
+      ...(b.kind === "group" ? b.chords.map((c, j) => [c.id, segments[i].chords[j]]) : []),
+    ])
+  );
 }

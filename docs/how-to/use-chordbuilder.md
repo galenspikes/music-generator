@@ -30,20 +30,23 @@ is otherwise its own app (it even installs as a standalone PWA).
 2. **Not sure what you want?** Tap the **🎲 randomize** button for a random
    root/quality (and sometimes an inversion) — a fast way to stumble onto ideas.
 3. **Repeat a section** — group chords into an `[a, b, c]*N` block so a phrase
-   loops N times without re-adding it.
+   loops N times without re-adding it. At ×1 it plays once, and an emptied group
+   is skipped.
 4. **Reorder / remove** cards until the run feels right.
 
 ## Hear it
 
 - Tap a single card to preview **that chord** on its own.
-- Use the transport to **play the whole progression** back in order.
+- Use the transport to **play the whole progression** back in order, each chord in
+  its own play mode. **● Live** loops it and follows your changes as you make them.
+- **■ Stop** stops whatever is playing, or about to play while its sounds load.
 - Pick the **instrument** (piano, e-piano, strings, …) for playback; the choice is
   remembered between visits.
 
 ## Save your progressions
 
-**Save** stores the progression in ChordBuilder's **library** (on this device), with a
-title and tags, so you can reopen it later or keep several variations side by side
+**Save** stores the progression in ChordBuilder's **library** (on this device), with
+each chord's play mode, a title and tags, so you can reopen it later or keep several variations side by side
 ("save as a new copy" gives each one its own slot). It asks before replacing another
 progression with the same title, and before **+ new** or **Load** drops chords you
 haven't saved. Your in-progress draft is also
