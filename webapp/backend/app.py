@@ -181,6 +181,26 @@ class SongRequest(BaseModel):
     song: dict
 
 
+class SaveSongRequest(SongRequest):
+    replace: str | None = None  # the saved song it may take the place of
+
+
+def _title_taken(exc: storage.TitleTakenError) -> HTTPException:
+    return HTTPException(status_code=409, detail={
+        "error_type": "title_taken", "message": str(exc), "name": exc.name})
+
+
+@app.post("/api/songs")
+def save_song_as_titled(req: SaveSongRequest) -> dict:
+    """Save a song under its title; 409 if another one has it."""
+    try:
+        return storage.save_song_as_titled(req.song, req.replace)
+    except storage.TitleTakenError as exc:
+        raise _title_taken(exc) from exc
+    except storage.StorageError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+
+
 @app.post("/api/generate-song")
 def generate_song(req: SongRequest) -> dict:
     """Render an in-memory song document (defaults + sections) to MIDI."""
@@ -257,6 +277,21 @@ class SavePresetRequest(BaseModel):
     spec: dict
     title: str = ""
     description: str = ""
+
+
+class SavePresetAsTitledRequest(SavePresetRequest):
+    replace: str | None = None  # the saved preset it may take the place of
+
+
+@app.post("/api/presets")
+def save_preset_as_titled(req: SavePresetAsTitledRequest) -> dict:
+    """Save a preset under its title; 409 if another one has it."""
+    try:
+        return storage.save_preset_as_titled(req.title, req.spec, req.description, req.replace)
+    except storage.TitleTakenError as exc:
+        raise _title_taken(exc) from exc
+    except storage.StorageError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
 
 
 @app.post("/api/presets/{name}")

@@ -24,8 +24,30 @@ function writeAll(list) {
   try {
     localStorage.setItem(KEY, JSON.stringify(list));
   } catch {
-    // storage full / unavailable — nothing sensible to do here; the caller's
-    // in-memory state stays intact so the user doesn't lose the current edit.
+    throw new Error("This browser's storage is full or turned off.");
+  }
+}
+
+// A progression's name is its id: made from the first title it was saved under,
+// and its own whatever other titles look like ("Vamp #1" and "Vamp 1").
+function freeName(list, title) {
+  const slug =
+    title
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, "-")
+      .replace(/^-+|-+$/g, "") || "untitled";
+  const taken = new Set(list.map((p) => p.name));
+  let name = slug;
+  for (let n = 2; taken.has(name); n++) name = `${slug}-${n}`;
+  return name;
+}
+
+/** Another progression has this title: `name` is which. */
+export class TitleTakenError extends Error {
+  constructor(title, name) {
+    super(`You already have “${title}”.`);
+    this.name = "TitleTakenError";
+    this.taken = name;
   }
 }
 
@@ -38,23 +60,27 @@ export function loadProgression(name) {
   return found ? Promise.resolve(found) : Promise.reject(new Error(`Progression '${name}' not found`));
 }
 
-export function saveProgression(name, { keys, title = "", tags = [], tempo = null } = {}) {
+/** Save over the progression `name`, or as a new one if it's null. If another
+ *  has the title already that's a TitleTakenError, unless `replace` names it (this
+ *  one takes its place) or `copy` is set. Rejects if it can't be stored. */
+export async function saveProgression(
+  name, { keys, title, tags = [], tempo = null }, { replace = null, copy = false } = {}
+) {
   const list = readAll();
-  const entry = { name, title: title || name, tags, keys, tempo, saved: new Date().toISOString() };
-  const i = list.findIndex((p) => p.name === name);
-  if (i >= 0) list[i] = entry;
-  else list.push(entry);
-  writeAll(list);
-  return Promise.resolve(entry);
+  const other = copy ? null : list.find((p) => p.title === title && p.name !== name);
+  if (other && other.name !== replace) throw new TitleTakenError(title, other.name);
+  const id = name || other?.name || freeName(list, title);
+  const entry = { name: id, title, tags, keys, tempo, saved: new Date().toISOString() };
+  writeAll([...list.filter((p) => p.name !== id && p !== other), entry]);
+  return entry;
 }
 
-export function deleteProgression(name) {
+export async function deleteProgression(name) {
   writeAll(readAll().filter((p) => p.name !== name));
-  return Promise.resolve({ ok: true });
+  return { ok: true };
 }
 
-// Whether a progression already exists under this slug — lets "save as a new
-// copy" pick a distinct name instead of clobbering the original.
+// Whether a progression is still in the library.
 export function nameExists(name) {
   return readAll().some((p) => p.name === name);
 }

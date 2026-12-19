@@ -175,6 +175,7 @@ test.describe("web instrument", () => {
     await field("chords order").getByRole("button", { name: "random" }).click();
     await expect.poll(() => player(page).evaluate((el) => el.src)).not.toBe(before);
 
+    page.once("dialog", (d) => d.accept()); // the song was changed
     await page.getByRole("button", { name: "+ New" }).click(); // a groove: all of it applies
     await expect(page.locator(".rack-note")).toHaveCount(0);
     await expect(field("keys")).toHaveJSProperty("disabled", false);
@@ -224,7 +225,7 @@ test.describe("web instrument", () => {
     // Saving plays the version saved; the library has it, and it opens.
     await page.locator(".song-tempo input").fill("163");
     await page.locator(".song-toolbar").getByRole("button", { name: "Save" }).click();
-    await expect(page.locator(".song-savemsg")).toContainText("my-version");
+    await expect(page.locator(".song-savemsg")).toContainText("My Version");
     await expect.poll(() => tempo(page)).toBe(163);
     await openTab(page, "Library");
     await expect(page.locator(".lib-row.active", { hasText: "My Version" })).toBeVisible();
@@ -236,6 +237,7 @@ test.describe("web instrument", () => {
     await expect(page.locator(".toast-error")).toBeVisible();
     await expect(chords).toHaveValue("ZZ::maj7");
 
+    page.once("dialog", (d) => d.accept()); // the broken chord isn't saved
     await page.getByRole("button", { name: "+ New" }).click(); // a blank song again
     await openTab(page, "Song");
     await expect(title).toHaveValue("Untitled song");
@@ -300,6 +302,93 @@ test.describe("web instrument", () => {
     await bootApp(page, "/app/");
     await page.locator(".tabbar .tab", { hasText: "Library" }).click();
     await expect(page.locator(".lib-row", { hasText: "E2E Groove" })).toBeVisible();
+  });
+
+  test("saving never takes the place of something else without asking", async ({ page }) => {
+    await bootApp(page, "/app/");
+    const name = page.getByPlaceholder("My Cool Groove");
+    const dialog = page.locator(".modal-actions");
+    const savePreset = async (title) => {
+      await page.locator(".song-actions").getByRole("button", { name: "Save" }).click();
+      await name.fill(title);
+      await dialog.getByRole("button", { name: "Save" }).click();
+    };
+    const titles = ["Groove #1", "Groove 1", "夜", "朝"]; // alike once they're file names
+    for (const title of titles) {
+      await savePreset(title);
+      await expect(dialog).toHaveCount(0);
+    }
+    await savePreset("Groove 1");
+    await expect(page.locator(".modal-hint")).toContainText("already have a preset called “Groove 1”");
+    await dialog.getByRole("button", { name: "Replace" }).click();
+    await expect(dialog).toHaveCount(0);
+    await openTab(page, "Library");
+    const presets = page.locator(".lib-folder", { hasText: "Presets" });
+    if (!(await presets.locator(".lib-row").first().isVisible())) await presets.locator("summary").click();
+    for (const title of titles) {
+      await expect(presets.locator(".lib-row-title").getByText(title, { exact: true })).toHaveCount(1);
+    }
+
+    // Two new songs, both "Untitled song".
+    const questions = [];
+    page.on("dialog", (d) => { questions.push(d.message()); d.dismiss(); });
+    const saveSong = () => page.locator(".song-toolbar").getByRole("button", { name: "Save" }).click();
+    const message = page.locator(".song-savemsg");
+    await page.getByRole("button", { name: "+ New" }).click();
+    await openTab(page, "Song");
+    await saveSong();
+    await expect(message).toContainText("saved as “Untitled song”");
+    await page.locator(".song-tempo input").fill("99");
+    await saveSong(); // the same song: no question
+    await expect.poll(() => tempo(page)).toBe(99);
+    expect(questions).toEqual([]);
+    await page.getByRole("button", { name: "+ New" }).click();
+    await openTab(page, "Song");
+    await saveSong(); // another one
+    await expect(message).toContainText("not saved");
+    expect(questions).toEqual(["You already have a song called “Untitled song”. Replace it?"]);
+  });
+
+  test("unsaved changes are dropped only if you say so", async ({ page }) => {
+    await bootApp(page, "/app/"); // the opening song
+    await expect.poll(() => playerNotes(page)).toBeGreaterThan(0);
+    const questions = [];
+    let answer = false;
+    page.on("dialog", (d) => { questions.push(d.message()); if (answer) d.accept(); else d.dismiss(); });
+    const current = page.locator(".song-current");
+    const load = async (title) => {
+      await openTab(page, "Library");
+      await page.locator(".lib-row", { hasText: title }).click();
+    };
+
+    await page.getByRole("button", { name: /new take/i }).click(); // nothing to save
+    await load("Autumn Leaves");
+    await expect(current).toContainText("Autumn Leaves");
+    expect(questions).toEqual([]);
+
+    await openTab(page, "Song"); // an edit to the song
+    await page.locator(".song-title-input").fill("Leaves, Mine");
+    await load("Yesterday");
+    await expect.poll(() => questions.length).toBe(1);
+    expect(questions[0]).toContain("“Leaves, Mine” aren't saved");
+    await expect(current).toContainText("Autumn Leaves");
+    await openTab(page, "Song");
+    await expect(page.locator(".song-title-input")).toHaveValue("Leaves, Mine");
+    await page.locator(".song-toolbar").getByRole("button", { name: "Save" }).click();
+    await expect(page.locator(".song-savemsg")).toContainText("Leaves, Mine");
+    await load("Yesterday"); // it's saved now
+    await expect(current).toContainText("Yesterday");
+    expect(questions).toHaveLength(1);
+
+    await openTab(page, "Editor"); // a control
+    const order = page.locator(".param", { has: page.getByText("chords order", { exact: true }) });
+    await order.getByRole("button", { name: "random", exact: true }).click();
+    await page.getByRole("button", { name: "+ New" }).click();
+    await expect.poll(() => questions.length).toBe(2);
+    await expect(current).toContainText("Yesterday");
+    answer = true;
+    await page.getByRole("button", { name: "+ New" }).click();
+    await expect(current).toHaveText("untitled");
   });
 
   test("tabs open at the same time keep each other's presets and songs", async ({ page, context }) => {

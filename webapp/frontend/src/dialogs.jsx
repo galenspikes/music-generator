@@ -1,7 +1,7 @@
 // Music Generator — Copyright (c) 2026 Galen Spikes. MIT License.
 import React, { useState } from "react";
-import { savePreset } from "./backend.js";
-import { HOME_PRESET, slugify } from "./util.js";
+import { isTitleTaken, savePreset, savePresetAsTitled } from "./backend.js";
+import { HOME_PRESET } from "./util.js";
 
 /** An overlay dialog; clicking outside it closes it. */
 function Modal({ className = "", onClose, children }) {
@@ -15,20 +15,23 @@ function Modal({ className = "", onClose, children }) {
 }
 
 /** Save the current spec as a preset, optionally also as the home preset
- *  the app boots into. */
+ *  the app boots into. `onSaved` gets the title. */
 export function SavePresetDialog({ spec, onClose, onSaved, pushToast }) {
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
   const [asHome, setAsHome] = useState(false);
+  const [taken, setTaken] = useState(null); // the preset that has this title
 
   const save = async () => {
-    if (!title || !spec) return;
+    const name = title.trim();
+    if (!name || !spec) return;
     try {
-      await savePreset(slugify(title), { spec, title, description });
-      if (asHome) await savePreset(HOME_PRESET, { spec, title, description });
-      await onSaved();
+      await savePresetAsTitled({ title: name, spec, description, replace: taken });
+      if (asHome) await savePreset(HOME_PRESET, { spec, title: name, description });
+      await onSaved(name);
       onClose();
     } catch (e) {
+      if (isTitleTaken(e)) { setTaken(e.structured.name); return; }
       pushToast({ type: "error", message: "Couldn't save the preset.", details: String(e.message || e) });
     }
   };
@@ -42,10 +45,14 @@ export function SavePresetDialog({ spec, onClose, onSaved, pushToast }) {
           type="text"
           placeholder="My Cool Groove"
           value={title}
-          onChange={(e) => setTitle(e.target.value)}
-          onKeyDown={(e) => { if (e.key === "Enter") save(); }}
+          onChange={(e) => { setTitle(e.target.value); setTaken(null); }}
+          onKeyDown={(e) => { if (e.key === "Enter" && !taken) save(); }}
         />
-        {title && <div className="modal-hint">saves as: {slugify(title)}</div>}
+        {taken && (
+          <div className="modal-hint" role="alert">
+            You already have a preset called “{title.trim()}”. Replace it, or choose another name.
+          </div>
+        )}
       </div>
       <div className="modal-field">
         <label>Description:</label>
@@ -62,7 +69,7 @@ export function SavePresetDialog({ spec, onClose, onSaved, pushToast }) {
       </label>
       <div className="modal-actions">
         <button onClick={onClose}>Cancel</button>
-        <button onClick={save} disabled={!title}>Save</button>
+        <button onClick={save} disabled={!title.trim()}>{taken ? "Replace" : "Save"}</button>
       </div>
     </Modal>
   );

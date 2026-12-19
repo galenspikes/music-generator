@@ -12,9 +12,11 @@ The directories are module globals: the in-browser backend points
 
 from __future__ import annotations
 
+import itertools
 import json
 import re
 import threading
+from collections.abc import Callable
 from datetime import datetime
 from pathlib import Path
 
@@ -29,9 +31,22 @@ class StorageError(Exception):
     """A song or preset could not be found, read or written."""
 
 
+class TitleTakenError(StorageError):
+    """Something else is saved under this title. ``name`` is what; saving with
+    ``replace=name`` puts the new one in its place."""
+
+    def __init__(self, title: str, name: str):
+        super().__init__(f"“{title}” is already saved")
+        self.name = name
+
+
 SONGS_DIR = paths.SONGS_DIR
 USER_SONGS_DIR = SONGS_DIR / "user"          # songs saved from the web Song editor
 PRESETS_DIR = paths.PRESETS_DIR / "user"
+HOME_PRESET = "home"                         # what the web app starts with, if saved
+
+# Held from looking for a free name until it is used.
+_SAVE_LOCK = threading.Lock()
 
 _SLUG_UNSAFE_RE = re.compile(r"[^a-z0-9_-]+")
 _SLUG_DASH_RUN_RE = re.compile(r"-{2,}")
@@ -64,6 +79,21 @@ def _safe_path_for(directory: Path, name: str, suffix: str) -> Path:
     if path.resolve().parent != directory.resolve():
         raise StorageError(f"Invalid name '{name}'")
     return path
+
+
+def _name_for(title: str, saved: list[dict], replace: str | None,
+              is_free: Callable[[str], bool]) -> str:
+    """The name to save ``title`` under. ``saved`` is what's there already: titles
+    are told apart as they're written, though many make the same slug ("Groove #1"
+    and "Groove 1", or any two that aren't in Latin letters)."""
+    same_title = [item["name"] for item in saved if item["title"] == title]
+    if replace in same_title:
+        return replace
+    if same_title:
+        raise TitleTakenError(title, same_title[0])
+    slug = slugify(title)[:80].rstrip("-")  # a file name has a longest length
+    return next(name for n in itertools.count(1)
+                if is_free(name := slug if n == 1 else f"{slug}-{n}"))
 
 
 def _song_path(name: str) -> Path | None:
@@ -193,8 +223,23 @@ def save_user_song(name: str, data: dict) -> dict:
     USER_SONGS_DIR.mkdir(parents=True, exist_ok=True)
     path = _safe_path_for(USER_SONGS_DIR, str(name), ".yml")
     slug = path.stem
-    path.write_text(song_text(data), encoding="utf-8")
+    try:
+        path.write_text(song_text(data), encoding="utf-8")
+    except (OSError, yaml.YAMLError) as e:
+        raise StorageError(f"Failed to save song '{name}': {e}") from e
     return {"name": slug, "path": str(path), "user": True}
+
+
+def save_song_as_titled(song: dict, replace: str | None = None) -> dict:
+    """Save a song document as a user song named after its title. It never takes
+    the place of another song, built-in ones included, except the user song
+    named ``replace`` if that has the same title; a title that's taken is a
+    :class:`TitleTakenError`."""
+    title = str(song.get("title") or "").strip() or "Untitled song"
+    with _SAVE_LOCK:
+        mine = [s for s in list_songs() if s["user"]]
+        name = _name_for(title, mine, replace, lambda n: _song_path(n) is None)
+        return {**save_user_song(name, {**song, "title": title}), "title": title}
 
 
 THEORY_DEMOS_PATH = paths.LIBRARY_DIR / "theory_demos.json"
@@ -315,6 +360,21 @@ def save_preset(name: str, spec: dict, title: str = "", description: str = "") -
     except (OSError, TypeError, ValueError) as e:
         raise StorageError(f"Failed to save preset '{name}': {e}") from e
     return data
+
+
+def save_preset_as_titled(title: str, spec: dict, description: str = "",
+                          replace: str | None = None) -> dict:
+    """Save a preset named after its title, by the rules of
+    :func:`save_song_as_titled`. The home preset is a copy with the title of
+    another, so it doesn't count as one that has it."""
+    title = title.strip()
+    if not title:
+        raise StorageError("A preset needs a name.")
+    with _SAVE_LOCK:
+        others = [p for p in list_presets() if p["name"] != HOME_PRESET]
+        name = _name_for(title, others, replace, lambda n: (
+            n != HOME_PRESET and not _safe_path_for(PRESETS_DIR, n, ".json").exists()))
+        return {"name": name, **save_preset(name, spec, title, description)}
 
 
 def delete_preset(name: str) -> None:

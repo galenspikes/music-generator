@@ -1,8 +1,7 @@
 // Music Generator — Copyright (c) 2026 Galen Spikes. MIT License.
 // Browsable/searchable grid of saved chord progressions ("patches"): load,
-// delete. Renaming isn't a separate endpoint (the full-song preset system
-// doesn't have one either) — save under a new title to create a new entry,
-// then delete the old one from here.
+// delete. Renaming is saving the open progression under a new title. Loading
+// over unsaved work (`unsaved`) asks first.
 import React, { useEffect, useMemo, useState } from "react";
 import { parseKeys } from "@shared/api.js";
 import { listProgressions, deleteProgression } from "./progressionStore.js";
@@ -15,10 +14,12 @@ function formatSaved(iso) {
   return d.toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" });
 }
 
-export default function Library({ onLoad, currentName, active }) {
+export default function Library({ onLoad, onDeleted, currentName, unsaved, active }) {
   const [items, setItems] = useState([]);
-  const [labelsByName, setLabelsByName] = useState({});
+  const [labelsByKeys, setLabelsByKeys] = useState({});
   const [confirmDelete, setConfirmDelete] = useState(null);
+  const [confirmLoad, setConfirmLoad] = useState(null);
+  const [error, setError] = useState("");
   const [search, setSearch] = useState("");
 
   const refresh = () =>
@@ -30,22 +31,30 @@ export default function Library({ onLoad, currentName, active }) {
   // Builder and Library both stay mounted now (see App.jsx) so a save made
   // while this tab was hidden needs to show up when you switch back to it.
   useEffect(() => {
+    setConfirmDelete(null);
+    setConfirmLoad(null);
+    setError("");
     if (active) refresh();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [active]);
 
   useEffect(() => {
     items.forEach((p) => {
-      if (labelsByName[p.name]) return;
+      if (labelsByKeys[p.keys]) return;
       parseKeys(p.keys)
-        .then((r) => setLabelsByName((m) => ({ ...m, [p.name]: segmentLabels(r.segments) })))
+        .then((r) => setLabelsByKeys((m) => ({ ...m, [p.keys]: segmentLabels(r.segments) })))
         .catch(() => {});
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [items]);
 
   const handleDelete = (name) => {
-    deleteProgression(name).then(refresh);
+    deleteProgression(name)
+      .then(() => {
+        onDeleted(name);
+        return refresh();
+      })
+      .catch((e) => setError(`Not deleted. ${e.message}`));
     setConfirmDelete(null);
   };
 
@@ -68,6 +77,11 @@ export default function Library({ onLoad, currentName, active }) {
           onChange={(e) => setSearch(e.target.value)}
         />
       )}
+      {error && (
+        <div className="save-error" role="alert">
+          {error}
+        </div>
+      )}
       {items.length === 0 && (
         <div className="library-empty">No saved progressions yet — build one and tap Save to Library.</div>
       )}
@@ -86,7 +100,7 @@ export default function Library({ onLoad, currentName, active }) {
             </div>
             {p.saved && <div className="library-card-saved">saved {formatSaved(p.saved)}</div>}
             <div className="library-card-chips">
-              {(labelsByName[p.name] || []).map((l, i) => (
+              {(labelsByKeys[p.keys] || []).map((l, i) => (
                 <span className="mini-chip" key={i}>
                   {l}
                 </span>
@@ -102,9 +116,27 @@ export default function Library({ onLoad, currentName, active }) {
               </div>
             )}
             <div className="library-card-actions">
-              <button className="lib-load-btn" onClick={() => onLoad(p)}>
-                Load
-              </button>
+              {confirmLoad === p.name ? (
+                <>
+                  <button className="lib-delete-confirm" onClick={() => onLoad(p)}>
+                    Discard unsaved chords
+                  </button>
+                  <button className="lib-delete-cancel" onClick={() => setConfirmLoad(null)}>
+                    Cancel
+                  </button>
+                </>
+              ) : (
+                <button
+                  className="lib-load-btn"
+                  onClick={() => {
+                    setConfirmDelete(null);
+                    if (unsaved) setConfirmLoad(p.name);
+                    else onLoad(p);
+                  }}
+                >
+                  Load
+                </button>
+              )}
               {confirmDelete === p.name ? (
                 <>
                   <button className="lib-delete-confirm" onClick={() => handleDelete(p.name)}>
@@ -115,7 +147,10 @@ export default function Library({ onLoad, currentName, active }) {
                   </button>
                 </>
               ) : (
-                <button className="lib-delete-btn" onClick={() => setConfirmDelete(p.name)}>
+                <button className="lib-delete-btn" onClick={() => {
+                    setConfirmLoad(null);
+                    setConfirmDelete(p.name);
+                  }}>
                   Delete
                 </button>
               )}

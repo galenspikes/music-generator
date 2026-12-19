@@ -81,7 +81,8 @@ export default function SongEditor({ draft, source, onOpen, onEdit, instruments,
   const save = async () => {
     setSaveMsg("");
     try {
-      setSaveMsg(`saved as “${await onSave()}”`);
+      const title = await onSave();
+      setSaveMsg(title ? `saved as “${title}”` : "not saved");
       setTimeout(() => setSaveMsg(""), 3000);
     } catch (e) {
       setSaveMsg(`save failed: ${e.message}`);

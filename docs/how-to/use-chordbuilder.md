@@ -44,7 +44,9 @@ is otherwise its own app (it even installs as a standalone PWA).
 
 **Save** stores the progression in ChordBuilder's **library** (on this device), with a
 title and tags, so you can reopen it later or keep several variations side by side
-("save as a new copy" gives each one its own slot). Your in-progress draft is also
+("save as a new copy" gives each one its own slot). It asks before replacing another
+progression with the same title, and before **+ new** or **Load** drops chords you
+haven't saved. Your in-progress draft is also
 kept automatically in the browser, so a refresh won't lose it.
 
 ## Take a progression into the full instrument

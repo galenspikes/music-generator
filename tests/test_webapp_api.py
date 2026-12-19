@@ -185,6 +185,21 @@ def test_preset_save_load_delete_roundtrip(presets_dir):
     assert client.get("/api/presets/My Groove").status_code == 404
 
 
+def test_saving_under_a_taken_title_says_what_has_it(presets_dir, tmp_path, monkeypatch):
+    from musicgen.web import storage
+    monkeypatch.setattr(storage, "USER_SONGS_DIR", tmp_path / "songs")
+    song = {"title": "Twice", "sections": [{"name": "A", "keys": "C"}]}
+    for url, body in (("/api/presets", {"title": "Twice", "spec": {"keys": "C"}}),
+                      ("/api/songs", {"song": song})):
+        assert client.post(url, json=body).json()["name"] == "twice"
+        r = client.post(url, json=body)
+        assert r.status_code == 409
+        assert (r.json()["detail"]["error_type"], r.json()["detail"]["name"]) == (
+            "title_taken", "twice")
+        assert client.post(url, json={**body, "replace": "twice"}).json()["name"] == "twice"
+    assert client.post("/api/songs", json={"song": {"title": "Empty"}}).status_code == 422
+
+
 def test_preset_delete_missing_is_idempotent(presets_dir):
     r = client.delete("/api/presets/never-existed")
     assert r.status_code == 200

@@ -10,7 +10,7 @@ import SaveDialog from "./SaveDialog.jsx";
 import Monitor from "./Monitor.jsx";
 import ChartStrip from "./ChartStrip.jsx";
 import { fetchRecipes } from "@shared/api.js";
-import { saveProgression, deleteProgression, listProgressions, nameExists } from "./progressionStore.js";
+import { saveProgression, listProgressions, nameExists } from "./progressionStore.js";
 import { INSTRUMENTS } from "./audio.js";
 
 const EMPTY_STATUS = {
@@ -27,26 +27,6 @@ const EMPTY_STATUS = {
 const DRAFT_KEY = "chords_draft_v1";
 const INSTRUMENT_KEY = "chords_instrument_v1";
 const DEFAULT_BPM = 96;
-
-function slugify(name) {
-  return (
-    name
-      .trim()
-      .toLowerCase()
-      .replace(/[^a-z0-9]+/g, "-")
-      .replace(/^-+|-+$/g, "") || "untitled"
-  );
-}
-
-// "Save as a new copy" needs a slug that doesn't collide with an existing
-// entry — otherwise saving a copy under the same title just overwrote the
-// original (it resolved to the same storage key). Append -2, -3, … until free.
-function uniqueSlug(base) {
-  if (!nameExists(base)) return base;
-  let n = 2;
-  while (nameExists(`${base}-${n}`)) n++;
-  return `${base}-${n}`;
-}
 
 // "2026-07-05 new #3" — scoped to today's date, counting up from whatever's
 // already saved under today so re-opening Save repeatedly doesn't collide.
@@ -69,7 +49,9 @@ function loadDraft() {
     const raw = localStorage.getItem(DRAFT_KEY);
     if (!raw) return null;
     const d = JSON.parse(raw);
-    return typeof d.keys === "string" ? d : null;
+    if (typeof d.keys !== "string") return null;
+    // Deleted since, in another tab: it isn't saved any more.
+    return nameExists(d.currentName) ? d : { ...d, currentName: null, savedSnapshot: null };
   } catch {
     return null;
   }
@@ -81,6 +63,16 @@ function loadInstrument() {
     return INSTRUMENTS.some((i) => i.id === v) ? v : INSTRUMENTS[0].id;
   } catch {
     return INSTRUMENTS[0].id;
+  }
+}
+
+// These are conveniences: with storage full or turned off, the app still works
+// (saving to the library says so).
+function remember(key, value) {
+  try {
+    localStorage.setItem(key, value);
+  } catch {
+    /* nothing to do */
   }
 }
 
@@ -122,13 +114,13 @@ export default function App() {
   }, []);
 
   useEffect(() => {
-    localStorage.setItem(INSTRUMENT_KEY, instrumentId);
+    remember(INSTRUMENT_KEY, instrumentId);
   }, [instrumentId]);
 
   useEffect(() => {
     clearTimeout(draftTimer.current);
     draftTimer.current = setTimeout(() => {
-      localStorage.setItem(
+      remember(
         DRAFT_KEY,
         JSON.stringify({
           keys: currentKeys,
@@ -143,16 +135,15 @@ export default function App() {
     return () => clearTimeout(draftTimer.current);
   }, [currentKeys, loaded.title, loaded.tags, bpm, currentName, savedSnapshot]);
 
-  // Only meaningful once something's actually been saved (currentName set) —
-  // a brand-new never-saved draft is always just labeled "new progression",
-  // not flagged dirty against nothing.
+  // Whether there's anything here the library doesn't have: changes to a saved
+  // progression, or any chords in one that was never saved.
   const dirty =
-    !!currentName &&
-    !!savedSnapshot &&
-    (currentKeys !== savedSnapshot.keys ||
-      loaded.title !== savedSnapshot.title ||
-      bpm !== savedSnapshot.bpm ||
-      JSON.stringify(loaded.tags) !== JSON.stringify(savedSnapshot.tags));
+    currentName && savedSnapshot
+      ? currentKeys !== savedSnapshot.keys ||
+        loaded.title !== savedSnapshot.title ||
+        bpm !== savedSnapshot.bpm ||
+        JSON.stringify(loaded.tags) !== JSON.stringify(savedSnapshot.tags)
+      : !!currentKeys;
 
   const handleLoad = (progression) => {
     const nextBpm = progression.tempo || DEFAULT_BPM;
@@ -162,28 +153,30 @@ export default function App() {
     setCurrentName(progression.name);
     setSavedSnapshot({ keys: progression.keys, title: progression.title, tags, bpm: nextBpm });
     setLoadNonce((n) => n + 1);
+    setConfirmNew(false);
     setTab("build");
   };
 
-  // Saving is an update-in-place when the title still slugifies to the
-  // progression's current name; if the title changed, that's a rename (save
-  // under the new slug, delete the old one) unless the user explicitly asked
-  // to keep both via "save as a new copy".
-  const handleSave = ({ title, tags, asNew }) => {
-    // A new copy always gets a fresh, non-colliding slug so it can't clobber
-    // the original (even when the title — and therefore the base slug — is
-    // unchanged). A normal save keeps the base slug and updates in place.
-    const name = asNew ? uniqueSlug(slugify(title)) : slugify(title);
-    saveProgression(name, { keys: currentKeys, title, tags, tempo: bpm }).then(() => {
-      const renaming = !asNew && currentName && name !== currentName;
-      const cleanup = renaming ? deleteProgression(currentName) : Promise.resolve();
-      cleanup.finally(() => {
-        setSaveOpen(false);
-        setLoaded((l) => ({ ...l, title, tags }));
-        setCurrentName(name);
-        setSavedSnapshot({ keys: currentKeys, title, tags, bpm });
-      });
-    });
+  // Saving updates the open progression, under a new title if it was given one,
+  // unless the user asked for a new copy. Rejects if it wasn't saved; the dialog
+  // stays open and says why.
+  const handleSave = async ({ title, tags, asNew, replace }) => {
+    const saved = await saveProgression(
+      asNew ? null : currentName,
+      { keys: currentKeys, title, tags, tempo: bpm },
+      { replace, copy: asNew }
+    );
+    setSaveOpen(false);
+    setLoaded((l) => ({ ...l, title, tags }));
+    setCurrentName(saved.name);
+    setSavedSnapshot({ keys: currentKeys, title, tags, bpm });
+  };
+
+  // The chords stay open, as a progression that isn't saved.
+  const handleDeleted = (name) => {
+    if (name !== currentName) return;
+    setCurrentName(null);
+    setSavedSnapshot(null);
   };
 
   // Fetches the current library's titles to pick the next "yyyy-mm-dd new #n"
@@ -287,7 +280,13 @@ export default function App() {
           />
         </div>
         <div className={tab === "library" ? "" : "tab-hidden"}>
-          <Library onLoad={handleLoad} currentName={currentName} active={tab === "library"} />
+          <Library
+            onLoad={handleLoad}
+            onDeleted={handleDeleted}
+            currentName={currentName}
+            unsaved={dirty}
+            active={tab === "library"}
+          />
         </div>
       </main>
 

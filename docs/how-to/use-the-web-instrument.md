@@ -67,7 +67,9 @@ to move it and listen.
 - **⤓ MIDI** (under the player on the Listen tab) downloads the current piece as a
   standard `.mid` file — drop it into any DAW (Logic, Ableton, GarageBand,
   MuseScore…) to keep composing with real instruments.
-- Presets live in your browser session; MIDI is the portable, shareable artifact.
+- Saving under a name you've already used asks before replacing what's there, and
+  loading something else asks first if you have changes that aren't saved.
+- Presets live in this browser; MIDI is the portable, shareable artifact.
 
 ## What the demos showcase
 

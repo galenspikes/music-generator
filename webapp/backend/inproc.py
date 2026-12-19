@@ -68,7 +68,7 @@ def saves_user_data(method: str, path: str) -> bool:
     """Whether a request can change what's under the storage directory. The
     worker stores the directory after these requests only."""
     return (method.upper() not in ("GET", "HEAD")
-            and path.startswith(("/api/presets/", "/api/songs/")))
+            and path.startswith(("/api/presets", "/api/songs")))
 
 
 async def handle(method: str, path: str, query: str = "",
