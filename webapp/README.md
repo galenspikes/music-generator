@@ -84,7 +84,8 @@ ChordBuilder progressions survive a reload, and tabs open at the same time keep
 each other's presets and songs. An imported settings file plays what's in it, and a
 preset or song opens the same whatever was open before. Edits to a song stay in the
 Song editor, which opens whatever song is loaded, and new takes are of the edited
-song. Any page or console error fails the test. CI
+song. Saving never takes the place of something else without asking, and neither
+app drops unsaved work without asking. Any page or console error fails the test. CI
 runs it in the `browser-build` job; on failure the report and traces are
 uploaded as the `playwright-report` artifact.
 

@@ -176,7 +176,8 @@ export default function App() {
 
       {showSave && (
         <SavePresetDialog spec={spec} onClose={() => setShowSave(false)}
-          onSaved={library.refreshPresets} pushToast={pushToast} />
+          onSaved={(title) => { patch.markSaved(title); return library.refreshPresets(); }}
+          pushToast={pushToast} />
       )}
 
       {welcome.show && (

@@ -703,6 +703,8 @@ input {
 
 .save-confirm-btn:disabled { opacity: 0.4; }
 
+.save-error { margin-top: 12px; font-size: 0.85rem; color: var(--red); }
+
 .asnew-toggle {
   display: flex;
   align-items: center;
@@ -782,7 +784,7 @@ input {
   padding: 2px 9px;
 }
 
-.library-card-actions { display: flex; gap: 8px; }
+.library-card-actions { display: flex; flex-wrap: wrap; gap: 8px; }
 
 .lib-load-btn, .lib-delete-btn, .lib-delete-confirm, .lib-delete-cancel {
   min-height: 40px;

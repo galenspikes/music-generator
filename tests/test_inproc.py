@@ -116,7 +116,7 @@ def test_requests_that_save_are_known():
     # A new endpoint has to go in one of these lists. If it saves and
     # saves_user_data misses it, the browser build loses what it saved.
     saving = {("POST", "/api/presets/{name}"), ("DELETE", "/api/presets/{name}"),
-              ("POST", "/api/songs/{name}")}
+              ("POST", "/api/songs/{name}"), ("POST", "/api/songs"), ("POST", "/api/presets")}
     not_saving = {("POST", p) for p in (
         "/api/validate", "/api/parse-keys", "/api/parse-perc", "/api/audio",
         "/api/generate", "/api/generate-song", "/api/leadsheet/extract",

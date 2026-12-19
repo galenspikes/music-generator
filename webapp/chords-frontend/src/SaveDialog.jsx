@@ -4,7 +4,7 @@
 // human-readable labels); tags are a toggleable chip set plus an optional
 // one-off custom tag. When editing an already-saved progression, saving
 // updates that entry in place (or renames it, if the title changed) unless
-// "save as a new copy" is checked.
+// "save as a new copy" is checked. `onSave` rejects if it couldn't save.
 import React, { useEffect, useState } from "react";
 import Sheet from "./Sheet.jsx";
 
@@ -19,6 +19,20 @@ export default function SaveDialog({ open, onClose, onSave, defaultTitle, titleH
   const [addingTag, setAddingTag] = useState(false);
   const [customTag, setCustomTag] = useState("");
   const [asNew, setAsNew] = useState(false);
+  const [error, setError] = useState("");
+  const [taken, setTaken] = useState(null); // the progression that has this title
+
+  // What went wrong last time no longer applies once the form changes.
+  const clearError = () => {
+    setError("");
+    setTaken(null);
+  };
+
+  const save = () =>
+    onSave({ title: title.trim(), tags, asNew, replace: taken }).catch((e) => {
+      setError(e.taken ? `${e.message} Replace it, or choose another title.` : `Not saved. ${e.message}`);
+      setTaken(e.taken || null);
+    });
 
   // Re-sync from the current progression each time the dialog opens — it
   // doesn't remount, so stale state from a previous open would otherwise stick.
@@ -27,6 +41,7 @@ export default function SaveDialog({ open, onClose, onSave, defaultTitle, titleH
       setTitle(defaultTitle || "");
       setTags(defaultTags || []);
       setAsNew(false);
+      clearError();
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open]);
@@ -50,7 +65,10 @@ export default function SaveDialog({ open, onClose, onSave, defaultTitle, titleH
         <input
           className="save-title-input"
           value={title}
-          onChange={(e) => setTitle(e.target.value)}
+          onChange={(e) => {
+            setTitle(e.target.value);
+            clearError();
+          }}
           placeholder={titleHint || "ii-V-I turnaround"}
           autoFocus
         />
@@ -80,16 +98,24 @@ export default function SaveDialog({ open, onClose, onSave, defaultTitle, titleH
       </div>
       {isExisting && (
         <label className="asnew-toggle">
-          <input type="checkbox" checked={asNew} onChange={(e) => setAsNew(e.target.checked)} />
+          <input
+            type="checkbox"
+            checked={asNew}
+            onChange={(e) => {
+              setAsNew(e.target.checked);
+              clearError();
+            }}
+          />
           Save as a new copy (keep the original too)
         </label>
       )}
-      <button
-        className="save-confirm-btn"
-        disabled={!title.trim()}
-        onClick={() => onSave({ title: title.trim(), tags, asNew })}
-      >
-        {willUpdate ? "Update" : "Save"}
+      {error && (
+        <div className="save-error" role="alert">
+          {error}
+        </div>
+      )}
+      <button className="save-confirm-btn" disabled={!title.trim()} onClick={save}>
+        {taken ? "Replace" : willUpdate ? "Update" : "Save"}
       </button>
     </Sheet>
   );

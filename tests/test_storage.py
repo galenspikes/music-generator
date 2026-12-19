@@ -185,6 +185,40 @@ class TestSongs:
         with pytest.raises(StorageError, match="at least one section"):
             storage.save_user_song("x", doc)
 
+    def test_songs_with_different_titles_never_share_a_file(self, songs):
+        songs("yesterday", {"title": "Yesterday", "sections": [SECTION]})
+        titles = ["Groove #1", "Groove 1", "夜", "朝", "Yesterday", "x" * 300]
+        names = [storage.save_song_as_titled({"title": t, "sections": [SECTION]})["name"]
+                 for t in titles]
+        assert names == ["groove-1", "groove-1-2", "untitled", "untitled-2", "yesterday-2",
+                         "x" * 80]
+        mine = {s["title"] for s in storage.list_songs() if s["user"]}
+        assert mine == set(titles)
+        assert "yesterday" in {s["name"] for s in storage.list_songs() if not s["user"]}
+
+    def test_a_song_takes_the_place_of_another_only_when_told_to(self, songs):
+        def save(keys, **kwargs):
+            doc = {"title": " Tune ", "sections": [{"name": "A", "keys": keys}]}
+            return storage.save_song_as_titled(doc, **kwargs)
+        saved = save("C")
+        assert (saved["name"], saved["title"]) == ("tune", "Tune")
+        for replace in (None, "another"):
+            with pytest.raises(storage.TitleTakenError) as info:
+                save("F", replace=replace)
+            assert info.value.name == "tune"
+        assert storage.load_song("tune")["keys"] == "C"
+        assert save("G", replace="tune")["name"] == "tune"
+        assert storage.load_song("tune")["keys"] == "G"
+
+    def test_a_song_saved_under_a_new_title_leaves_the_old_one(self, songs):
+        storage.save_song_as_titled({"title": "One", "sections": [SECTION]})
+        saved = storage.save_song_as_titled({"title": "Two", "sections": [SECTION]}, replace="one")
+        assert saved["name"] == "two"
+        assert {s["name"] for s in storage.list_songs()} == {"one", "two"}
+
+    def test_a_song_without_a_title_gets_one(self, songs):
+        assert storage.save_song_as_titled({"sections": [SECTION]})["title"] == "Untitled song"
+
     def test_a_user_song_cannot_be_written_outside_its_folder(self, songs, tmp_path):
         saved = storage.save_user_song("../../evil", {"sections": [SECTION]})
         assert saved["name"] == "evil"
@@ -205,6 +239,25 @@ class TestPresets:
         assert storage.list_presets() == []
         with pytest.raises(StorageError, match="not found"):
             storage.load_preset("my-groove")
+
+    def test_presets_with_different_titles_never_share_a_file(self, presets_dir):
+        storage.save_preset(storage.HOME_PRESET, {"bpm": 1}, title="Groove 1")
+        names = [storage.save_preset_as_titled(t, {"bpm": i})["name"]
+                 for i, t in enumerate(["Groove #1", "Groove 1", "Home"])]
+        assert names == ["groove-1", "groove-1-2", "home-2"]
+        assert storage.load_preset("home") == {"bpm": 1}
+        (presets_dir / "broken.json").write_text("{not json")  # not listed, still there
+        assert storage.save_preset_as_titled("Broken", {})["name"] == "broken-2"
+
+    def test_a_preset_takes_the_place_of_another_only_when_told_to(self, presets_dir):
+        storage.save_preset_as_titled("Groove", {"bpm": 90})
+        with pytest.raises(storage.TitleTakenError) as info:
+            storage.save_preset_as_titled("Groove", {"bpm": 100})
+        assert storage.load_preset("groove") == {"bpm": 90}
+        storage.save_preset_as_titled("Groove", {"bpm": 100}, replace=info.value.name)
+        assert storage.load_preset("groove") == {"bpm": 100}
+        with pytest.raises(StorageError, match="needs a name"):
+            storage.save_preset_as_titled("  ", {})
 
     def test_the_title_defaults_to_the_name(self, presets_dir):
         assert storage.save_preset("plain", {})["title"] == "plain"

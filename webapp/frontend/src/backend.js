@@ -33,8 +33,13 @@ export const loadSongSpec = (name) => getJson(`/api/songs/${encodeURIComponent(n
 export const loadPresetSpec = (name) => getJson(presetUrl(name));
 export const savePreset = (name, { spec, title, description = "" }) =>
   postJson(presetUrl(name), { spec, title: title || name, description });
+/** Save a preset under its title. A title that's taken is an error isTitleTaken()
+ *  knows, unless `replace` names the preset that has it (as saveSong). */
+export const savePresetAsTitled = ({ title, spec, description, replace }) =>
+  postJson("/api/presets", { title, spec, description, replace });
+export const isTitleTaken = (err) => err.structured?.error_type === "title_taken";
 export const deletePreset = (name) => send("DELETE", presetUrl(name));
-export const saveSong = (name, song) => postJson(`/api/songs/${encodeURIComponent(name)}`, { song });
+export const saveSong = (song, replace) => postJson("/api/songs", { song, replace });
 /** The document of the song a spec plays, and what it gives the controls. */
 export const openSong = ({ song, song_yaml }) => postJson("/api/song/open", { spec: { song, song_yaml } });
 /** An edited document as song_yaml, and what it gives the controls. */
