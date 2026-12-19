@@ -24,8 +24,7 @@ While working on something, run just the tests that cover it. Run this before th
 
 - **A browser test fails, then passes alone:** the script reruns failures one at a time
   and says so. Report it as that, not as a clean pass. If the change could have caused
-  it, investigate. "the first visit shows the welcome, once" is known to do this; it's in
-  `.claude/queue.md`.
+  it, investigate.
 - **`NOTE: the browser build only bundles files git knows about`:** `git add` the new
   Python files and run it again, or the apps are tested without them.
 - **Missing tools:** `venv/bin/pip install -r requirements-dev.txt`; `npm ci` in

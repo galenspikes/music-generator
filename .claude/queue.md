@@ -7,9 +7,6 @@ its own item and adds what it finds. Everything listed was reproduced unless it 
    empty text. A failed delete or set-home only shows in the console.
    In the chord editor, a Bass note on a "(bare)" chord writes `C/G`, which is an error.
 2. **Closing or reloading the page drops unsaved work** in the instrument without asking.
-3. **The welcome can be missed on a slow device** (from reading the code, not reproduced):
-   it dismisses itself after 8 seconds, counted while the engine is still loading. Its
-   browser test fails now and then when tests run in parallel, and passes alone.
 
 ## Waiting for the user
 
