@@ -11,8 +11,6 @@ knows the basics. Recipes, not lessons.*
   durations, modifiers, interrupters.
 - **[Create an arrangement](create-an-arrangement.md)** — YAML song files,
   sections, and melody overlays (scale degrees, anchoring).
-- **[Import a lead sheet](import-a-lead-sheet.md)** — turn a chart PDF into a
-  song.yml (chords + form; an agent workflow + a tested chord-symbol mapper).
 - **[Configure instruments and voicing](configure-instruments-and-voicing.md)** —
   per-voice patches, bass lines, velocity modes, SATB styles, dense voicing.
 - **[Render audio](render-audio.md)** — FluidSynth + ffmpeg via `render.py` /

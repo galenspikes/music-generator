@@ -21,12 +21,13 @@ for the React webapp (`webapp/frontend/`) — the primary surface going forward.
   2026-06-18 instrument-first call (`mode`/`process`/`fugue` removed from the UI
   surface). Nothing in this roadmap touches fugue development; it comes much later,
   after the core instrument is right.
-- **Lead-sheet import — v1 and v2 shipped (2026-07-04).** Was deferred until
+- **Lead-sheet import — shelved (December 2026)**, out of the app, until it has a
+  new plan. v1 and v2 shipped on 2026-07-04. It was deferred until
   Threads A/B/C/D shipped; they have, so the deterministic core (chord-symbol
   mapper + IR→song.yml emitter), the agent extraction workflow, the
   `pdfplumber` text-layer extractor, and a slick upload/review UI in the
-  webapp's Library tab are now real — see
-  [leadsheet-import-plan.md](leadsheet-import-plan.md).
+  webapp's Library tab were built — see
+  [beta/leadsheet](https://github.com/galenspikes/music-generator/blob/main/beta/leadsheet/README.md).
 - **Engine controllability and UI presentation run in parallel**, not sequentially —
   Thread A (below) and Thread C aren't gated on each other; both are "the core" and
   both need to be perfected together.
@@ -281,7 +282,7 @@ a quick decision pass, but don't block starting.
    **Thread D v3** (per-voice soundfonts) — still open, low priority, stretch.
 6. ✅ **Lead-sheet import v1 + v2** — shipped now that the threads above have,
    including the webapp drop-zone/review UI (`LeadSheetImport.jsx`) wired to
-   `/api/leadsheet/extract` + `/api/leadsheet/emit`.
+   `/api/leadsheet/extract` + `/api/leadsheet/emit`. Shelved since, see above.
    **Still explicitly not now:** fugue development.
 
 ---
@@ -293,5 +294,5 @@ a quick decision pass, but don't block starting.
 (superseded in part — see Thread C) · [UI homework](ui-homework.md) /
 [UI homework 2](ui-homework-2.md) (source of the user's own answers this roadmap
 builds from) · [Roadmap phase 2](roadmap-phase2.md) (engine feature threads, now
-secondary to this doc for UI-facing work) · [Lead-sheet import plan](leadsheet-import-plan.md)
+secondary to this doc for UI-facing work) · [Lead-sheet import (shelved)](https://github.com/galenspikes/music-generator/blob/main/beta/leadsheet/README.md)
 · [Refactor plan](refactor-plan.md)

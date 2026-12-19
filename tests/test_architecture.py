@@ -7,7 +7,8 @@
   only the web backend imports the API seam.
 - The web layer (``musicgen.web`` and the backend) sits above the engine:
   the engine never imports it.
-- The developer tools (``tools/``) are imported by nothing but each other.
+- The developer tools (``tools/``) are imported by nothing but each other, and
+  the shelved experiments (``beta/``) by nothing but themselves.
 - A function-level import of a repo module needs a reason, listed below.
 - The browser bundle ships every module the backend needs, and nothing else
   of the repo's code: not the CLI, not the tools.
@@ -40,9 +41,11 @@ DEFERRED_IMPORTS = {
 def _modules() -> dict[str, Path]:
     """Every repo module, by the name it is imported as."""
     found = {p.stem: p for p in sorted(REPO.glob("*.py"))}
-    for package in ("musicgen", "tools", "library"):
+    for package in ("musicgen", "tools", "library", "beta"):
         for path in sorted((REPO / package).rglob("*.py")):
             parts = path.relative_to(REPO).with_suffix("").parts
+            if "tests" in parts:  # a beta brings its own
+                continue
             name = ".".join(parts[:-1] if parts[-1] == "__init__" else parts)
             found[name] = path
     for folder in (BACKEND, BROWSER_ENGINE):   # put on sys.path, imported by stem
@@ -133,12 +136,13 @@ def test_engine_does_not_import_the_web_layer():
     web = {"app", "inproc"}
     bad = [f"{a} imports {b}" for a, b in _edges()
            if (_in(b, "musicgen.web") or b in web)
-           and not (_in(a, "musicgen.web") or a in web)]
+           and not (_in(a, "musicgen.web") or _in(a, "beta") or a in web)]
     assert not bad, "\n".join(bad)
 
 
-def test_tools_are_imported_only_by_tools():
-    bad = [f"{a} imports {b}" for a, b in _edges() if _in(b, "tools") and not _in(a, "tools")]
+def test_tools_and_betas_are_imported_only_by_themselves():
+    bad = [f"{a} imports {b}" for package in ("tools", "beta") for a, b in _edges()
+           if _in(b, package) and not _in(a, package)]
     assert not bad, "\n".join(bad)
 
 

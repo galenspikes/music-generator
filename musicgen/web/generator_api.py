@@ -133,8 +133,8 @@ def _generate_impl(spec: dict) -> GenerationResult:
     neither reads nor mutates process-global engine state — which is what
     makes lock-free concurrent generation safe.
     """
-    # Raw song YAML text (e.g. from the lead-sheet importer) — an alternative
-    # to args.song's file path so the webapp never has to write the imported
+    # Raw song YAML text (e.g. from the Song editor) — an alternative
+    # to args.song's file path so the webapp never has to write the edited
     # song anywhere durable. Not an argparse flag, so pulled from the raw
     # spec dict directly rather than through namespace_from_spec.
     song_yaml_text = spec.get("song_yaml")

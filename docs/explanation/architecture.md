@@ -97,14 +97,6 @@ Key entry points:
   web preview path (`POST /api/audio`): additive harmonics per GM family plus
   synthesized drums — no FluidSynth binary, no SoundFont. Production-quality
   audio still goes through `render.py` + FluidSynth.
-- **`leadsheet`** → notes. Lead-sheet import's deterministic core: `chordsym_to_token`
-  maps conventional chord symbols ("Cmaj7", "F#m7b5") to the colon-token DSL; `ir_to_song_yml`
-  turns a normalized chart IR into an `arrangement`-ready `song.yml`. See
-  [docs/design-notes/leadsheet-import-plan.md](../design-notes/leadsheet-import-plan.md).
-- **`leadsheet_extract`** → `leadsheet`. Deterministic text-layer PDF extraction
-  (PDF text-layer words via `pdfminer.six` → IR chart): clusters words into lines, classifies chords vs.
-  section labels, splits on barlines. Feeds `leadsheet.ir_to_song_yml`; see
-  [how-to/import-a-lead-sheet.md](../how-to/import-a-lead-sheet.md).
 
 ### The web layer (`musicgen/web/`)
 What the web backend builds on, one module per job. Nothing else in
@@ -219,7 +211,9 @@ tools/        chord_reference ──► pcset        render_gallery ──► so
    the web backend imports `generator_api`.
 4. **The web layer sits above the engine.** Only `musicgen.web` and the
    backend import `musicgen.web`.
-5. **Tools stay tools.** Nothing outside `tools/` imports them.
+5. **Tools stay tools, and betas stay out.** Nothing outside `tools/` imports
+   them, and nothing outside `beta/` imports an experiment there, such as the
+   shelved [lead-sheet import](https://github.com/galenspikes/music-generator/blob/main/beta/leadsheet/README.md).
 6. **An import inside a function needs a stated reason** (e.g. numpy loading
    on the first audio request). Otherwise imports go at the top, where the
    dependency is visible.
@@ -234,9 +228,6 @@ isolation.
 
 1. **Input.** Tokens arrive via the CLI (`--keys`, `--perc-main`, …),
    a YAML song file (arrangement mode), or the API (`generator_api`, used by the web UI).
-   A song file can itself originate from a lead-sheet PDF:
-   `musicgen.leadsheet_extract` → chart IR → `musicgen.leadsheet`'s `ir_to_song_yml` → `song.yml`
-   → `musicgen.arrangement`. See [how-to/import-a-lead-sheet.md](../how-to/import-a-lead-sheet.md).
 2. **Parse.** Chord colon-tokens → chord definitions (root, pitch classes, bass);
    percussion tokens → timed hits with per-hit modifiers; melody → scale degrees.
    The `*N` / `[...]*N` operators expand first. See

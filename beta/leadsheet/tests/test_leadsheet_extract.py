@@ -1,15 +1,15 @@
-"""Tests for leadsheet_extract.py — the deterministic text-layer extractor
-(Stage 1, option A from docs/design-notes/leadsheet-import-plan.md).
+"""Tests for extract.py — the deterministic text-layer extractor
+(Stage 1, option A from plan-2026-07.md).
 
 `words_to_chart` is tested against hand-built word-position fixtures (no PDF
 needed — fast, and pins the reconstruction heuristics precisely). A handful
 of tests generate a real PDF (via reportlab, dev-only) and drive
-`extract_pdf_chart` end to end, through `leadsheet.ir_to_song_yml`, into a
+`extract_pdf_chart` end to end, through `chart.ir_to_song_yml`, into a
 real MIDI render — proving the whole pipeline, not just the parsing.
 """
 
-from musicgen import leadsheet as ls
-from musicgen import leadsheet_extract as le
+from beta.leadsheet import chart as ls
+from beta.leadsheet import extract as le
 import pytest
 
 reportlab = pytest.importorskip("reportlab")

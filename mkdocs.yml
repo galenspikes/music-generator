@@ -73,7 +73,6 @@ nav:
       - Write chord progressions: how-to/write-chord-progressions.md
       - Build percussion patterns: how-to/build-percussion-patterns.md
       - Create an arrangement: how-to/create-an-arrangement.md
-      - Import a lead sheet: how-to/import-a-lead-sheet.md
       - Configure instruments and voicing: how-to/configure-instruments-and-voicing.md
       - Render audio: how-to/render-audio.md
       - Explore the demo library: how-to/explore-the-demo-library.md
@@ -122,7 +121,6 @@ nav:
       - Roadmap (Phase 2): design-notes/roadmap-phase2.md
       - Arrangement plan: design-notes/arrangement-plan.md
       - Melody primitive plan: design-notes/melody-primitive-plan.md
-      - Lead-sheet import plan: design-notes/leadsheet-import-plan.md
       - Refactor & hardening plan: design-notes/refactor-plan.md
       - Code review action items (2026-07): design-notes/code-review-2026-07.md
       - Webapp UI design: design-notes/webapp-ui-design.md

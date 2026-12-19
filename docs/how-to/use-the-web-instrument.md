@@ -19,8 +19,7 @@ Across the top: **Listen · Library · Editor · Docs.**
 
 - **Listen** — the player, a piano-roll of what's playing, and quick chord presets.
   This is where you *hear* the current patch.
-- **Library** — pick a **demo song**, browse **your saved presets**, or **import a
-  lead-sheet PDF**. Clicking any card loads it and jumps back to Listen.
+- **Library** — pick a **demo song**, or browse **your saved presets**. Clicking any card loads it and jumps back to Listen.
 - **Editor** — every control, grouped into modules (Harmony, Voicing, Bass,
   Percussion, …). This is where you *shape* the sound.
 - **Docs** — this documentation, in-app.
@@ -87,7 +86,7 @@ Loading a demo fills every control, so it doubles as a worked example: switch to
 ## From exploring to composing
 
 1. Load a demo close to the mood you want.
-2. Change the **keys** to your own progression (or import a lead sheet).
+2. Change the **keys** to your own progression.
 3. Adjust **voicing**, **percussion**, and **tempo** to taste — use **⚄ new take**
    when you're close but not quite there.
 4. **Save** it as a preset, and **⤓ MIDI** it out to finish in your DAW.
@@ -136,7 +135,6 @@ same tokens documented in the [token grammar](../reference/token-grammar.md).
 ## See also
 [Write chord progressions](write-chord-progressions.md) ·
 [Build percussion patterns](build-percussion-patterns.md) ·
-[Import a lead sheet](import-a-lead-sheet.md) ·
 [webapp/README.md](https://github.com/galenspikes/music-generator/blob/main/webapp/README.md) ·
 [webapp UI design note](../design-notes/webapp-ui-design.md) ·
 [architecture — web instrument](../explanation/architecture.md)

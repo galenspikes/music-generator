@@ -3,7 +3,7 @@
 """Lead-sheet import: chord-symbol → DSL mapping, and IR → song.yml emission.
 
 The reusable, deterministic core of the lead-sheet import pipeline (see
-docs/design-notes/leadsheet-import-plan.md). Two independent pieces:
+plan-2026-07.md). Two independent pieces:
 
 - `chordsym_to_token` — translates conventional lead-sheet chord symbols
   ("Cmaj7", "F#m7b5", "Bb7/D") into the project's colon-token DSL
@@ -195,7 +195,7 @@ def _section_chord_length(measures: list[list[str]], section_name: str) -> str:
 
 
 def ir_to_song_yml(ir: dict, *, transpose: int = 0) -> str:
-    """Turn a normalized chart (IR, see leadsheet-import-plan.md Stage 2) into
+    """Turn a normalized chart (IR, see plan-2026-07.md Stage 2) into
     a song.yml string for the arrangement layer.
 
     `transpose` shifts every chord's root (and slash bass) by N semitones —

@@ -43,7 +43,7 @@ const schemaDefaults = (params) => Object.fromEntries(params.map((p) => [p.name,
 
 /** The patch: the spec the engine plays (CLI flag names → values), and where
  *  it came from: a song by name, or a title for anything else (a demo, a
- *  lead-sheet import, an imported settings file). Every way to replace it
+ *  preset, an imported settings file). Every way to replace it
  *  lives here.
  *
  *  Whatever is loaded starts from the same blank patch, so it sounds the same
@@ -234,13 +234,6 @@ export function usePatch({ library, pushToast, showTab }) {
     pushToast({ type: "success", message: `Loaded: ${demo.title}`, hint: demo.description });
   };
 
-  // A song document as YAML text (from the lead-sheet importer), with the
-  // values it gives the controls. The rack has to show those: a control with
-  // any other value would count as a change to the song.
-  const loadSongYaml = (songYaml, songSpec, yamlTitle) => {
-    open({ ...songSpec, song_yaml: songYaml }, { title: yamlTitle || "imported chart" });
-  };
-
   // "+ New": a fresh patch seeded to a good-sounding start.
   const newPatch = () => {
     if (!mayReplace()) return;
@@ -296,7 +289,7 @@ export function usePatch({ library, pushToast, showTab }) {
   return {
     spec, setField, currentSong, title,
     markSaved, draft, openDraft, editDraft, playDraft, saveDraft,
-    initialize, loadSong, loadPreset, loadDemo, loadSongYaml,
+    initialize, loadSong, loadPreset, loadDemo,
     newPatch, resetDefaults, exportSettings, importSettings,
   };
 }

@@ -1,16 +1,16 @@
 # Music Generator — Copyright (c) 2026 Galen Spikes. MIT License.
 # https://github.com/galenspikes/music-generator
 """Deterministic text-layer lead-sheet extraction (Stage 1, option A from
-docs/design-notes/leadsheet-import-plan.md) — no LLM in the loop.
+plan-2026-07.md) — no LLM in the loop.
 
 Two layers, split so the reconstruction logic is testable without a real PDF:
 
 - `words_to_chart(words)` — pure. Takes a flat list of word dicts
   (`text`, `x0`, `x1`, `top`, `bottom`, `size`, `fontname`, `page`) and
   reconstructs an IR-shaped chart dict (the same shape
-  `leadsheet.ir_to_song_yml` consumes): clusters words into visual lines,
+  `chart.ir_to_song_yml` consumes): clusters words into visual lines,
   classifies each line as chords/section-label/other by asking
-  `leadsheet.chordsym_to_token` whether its words look like chords, splits
+  `chart.chordsym_to_token` whether its words look like chords, splits
   chord lines into measures on `|` barlines (a near-universal lead-sheet
   convention), and falls back to "the whole line is one measure" rather than
   guessing a chords-per-measure count when no barlines are present.
@@ -29,7 +29,7 @@ from __future__ import annotations
 import re
 from dataclasses import dataclass, field
 
-from musicgen.leadsheet import LeadSheetError, _split_symbol, chordsym_to_token
+from beta.leadsheet.chart import LeadSheetError, _split_symbol, chordsym_to_token
 
 __all__ = ["words_to_chart", "extract_pdf_chart", "ExtractionResult"]
 
@@ -197,7 +197,7 @@ def words_to_chart(words: list[dict]) -> ExtractionResult:
         warnings.append(
             "No text found on the page(s) — this looks like a scanned/image "
             "PDF, which this extractor can't read. Use the agent workflow "
-            "(docs/how-to/import-a-lead-sheet.md) instead.")
+            "(beta/leadsheet/how-to.md) instead.")
         return ExtractionResult(chart={}, warnings=warnings)
 
     lines = _cluster_lines(words)
