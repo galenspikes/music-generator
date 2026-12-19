@@ -12,14 +12,11 @@ export default function GroupCard({
   anchorId,
   block,
   recipes,
-  parsed,
-  modeById,
-  onModeChange,
+  parsedById,
   activeId,
   onStrikeChord,
-  onCreateChord,
-  makeRandomFields,
-  randomMode,
+  createChord,
+  reroll,
   onRandomizeGroup,
   onPreview,
   onChangeGroup,
@@ -30,16 +27,11 @@ export default function GroupCard({
   canMoveDown,
 }) {
   const chords = block.chords;
-  const parsedChords = (parsed && parsed.type === "group" && parsed.chords) || [];
 
   const setChord = (i, patch) =>
     onChangeGroup({ chords: chords.map((c, j) => (j === i ? { ...c, ...patch } : c)) });
-  const addChord = () => onChangeGroup({ chords: [...chords, onCreateChord()] });
+  const addChord = () => onChangeGroup({ chords: [...chords, createChord()] });
   const removeChord = (i) => onChangeGroup({ chords: chords.filter((_, j) => j !== i) });
-  const randomizeMember = (i, id) => {
-    setChord(i, makeRandomFields());
-    onModeChange(id, randomMode());
-  };
   const moveChord = (i, dir) => {
     const next = [...chords];
     const [item] = next.splice(i, 1);
@@ -50,7 +42,7 @@ export default function GroupCard({
   return (
     <div className="chord-card group-card" id={anchorId}>
       <div className="card-top">
-        <button className="strike-btn" onClick={onPreview} disabled={!parsedChords.length} aria-label="Preview group">
+        <button className="strike-btn" onClick={onPreview} disabled={!chords.some((c) => parsedById.has(c.id))} aria-label="Preview group">
           ▸
         </button>
         <span className="card-chord-label">group</span>
@@ -74,13 +66,11 @@ export default function GroupCard({
             key={c.id}
             block={c}
             recipes={recipes}
-            parsed={parsedChords[i]}
-            mode={modeById[c.id] || "strike"}
-            onModeChange={(m) => onModeChange(c.id, m)}
+            parsed={parsedById.get(c.id)}
             active={activeId === c.id}
-            onStrike={() => onStrikeChord(c, parsedChords[i])}
+            onStrike={() => onStrikeChord(c)}
             onChange={(patch) => setChord(i, patch)}
-            onRandomize={() => randomizeMember(i, c.id)}
+            onRandomize={() => setChord(i, reroll(c))}
             onRemove={() => removeChord(i)}
             onMoveUp={() => moveChord(i, -1)}
             onMoveDown={() => moveChord(i, 1)}

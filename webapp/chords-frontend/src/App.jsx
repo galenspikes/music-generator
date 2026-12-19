@@ -12,6 +12,7 @@ import ChartStrip from "./ChartStrip.jsx";
 import { fetchRecipes } from "@shared/api.js";
 import { saveProgression, listProgressions, nameExists } from "./progressionStore.js";
 import { INSTRUMENTS } from "./audio.js";
+import { blocksToKeys, blocksToModes, toBlocks } from "./tokenFormat.js";
 
 const EMPTY_STATUS = {
   playing: false,
@@ -76,6 +77,15 @@ function remember(key, value) {
   }
 }
 
+// A progression's chords as the Builder will write them back, so opening one
+// doesn't look like changing it.
+function chordsIn(progression) {
+  const blocks = toBlocks(progression.keys, progression.modes);
+  return { keys: blocksToKeys(blocks), modes: blocksToModes(blocks) };
+}
+
+const sameList = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+
 export default function App() {
   const [tab, setTab] = useState("build");
   const [recipes, setRecipes] = useState([]);
@@ -91,7 +101,7 @@ export default function App() {
   // unmounted Builder entirely; now both stay mounted and are just hidden
   // via CSS, so Builder's internal state survives the trip).
   const [loaded, setLoaded] = useState(() => ({
-    keys: draft?.keys || "",
+    ...chordsIn(draft || { keys: "" }),
     title: draft?.title || "",
     tags: draft?.tags || [],
   }));
@@ -99,7 +109,7 @@ export default function App() {
   const [currentName, setCurrentName] = useState(draft?.currentName || null);
   const [savedSnapshot, setSavedSnapshot] = useState(draft?.savedSnapshot || null);
   const [loadNonce, setLoadNonce] = useState(0);
-  const [currentKeys, setCurrentKeys] = useState(loaded.keys);
+  const [current, setCurrent] = useState({ keys: loaded.keys, modes: loaded.modes });
   const [saveOpen, setSaveOpen] = useState(false);
   const [suggestedTitle, setSuggestedTitle] = useState("");
   const [titleHint, setTitleHint] = useState("");
@@ -123,7 +133,7 @@ export default function App() {
       remember(
         DRAFT_KEY,
         JSON.stringify({
-          keys: currentKeys,
+          ...current,
           title: loaded.title,
           tags: loaded.tags,
           bpm,
@@ -133,25 +143,27 @@ export default function App() {
       );
     }, 500);
     return () => clearTimeout(draftTimer.current);
-  }, [currentKeys, loaded.title, loaded.tags, bpm, currentName, savedSnapshot]);
+  }, [current, loaded.title, loaded.tags, bpm, currentName, savedSnapshot]);
 
   // Whether there's anything here the library doesn't have: changes to a saved
   // progression, or any chords in one that was never saved.
   const dirty =
     currentName && savedSnapshot
-      ? currentKeys !== savedSnapshot.keys ||
+      ? current.keys !== savedSnapshot.keys ||
+        !sameList(current.modes, savedSnapshot.modes) ||
         loaded.title !== savedSnapshot.title ||
         bpm !== savedSnapshot.bpm ||
-        JSON.stringify(loaded.tags) !== JSON.stringify(savedSnapshot.tags)
-      : !!currentKeys;
+        !sameList(loaded.tags, savedSnapshot.tags)
+      : !!current.keys;
 
   const handleLoad = (progression) => {
     const nextBpm = progression.tempo || DEFAULT_BPM;
     const tags = progression.tags || [];
-    setLoaded({ keys: progression.keys, title: progression.title, tags });
+    const chords = chordsIn(progression);
+    setLoaded({ ...chords, title: progression.title, tags });
     setBpm(nextBpm);
     setCurrentName(progression.name);
-    setSavedSnapshot({ keys: progression.keys, title: progression.title, tags, bpm: nextBpm });
+    setSavedSnapshot({ ...chords, title: progression.title, tags, bpm: nextBpm });
     setLoadNonce((n) => n + 1);
     setConfirmNew(false);
     setTab("build");
@@ -163,13 +175,13 @@ export default function App() {
   const handleSave = async ({ title, tags, asNew, replace }) => {
     const saved = await saveProgression(
       asNew ? null : currentName,
-      { keys: currentKeys, title, tags, tempo: bpm },
+      { ...current, title, tags, tempo: bpm },
       { replace, copy: asNew }
     );
     setSaveOpen(false);
     setLoaded((l) => ({ ...l, title, tags }));
     setCurrentName(saved.name);
-    setSavedSnapshot({ keys: currentKeys, title, tags, bpm });
+    setSavedSnapshot({ ...current, title, tags, bpm });
   };
 
   // The chords stay open, as a progression that isn't saved.
@@ -196,7 +208,7 @@ export default function App() {
   };
 
   const startNew = () => {
-    setLoaded({ keys: "", title: "", tags: [] });
+    setLoaded({ keys: "", modes: [], title: "", tags: [] });
     setBpm(DEFAULT_BPM);
     setCurrentName(null);
     setSavedSnapshot(null);
@@ -251,7 +263,7 @@ export default function App() {
                 <button className="new-btn" onClick={handleNewClick}>
                   + new
                 </button>
-                <button className="save-btn-top" onClick={() => handleSaveRequest()} disabled={!currentKeys}>
+                <button className="save-btn-top" onClick={() => handleSaveRequest()} disabled={!current.keys}>
                   ⤓ Save
                 </button>
               </div>
@@ -270,12 +282,13 @@ export default function App() {
           <Builder
             key={loadNonce}
             initialKeys={loaded.keys}
+            initialModes={loaded.modes}
             recipes={recipes}
             instrumentId={instrumentId}
             setInstrumentId={setInstrumentId}
             bpm={bpm}
             setBpm={setBpm}
-            onKeysChange={setCurrentKeys}
+            onChange={setCurrent}
             onStatus={setStatus}
           />
         </div>

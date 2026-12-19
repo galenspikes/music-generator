@@ -64,13 +64,13 @@ export function loadProgression(name) {
  *  has the title already that's a TitleTakenError, unless `replace` names it (this
  *  one takes its place) or `copy` is set. Rejects if it can't be stored. */
 export async function saveProgression(
-  name, { keys, title, tags = [], tempo = null }, { replace = null, copy = false } = {}
+  name, { keys, modes, title, tags = [], tempo = null }, { replace = null, copy = false } = {}
 ) {
   const list = readAll();
   const other = copy ? null : list.find((p) => p.title === title && p.name !== name);
   if (other && other.name !== replace) throw new TitleTakenError(title, other.name);
   const id = name || other?.name || freeName(list, title);
-  const entry = { name: id, title, tags, keys, tempo, saved: new Date().toISOString() };
+  const entry = { name: id, title, tags, keys, modes, tempo, saved: new Date().toISOString() };
   writeAll([...list.filter((p) => p.name !== id && p !== other), entry]);
   return entry;
 }

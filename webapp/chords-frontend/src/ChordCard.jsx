@@ -23,8 +23,6 @@ export default function ChordCard({
   block,
   recipes,
   parsed,
-  mode,
-  onModeChange,
   active,
   onStrike,
   onChange,
@@ -38,7 +36,7 @@ export default function ChordCard({
   const recipeInfo = recipes.find((r) => r.name === block.recipe);
   const maxInversion = recipeInfo ? recipeInfo.intervals.length - 1 : 3;
   // Only Sustain rings until tapped again; Strike/Arp are one-shot taps.
-  const isToggle = mode === "sustain";
+  const isToggle = block.mode === "sustain";
 
   const reorderControls = (
     <div className="card-reorder">
@@ -94,8 +92,8 @@ export default function ChordCard({
         {MODES.map((m) => (
           <button
             key={m.id}
-            className={"pill mode-pill" + (mode === m.id ? " on" : "")}
-            onClick={() => onModeChange(m.id)}
+            className={"pill mode-pill" + (block.mode === m.id ? " on" : "")}
+            onClick={() => onChange({ mode: m.id })}
             title={m.hint}
           >
             {m.label}

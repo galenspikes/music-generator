@@ -3,9 +3,9 @@
 Top first, one small PR each. The `fix-to-pr` skill takes items from here; a PR removes
 its own item and adds what it finds. Everything listed was reproduced unless it says not.
 
-1. **ChordBuilder playback.** A group at ×1, or emptied, is an error and nothing plays. Two
-   taps on the arpeggio while sounds load start one that Stop can't end. Stop while loading
-   doesn't stop. Bare chords are silent. Strike / Sustain / Arp isn't saved.
+1. **ChordBuilder's "(bare)" quality** is silent, and giving a bare chord a Bass note is an
+   error that stops the whole progression (`C/G`; the instrument's chord editor writes it
+   too). Needs the user's decision first: what a bare chord should sound like there.
 2. **Small web app fixes.** Clearing a number field stores 0. Clearing the drums stores an
    empty text. A failed delete or set-home only shows in the console.
 3. **Closing or reloading the page drops unsaved work** in the instrument without asking.

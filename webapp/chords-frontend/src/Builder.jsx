@@ -4,10 +4,10 @@
 // action bar. No text/number entry for chord data anywhere in this tree.
 // (Save lives in App's sticky top deck; navigation and the playback HUD too.)
 import React, { useEffect, useRef, useState } from "react";
-import ChordCard from "./ChordCard.jsx";
+import ChordCard, { MODES } from "./ChordCard.jsx";
 import GroupCard from "./GroupCard.jsx";
 import { parseKeys } from "@shared/api.js";
-import { ROOTS, splitTopLevel, parseToken, blocksToKeys, defaultChordBlock, makeId } from "./tokenFormat.js";
+import { ROOTS, blocksToKeys, blocksToModes, makeId, segmentsById, toBlocks } from "./tokenFormat.js";
 import { realizeChord } from "./chordNotes.js";
 import { playChord, playSustain, playArpeggio, playProgression, stopAll, INSTRUMENTS } from "./audio.js";
 import Stepper from "./Stepper.jsx";
@@ -21,16 +21,16 @@ const MAX_BPM = 220;
 // (e.g. a *1000 repeat), which would hang the browser's timer queue rather
 // than usefully "preview" anything.
 const MAX_PLAYBACK_CHORDS = 300;
-const MODE_CHOICES = ["strike", "sustain", "arpeggio"];
 // Roughly how long a one-shot solo tap sounds, so the HUD clears itself after
 // the note fades rather than lingering as if still playing.
 const STRIKE_HUD_MS = 1400;
 const ARP_STEP_MS = 150;
+const PREVIEW_BPM = 160; // a group on its own
 
 const randomChoice = (arr) => arr[Math.floor(Math.random() * arr.length)];
 
 // A random root/quality (and sometimes a real inversion — 1..maxInv, never 0,
-// which is just root position) for a chord. Shared by "+ chord" and the
+// which is just root position) and play mode for a chord. Shared by "+ chord" and the
 // randomize (🎲) buttons.
 function randomChordFields(recipes) {
   const chosen = recipes && recipes.length ? randomChoice(recipes) : null;
@@ -38,26 +38,27 @@ function randomChordFields(recipes) {
   const recipe = chosen ? chosen.name : "maj7";
   const maxInv = chosen ? Math.max(0, chosen.intervals.length - 1) : 0;
   const inv = maxInv >= 1 && Math.random() < 0.4 ? String(1 + Math.floor(Math.random() * maxInv)) : "";
-  return { root, recipe, inv, bass: "" };
+  return { root, recipe, inv, bass: "", mode: randomChoice(MODES).id };
 }
 
 function randomChordBlock(recipes) {
-  return { ...defaultChordBlock(), ...randomChordFields(recipes) };
+  return { kind: "chord", id: makeId(), rep: 1, ...randomChordFields(recipes) };
 }
 
 export default function Builder({
   initialKeys,
+  initialModes,
   recipes,
   instrumentId,
   setInstrumentId,
   bpm,
   setBpm,
-  onKeysChange,
+  onChange,
   onStatus,
 }) {
-  const [blocks, setBlocks] = useState(() => splitTopLevel(initialKeys || "").map(parseToken));
-  const [parsed, setParsed] = useState({ ok: true, chords: [], segments: [] });
-  const [modeById, setModeById] = useState({});
+  const [blocks, setBlocks] = useState(() => toBlocks(initialKeys, initialModes));
+  const [parsed, setParsed] = useState({ ok: true, segments: [], byId: new Map() });
+  const [soundError, setSoundError] = useState("");
   const [activeId, setActiveId] = useState(null);
   const [live, setLive] = useState(false);
   // The step list currently feeding the HUD, plus the index within it that is
@@ -69,40 +70,35 @@ export default function Builder({
   const hudTimer = useRef(null);
 
   const keys = blocksToKeys(blocks);
+  const modes = blocksToModes(blocks);
+  const modesKey = modes.join();
 
   useEffect(() => {
-    onKeysChange(keys);
+    onChange({ keys, modes });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [keys, modesKey]);
+
+  useEffect(() => {
     clearTimeout(debounce.current);
     debounce.current = setTimeout(() => {
-      parseKeys(keys).then(setParsed).catch(() => {});
+      parseKeys(keys)
+        .then((r) => setParsed({ ...r, byId: r.ok ? segmentsById(blocks, r.segments) : new Map() }))
+        .catch(() => {});
     }, 200);
     return () => clearTimeout(debounce.current);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [keys]);
 
+  // "+ new" and Load put another Builder in this one's place.
+  useEffect(() => stopAll, []);
+
   const setBlock = (i, patch) => setBlocks((bs) => bs.map((b, j) => (j === i ? { ...b, ...patch } : b)));
-  const setMode = (id, mode) => setModeById((mm) => ({ ...mm, [id]: mode }));
 
-  const addChord = () => {
-    const block = randomChordBlock(recipes);
-    setBlocks((bs) => [...bs, block]);
-    setMode(block.id, randomChoice(MODE_CHOICES));
-  };
-
-  // Shared by GroupCard's own "+ chord to group" button, so a chord added
-  // inside a group gets the same randomized treatment as a top-level one.
-  const createChordForGroup = () => {
-    const block = randomChordBlock(recipes);
-    setMode(block.id, randomChoice(MODE_CHOICES));
-    return block;
-  };
+  const addChord = () => setBlocks((bs) => [...bs, randomChordBlock(recipes)]);
 
   const addGroup = () => {
-    const a = randomChordBlock(recipes);
-    const b = randomChordBlock(recipes);
-    setMode(a.id, randomChoice(MODE_CHOICES));
-    setMode(b.id, randomChoice(MODE_CHOICES));
-    setBlocks((bs) => [...bs, { kind: "group", id: makeId(), rep: 2, chords: [a, b] }]);
+    const chords = [randomChordBlock(recipes), randomChordBlock(recipes)];
+    setBlocks((bs) => [...bs, { kind: "group", id: makeId(), rep: 2, chords }]);
   };
 
   const removeBlock = (i) => setBlocks((bs) => bs.filter((_, j) => j !== i));
@@ -114,44 +110,15 @@ export default function Builder({
       return next;
     });
 
-  const randomMode = () => randomChoice(MODE_CHOICES);
-
-  // Reroll one chord's root/quality/inversion and its playback mode. Works for
-  // a top-level chord or (via GroupCard) a chord inside a group.
-  const randomizeChordFields = () => randomChordFields(recipes);
-
-  // Reroll every chord in the progression at once (the master 🎲).
-  const randomizeAll = () => {
-    setBlocks((bs) =>
-      bs.map((b) => {
-        if (b.kind === "chord") return { ...b, ...randomChordFields(recipes) };
-        if (b.kind === "group")
-          return { ...b, chords: b.chords.map((c) => ({ ...c, ...randomChordFields(recipes) })) };
-        return b;
-      })
-    );
-    setModeById((mm) => {
-      const next = { ...mm };
-      blocks.forEach((b) => {
-        if (b.kind === "chord") next[b.id] = randomMode();
-        else if (b.kind === "group") b.chords.forEach((c) => (next[c.id] = randomMode()));
-      });
-      return next;
-    });
+  // Reroll a chord, or every chord in a group.
+  const rerolled = (b) => {
+    if (b.kind === "group") return { ...b, chords: b.chords.map(rerolled) };
+    return b.kind === "chord" ? { ...b, ...randomChordFields(recipes) } : b;
   };
+  const randomizeBlock = (i) => setBlock(i, rerolled(blocks[i]));
+  const randomizeAll = () => setBlocks((bs) => bs.map(rerolled));
 
-  const randomizeBlock = (i) => {
-    const b = blocks[i];
-    if (b.kind === "chord") {
-      setBlock(i, randomChordFields(recipes));
-      setMode(b.id, randomMode());
-    } else if (b.kind === "group") {
-      setBlock(i, { chords: b.chords.map((c) => ({ ...c, ...randomChordFields(recipes) })) });
-      b.chords.forEach((c) => setMode(c.id, randomMode()));
-    }
-  };
-
-  const segments = parsed.ok ? parsed.segments : [];
+  const { segments, byId } = parsed;
 
   // --- HUD helpers ---------------------------------------------------------
   const clearHud = () => {
@@ -179,129 +146,104 @@ export default function Builder({
     clearHud();
   };
 
+  // Every play goes through here: sounds that don't load are an error to show.
+  const sound = (playing) => {
+    setSoundError("");
+    playing.catch((e) => {
+      stopEverything();
+      setSoundError(e.message);
+    });
+  };
+
   // Strikes a single chord (top-level or nested inside a group) according to
-  // its own Strike/Sustain/Arpeggio/Loop mode.
-  const triggerChord = (block, parsedChord) => {
-    if (!parsedChord || block.kind !== "chord") return;
-    const mode = modeById[block.id] || "strike";
-    const notes = realizeChord(parsedChord);
+  // its own Strike/Sustain/Arpeggio mode.
+  const triggerChord = (block) => {
+    const chord = byId.get(block.id);
+    if (!chord || block.kind !== "chord") return;
+    const { mode } = block;
+    const notes = realizeChord(chord);
     if (mode === "strike") {
-      playChord(notes, { instrumentId });
+      sound(playChord(notes, instrumentId));
       setActiveId(null);
-      flashHud(parsedChord.label, mode, STRIKE_HUD_MS);
+      flashHud(chord.label, mode, STRIKE_HUD_MS);
     } else if (mode === "arpeggio") {
-      playArpeggio(notes, { instrumentId, loop: false });
+      sound(playArpeggio(notes, instrumentId));
       setActiveId(null);
-      flashHud(parsedChord.label, mode, notes.length * ARP_STEP_MS + STRIKE_HUD_MS);
+      flashHud(chord.label, mode, notes.length * ARP_STEP_MS + STRIKE_HUD_MS);
     } else {
       // sustain: tapping again stops it.
       if (activeId === block.id) {
         stopEverything();
       } else {
-        playSustain(notes, { instrumentId });
+        sound(playSustain(notes, instrumentId));
         setActiveId(block.id);
-        holdHud(parsedChord.label, mode);
+        holdHud(chord.label, mode);
       }
     }
   };
 
+  // One thing after another, shown in the HUD as it goes by.
+  const playSequence = (steps, { bpm: tempo, loop = false }) => {
+    setActiveId(null);
+    clearTimeout(hudTimer.current);
+    setPlaySteps(steps);
+    setPlayPos(0);
+    sound(playProgression(steps, instrumentId, { bpm: tempo, loop, onStep: setPlayPos, onEnd: clearHud }));
+  };
+
+  const stepFor = (chord, mode = "strike") => ({ notes: realizeChord(chord), mode, label: chord.label });
+
   // A raw (unparseable-by-the-client) top-level token — best-effort preview
   // only, using whatever the server made of it; no per-chord mode to honor
   // since there's no card UI for it.
-  const triggerRaw = (parsedChord) => {
-    if (!parsedChord) return;
-    setActiveId(null);
-    if (parsedChord.type === "group" && parsedChord.chords) {
-      const steps = parsedChord.chords.map((c) => ({ notes: realizeChord(c), label: c.label, mode: "strike" }));
-      setPlaySteps(steps);
-      setPlayPos(0);
-      playProgression(steps, { instrumentId, bpm: 160, onStep: setPlayPos, onEnd: clearHud });
+  const triggerRaw = (block) => {
+    const segment = byId.get(block.id);
+    if (!segment) return;
+    if (segment.type === "group") {
+      playSequence(segment.chords.map((c) => stepFor(c)), { bpm: PREVIEW_BPM });
     } else {
-      playChord(realizeChord(parsedChord), { instrumentId });
-      flashHud(parsedChord.label, "strike", STRIKE_HUD_MS);
+      setActiveId(null);
+      sound(playChord(realizeChord(segment), instrumentId));
+      flashHud(segment.label, "strike", STRIKE_HUD_MS);
     }
   };
 
   // Previews one pass through a group's own chords (ignores the group's own
   // repeat count — that's what "Play progression" is for), honoring each
   // member chord's own programmed mode.
-  const previewGroup = (block, parsedGroup) => {
-    if (!parsedGroup || !parsedGroup.chords) return;
-    setActiveId(null);
-    const steps = block.chords
-      .map((c, j) => {
-        const pc = parsedGroup.chords[j];
-        return pc ? { notes: realizeChord(pc), label: pc.label, mode: modeById[c.id] || "strike" } : null;
-      })
-      .filter(Boolean);
-    setPlaySteps(steps);
-    setPlayPos(0);
-    playProgression(steps, { instrumentId, bpm: 160, onStep: setPlayPos, onEnd: clearHud });
-  };
+  const previewGroup = (block) =>
+    playSequence(
+      block.chords.filter((c) => byId.has(c.id)).map((c) => stepFor(byId.get(c.id), c.mode)),
+      { bpm: PREVIEW_BPM }
+    );
 
-  // Walks `blocks` (which already fully captures every repeat count — a top
-  // -level chord's own *N, a group's own *N, and each member chord's own *N
-  // inside a group) paired with the matching `segments` entry for pitch
-  // data, expanding it into a flat step list where each step carries the
-  // originating chord's own programmed Strike/Sustain/Arpeggio/Loop mode and
-  // its label (for the HUD). This is what makes "add a chord that arpeggiates,
+  // The whole progression, one step per chord with every repeat written out (a
+  // group's, and each chord's own), each step carrying that chord's play mode and
+  // its label for the HUD. This is what makes "add a chord that arpeggiates,
   // then one that sustains" actually shape full-progression playback, not just
   // each chord's standalone preview tap.
-  const buildProgrammedSteps = () => {
-    const steps = [];
-    blocks.forEach((block, i) => {
-      const seg = segments[i];
-      if (!seg) return;
-      if (block.kind === "group") {
-        const groupChords = (seg.type === "group" && seg.chords) || [];
-        const groupReps = block.rep || 1;
-        for (let r = 0; r < groupReps; r++) {
-          block.chords.forEach((c, j) => {
-            const parsedChord = groupChords[j];
-            if (!parsedChord || c.kind !== "chord") return;
-            const mode = modeById[c.id] || "strike";
-            const innerReps = c.rep || 1;
-            for (let k = 0; k < innerReps; k++)
-              steps.push({ notes: realizeChord(parsedChord), mode, label: parsedChord.label });
-          });
-        }
-      } else if (block.kind === "chord") {
-        const reps = block.rep || 1;
-        const mode = modeById[block.id] || "strike";
-        for (let r = 0; r < reps; r++) steps.push({ notes: realizeChord(seg), mode, label: seg.label });
-      } else if (block.kind === "raw") {
-        // No client-side structure for an unparsed token's internals — fall
-        // back to the server's own reps/shape, strike mode only.
-        const reps = seg.reps || 1;
-        const parts = seg.type === "group" && seg.chords ? seg.chords : seg.type === "chord" ? [seg] : [];
-        for (let r = 0; r < reps; r++) {
-          parts.forEach((pc) => steps.push({ notes: realizeChord(pc), mode: "strike", label: pc.label }));
-        }
-      }
-    });
-    return steps;
+  const repeat = (steps, times) => Array.from({ length: times || 1 }, () => steps).flat();
+  const stepsOf = (block) => {
+    const segment = byId.get(block.id);
+    if (!segment) return []; // an emptied group, or not parsed yet
+    if (block.kind === "group") return repeat(block.chords.flatMap(stepsOf), block.rep);
+    if (block.kind === "chord") return repeat([stepFor(segment, block.mode)], block.rep);
+    // No client-side structure for an unparsed token's internals — fall back
+    // to the server's own reps/shape, strike mode only.
+    return repeat((segment.chords || [segment]).map((c) => stepFor(c)), segment.reps);
   };
+  const programmedSteps = blocks.flatMap(stepsOf);
 
-  // Driven by `blocks`/`segments` (via buildProgrammedSteps), not
-  // `parsed.chords` directly, so each step keeps its block's play mode.
-  const programmedSteps = buildProgrammedSteps();
-
-  // Play (or restart) the whole progression. `loopFlag` decides whether it
+  // Play (or restart) the whole progression. `loop` decides whether it
   // repeats — passed explicitly so Live can start a loop before the `live`
   // state has committed.
-  const play = (loopFlag) => {
-    const steps = programmedSteps.slice(0, MAX_PLAYBACK_CHORDS);
-    if (!steps.length) return;
-    setActiveId(null);
-    setPlaySteps(steps);
-    setPlayPos(0);
-    playProgression(steps, {
-      instrumentId,
-      bpm,
-      loop: loopFlag,
-      onStep: setPlayPos,
-      onEnd: loopFlag ? undefined : clearHud,
-    });
+  const play = (loop) => {
+    if (programmedSteps.length) {
+      playSequence(programmedSteps.slice(0, MAX_PLAYBACK_CHORDS), { bpm, loop });
+    } else { // Live, and the last chord has just been removed
+      stopAll();
+      clearHud();
+    }
   };
 
   // Live mode: toggling it on immediately starts a continuous loop that
@@ -320,7 +262,7 @@ export default function Builder({
   useEffect(() => {
     if (live) play(true);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [parsed, bpm, instrumentId, modeById]);
+  }, [parsed, bpm, instrumentId, modesKey]);
 
   // Report playback + save state up so App can render the sticky HUD and keep
   // the sticky Save button's suggested title current.
@@ -337,10 +279,10 @@ export default function Builder({
       summary: summarizeSegments(segments),
       // Compact per-block labels for the navigation chip strip (App renders it
       // and scrolls to `chord-card-<id>` on tap).
-      blocks: blocks.map((b, i) => ({ id: b.id, label: segments[i] ? labelForSegment(segments[i]) : "…" })),
+      blocks: blocks.map((b) => ({ id: b.id, label: byId.has(b.id) ? labelForSegment(byId.get(b.id)) : "…" })),
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [playPos, playSteps, programmedSteps.length, segments, blocks]);
+  }, [playPos, playSteps, programmedSteps.length, parsed, blocks]);
 
   const truncated = programmedSteps.length > MAX_PLAYBACK_CHORDS;
 
@@ -375,6 +317,7 @@ export default function Builder({
       </div>
 
       {!parsed.ok && parsed.error && <div className="builder-err">⚠ {parsed.error}</div>}
+      {soundError && <div className="builder-err" role="alert">⚠ {soundError}</div>}
       {truncated && (
         <div className="builder-note">
           Progression expands to {programmedSteps.length} chords — playback previews the first{" "}
@@ -390,16 +333,13 @@ export default function Builder({
               anchorId={"chord-card-" + b.id}
               block={b}
               recipes={recipes}
-              parsed={segments[i]}
-              modeById={modeById}
-              onModeChange={setMode}
+              parsedById={byId}
               activeId={activeId}
               onStrikeChord={triggerChord}
-              onCreateChord={createChordForGroup}
-              makeRandomFields={randomizeChordFields}
-              randomMode={randomMode}
+              createChord={() => randomChordBlock(recipes)}
+              reroll={rerolled}
               onRandomizeGroup={() => randomizeBlock(i)}
-              onPreview={() => previewGroup(b, segments[i])}
+              onPreview={() => previewGroup(b)}
               onChangeGroup={(patch) => setBlock(i, patch)}
               onRemoveGroup={() => removeBlock(i)}
               onMoveUp={() => moveBlock(i, -1)}
@@ -413,11 +353,9 @@ export default function Builder({
               anchorId={"chord-card-" + b.id}
               block={b}
               recipes={recipes}
-              parsed={segments[i]}
-              mode={modeById[b.id] || "strike"}
-              onModeChange={(m) => setMode(b.id, m)}
+              parsed={byId.get(b.id)}
               active={activeId === b.id}
-              onStrike={() => (b.kind === "raw" ? triggerRaw(segments[i]) : triggerChord(b, segments[i]))}
+              onStrike={() => (b.kind === "raw" ? triggerRaw(b) : triggerChord(b))}
               onChange={(patch) => setBlock(i, patch)}
               onRandomize={() => randomizeBlock(i)}
               onRemove={() => removeBlock(i)}
