@@ -1,13 +1,12 @@
 // Music Generator — Copyright (c) 2026 Galen Spikes. MIT License.
 import React from "react";
-import LeadSheetImport from "./LeadSheetImport.jsx";
 import { deletePreset, loadPresetSpec, savePreset } from "./backend.js";
 import { HOME_PRESET, matchesFilter } from "./util.js";
 
-/** The Library tab: a lead-sheet importer, then folders of songs, theory
- *  demos and presets, filtered by one search box. */
+/** The Library tab: folders of songs, theory demos and presets, filtered by
+ *  one search box. */
 export default function LibraryPage({ library, filter, onFilterChange, currentSong,
-                                      onOpenSong, onOpenDemo, onOpenPreset, onImportLeadSheet }) {
+                                      onOpenSong, onOpenDemo, onOpenPreset }) {
   const { songs, presets, demos, refreshPresets } = library;
 
   const removePreset = async (name, ev) => {
@@ -53,10 +52,6 @@ export default function LibraryPage({ library, filter, onFilterChange, currentSo
         value={filter}
         onChange={(e) => onFilterChange(e.target.value)}
       />
-      <div className="lib-section">
-        <div className="lib-section-label">Import lead sheet</div>
-        <LeadSheetImport onLoad={onImportLeadSheet} />
-      </div>
       {folders.map((f) => (
         // Theory folders start closed (33 rows), but open while filtering.
         <details className="lib-folder" key={f.key} open={!f.closed || !!filter}>

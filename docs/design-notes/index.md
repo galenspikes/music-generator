@@ -16,11 +16,10 @@ plan here as a record.*
 - **[arrangement-plan.md](arrangement-plan.md)** — the arrangement-layer design.
 - **[melody-primitive-plan.md](melody-primitive-plan.md)** — the scale-degree
   melody language design (includes the rationale for choosing degrees).
-- **[leadsheet-import-plan.md](leadsheet-import-plan.md)** — lead-sheet → song.yml
-  import. v1 (chord-symbol mapper + emitter) shipped — see `leadsheet.py` and
-  [the how-to guide](../how-to/import-a-lead-sheet.md).
-- **[refactor-plan.md](refactor-plan.md)** — the active code-health plan
-  (monolith breakup + hardening). **Check this before refactoring.**
+- **[Lead-sheet import](https://github.com/galenspikes/music-generator/blob/main/beta/leadsheet/README.md)** — shelved in
+  `beta/leadsheet/`, with its first plan, until it has a new one.
+- **[refactor-plan.md](refactor-plan.md)** — the code-health plan
+  (monolith breakup + hardening), complete; kept as the record.
 - **[code-review-2026-07.md](code-review-2026-07.md)** — the July 2026 code
   review's 27 action items, all done; kept as the record behind Tier 5 of the
   refactor plan.

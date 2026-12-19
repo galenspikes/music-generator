@@ -119,8 +119,7 @@ def test_requests_that_save_are_known():
               ("POST", "/api/songs/{name}"), ("POST", "/api/songs"), ("POST", "/api/presets")}
     not_saving = {("POST", p) for p in (
         "/api/validate", "/api/parse-keys", "/api/parse-perc", "/api/audio",
-        "/api/generate", "/api/generate-song", "/api/leadsheet/extract",
-        "/api/leadsheet/emit", "/api/song/open", "/api/song/emit")}
+        "/api/generate", "/api/generate-song", "/api/song/open", "/api/song/emit")}
     reading = {"GET", "HEAD"}
     routes = {(method, path) for path, methods in inproc.backend.app.openapi()["paths"].items()
               for method in map(str.upper, methods)}
@@ -135,18 +134,3 @@ def test_seeding_happens_once(browser):
     seeded[0].unlink()                       # the user deletes a seed preset
     inproc.configure_storage(browser)        # next boot
     assert not seeded[0].exists()            # ...and it stays deleted
-
-
-def test_multipart_upload(browser):
-    pytest.importorskip("reportlab")
-    from test_leadsheet_extract import _write_chart_pdf
-    pdf = browser.parent / "chart.pdf"
-    _write_chart_pdf(pdf)
-    boundary = "----inproc"
-    body = (f"--{boundary}\r\nContent-Disposition: form-data; name=\"file\"; "
-            f"filename=\"chart.pdf\"\r\nContent-Type: application/pdf\r\n\r\n").encode() \
-        + pdf.read_bytes() + f"\r\n--{boundary}--\r\n".encode()
-    status, _, out = call("POST", "/api/leadsheet/extract", headers=[
-        ("Content-Type", f"multipart/form-data; boundary={boundary}")], body=body)
-    assert status == 200, out
-    assert json.loads(out)["chart"]["sections"]

@@ -16,7 +16,7 @@ kept deliberately separate so each page does exactly one job:
 ## Two more sections
 
 - **[Design notes](design-notes/index.md)** — forward-looking *plans* (roadmap, arrangement,
-  melody, lead-sheet import, refactor). These describe what is *intended*, not
+  melody, refactor). These describe what is *intended*, not
   necessarily what exists today. Kept separate from the truth docs above on purpose.
 - **[About](about/index.md)** — provenance, contributing, and project history.
 

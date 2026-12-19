@@ -88,8 +88,8 @@ async def _handle(method, path, query, headers, body):
   mark("ready");
 }
 
-// Dependencies only some endpoints need (numpy for /api/audio, the PDF
-// reader for lead-sheet import) load on that endpoint's first call.
+// Dependencies only some endpoints need (numpy for /api/audio) load on that
+// endpoint's first call.
 async function loadLazy(path) {
   const need = manifest.lazy?.[path];
   if (!need || lazyLoaded.has(path)) return;

@@ -33,12 +33,11 @@ PYODIDE = "314.0.8"
 # Shipped with Pyodide, loaded at startup (their dependencies come along).
 PACKAGES = ["pyyaml", "packaging", "fastapi", "pydantic", "starlette"]
 # Pure-Python wheels from PyPI, pinned, bundled into engine.zip under _vendor/.
-VENDOR = ["mido==1.3.3", "python-multipart==0.0.34"]
+VENDOR = ["mido==1.3.3"]
 # Loaded the first time an endpoint is used, not at startup: "packages" from
 # Pyodide, "micropip" from PyPI. numpy is only needed by the in-process synth.
 LAZY = {
     "/api/audio": {"packages": ["numpy"]},
-    "/api/leadsheet/extract": {"micropip": ["pdfminer.six==20260107"]},
 }
 VENDOR_DIR = "_vendor"
 

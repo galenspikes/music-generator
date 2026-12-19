@@ -92,11 +92,9 @@ class TestGenerateFlat:
         assert all(0.0 <= v <= 1.0 for v in envelope) and max(envelope) == 1.0
 
     def test_nothing_is_written_to_the_output_folder(self):
-        def written():
-            return set(glob.glob(str(mg.MIDI_DIR / "**" / "*.mid"), recursive=True))
-        before = written()
-        api.generate(FLAT)
-        assert written() == before
+        # where the CLI would put it; other tests may be writing next to it
+        api.generate({**FLAT, "out": "_itest_api_take"})
+        assert not (mg.MIDI_DIR / "_itest_api_take").exists()
 
 
 # --- generate: the song path ------------------------------------------------------
@@ -156,7 +154,7 @@ class TestGenerateSong:
         assert r.duration_seconds > 0 and len(r.envelope) == 60
 
     def test_inline_song_yaml_needs_no_file(self):
-        # The lead-sheet importer's path: raw song.yml text, never written anywhere durable.
+        # The Song editor's path: raw song.yml text, never written anywhere durable.
         r = api.generate({"song_yaml": "title: Inline\ntempo: 100\n"
                                        "sections:\n  - {name: A, keys: 'C::maj7, F::maj7'}\n"})
         assert r.mode == "song" and notes(r.midi)

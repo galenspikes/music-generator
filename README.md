@@ -21,7 +21,6 @@ maps how the modules fit together.
 | **Web instrument** | A browser UI that builds its controls from the engine's own schema — edit chords, voicing, bass, melody, and percussion tokens live and hear the result. | [`webapp/`](webapp/) — see [`webapp/README.md`](webapp/README.md) |
 | **ChordBuilder** | A separate, installable (PWA) instrument focused purely on chord progressions: tap-driven, no typing tokens or numbers, with per-chord Strike/Sustain/Arpeggio/Loop playback. | [`webapp/chords-frontend/`](webapp/chords-frontend/), mounted at `/chords`; see the [how-to guide](docs/how-to/use-chordbuilder.md) |
 | **Arrangements** | YAML song files that sequence sections into an evolving long-form piece, instead of one looping groove. | `musicgen/arrangement.py`, `songs/*.yml`; see the [how-to guide](docs/how-to/create-an-arrangement.md) |
-| **Lead-sheet import** | Turn a chord chart PDF into a working `song.yml`. | `musicgen/leadsheet.py`, `musicgen/leadsheet_extract.py`; see [the how-to guide](docs/how-to/import-a-lead-sheet.md) |
 
 **Live demo:** [the web instrument](https://galenspikes.github.io/music-generator/app/) and [ChordBuilder](https://galenspikes.github.io/music-generator/chordbuilder/) run
 entirely in your browser: the Python engine runs in the page via
@@ -111,8 +110,6 @@ music-generator/
     melody.py, lead.py    #   scale-degree melodies and the lead/hook generator
     feel.py               #   genre feel presets (swing, ghost notes, pocket)
     synth.py              #   in-process MIDI -> WAV preview synthesis
-    leadsheet.py          #   lead-sheet chord symbols -> tokens, chart IR -> song.yml
-    leadsheet_extract.py  #   PDF -> chart IR extraction (text-layer PDFs)
     web/                  #   what the web backend builds on: generator_api (generate /
                           #   validate), param_schema, results, generation_errors,
                           #   token_inspect, storage
@@ -122,6 +119,7 @@ music-generator/
     render_gallery.py     #   batch-renders the demo gallery (make gallery)
     song_cookbook.py      #   the capability-preset recipes the gallery renders
   webapp/                 # web instrument (backend, frontend, ChordBuilder)
+  beta/                   # shelved experiments the app doesn't use (lead-sheet import)
   library/                # chord recipes, percussion, key presets, theory demos
   songs/                  # YAML song files
   site/                   # static demo gallery / project showcase (GitHub Pages)
@@ -174,7 +172,7 @@ Explanation).
 - [docs/explanation/](docs/explanation/): how harmony and percussion work, and the
   design decisions behind the notation.
 - [docs/design-notes/](docs/design-notes/): forward-looking plans (refactor,
-  roadmap, arrangement, melody, lead-sheet import).
+  roadmap, arrangement, melody).
 
 ## License
 

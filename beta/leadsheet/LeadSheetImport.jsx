@@ -7,7 +7,7 @@
 // re-emitting on every edit so "Load into player" always sends the current
 // song.yml. Nothing is written to disk on either end.
 import React, { useEffect, useRef, useState } from "react";
-import { TextField, IntField } from "./controls.jsx";
+import { TextField, IntField } from "../../webapp/frontend/src/controls.jsx";
 
 const measuresToText = (measures) =>
   (measures || []).map((m) => (m || []).join(" ")).join(" | ");

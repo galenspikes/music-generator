@@ -1,5 +1,5 @@
-"""Tests for leadsheet.py — the deterministic core of the lead-sheet import
-pipeline (docs/design-notes/leadsheet-import-plan.md): chordsym_to_token and
+"""Tests for chart.py — the deterministic core of the lead-sheet import
+pipeline (plan-2026-07.md): chordsym_to_token and
 ir_to_song_yml. Golden tests, like the rest of the token DSL — this mapper
 feeds directly into it.
 """
@@ -7,10 +7,10 @@ feeds directly into it.
 import pytest
 
 from musicgen import arrangement as arr
-from musicgen import leadsheet as ls
+from beta.leadsheet import chart as ls
 from musicgen import chord_tokens as tk
 
-# Every row of the plan's documented mapping table (leadsheet-import-plan.md
+# Every row of the plan's documented mapping table (plan-2026-07.md
 # Stage 3), plus common real-world variants.
 TABLE = [
     ("C", "C::maj"), ("Cmaj", "C::maj"), ("CM", "C::maj"),

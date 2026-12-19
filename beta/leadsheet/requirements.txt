@@ -1,0 +1,4 @@
+# On top of the repository's requirements.txt and requirements-dev.txt.
+pdfminer.six>=20231228
+python-multipart>=0.0.9
+reportlab>=4  # the tests draw their own PDFs

@@ -76,7 +76,6 @@ json.dumps(checks)
   report = JSON.stringify({ ...JSON.parse(report), ...JSON.parse(await py.runPythonAsync(`
 checks = {}
 await check("audio (lazy numpy)", "POST", "/api/audio", {"spec": {"vamp": "C::maj7", "seconds": 1}})
-from musicgen import leadsheet_extract; import pdfminer  # the lazily-installed PDF reader imports
 json.dumps(checks)
 `)) });
 } catch (err) {

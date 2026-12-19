@@ -63,7 +63,7 @@ chords for the user. The refusal is not novel; *stating it* is the point.
   composer. That is the product.
 - Progression-*adjacent* helpers that don't choose chords (e.g. chart import,
   which maps intent someone else wrote — see
-  [leadsheet-import-plan](../../design-notes/leadsheet-import-plan.md)) remain
+  the shelved [lead-sheet import](https://github.com/galenspikes/music-generator/blob/main/beta/leadsheet/README.md)) remain
   in scope.
 
 ## Status / follow-ups

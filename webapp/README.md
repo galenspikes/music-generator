@@ -50,10 +50,9 @@ How it works (`shared/browser-engine/`):
 
 - `build_engine.py` bundles the tracked engine, `backend/app.py` and the data
   it reads into `engine.zip`, with `engine.json` pinning the Pyodide version and
-  packages. The pure-Python PyPI dependencies (mido, python-multipart) are
-  vendored into the zip, so startup never touches PyPI. Dependencies only one
-  endpoint needs load on its first call: numpy for `/api/audio`, pdfminer.six
-  for lead-sheet import.
+  packages. The pure-Python PyPI dependency, mido, is vendored into the zip,
+  so startup never touches PyPI. A dependency only one endpoint needs loads on
+  its first call: numpy for `/api/audio`.
 - `engine-worker.js` (a Web Worker) loads Pyodide from the jsDelivr CDN, unpacks
   the engine and serves requests through `backend/inproc.py`, which drives the
   real FastAPI app in-process. Every endpoint and error envelope is the server's.
@@ -77,8 +76,7 @@ for example `python3 -m http.server -d dist-browser`.
 
 `e2e/` drives both browser builds in Chromium with
 [Playwright](https://playwright.dev): the engine boots, a take generates and
-plays, every tab renders, a library song loads (once), an
-imported lead sheet keeps its own settings, a song greys out the
+plays, every tab renders, a library song loads (once), a song greys out the
 controls that don't apply to it, an out-of-range setting shows a warning, presets and
 ChordBuilder progressions survive a reload, and tabs open at the same time keep
 each other's presets and songs. An imported settings file plays what's in it, and a
