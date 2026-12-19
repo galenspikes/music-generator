@@ -6,7 +6,7 @@ import { HOME_PRESET, matchesFilter } from "./util.js";
 /** The Library tab: folders of songs, theory demos and presets, filtered by
  *  one search box. */
 export default function LibraryPage({ library, filter, onFilterChange, currentSong,
-                                      onOpenSong, onOpenDemo, onOpenPreset }) {
+                                      onOpenSong, onOpenDemo, onOpenPreset, pushToast }) {
   const { songs, presets, demos, refreshPresets } = library;
 
   const removePreset = async (name, ev) => {
@@ -16,7 +16,7 @@ export default function LibraryPage({ library, filter, onFilterChange, currentSo
       await deletePreset(name);
       await refreshPresets();
     } catch (e) {
-      console.log("Delete failed:", e.message);
+      pushToast({ type: "error", message: `Couldn't delete “${name}”. ${e.message}` });
     }
   };
 
@@ -29,7 +29,7 @@ export default function LibraryPage({ library, filter, onFilterChange, currentSo
                                       description: meta?.description || "" });
       await refreshPresets();
     } catch (e) {
-      console.log("Set-as-home failed:", e.message);
+      pushToast({ type: "error", message: `Couldn't make “${name}” the home preset. ${e.message}` });
     }
   };
 

@@ -91,6 +91,18 @@ class TestGenerateFlat:
         assert len(envelope) == 60
         assert all(0.0 <= v <= 1.0 for v in envelope) and max(envelope) == 1.0
 
+    @pytest.mark.parametrize("spec", [
+        {"perc_main": "qb, eg", "perc_fill_rate": 1, "perc_interrupters": [""]},
+        {"perc_stages": ["8:qb,eg|,"], "perc_fill_rate": 1},
+        {"chord_fill_rate": 1, "chord_interrupters": [" "]},
+    ])
+    def test_an_empty_motif_is_no_motif(self, spec):
+        # it lasts no time, so a piece built of nothing else would never end
+        without = {k: [] if "interrupters" in k else v for k, v in spec.items()}
+        if "perc_stages" in spec:
+            without["perc_stages"] = ["8:qb,eg"]
+        assert api.generate({**FLAT, **spec}).midi == api.generate({**FLAT, **without}).midi
+
     def test_nothing_is_written_to_the_output_folder(self):
         # where the CLI would put it; other tests may be writing next to it
         api.generate({**FLAT, "out": "_itest_api_take"})
