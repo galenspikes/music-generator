@@ -23,6 +23,9 @@ that rewards getting to know it, not a toy that has to impress in 30 seconds.
 - From "this sounds good" to saved is one step.
 - Never lose work silently: don't replace a saved thing or drop unsaved edits without asking.
 - What you open sounds the same whatever was open before.
+- A song sounds in the instrument as it does rendered: the same balance, stereo and note
+  lengths. It doesn't yet (see the queue): the player ignores volume, pan and reverb, and
+  its samples stop after 3 seconds. Compare recordings of both after touching playback.
 - Failures and clamped values show on screen, not only in the console.
 
 **Code**
