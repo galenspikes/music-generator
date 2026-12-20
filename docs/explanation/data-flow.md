@@ -41,7 +41,7 @@ Each sub-language has its own parser, all producing plain data:
   ([musicgen/percussion/tokens.py](https://github.com/galenspikes/music-generator/blob/main/musicgen/percussion/tokens.py)).
   `ebg` → `(0.5, [PercHit(note=36), PercHit(note=42)])` — a kick and a closed hat
   together; `er` → `(0.5, [])`, an eighth rest.
-- **Melody** (if `--melody`) → scale-degree notes via `parse_melody`
+- **Melody** (if a song section has a `melody`) → scale-degree notes via `parse_melody`
   ([musicgen/melody.py](https://github.com/galenspikes/music-generator/blob/main/musicgen/melody.py)).
 
 At this point a chord is still just a set of pitch classes — no register, no voicing.

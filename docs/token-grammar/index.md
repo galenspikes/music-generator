@@ -14,7 +14,7 @@ The token languages exist and work (the grammar is pinned by `tests/test_chord_t
 `tests/test_percussion_tokens.py` and `tests/test_melody.py`):
 - **Chord tokens** (`--keys`) — bare roots or `root:inversion:recipe/bass` colon notation
 - **Percussion tokens** (`--perc-main`, `--perc-interrupters`) — `duration + instrument-letters + modifiers`
-- **Melody tokens** (`--melody`) — scale degrees with duration, octave marks, transforms
+- **Melody tokens** (a song section's `melody`) — scale degrees with duration, accidentals and octave marks
 
 This folder formalizes, extends, and tests the expressive limits.
 

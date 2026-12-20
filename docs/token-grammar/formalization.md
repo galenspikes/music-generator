@@ -171,14 +171,17 @@ Future: SVG/graphical notation for the webapp.
 
 ## Transforms (melody only)
 
-The melody language includes transforms for fugal operations. These are applied *at the degree level* before realization to MIDI.
+The engine has transforms for fugal operations (`invert`, `retrograde` and `augment` in
+`musicgen/melody.py`), applied *at the degree level* before realization to MIDI. The token
+language has no way to ask for them yet: only a generated `lead` uses one, inversion. A
+possible syntax:
 
-| Transform | Effect | Example |
+| Transform | Effect | Possible syntax |
 |-----------|--------|---------|
 | `invert` | Mirror degrees about an axis | `invert[q1 e2 e3]` |
 | `retrograde` | Reverse the order | `retrograde[q1 e2 e3]` |
 | `augment:factor` | Multiply durations | `augment:2[q1 e2]` → `h1 q2` |
-| `shift:degree` | Transpose to start on a new degree | `shift:5[q1 e2 e3]` (TBD syntax) |
+| `shift:degree` | Transpose to start on a new degree | `shift:5[q1 e2 e3]` |
 
 ---
 
@@ -187,7 +190,7 @@ The melody language includes transforms for fugal operations. These are applied 
 1. **Voice assignment notation** — how to write "soprano gets this, alto gets that"? Options:
    - `[S:melody] [A:melody]` — per-voice labels
    - `S{...} A{...}` — block notation
-   - Separate tokens per voice: `--melody-soprano`, `--melody-alto`, etc.
+   - A separate setting per voice: a melody for the soprano, another for the alto, etc.
 
 2. **Stretto (time offset)** — how to express "voice B enters 0.5 beats after voice A"?
    - `[at:0.0]melody1 [at:0.5]melody2` ?

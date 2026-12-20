@@ -13,28 +13,26 @@ its own item and adds what it finds. Everything listed was reproduced unless it 
    - The instrument never mentions home: Reset loads it and doesn't say so, and "+ New" has
      drums. Feels, generated hooks, fills between sections and the mix can't be set in it.
    - The docs still look like a different product.
-3. **The docs teach flags that don't exist:** `--melody`, `--melody-key`, `-mode`, `-relative`
-   and `-transform`, in the token grammar, the data flow and `docs/token-grammar/`.
-4. **A huge length takes all the memory.** `--seconds inf` never ends and had used
+3. **A huge length takes all the memory.** `--seconds inf` never ends and had used
    2.6 GB in under a minute; `1e9` fills 1.5 GB in ten seconds. `C::maj7*1000000000`, or `repeat: 1000000000` in a song, does
    the same, in the web app's engine too. Its 600-second limit doesn't catch them.
-5. **`play_music` fails with a traceback:** a SoundFont that isn't one, a `--boost-db`
+4. **`play_music` fails with a traceback:** a SoundFont that isn't one, a `--boost-db`
    that isn't a number, and `--out` with a folder in it (the generator too). From another
    folder it puts the WAV there but the MIDI in the project.
-6. **`play_music` ignores settings and doesn't say so.** `--normalize` and the boosts do
+5. **`play_music` ignores settings and doesn't say so.** `--normalize` and the boosts do
    nothing without `--save-wav`. In `config.json`, default wrapper flags other than
    `--output-dir` do nothing, and default generator flags beat the ones you type.
-7. **Takes made in the same second replace each other.** Four quick runs with one `--out`
+6. **Takes made in the same second replace each other.** Four quick runs with one `--out`
    keep one take, with a warning.
-8. **Flags that don't apply say nothing.** With `--song`: keys, seconds, random roots, full
+7. **Flags that don't apply say nothing.** With `--song`: keys, seconds, random roots, full
    progression, chords, chord order and chord interrupters. Also a bass step, bass lock or
    counterpoint setting without the style it needs, a fill rate without fills, and a bass
    or voice style with dense voicing, and a song section's `instrument` under `voices`. The web app greys out the ones for songs.
-9. **Small, command line:** no "did you mean" for `--fx`, `--keys-preset` or the flags with
+8. **Small, command line:** no "did you mean" for `--fx`, `--keys-preset` or the flags with
    fixed choices; `music_generator.py` accepts `--no-play` and `--sf2`, which do nothing
    there; `play_music --help` leaves out the generator's flags and doesn't explain half its
    own; the audio guide names files without the date and time they get.
-10. **Small, web app:** the strip of bars above the piano roll has a fixed width, so on a wide
+9. **Small, web app:** the strip of bars above the piano roll has a fixed width, so on a wide
    screen it ends halfway and the music looks shorter than it is. Under the roll, a song's
    lead is called "ch4" (open Leaving Home).
    `webapp/frontend/public/kiss_opening_demo.mid` is an old demo nothing uses, still published.

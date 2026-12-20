@@ -59,3 +59,20 @@ def test_a_documented_command_runs(program, args, tmp_path, monkeypatch, caplog)
 
     assert list(tmp_path.rglob("*.mid"))
     assert not [r.getMessage() for r in caplog.records if r.levelname == "WARNING"]
+
+
+# Flags on these pages that aren't the generator's or play_music's, and why that's right.
+NOT_OURS = {"--port", "--app-dir"}  # the web server's
+GONE = {"--process": "stasis-and-function.md"}  # named as removed, on this page
+FLAG = re.compile(r"(?<![\w-])--[a-z][a-z0-9-]*")
+
+
+def test_every_flag_the_docs_name_exists():
+    known = {flag for parser in (music_generator.build_parser(), render.build_parser("audio"))
+             for action in parser._actions for flag in action.option_strings}
+    # Decision records list the alternatives they turned down; those were never flags.
+    pages = [p for p in PAGES if "decisions" not in p.parts]
+    unknown = {(page.name, flag) for page in pages
+               for flag in FLAG.findall(page.read_text(encoding="utf-8"))
+               if flag not in known | NOT_OURS and GONE.get(flag) != page.name}
+    assert not unknown

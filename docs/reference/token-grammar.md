@@ -124,11 +124,10 @@ These let you write long charts compactly, e.g. a 32-bar pedal section as
 
 ---
 
-## 4. Melody tokens (`--melody`)
+## 4. Melody tokens (a song's `melody`)
 
-A monophonic line written as **scale degrees** (relative to a key+mode), used by
-`--melody` and a section's `melody:` field in a song
-file (see [how-to: add a melody](../how-to/create-an-arrangement.md#add-a-melody)).
+A monophonic line in **scale degrees** (relative to a key+mode), for a section's
+`melody:` field in a song file (see [how-to: add a melody](../how-to/create-an-arrangement.md#add-a-melody)).
 Whitespace-separated; `|` barlines are ignored.
 
 Form: **`<duration>[.] ( [#|b]<1-7>['|,]* | r )`**
@@ -142,9 +141,9 @@ Form: **`<duration>[.] ( [#|b]<1-7>['|,]* | r )`**
 
 Example: `q1 e2 e3 q5 q3 | h2 q1 qr`
 
-The key/mode is **inferred from the chords** (override with `--melody-key` /
-`--melody-mode`). Degrees resolve either against the section key
-(`--melody-relative key`) or anchored to the current chord's root
-(`--melody-relative chord`, so a motif fits each chord). `--melody-transform`
-can `invert`/`retrograde`/`augment` the line (the fugal operations).
+The key/mode is **inferred from the chords** (override with the section's `key` and
+`mode`). Degrees resolve either against the section key
+(`melody_relative: key`, the default) or anchored to the current chord's root
+(`melody_relative: chord`, so a motif fits each chord); see the
+[song format](song-format.md). There are no melody flags on the command line.
 See docs/design-notes/melody-primitive-plan.md.
