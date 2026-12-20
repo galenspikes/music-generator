@@ -18,43 +18,45 @@
   function esc(s){return String(s).replace(/[&<>]/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;"}[c];});}
   var state={name:null,root:0};
 
-  var AC=null,master=null,active=[],loopTimer=null,mode=null;
-  function ensureAudio(){
-    if(!AC){ AC=new (window.AudioContext||window.webkitAudioContext)();
-      master=AC.createGain(); master.gain.value=0.9; master.connect(AC.destination); }
-    if(AC.state!=="running")AC.resume(); return AC;
-  }
-  function voice(midi,t0,sustain,dur,mul){
-    var o=AC.createOscillator(); o.type="triangle";
-    o.frequency.value=440*Math.pow(2,(midi-69)/12);
-    var g=AC.createGain(), peak=0.13*(mul||1);
-    g.gain.setValueAtTime(0.0001,t0);
-    g.gain.exponentialRampToValueAtTime(peak,t0+0.014);
-    o.connect(g); g.connect(master); o.start(t0);
-    if(sustain){ g.gain.exponentialRampToValueAtTime(peak*0.72,t0+0.5); active.push({o:o,g:g}); }
-    else { g.gain.exponentialRampToValueAtTime(0.0001,t0+dur); o.stop(t0+dur+0.06); }
-  }
+  // The sound is the instrument's (webapp/shared/sound/): each press is written as a
+  // short MIDI take and played on its synth. The sounds (40 MB) load at the first press.
+  var PIANO=0, VELOCITY=92, SHORT=0.55, HELD=120, GAP=0.175, ARP_NOTE=0.42;
+  var NO_SOUNDS="Couldn\u2019t load the sounds. Check your connection and try again.";
+  var player=null, font={}, mode=null, said="", presses=0;
+  var loading=import("./app/sound/player.js").then(function(sound){
+    sound.soundsAt("app/sound/");
+    player=document.createElement("song-player"); player.hidden=true;
+    player.addEventListener("stop",function(){setMode(null);});
+    player.addEventListener("error",function(){say("This didn\u2019t play. Try again.");});
+    document.body.appendChild(player);
+    sound.onFont(function(status){ font=status;
+      say(status.state==="loading"?sound.loadingText(status):status.state==="failed"?NO_SOUNDS:""); });
+    return sound;
+  });
+  loading.catch(function(){});
+  function say(text){ said=text; var el=$("p-say"); if(el)el.textContent=text; }
   function setMode(m){ mode=m;
     document.querySelectorAll(".pbtn[data-mode]").forEach(function(b){
       b.classList.toggle("on",b.dataset.mode===m); }); }
-  function stopAll(){
-    if(loopTimer){clearInterval(loopTimer);loopTimer=null;}
-    if(AC){ var now=AC.currentTime;
-      active.forEach(function(v){ try{ v.g.gain.cancelScheduledValues(now);
-        v.g.gain.setValueAtTime(Math.max(0.0001,v.g.gain.value),now);
-        v.g.gain.exponentialRampToValueAtTime(0.0001,now+0.2); v.o.stop(now+0.24);}catch(e){} }); }
-    active=[]; setMode(null);
+  function stopAll(){ presses++; if(player)player.stop(); setMode(null); }
+  function play(notes,m,loop){
+    stopAll(); setMode(m||null); say(""); var press=presses;
+    loading.then(function(sound){
+      if(press!==presses)return; // something else was pressed meanwhile
+      if(!font.font||font.state==="failed")sound.useFont(sound.DEFAULT_FONT);
+      player.loop=loop||0;
+      player.load(sound.writeMidi(notes,{program:PIANO,velocity:VELOCITY}));
+      player.startWhenReady();
+    },function(){ setMode(null); say(NO_SOUNDS); });
   }
   function voiced(){ var r=RECIPES[state.name], base=48+ROOTS[state.root].pc;
-    return r.offsets.map(function(o){return base+o;}); }
-  function doStrike(){ ensureAudio(); stopAll(); var t0=AC.currentTime+0.02;
-    voiced().forEach(function(m){voice(m,t0,false,0.55,0.85);}); }
-  function doSustain(){ ensureAudio(); stopAll(); var t0=AC.currentTime+0.02;
-    voiced().forEach(function(m){voice(m,t0,true,0,0.68);}); setMode("sustain"); }
-  function doArp(loop){ ensureAudio(); stopAll(); var ns=voiced(), i=0;
-    function step(){ voice(ns[i%ns.length],AC.currentTime+0.01,false,0.42,0.95); i++;
-      if(!loop && i>=ns.length && loopTimer){clearInterval(loopTimer);loopTimer=null;} }
-    step(); loopTimer=setInterval(step,175); if(loop)setMode("loop"); }
+    return r.offsets.map(function(o){return base+o;}).sort(function(a,b){return a-b;}); }
+  function together(seconds){ return voiced().map(function(p){return {pitch:p,start:0,end:seconds};}); }
+  function doStrike(){ play(together(SHORT)); }
+  function doSustain(){ play(together(HELD),"sustain"); }
+  function doArp(loop){ var ns=voiced();
+    play(ns.map(function(p,i){return {pitch:p,start:i*GAP,end:i*GAP+ARP_NOTE};}),
+      loop?"loop":null, loop?ns.length*GAP:0); }
 
   var LOW=48,HIGH=84,WHITE=[0,2,4,5,7,9,11];
   function drawKeyboard(container,voicedMidis,degByMidi){
@@ -125,7 +127,8 @@
         '<button class="pbtn" id="p-arp" title="Arpeggiate once">\u25b7 Arpeggio</button>'+
         '<button class="pbtn" data-mode="loop" id="p-loop" title="Repeat the arpeggio">\u21bb Loop</button>'+
         '<button class="pbtn stop" id="p-stop" title="Stop">\u25a0</button>'+
-        '<span class="play-hint">root '+esc(root.n)+'</span></div>'+
+        '<span class="play-hint">root '+esc(root.n)+'</span>'+
+        '<span class="play-hint" id="p-say" role="status">'+esc(said)+'</span></div>'+
       (r.description?'<div class="d-desc">'+r.description+'</div>':"")+
       meter+
       '<div class="sub">Set-class analysis</div>'+
@@ -196,10 +199,8 @@
     var start=decodeURIComponent((location.hash||"").slice(1));
     if(!RECIPES[start])start=CATS[0].names[0];
     select(start);
-    ["pointerdown","keydown"].forEach(function(ev){
-      window.addEventListener(ev,function(){if(AC&&AC.state!=="running")AC.resume();},{passive:true});});
     window.__chords=function(){return {recipe:state.name,root:ROOTS[state.root].n,
-      voiced:voiced(),audio:AC?AC.state:null,count:Object.keys(RECIPES).length};};
+      voiced:voiced(),count:Object.keys(RECIPES).length};};
   }
   init();
 })();

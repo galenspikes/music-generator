@@ -160,8 +160,8 @@ Run each from the repository root as a module (`python -m tools.<name>`).
   and `/chordbuilder/`.
 - **`webapp/shared/sound/`** — how every page makes sound: FluidSynth in a Web Worker,
   with MuseScore General or, in the instrument, a SoundFont the user opens. The files are in
-  the instrument's build; ChordBuilder and the home page use them from there, so they
-  download once. The same synth and settings as `render.py`;
+  the instrument's build; ChordBuilder, the home page and the chord reference use them from
+  there, so they download once. The same synth and settings as `render.py`;
   a browser test compares the two by their audio.
 - **`webapp/chords-frontend/`** (React + Vite) — **ChordBuilder**, a separate,
   installable (PWA) instrument focused purely on chord progressions: a
