@@ -99,7 +99,7 @@ song. Saving never takes the place of something else without asking, and neither
 app drops unsaved work without asking, the instrument also when its page is closed or
 reloaded. An emptied field goes back to its default, and
 a delete that fails says so. The drum grid shows the groove that plays, and a click on
-it changes one hit. On the public address the apps count the page and the action and
+it changes one hit. On a phone no tab or section is wider than the screen. On the public address the apps count the page and the action and
 nothing else, and on any other address nothing. ChordBuilder plays any group, stops when told
 to, and keeps how each chord plays. Any page or console error fails the test. CI
 runs it in the `browser-build` job; on failure the report and traces are

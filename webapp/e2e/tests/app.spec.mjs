@@ -345,6 +345,36 @@ test.describe("web instrument", () => {
     await expect(ghost).toHaveValue("c");
   });
 
+  for (const width of [320, 390]) {
+    test(`on a phone ${width} wide nothing slides the page sideways, the drum grid included`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 800 });
+      await bootApp(page, "/app/");
+      await page.getByRole("button", { name: "+ New" }).click();
+      const pageWidth = () => page.evaluate(() => document.documentElement.scrollWidth);
+      for (const tab of await page.locator(".tabbar .tab").all()) {
+        await tab.click();
+        expect(await pageWidth(), await tab.textContent()).toBe(width);
+      }
+      await page.locator(".tabbar .tab", { hasText: "Editor" }).click();
+      for (const section of await page.locator(".module-picker-btn").all()) {
+        await section.click();
+        await expect(section).toHaveClass(/active/);
+        expect(await pageWidth(), await section.textContent()).toBe(width);
+      }
+
+      await page.locator(".module-picker-btn", { hasText: "Percussion" }).click();
+      const drums = field(page, "perc main");
+      await drums.getByRole("button", { name: "grid" }).click();
+      await drums.locator(".seq-opt", { hasText: /^16$/ }).click();
+      await drums.getByRole("button", { name: "Kick step 16", exact: true }).click();
+      expect(await pageWidth()).toBe(width);
+      await expect(drums.locator(".seq-name", { hasText: "Kick" })).toBeInViewport({ ratio: 1 });
+      await drums.getByRole("button", { name: "Kick step 1", exact: true }).click();
+      await drums.getByRole("button", { name: "code" }).click();
+      await expect(drums.locator("input.perc-text")).toHaveValue("qr, eg, qc, eg, er, sr, sb");
+    });
+  }
+
   test("the drum grid shows the groove that plays, and a click changes one hit", async ({ page }) => {
     await bootApp(page, "/app/");
     await page.getByRole("button", { name: "+ New" }).click();
