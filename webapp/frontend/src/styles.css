@@ -1184,9 +1184,16 @@ kbd {
      builder for phones — build a pattern by tapping, then switch to "code"
      for fine edits) ---- */
   .seq-cell { height: 40px; min-width: 26px; }
-  .seq-name { width: 72px; }
   .seq-cells { gap: 4px; }
-  .seq-row { gap: 10px; }
+  /* more steps than fit scroll under the drums' names, which stay put */
+  .perc { min-width: 0; }
+  .seq-grid { overflow-x: auto; scroll-padding-left: 68px; padding-bottom: 6px; }
+  .seq-row { gap: 0; width: max-content; min-width: 100%; }
+  .seq-name {
+    position: sticky; left: 0; z-index: 1; width: 60px; padding-right: 8px;
+    line-height: 40px; background: var(--metal);
+    box-shadow: 0 2px 0 1px var(--metal); /* over the gap below, where hits glow */
+  }
 
   /* legend chips stay readable and wrap on narrow screens */
   .perc-legend { gap: 6px 12px; }
@@ -1206,7 +1213,8 @@ kbd {
   .cblock select.rec { flex: none; }
   .cblock .inv, .cblock .bass, .cblock .rep { width: 100%; }
   .cblock.raw input { width: 100%; }
-  .tab { padding: 13px 8px; font-size: 10.5px; }
+  .tabbar { gap: 5px; }
+  .tab { padding: 13px 2px; font-size: 10.5px; }
 
   /* ---- 16px inputs: stops iOS Safari auto-zoom on focus ---- */
   .intfield, .dropdown, .textfield, .textfield.mono, .harm-text, .perc-text,
@@ -1217,7 +1225,10 @@ kbd {
   .info { width: 22px; height: 22px; font-size: 11px; }
   .info[data-tip]:focus { outline: none; border-color: var(--accent); color: var(--accent); }
   .info[data-tip]:focus::after { opacity: 1; }
-  .info[data-tip]::after { width: min(78vw, 280px); }
+  /* as wide as the label, not hanging off the "?": that slid the page sideways */
+  .param-label, .soundbank { position: relative; }
+  .info { position: static; }
+  .info[data-tip]::after { width: auto; right: 0; }
 
   /* ---- library page fills the small screen ---- */
   .lib-grid { grid-template-columns: 1fr; }

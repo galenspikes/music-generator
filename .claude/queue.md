@@ -3,9 +3,7 @@
 Top first, one small PR each. The `fix-to-pr` skill takes items from here; a PR removes
 its own item and adds what it finds. Everything listed was reproduced unless it says not.
 
-1. **On a phone the drum grid makes the whole page slide sideways.** Its squares don't fit
-   the screen, so only the first seven steps show.
-2. **Audit the command line and audio rendering** the way saving and ChordBuilder were.
+1. **Audit the command line and audio rendering** the way saving and ChordBuilder were.
 
 ## Waiting for the user
 
