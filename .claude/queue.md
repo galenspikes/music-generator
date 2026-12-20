@@ -12,7 +12,8 @@ its own item and adds what it finds. Everything listed was reproduced unless it 
      groove breaking up. Then it lets go.
    - It ends at home, but changed: Cmaj7 with something kept from the trip, such as a
      suspended voice or a ghost of the groove.
-   The user is bringing ideas too. Start with short sketches (`write-music`), not the song.
+   The user's first idea: suspensions and altered ninth chords. Start with short sketches
+   (`write-music`), not the song.
 2. **The rest of how it explains itself.** The home page now tells the story. Still to do:
    - A page listing everything it does, one click from the home page (38 features; plan first).
    - "Explanation" in the docs doesn't list the page on home and stasis, and the docs' front

@@ -8,10 +8,17 @@ argument-hint: "[what to write]"
 
 Brief: $ARGUMENTS
 
+**For a whole song, settle the brief first,** in one round of questions, and play it back in
+a few lines: the shape over time; what pulls it away from home (harmony, rhythm, the voices,
+the sound) and in which order; how long; what the far point is like; how it ends. Ask for the
+user's own ideas before offering yours. What's settled is in `.claude/queue.md`.
+
 1. **Read the language first;** don't write tokens from memory.
    - `docs/reference/token-grammar.md`: chords, drums, melody
    - `docs/reference/song-format.md`: song files
    - `library/chord_recipes.py`: the chord names that exist
+   - the `harmony`, `voice-leading` and `post-tonal` skills, for the idiom asked for and what
+     four voices make of it
    - `docs/explanation/stasis-and-function.md`: what the music is for
    - `docs/tutorials/02-your-first-song.md`, for how the pieces of a song fit
 2. **Sketch two or three, 8 to 20 seconds each,** that differ in something you can hear:
