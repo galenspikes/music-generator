@@ -79,7 +79,7 @@ export function SavePresetDialog({ spec, onClose, onSaved, pushToast }) {
 export function WelcomeDialog({ onDismiss, onPlayDemo, onStartFresh }) {
   return (
     <Modal className="welcome" onClose={onDismiss}>
-      <h3>Welcome to the Music Generator</h3>
+      <h3>Welcome to Capricorn</h3>
       <p className="welcome-teaser">Edit a chord or turn a knob — it regenerates
         and plays instantly.</p>
       <div className="modal-actions">

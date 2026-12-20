@@ -1,6 +1,6 @@
-# Music Generator — web instrument
+# Capricorn — web instrument
 
-A schema-driven web UI for the [Music Generator](https://github.com/galenspikes/music-generator):
+A schema-driven web UI for [Capricorn](https://github.com/galenspikes/music-generator):
 a "digital music box" that exposes every engine parameter as a tactile control
 (knobs, switches, chips, token fields) in a modular-synth-style rack. Edit a
 chord or percussion token, turn a knob, and hear it instantly.
@@ -11,7 +11,7 @@ chord or percussion token, turn a knob, and hear it instantly.
   engine's own parameter schema, so it always reflects the full feature set.
   `App.jsx` wires the hooks in `src/hooks/` (state) to one component per tab;
   `backend.js` holds the calls to `/api`.
-- **`chords-frontend/`** — **ChordBuilder** (powered by Music Generator), a
+- **`chords-frontend/`** — **ChordBuilder** (part of Capricorn), a
   separate, standalone, installable (PWA) instrument focused purely on chord
   progressions: a tap-driven builder (no typing tokens or numbers —
   root/quality/inversion/bass are all popups and steppers), each chord

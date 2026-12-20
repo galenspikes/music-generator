@@ -6,7 +6,7 @@ import { VitePWA } from "vite-plugin-pwa";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
-// Standalone ChordBuilder instrument (powered by Music Generator) — its own
+// Standalone ChordBuilder instrument (part of Capricorn) — its own
 // Vite project (separate PWA scope from webapp/frontend) sharing only the
 // backend API and a few trivial fetch wrappers in webapp/shared/. During dev
 // it runs on :5174 and proxies /api (and /showcase) to the FastAPI backend on
@@ -27,7 +27,7 @@ export default defineConfig(({ mode }) => {
         manifest: {
           name: "ChordBuilder",
           short_name: "ChordBuilder",
-          description: "A tap-driven chord-progression instrument and library, powered by Music Generator.",
+          description: "A tap-driven chord-progression instrument and library, part of Capricorn.",
           start_url: scope,
           scope,
           display: "standalone",

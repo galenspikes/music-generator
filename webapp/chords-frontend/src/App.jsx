@@ -1,5 +1,5 @@
 // Music Generator — Copyright (c) 2026 Galen Spikes. MIT License.
-// Standalone ChordBuilder instrument (powered by Music Generator): a
+// Standalone ChordBuilder instrument (part of Capricorn): a
 // tap-driven progression builder plus a saved-progression library, sharing
 // the FastAPI backend used by the main song-generator webapp but otherwise
 // independent of it.
@@ -225,7 +225,7 @@ export default function App() {
         <header className="app-header">
           <div className="app-brand">
             <span className="app-title">ChordBuilder</span>
-            <span className="app-subtitle">powered by Music Generator</span>
+            <span className="app-subtitle">part of Capricorn</span>
           </div>
           <nav className="app-tabs">
             <button className={"app-tab" + (tab === "build" ? " on" : "")} onClick={() => setTab("build")}>

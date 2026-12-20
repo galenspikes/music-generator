@@ -320,7 +320,7 @@ def render_html(catalog: dict, *, full_document: bool) -> str:
     body = f"""
   <nav class="chd-nav">
     <div class="wrap chd-nav-inner">
-      <a class="chd-nav-brand" href="index.html">Music Generator</a>
+      <a class="chd-nav-brand" href="index.html">Capricorn</a>
       <ul class="chd-nav-links">
         <li><a href="index.html">Home</a></li>
         <li><a href="chords.html" aria-current="page">Chords</a></li>
@@ -382,7 +382,7 @@ def render_html(catalog: dict, *, full_document: bool) -> str:
 
   <footer class="chd-foot"><div class="wrap">
     <span>Generated from the live catalogue &middot; <b>make chords</b> rebuilds it.</span>
-    <span><a href="index.html">&larr; Music Generator</a></span>
+    <span><a href="index.html">&larr; Capricorn</a></span>
   </div></footer>
 
 <script id="chd-data" type="application/json">{data_json}</script>
@@ -395,8 +395,8 @@ def render_html(catalog: dict, *, full_document: bool) -> str:
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Chord recipe reference — Music Generator</title>
-  <meta name="description" content="Every chord recipe in the Music Generator, analysed: notes, audio, pitch-class set, prime form, Forte number, and interval-class vector, with cited sources." />
+  <title>Chord recipe reference — Capricorn</title>
+  <meta name="description" content="Every chord recipe in Capricorn, analysed: notes, audio, pitch-class set, prime form, Forte number, and interval-class vector, with cited sources." />
   <meta name="theme-color" content="#101215" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />

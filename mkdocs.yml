@@ -1,4 +1,4 @@
-site_name: Music Generator docs
+site_name: Capricorn docs
 site_description: >-
   A token DSL for chords, percussion, and melody → harmony + voices + percussion
   → MIDI. Tutorials, how-to guides, the token-grammar reference, and design notes.
@@ -6,7 +6,7 @@ site_url: https://galenspikes.github.io/music-generator/docs/
 repo_url: https://github.com/galenspikes/music-generator
 repo_name: galenspikes/music-generator
 edit_uri: edit/main/docs/
-copyright: Music Generator · MIT licensed · Galen Spikes
+copyright: Capricorn · MIT licensed · Galen Spikes
 
 # Published to GitHub Pages under /docs/ by .github/workflows/pages.yml, which
 # builds into a staging dir. site_dir here is deliberately NOT "site" (that's the

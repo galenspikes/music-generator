@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # Music Generator — Copyright (c) 2026 Galen Spikes. MIT License.
 # https://github.com/galenspikes/music-generator
-"""Music Generator — the command-line front end.
+"""Capricorn — the command-line front end.
 
 Parses ``argv`` with :func:`params.build_parser`, resolves the spec, and
 renders a YAML song or a groove (:mod:`groove`) through :mod:`arrangement`,

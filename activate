@@ -1,5 +1,5 @@
 #!/bin/bash
-# Fluidsynth Music Generator - Virtual Environment Activation Script
+# Capricorn - Virtual Environment Activation Script
 # Usage: source activate
 
 # Get the directory where this script is located
@@ -21,7 +21,7 @@ if [ ! -f "$VENV_DIR/bin/activate" ]; then
 fi
 
 # Activate the virtual environment
-echo "🎵 Activating Fluidsynth Music Generator environment..."
+echo "🎵 Activating Capricorn environment..."
 source "$VENV_DIR/bin/activate"
 
 # Verify activation

@@ -31,7 +31,7 @@ export default function ListenDeck({ hidden, generation, previewPlayerRef, sound
               <span className="stem" key={t.index}>{t.name}<b>{t.notes}</b></span>
             ))}
           </div>
-          {downloadUrl && <a className="dl" href={downloadUrl} download="music-generator.mid">⤓ MIDI</a>}
+          {downloadUrl && <a className="dl" href={downloadUrl} download="capricorn.mid">⤓ MIDI</a>}
         </div>
       </div>
       <div className="presets">

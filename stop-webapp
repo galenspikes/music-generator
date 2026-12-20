@@ -1,5 +1,5 @@
 #!/bin/bash
-# Stop the Music Generator webapp: the single app server on :8753, plus any
+# Stop the Capricorn webapp: the single app server on :8753, plus any
 # stray Vite dev server on :5173 left over from frontend development. Safe to
 # run when nothing is up.
 
@@ -27,5 +27,5 @@ kill_port() {
 kill_port 8753 "the app server"
 kill_port 5173 "a leftover dev server"
 
-[ "$stopped" -eq 0 ] && echo "Music Generator was not running."
+[ "$stopped" -eq 0 ] && echo "Capricorn was not running."
 exit 0

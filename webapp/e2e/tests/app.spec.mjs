@@ -653,7 +653,7 @@ test.describe("web instrument", () => {
 test("the first visit shows the welcome until it's closed, once", async ({ page }) => {
   await page.clock.install();
   await bootApp(page, "/app/");
-  const welcome = page.getByRole("heading", { name: /Welcome to the Music Generator/ });
+  const welcome = page.getByRole("heading", { name: /Welcome to Capricorn/ });
   await expect(welcome).toBeVisible();
   // However long the engine took to load, or you were in another tab.
   await page.clock.runFor(60_000);
