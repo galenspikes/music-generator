@@ -18,8 +18,9 @@ from __future__ import annotations
 import math
 import re
 from dataclasses import dataclass
-from typing import Union
+from typing import Callable, Union
 
+from musicgen.chord_tokens import key_roots
 from musicgen.composition import CHORD_FAMILIES, CHORD_ORDERS
 from musicgen.errors import SpecError
 from musicgen.ground import HOME
@@ -29,7 +30,7 @@ from musicgen.voicing import BASS_STYLES, SATB_STYLES
 
 __all__ = ["Text", "Flag", "Number", "Choice", "ListOf", "Kind", "Rack", "Setting",
            "SETTINGS", "read_value", "clamp", "clamp_text", "out_of_range",
-           "clamp_settings"]
+           "clamp_settings", "Needs", "split_stems_on", "idle_settings"]
 
 
 # --- the kinds of value --------------------------------------------------------------
@@ -103,6 +104,7 @@ class Setting:
     flag: str | None = None
     metavar: str | None = None
     with_song: bool = False
+    needs: tuple[Needs, ...] = ()
 
     @property
     def applies_to_songs(self) -> bool:
@@ -112,6 +114,56 @@ class Setting:
     @property
     def option(self) -> str:
         return self.flag or "--" + self.name.replace("_", "-")
+
+
+# --- what a setting needs before it changes anything ---------------------------------
+
+@dataclass(frozen=True)
+class Needs:
+    """Something a setting needs before it can change the music: ``met(args)``
+    says whether it's there, ``unless`` says what's missing, as the end of a
+    warning (``{name}`` is filled in from the settings).
+    See :func:`idle_settings`."""
+    met: Callable[[object], bool]
+    unless: str
+
+
+def split_stems_on(args) -> bool:
+    """Whether each voice gets its own channel. Dense voicing puts them all on
+    one; counterpoint and arpeggio need them apart."""
+    if args.voicing == "dense":
+        return False
+    return bool(args.split_stems) or args.satb_style in ("counterpoint", "arpeggio")
+
+
+def _drums(args) -> bool:
+    return bool(args.perc_main or args.perc_main_key or args.perc_stages) and not args.no_perc
+
+
+def _bare_root(args) -> bool:
+    chart = (args.keys or "").strip(" ,") or HOME.keys
+    return bool(args.random_roots) or any(":" not in token for token in key_roots(chart))
+
+
+_SPLIT = Needs(split_stems_on, "while every voice shares one channel")
+_BASS_LINE = Needs(lambda a: a.bass_style not in ("follow", "none"),
+                   "while the bass style is {bass_style}")
+_UNLOCKED = Needs(lambda a: not a.bass_lock_kick, "while the bass locks to the kick")
+_SATB = Needs(lambda a: a.voicing == "satb", "while the voicing is {voicing}")
+_LINES = Needs(lambda a: a.satb_style in ("counterpoint", "arpeggio"),
+               "while the SATB style is {satb_style}")
+_COUNTERPOINT = Needs(lambda a: a.satb_style == "counterpoint",
+                      "while the SATB style is {satb_style}")
+_DRUMS = Needs(_drums, "without drums")
+_FILLS = Needs(lambda a: bool(a.perc_interrupters or a.perc_intr_keys),
+               "without drum fills to play")
+_FILL_RATE = Needs(lambda a: a.perc_fill_rate > 0, "while the fill rate is 0")
+_GHOSTS = Needs(lambda a: a.perc_ghost_rate > 0, "while the ghost rate is 0")
+_CHORD_FILLS = Needs(lambda a: bool(a.chord_interrupters), "without chord interrupters")
+_CHORD_FILL_RATE = Needs(lambda a: a.chord_fill_rate > 0, "while the chord fill rate is 0")
+_BARE_ROOT = Needs(_bare_root, "when every chord is spelled out: it picks chords "
+                   "for bare roots like C")
+_FAMILIES = Needs(lambda a: len(set(a.chords or ())) > 1, "with only one chord family")
 
 
 _SHARE = Number(0.0, 1.0)
@@ -151,11 +203,13 @@ SETTINGS: tuple[Setting, ...] = (
     Setting("chords", ListOf(tuple(CHORD_FAMILIES)), ["triads"],
             "The chord families a bare root (C, Gm) draws from. A root with a recipe "
             "(C::maj7) is played as written.",
-            Rack("Harmony"), song="chords"),
+            Rack("Harmony"), song="chords",
+            needs=(_BARE_ROOT,)),
     Setting("chords_order", Choice(CHORD_ORDERS), "random",
             "With several chord families on, how the next one is chosen: random, or "
             "roundrobin (cycles through them in turn).",
-            Rack("Harmony"), song="chords_order"),
+            Rack("Harmony"), song="chords_order",
+            needs=(_BARE_ROOT, _FAMILIES)),
 
     # --- voicing and bass ---
     Setting("instrument", Text(), HOME.instrument,
@@ -165,20 +219,24 @@ SETTINGS: tuple[Setting, ...] = (
     Setting("voice_instrument", ListOf(repeats=True), [],
             "A voice's own instrument, e.g. bass=slapbass. Voices: soprano, alto, "
             "tenor, bass; the rest use the main instrument. Needs split stems.",
-            Rack("Voicing"), song="voices", metavar="VOICE=NAME"),
+            Rack("Voicing"), song="voices", metavar="VOICE=NAME",
+            needs=(_SPLIT,)),
     Setting("bass_style", Choice(BASS_STYLES), HOME.bass_style,
             "How the bass line is built: 'follow' tracks the harmony; root, octaves, "
             "fifths, walking and arp are independent lines. 'none' drops the bass "
             "entirely (usually the chord's root). Needs split stems.",
-            Rack("Bass"), song="bass.style"),
+            Rack("Bass"), song="bass.style",
+            needs=(_SPLIT,)),
     Setting("bass_step", Number(0.0625), 0.5,
             "Bass note speed, in beats: 0.5 = eighths, 1 = quarters. Ignored when "
             "the bass style is 'follow'.",
-            Rack("Bass", low=0.125, high=2, step=0.125), song="bass.step"),
+            Rack("Bass", low=0.125, high=2, step=0.125), song="bass.step",
+            needs=(_SPLIT, _BASS_LINE, _UNLOCKED)),
     Setting("bass_lock_kick", Flag(), False,
             "Time the bass line to the kick drum instead of the even bass step. "
             "Needs a bass style other than 'follow' or 'none'.",
-            Rack("Bass"), song="bass.lock_kick"),
+            Rack("Bass"), song="bass.lock_kick",
+            needs=(_SPLIT, _BASS_LINE, _DRUMS)),
     Setting("bpm", Number(20, 960, whole=True), HOME.bpm,
             "Tempo, in beats per minute: higher is faster.",
             Rack("Engine", low=40, high=300, step=1), song="tempo"),
@@ -189,12 +247,14 @@ SETTINGS: tuple[Setting, ...] = (
     Setting("chord_interrupters", ListOf(), [],
             "Rhythm motifs like 'ec,er,sc' that break up the chord changes; how "
             "often is the chord fill rate.",
-            Rack("Harmony"), song="chord_interrupters"),
+            Rack("Harmony"), song="chord_interrupters",
+            needs=(_CHORD_FILL_RATE,)),
     Setting("satb_style", Choice(SATB_STYLES), HOME.satb_style,
             "How the four voices move. Static = hold one voicing while the chord "
             "stays (no wobble). Block = re-voice every hit. Counterpoint / arpeggio "
             "= flowing, independent melodic lines.",
-            Rack("Voicing"), song="satb"),
+            Rack("Voicing"), song="satb",
+            needs=(_SATB,)),
     Setting("voicing", Choice(("satb", "dense")), HOME.voicing,
             "SATB = clean 4-voice harmony. Dense = sounds every chord tone across "
             "the register (lush 11ths/13ths, clusters) on one timbre: richer and "
@@ -203,15 +263,18 @@ SETTINGS: tuple[Setting, ...] = (
     Setting("counterpoint_step", Number(0.1), 0.5,
             "How fast counterpoint and arpeggio lines move, in beats per note: "
             "lower is faster and busier.",
-            Rack("Voicing", low=0.1, high=2, step=0.05), song="counterpoint.step"),
+            Rack("Voicing", low=0.1, high=2, step=0.05), song="counterpoint.step",
+            needs=(_SATB, _LINES)),
     Setting("counterpoint_suspension_prob", _SHARE, 0.3,
             "Chance (0-1) that a counterpoint voice holds its note through a chord "
             "change (a suspension) for tension.",
-            _share_knob("Voicing"), song="counterpoint.suspension_prob"),
+            _share_knob("Voicing"), song="counterpoint.suspension_prob",
+            needs=(_SATB, _COUNTERPOINT)),
     Setting("counterpoint_anticipation_prob", _SHARE, 0.25,
             "Chance (0-1) that a counterpoint voice moves early into the next chord "
             "(an anticipation).",
-            _share_knob("Voicing"), song="counterpoint.anticipation_prob"),
+            _share_knob("Voicing"), song="counterpoint.anticipation_prob",
+            needs=(_SATB, _COUNTERPOINT)),
 
     # --- percussion ---
     Setting("perc_main", Text(), None,
@@ -224,7 +287,8 @@ SETTINGS: tuple[Setting, ...] = (
     Setting("perc_interrupters", ListOf(), None,
             "Fill motifs like 'sh,sh,skh,sh' that occasionally break up the main "
             "loop; how often is the perc fill rate.",
-            Rack("Percussion"), song="perc.interrupters"),
+            Rack("Percussion"), song="perc.interrupters",
+            needs=(_DRUMS, _FILL_RATE)),
     Setting("perc_lib", Text(), None,
             "Path to a percussion library (JSON) to use instead of "
             "library/percussion_library.json: the grooves you can name, and any "
@@ -238,28 +302,34 @@ SETTINGS: tuple[Setting, ...] = (
             "Percussion-library grooves whose fills join the interrupters (e.g. "
             "funk:4/4:med).",
             Rack("Percussion"), song="perc.interrupter_keys",
-            flag="--perc-interrupter-keys"),
+            flag="--perc-interrupter-keys",
+            needs=(_DRUMS, _FILL_RATE)),
     Setting("perc_stages", ListOf(), None,
             "Percussion that changes as the piece goes: stages like "
             "'16:sh,sh,skh,sh|qk,er,qs,er' (beats:groove|fill) or '16:@funk:4/4:med' (a library groove).",
             Rack("Percussion"), song="perc.stages"),
     Setting("perc_fill_curve", Text(_SHARE), None,
             "A ramp 'start:end' (0-1) for the fill rate across the perc stages.",
-            Rack("Percussion"), song="perc.fill_curve"),
+            Rack("Percussion"), song="perc.fill_curve",
+            needs=(_DRUMS, _FILLS, _FILL_RATE)),
     Setting("perc_ghost_rate", _SHARE, 0.0,
             "Chance (0-1) that a 16th with no drum hit gets a quiet ghost note.",
-            _share_knob("Percussion"), song="perc.ghost_rate"),
+            _share_knob("Percussion"), song="perc.ghost_rate",
+            needs=(_DRUMS,)),
     Setting("perc_ghost_note", Text(), "c",
             "The drum letter for ghost notes (c = snare).",
-            Rack("Percussion"), song="perc.ghost_note"),
+            Rack("Percussion"), song="perc.ghost_note",
+            needs=(_DRUMS, _GHOSTS)),
     Setting("perc_pocket", Text(Number(0.0)), None,
             "Lay drums back behind the beat: 'letter:beats[,letter:beats...]', e.g. "
             "'c:0.03' for a laid-back snare.",
-            Rack("Percussion"), song="perc.pocket"),
+            Rack("Percussion"), song="perc.pocket",
+            needs=(_DRUMS,)),
     Setting("perc_fill_rate", _SHARE, HOME.perc_fill_rate,
             "0 = a locked, repeating groove; higher = drums swap in fill motifs more "
             "often. 1 = constantly changing.",
-            _share_knob("Percussion"), song="perc.fill_rate"),
+            _share_knob("Percussion"), song="perc.fill_rate",
+            needs=(_DRUMS, _FILLS)),
 
     # --- feel ---
     Setting("velocity_mode_chords", _VELOCITY_MODES, "uniform",
@@ -270,11 +340,13 @@ SETTINGS: tuple[Setting, ...] = (
             "How hard drums are struck: uniform (even), random, or human (subtle "
             "natural variation). Human keeps a live-drummer feel; uniform suits "
             "electronic grooves.",
-            Rack("Dynamics"), with_song=True),
+            Rack("Dynamics"), with_song=True,
+            needs=(_DRUMS,)),
     Setting("chord_fill_rate", _SHARE, HOME.chord_fill_rate,
             "0 = every chord plays straight; higher = chord interrupter motifs break "
             "up the changes more often.",
-            _share_knob("Harmony"), song="chord_fill_rate"),
+            _share_knob("Harmony"), song="chord_fill_rate",
+            needs=(_CHORD_FILLS,)),
 
     # --- the run ---
     Setting("seconds", Number(1.0), 60.0,
@@ -312,7 +384,8 @@ SETTINGS: tuple[Setting, ...] = (
     Setting("pan_spread", _SHARE, 0.0,
             "Spreads the voices across the stereo field. 0 = centred, 1 = wide. "
             "Needs split stems.",
-            _share_knob("Dynamics"), song="pan_spread"),
+            _share_knob("Dynamics"), song="pan_spread",
+            needs=(_SPLIT,)),
     Setting("stems", Flag(), False,
             "Also write each voice and the drums as its own MIDI file alongside the "
             "main output, and with --wav its own WAV, for mixing externally. Needs "
@@ -423,4 +496,38 @@ def clamp_settings(args) -> list[str]:
                 used, moved = clamp_text(limits, str(value), setting.name)
                 setattr(args, setting.name, used)
                 warnings += moved
+    return warnings
+
+
+# --- settings that change nothing ----------------------------------------------------
+
+def _changed(setting: Setting, args) -> bool:
+    value = getattr(args, setting.name, None)
+    return value not in (None, "", [], ()) and value != setting.default
+
+
+def idle_settings(args, song: bool = False) -> list[str]:
+    """A warning for each setting moved from its default that can't change the
+    music, so it isn't silently ignored: on a song, the ones a song file decides
+    for itself; on a groove, the ones missing what they need (:class:`Needs`).
+    Read before :func:`params.apply_arg_normalization` settles them. Shared by
+    the CLI and the web API.
+
+    >>> from musicgen.params import build_parser
+    >>> idle_settings(build_parser().parse_args(["--bass-step", "0.25"]))
+    ['bass_step does nothing while the bass style is follow.']
+    """
+    warnings = []
+    for setting in SETTINGS:
+        if not _changed(setting, args):
+            continue
+        if song:
+            if setting.rack and not setting.applies_to_songs:
+                warnings.append(f"{setting.name} does nothing with a song: "
+                                "the song file says what to play.")
+            continue
+        missing = next((need for need in setting.needs if not need.met(args)), None)
+        if missing:
+            unless = missing.unless.format(**vars(args))
+            warnings.append(f"{setting.name} does nothing {unless}.")
     return warnings

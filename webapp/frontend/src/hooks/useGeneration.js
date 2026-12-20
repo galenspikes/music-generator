@@ -30,7 +30,8 @@ export function useGeneration(pushToast) {
     setEnvelope(data.envelope || []);
   };
 
-  // What the engine had to change to play the take (an out-of-range value).
+  // What the engine had to change to play the take (an out-of-range value),
+  // or a setting that can't change anything.
   // The patch renders on every edit, so say it once, not on every take.
   const warn = (warnings) => {
     const text = warnings.join("\n");

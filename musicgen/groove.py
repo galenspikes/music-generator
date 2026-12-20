@@ -8,7 +8,6 @@ only what makes a groove: where its chords come from and how long it lasts.
 """
 from __future__ import annotations
 
-import logging
 import random
 
 from musicgen.arrangement import BEATS_PER_BAR, SongSpec
@@ -20,7 +19,6 @@ from musicgen.notes import DUR_MAP, VOICE_ORDER
 from musicgen.settings import SETTINGS, out_of_range
 from musicgen.song_schema import to_song
 
-log = logging.getLogger(__name__)
 
 __all__ = ["groove_spec"]
 
@@ -99,8 +97,4 @@ def _voices(args) -> dict[str, str]:
             raise SpecError(
                 f"--voice-instrument missing instrument name in '{entry}'")
         voices[voice] = name
-    if voices and not args.split_stems:
-        log.warning(
-            "--voice-instrument has no effect without split stems "
-            "(all voices share one channel); ignoring per-voice instruments.")
     return voices

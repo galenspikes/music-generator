@@ -49,7 +49,6 @@ venv/bin/python music_generator.py --play \
   --chords sevenths sevenths sevenths ninths sus add6 \
   --chords-order random \
   --chord-length e \
-  --chord-fill-rate 0.06 \
   --perc-main 'ebg,eg,ecg,ebg,eg,eg,ecg,eg, ebg,eg,ecg,ebg,eg,ei,ecg,eg' \
   --perc-interrupters \
     'eg,eg,ecg,eg,eg,eg,ecg,eg' \
@@ -72,7 +71,6 @@ venv/bin/python music_generator.py --play \
   --chords sevenths ninths extended-chords lyd-dom sus \
   --chords-order roundrobin \
   --chord-length q \
-  --chord-fill-rate 0.18 \
   --perc-main 'qb,qg,qc,qg' \
   --perc-interrupters 'sb,sg,scg,sg' \
   --perc-fill-rate 0.16 \
@@ -168,11 +166,11 @@ venv/bin/python music_generator.py --play \
 venv/bin/python music_generator.py --play \
   --seconds 200 --bpm 220 --instrument saw --keys 'Abm,G,F#m,Gm,G, Ab,G,Gm,F#m,G, Abm,G,  Ebm,D,C#m,Dm,D, Eb,D,Dm,C#m,D,Ebm,D,  E,Eb,D,Ebm,Eb, E,Eb,Db,Ebm,Eb,  G,Abm,G,F#m,Gm,G,  C,Bbm,Bb,Ebm,Ab,D,G,  Bbm,Bb,Bbm,Bb,  Ebm,Eb,Ebm,Eb,Ebm,Eb,  G,Abm,G,F#m,Gm,G' \
   --chords sevenths sevenths sevenths ninths ninths extended-chords extended-chords lyd-dom sus add6 \
-  --chords-order random --chord-length e --chord-fill-rate 0.01 \
+  --chords-order random --chord-length e \
   --perc-main 'ebg,eg,eg,ecg,ebg,ecg, ebg,eg,ecg,eg,ebg,eg' \
-  --perc-fill-rate 0.38 \
   --out insane_interrupters_allmeters_dry
-  # (chord-interrupters + ~100 perc-interrupters elided — see git history)
+  # (chord-interrupters at a fill rate of 0.01 and ~100 perc-interrupters at 0.38
+  # elided — see git history)
 ```
 
 ---

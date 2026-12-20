@@ -140,3 +140,22 @@ def test_a_take_that_fails_leaves_nothing_behind(run, output):
     with pytest.raises(SystemExit):
         run("--keys", "C::nope")
     assert not list(output.rglob("*.*"))
+
+
+# --- settings that change nothing say so -------------------------------------------
+
+@pytest.mark.parametrize("argv, warning", [
+    ((*SONG, "--keys", "C, F"), "keys does nothing with a song: the song file says what to play."),
+    ((*SONG, "--seconds", "30"), "seconds does nothing with a song: the song file says what to play."),
+    (("--keys", "C", "--seconds", "2", "--bass-step", "0.25"),
+     "bass_step does nothing while the bass style is follow."),
+])
+def test_a_setting_that_changes_nothing_says_so(run, caplog, argv, warning):
+    run(*argv)
+    assert f"WARNING: {warning}" in caplog.text
+
+
+@pytest.mark.parametrize("argv", [(*SONG, "--bpm", "90"), GROOVE])
+def test_settings_that_apply_say_nothing(run, caplog, argv):
+    run(*argv)
+    assert "does nothing" not in caplog.text
