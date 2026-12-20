@@ -30,7 +30,7 @@ The Barber fugue is a substantial, sophisticated polyphonic form:
 | **Pitch representation** | ✓ (chords) | ✗ | ✓ (scale degrees) | Melody: degrees chosen for fugal transforms |
 | **Duration** | implicit (chord_len) | ✓ | ✓ | Unified in DUR_MAP |
 | **Repetition `*N`** | ✓ | ✓ | ✓ | Works in all three |
-| **Transforms (invert/retrograde/augment)** | ✗ | ✗ | ✓ (melody only) | Melody.py has `transform()` |
+| **Transforms (invert/retrograde/augment)** | ✗ | ✗ | in the code | `melody.py` has them; no token asks for them |
 | **Tonal answer (diatonic shift)** | ✗ | ✗ | ✓ (melody.py) | Melody: degrees let answer be a shift |
 | **Stretto (rhythmic acceleration)** | ✗ | ✗ | ? | Melody dotted notation exists; compaction? |
 | **Counterpoint (multiple voices)** | ? | ✗ | ? | Melody is monophonic; harmony is generative |
@@ -64,7 +64,7 @@ e.5 e5 e4 | q1 e2 e3 | q5 e6 e7 | q1 hr
 
 The answer in classical fugue is transposed and tonally adjusted. In the key of C, the subject begins on scale degree 1 (the tonic); the answer typically begins on scale degree 5 (the dominant).
 
-Current state: **Melody.py can shift a motif to a new degree.** If the subject is `[e.5 e5 e4, q1 e2 e3, ...]`, we can ask for a transposed version starting on degree 5. But the current `--melody-transform` interface doesn't expose this yet — it's designed into the code, not into the token grammar.
+Current state: **Melody.py can shift a motif to a new degree.** If the subject is `[e.5 e5 e4, q1 e2 e3, ...]`, we can ask for a transposed version starting on degree 5. But nothing lets you ask for it yet — it's in the code, not in the token grammar or the song format.
 
 **Requirement:** The token grammar needs a way to say "the answer is the subject starting on degree 5" — maybe:
 ```
@@ -87,7 +87,7 @@ The fugue has 4 voices (S, A, T, B). The subject enters in one voice, then anoth
 
 **Requirement:** Some way to specify which voice(s) get which melody. Options:
 - `[S:q1 e2 e3], [A:q5 e6 e7]` — explicit voice labels
-- Or rely on separate `--melody-soprano`, `--melody-alto`, etc. flags
+- Or a separate setting per voice: a melody for the soprano, another for the alto, and so on
 - Or a more sophisticated notation that lets you write voices stacked
 
 ---
