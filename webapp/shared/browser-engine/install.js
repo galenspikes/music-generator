@@ -11,14 +11,15 @@ function splash(text, { error = false } = {}) {
   if (!el) {
     el = document.createElement("div");
     el.id = SPLASH_ID;
-    el.setAttribute("role", "status");
     el.style.cssText =
       "position:fixed;inset:0;z-index:9999;display:flex;flex-direction:column;" +
       "align-items:center;justify-content:center;gap:.6rem;background:#101215;" +
       "color:#e8e2d4;font:15px/1.5 system-ui,sans-serif;text-align:center;padding:2rem";
     el.innerHTML =
-      '<div data-k="t" style="font-size:1.1rem"></div>' +
+      '<div data-k="t" role="status" style="font-size:1.1rem"></div>' +
       '<div data-k="s" style="opacity:.6;max-width:28rem"></div>';
+    const intro = document.getElementById("intro"); // the page's own introduction
+    if (intro) el.prepend(intro);
     document.body.appendChild(el);
   }
   el.querySelector('[data-k="t"]').textContent = text;
