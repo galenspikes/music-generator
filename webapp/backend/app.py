@@ -1,6 +1,6 @@
 # Music Generator — Copyright (c) 2026 Galen Spikes. MIT License.
 # https://github.com/galenspikes/music-generator
-"""FastAPI backend for the Music Generator web instrument.
+"""FastAPI backend for the Capricorn web instrument.
 
 Thin HTTP layer over ``musicgen.web.generator_api`` — the in-process seam. The engine is
 driven through a typed call (spec in, structured result out), not a subprocess
@@ -48,7 +48,7 @@ from musicgen.song_schema import check_song  # noqa: E402
 from musicgen.web import generator_api, param_schema, storage, token_inspect  # noqa: E402
 from musicgen.web.generation_errors import GenerationError, classified_exc  # noqa: E402
 
-app = FastAPI(title="Music Generator", version="0.2.0")
+app = FastAPI(title="Capricorn", version="0.2.0")
 
 app.add_middleware(
     CORSMiddleware,

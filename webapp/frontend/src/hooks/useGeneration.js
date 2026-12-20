@@ -99,7 +99,7 @@ export function useGeneration(pushToast) {
   };
 
   const downloadMidi = () => {
-    if (downloadUrl) downloadAs(downloadUrl, "music-generator.mid");
+    if (downloadUrl) downloadAs(downloadUrl, "capricorn.mid");
   };
 
   return { status, elapsed, tracks, envelope, downloadUrl, playerRef, vizRef,

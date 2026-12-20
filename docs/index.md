@@ -1,4 +1,4 @@
-# music-generator documentation
+# Capricorn documentation
 
 A token DSL for chords, percussion, and melody → harmony + voices + percussion →
 MIDI, optionally rendered to audio. This is the documentation home.

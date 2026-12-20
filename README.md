@@ -1,4 +1,4 @@
-# Music Generator
+# Capricorn
 
 A Python music-generation system built around a compact **token DSL** for
 chords, percussion, and melody. The engine parses those tokens into harmony,
@@ -6,6 +6,10 @@ voice-led SATB parts, and drum hits; assembles them into a MIDI timeline; and
 optionally renders audio through FluidSynth. On top of that core sit several
 ways to work with it — a scriptable CLI, a browser instrument, a
 progression-only PWA, and an arrangement layer for long-form songs.
+
+The name is a working title, after Capricorn, the house in Mount Kisco, New York,
+that the composers Samuel Barber and Gian Carlo Menotti shared. The repository and the
+site's address keep the original name, `music-generator`.
 
 The token DSL is the core of the project; the
 [token grammar reference](docs/reference/token-grammar.md) documents it in

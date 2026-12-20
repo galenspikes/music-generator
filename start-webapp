@@ -1,5 +1,5 @@
 #!/bin/bash
-# Start the Music Generator webapp and open it in Firefox.
+# Start the Capricorn webapp and open it in Firefox.
 #
 # One server does everything: FastAPI serves the built React app AND the API
 # on a single port (8753), so there's only ever one thing running. It's
@@ -112,7 +112,7 @@ disown
 if wait_until_ready; then
     open_url "$URL"
     say ""
-    say "Music Generator is running at $URL"
+    say "Capricorn is running at $URL"
     say "  Chord Recipes (standalone instrument): ${URL}chords/"
     say "  stop it with:  ./stop-webapp"
     say "  logs:          $LOG"

@@ -1,5 +1,8 @@
 # music-generator — agent orientation
 
+Called **Capricorn** wherever people see it (a working title); the repository, the site's
+address and the code keep `music-generator`.
+
 A Python MIDI generator: a token DSL for chords/percussion → harmony + voices +
 percussion → MIDI, optionally rendered to audio via FluidSynth. Two render
 paths: looping ostinato grooves (`--keys …`) and multi-section arrangements (YAML

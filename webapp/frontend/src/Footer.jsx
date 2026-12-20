@@ -5,7 +5,7 @@ export default function Footer({ paramCount }) {
   return (
     <footer className="footer">
       <div className="credit">
-        Music Generator — © 2026 <strong>Galen Spikes</strong> · MIT licensed ·{" "}
+        Capricorn — © 2026 <strong>Galen Spikes</strong> · MIT licensed ·{" "}
         <a href="https://galenspikes.github.io/music-generator/" target="_blank" rel="noreferrer">home</a> ·{" "}
         <a href="https://galenspikes.github.io/music-generator/chords.html" target="_blank" rel="noreferrer">chords</a> ·{" "}
         <a href="https://galenspikes.github.io/music-generator/chordbuilder/" target="_blank" rel="noreferrer">chord builder</a> ·{" "}

@@ -11,7 +11,7 @@ export default function Topbar({ bpm, onBpmChange, soundBank, onNewTake, status,
       <div className="brand">
         <span className="logo">◇</span>
         <div>
-          <h1>MUSIC&nbsp;GENERATOR</h1>
+          <h1>CAPRICORN</h1>
           <p>a token-DSL music box · every knob exposed</p>
           <p className="byline">
             by <a href="https://github.com/galenspikes">Galen Spikes</a>
