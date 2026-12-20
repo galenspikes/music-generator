@@ -39,6 +39,7 @@ export default function LibraryPage({ library, filter, onFilterChange, currentSo
     { key: "presets", label: "Presets", items: presets, onOpen: onOpenPreset, active: null, presets: true },
   ].map((f) => ({ ...f, items: f.items.filter((it) => matchesFilter(filter, it.title, it.description)) }))
     .filter((f) => f.items.length > 0);
+  const savedAnything = presets.length > 0 || songs.some((s) => s.user);
 
   return (
     <section className="library-page">
@@ -48,10 +49,7 @@ export default function LibraryPage({ library, filter, onFilterChange, currentSo
         value={filter}
         onChange={(e) => onFilterChange(e.target.value)}
       />
-      {folders.length === 0 && (
-        <p className="lib-empty">{filter ? "Nothing matches that."
-          : "Nothing saved yet. Save keeps the groove or the song you're on, and it shows up here."}</p>
-      )}
+      {filter && folders.length === 0 && <p className="lib-empty">Nothing matches that.</p>}
       {folders.map((f) => (
         <details className="lib-folder" key={f.key} open>
           <summary className="lib-folder-head">
@@ -68,6 +66,9 @@ export default function LibraryPage({ library, filter, onFilterChange, currentSo
           </div>
         </details>
       ))}
+      {!filter && !savedAnything && (
+        <p className="lib-empty">Nothing saved yet. Save keeps the groove or the song you're on, and it shows up here.</p>
+      )}
     </section>
   );
 }

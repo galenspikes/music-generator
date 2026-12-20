@@ -3,17 +3,10 @@
 Top first, one small PR each. The `fix-to-pr` skill takes items from here; a PR removes
 its own item and adds what it finds. Everything listed was reproduced unless it says not.
 
-1. **One new song, from scratch,** the only demo. The user's brief, about five minutes:
-   - One long departure. It starts on the held home chord, drifts further and further away,
-     and comes back. No verses.
-   - Pulled away by harmony, rhythm with its interrupters, and the four voices. One after
-     another: the voices loosen, then the harmony wanders, then the rhythm gets interrupted.
-   - The far point is dense and overwhelming: big stacked chords, four busy lines, the
-     groove breaking up. Then it lets go.
-   - It ends at home, but changed: Cmaj7 with something kept from the trip, such as a
-     suspended voice or a ghost of the groove.
-   The user's first idea: suspensions and altered ninth chords. Start with short sketches
-   (`write-music`), not the song.
+1. **The last thing you open isn't always what you get.** Open a song, then another song, a
+   preset or a settings file before the first has loaded: when the first one arrives, it
+   takes the newer one's place. Reproduced by slowing the first load. It also makes "the Song
+   editor opens the song that's loaded" fail now and then in CI (first seen in #103).
 2. **The rest of how it explains itself.** The home page now tells the story. Still to do:
    - A page listing everything it does, one click from the home page (38 features; plan first).
    - "Explanation" in the docs doesn't list the page on home and stasis, and the docs' front
@@ -46,7 +39,8 @@ its own item and adds what it finds. Everything listed was reproduced unless it 
    there; `play_music --help` leaves out the generator's flags and doesn't explain half its
    own; the audio guide names files without the date and time they get.
 10. **Small, web app:** the strip of bars above the piano roll has a fixed width, so on a wide
-   screen it ends halfway and the music looks shorter than it is.
+   screen it ends halfway and the music looks shorter than it is. Under the roll, a song's
+   lead is called "ch4" (open Leaving Home).
 
 ## Waiting for the user
 

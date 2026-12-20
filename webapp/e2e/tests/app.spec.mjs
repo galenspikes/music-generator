@@ -59,6 +59,7 @@ test.describe("web instrument", () => {
 
     await tab("Library").click();
     await expect(page.getByPlaceholder("filter songs & presets…")).toBeVisible();
+    await expect(page.locator(".lib-row", { hasText: "Leaving Home" })).toBeVisible();
     await expect(page.locator(".lib-empty")).toContainText("Nothing saved yet");
 
     await tab("Song").click();

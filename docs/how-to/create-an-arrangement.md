@@ -10,6 +10,9 @@ ignored.*
 venv/bin/python music_generator.py --song songs/my_song.yml --out my_song --no-play
 ```
 
+For a finished one to take apart, open `songs/leaving-home.yml`, or **Leaving Home** in the
+web instrument's library. Adding `--seed 42` plays the same take the instrument opens with.
+
 Add `--stems` to also write each voice (soprano/alto/tenor/bass) and drums as
 its own standalone MIDI file alongside the main one — `my_song_soprano.mid`,
 `my_song_bass.mid`, ... — directly importable into a DAW for external
