@@ -96,8 +96,10 @@ export default function App() {
   // Text and token fields commit on blur, so this won't fire mid-chord.
   useEffect(() => {
     if (!spec) return;
+    let current = true; // until the spec changes again
     const id = setTimeout(async () => {
       const data = await generation.render("/api/generate", { spec });
+      if (!current) return;
       if (data) {
         setTakeSeconds(Math.round(data.duration_seconds));
         if (listenNext.current) openTab("listen");
@@ -105,7 +107,7 @@ export default function App() {
         listenNext.current = false; // it failed: stay where it can be fixed
       }
     }, 320);
-    return () => clearTimeout(id);
+    return () => { current = false; clearTimeout(id); };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [spec]);
 
@@ -166,7 +168,6 @@ export default function App() {
           onEdit={patch.editDraft}
           instruments={vocab.instruments}
           params={params}
-          status={generation.status}
           onPlay={playSong}
           onSave={patch.saveDraft}
         />

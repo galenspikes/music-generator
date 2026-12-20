@@ -17,7 +17,7 @@ const numberOf = (e) => (e.target.value === "" ? undefined : Number(e.target.val
 
 const MODES = ["major", "minor", "dorian", "phrygian", "lydian", "mixolydian", "locrian"];
 
-export default function SongEditor({ draft, source, onOpen, onEdit, instruments, params, status, onPlay, onSave }) {
+export default function SongEditor({ draft, source, onOpen, onEdit, instruments, params, onPlay, onSave }) {
   const [openError, setOpenError] = useState("");
   const [saveMsg, setSaveMsg] = useState("");
   const song = draft?.song;
@@ -50,7 +50,6 @@ export default function SongEditor({ draft, source, onOpen, onEdit, instruments,
 
   const sections = song.sections || [];
   const defaults = song.defaults || {};
-  const busy = status === "generating";
 
   // --- immutable updates (unknown fields are always preserved) ---------------
   const setTop = (k, v) => onEdit((s) => ({ ...s, [k]: v }));
@@ -116,9 +115,7 @@ export default function SongEditor({ draft, source, onOpen, onEdit, instruments,
         <div className="song-toolbar-actions">
           {saveMsg && <span className="song-savemsg">{saveMsg}</span>}
           <button className="song-btn" onClick={save}>Save</button>
-          <button className="song-btn primary" onClick={onPlay} disabled={busy}>
-            {busy ? "Rendering…" : "▸ Generate & Play"}
-          </button>
+          <button className="song-btn primary" onClick={onPlay}>▸ Generate & Play</button>
         </div>
       </div>
 

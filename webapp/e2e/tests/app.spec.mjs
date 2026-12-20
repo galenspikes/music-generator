@@ -196,6 +196,47 @@ test.describe("web instrument", () => {
     await expect(chords).toHaveValue(/^C::maj7/);
   });
 
+  test("Generate & Play works while another take renders, and opens on its own take", async ({ page }) => {
+    await bootApp(page, "/app/");
+    await expect.poll(() => playerNotes(page)).toBeGreaterThan(0);
+    await openTab(page, "Song");
+    await page.locator(".song-tempo input").fill("151");
+
+    await page.evaluate(() => {
+      // The next take comes in just after the song does.
+      const send = window.fetch;
+      let songIsIn;
+      const song = new Promise((resolve) => { songIsIn = resolve; });
+      let held = false;
+      window.fetch = async (url, init) => {
+        const hold = !held && String(url).includes("/api/generate");
+        held ||= hold;
+        const answer = await send(url, init);
+        if (String(url).includes("/api/song/emit")) songIsIn();
+        if (hold) { await song; await new Promise((r) => setTimeout(r, 100)); }
+        return answer;
+      };
+      // The take in the player when the Listen tab opens.
+      const look = () => {
+        const tab = document.querySelector(".tabbar .tab.on").textContent;
+        if (tab.includes("Listen")) window.openedOn = document.querySelector("midi-player").src;
+        else requestAnimationFrame(look);
+      };
+      look();
+    });
+
+    // It starts rendering between pressing the button and letting go.
+    await page.getByRole("button", { name: /Generate & Play/ }).hover();
+    await page.getByRole("button", { name: /new take/i }).evaluate((el) => el.click());
+    await page.mouse.down();
+    await expect(status(page)).toContainText("generating");
+    await page.mouse.up();
+
+    await expect(player(page)).toBeVisible();
+    await expect.poll(() => tempo(page)).toBe(151);
+    expect(await page.evaluate(() => window.openedOn)).toBe(await player(page).evaluate((el) => el.src));
+  });
+
   test("the Song editor opens the song that's loaded, wherever it came from", async ({ page }) => {
     await bootApp(page, "/app/");
     const title = page.locator(".song-title-input");

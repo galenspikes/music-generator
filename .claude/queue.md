@@ -3,9 +3,7 @@
 Top first, one small PR each. The `fix-to-pr` skill takes items from here; a PR removes
 its own item and adds what it finds. Everything listed was reproduced unless it says not.
 
-1. **Generate & Play can ignore a click.** The Song editor's button is greyed out while any
-   take renders, so one that starts mid-click (a new take just before) swallows it. Fails
-   "an edited song stays in the Song editor…" now and then when tests run in parallel.
+Nothing open.
 
 ## Waiting for the user
 
