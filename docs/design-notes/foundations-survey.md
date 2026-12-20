@@ -71,8 +71,9 @@ has its own copy of most things:
 - an 809-line stylesheet of its own, and its own way of calling the engine
   (`webapp/shared/api.js` beside the instrument's `backend.js`).
 
-The rebuild: grammar and notes from the engine, one store, the shared theme. Whether
-ChordBuilder stays its own app or becomes a part of the instrument is yours to decide.
+The rebuild: ChordBuilder becomes the instrument's chord editor. Its tap cards replace
+`HarmonyEditor.jsx`, the chords you tap are the instrument's, and its grammar, notes,
+store and look are the instrument's; `/chordbuilder/` leads there.
 
 **D. The instrument's June parts.** The instrument was split into hooks and components on
 Dec 5; what's left from June is `HarmonyEditor.jsx` (a JavaScript chord parser),
@@ -111,7 +112,8 @@ Takes in the docs half of queue item 2.
   not as `SEED_OVERRIDES` and `BLANK_SONG` in JavaScript beside `musicgen/ground.py`.
 - **The keys presets go** (`library/keys_presets.json` and `--keys-preset`, with A).
   **The percussion library stays** (`library/percussion_library.json`).
-- Still open: ChordBuilder as its own app, or part of the instrument (C).
+- **ChordBuilder becomes the instrument's chord editor** (C): its tap cards replace
+  `HarmonyEditor.jsx`, and `/chordbuilder/` leads there.
 
 ## The plan
 
@@ -119,7 +121,7 @@ Takes in the docs half of queue item 2.
 |---|---|---|---|
 | 1 | A. The command line | 4, 5, 6, most of 7, half of 8 | |
 | 2 | B. One way to run the web app | | |
-| 3 | C. ChordBuilder on the shared foundations | | its own app, or part of the instrument? |
+| 3 | C. ChordBuilder becomes the instrument's chord editor | | |
 | 4 | D and E. The instrument's June parts, one look | 2 (instrument), 9 | |
 | 5 | F. The docs | 2 (docs) | |
 
