@@ -650,6 +650,22 @@ test.describe("web instrument", () => {
   });
 });
 
+for (const [path, name] of [["/app/", "Capricorn"], ["/chordbuilder/", "ChordBuilder"]]) {
+  test(`${path} says what it is while the engine loads`, async ({ page }) => {
+    let load;
+    const asked = new Promise((resolve) => { load = resolve; });
+    await page.context().route("**/engine.zip", async (route) => { await asked; await route.continue(); });
+    await page.goto(path);
+    const loading = page.locator("#mg-engine-splash");
+    await expect(loading.getByRole("heading", { name })).toBeVisible();
+    await expect(loading).toContainText("chord progressions");
+    await expect(loading.getByRole("status")).not.toBeEmpty();
+    load();
+    await expect(loading).toHaveCount(0);
+    await expect(page.locator("#intro")).toHaveCount(0);
+  });
+}
+
 test("the first visit shows the welcome until it's closed, once", async ({ page }) => {
   await page.clock.install();
   await bootApp(page, "/app/");

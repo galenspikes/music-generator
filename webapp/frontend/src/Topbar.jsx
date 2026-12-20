@@ -12,7 +12,7 @@ export default function Topbar({ bpm, onBpmChange, soundBank, onNewTake, status,
         <span className="logo">◇</span>
         <div>
           <h1>CAPRICORN</h1>
-          <p>a token-DSL music box · every knob exposed</p>
+          <p>chords, grooves and songs · every knob exposed</p>
           <p className="byline">
             by <a href="https://github.com/galenspikes">Galen Spikes</a>
           </p>

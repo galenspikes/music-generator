@@ -3,9 +3,20 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-    <title>ChordBuilder</title>
+    <title>ChordBuilder — free chord progression builder</title>
+    <meta name="description" content="Build chord progressions by tapping: pick roots and chord types, choose how each one plays, and hear them in a loop. Free, with no account." />
+    <link rel="canonical" href="https://galenspikes.github.io/music-generator/chordbuilder/" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Capricorn" />
+    <meta property="og:title" content="ChordBuilder — free chord progression builder" />
+    <meta property="og:description" content="Build chord progressions by tapping: pick roots and chord types, choose how each one plays, and hear them in a loop. Free, with no account." />
+    <meta property="og:url" content="https://galenspikes.github.io/music-generator/chordbuilder/" />
+    <meta property="og:image" content="https://galenspikes.github.io/music-generator/assets/previews/chordbuilder.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="ChordBuilder, with a chord progression" />
+    <meta name="twitter:card" content="summary_large_image" />
     <meta name="author" content="Galen Spikes" />
-    <meta name="description" content="A tap-driven chord-progression instrument and library, part of Capricorn." />
     <meta name="copyright" content="© 2026 Galen Spikes" />
     <!-- ChordBuilder. Copyright (c) 2026 Galen Spikes. MIT License. -->
     <meta name="theme-color" content="#101215" />
@@ -13,10 +24,20 @@
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
     <meta name="apple-mobile-web-app-title" content="ChordBuilder" />
-    <link rel="apple-touch-icon" href="/chords/icons/icon-192.png" />
+    <link rel="apple-touch-icon" href="/icons/icon-192.png" />
   </head>
   <body>
-    <div id="root"></div>
+    <div id="root">
+      <!-- Read while the engine loads (browser-engine/install.js), and by search engines. -->
+      <div id="intro" style="max-width: 34rem; margin: 0 auto; text-align: center">
+        <h1>ChordBuilder</h1>
+        <p>
+          Build chord progressions by tapping. Pick roots and chord types, choose whether each
+          chord is struck, held or arpeggiated, and hear them in a loop. Your progressions stay
+          on this device. Free, with no account. Part of Capricorn.
+        </p>
+      </div>
+    </div>
     <script type="module" src="/src/main.jsx"></script>
   </body>
 </html>

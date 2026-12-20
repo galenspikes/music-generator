@@ -335,7 +335,7 @@ def render_html(catalog: dict, *, full_document: bool) -> str:
   <header class="rack-head">
     <div class="wrap head-inner">
       <div class="brand-plate">
-        <div class="brand-name">CHORD&nbsp;RECIPES</div>
+        <h1 class="brand-name">CHORD&nbsp;RECIPES</h1>
         <div class="brand-sub">pitch-class set analyser</div>
       </div>
       <div class="head-controls">
@@ -395,8 +395,19 @@ def render_html(catalog: dict, *, full_document: bool) -> str:
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Chord recipe reference — Capricorn</title>
-  <meta name="description" content="Every chord recipe in Capricorn, analysed: notes, audio, pitch-class set, prime form, Forte number, and interval-class vector, with cited sources." />
+  <title>Chord reference: the notes and sound of every chord type — Capricorn</title>
+  <meta name="description" content="Look up and hear major, minor, jazz, quartal and more unusual chords: their notes in any key, how tense they sound, and which other names they go by." />
+  <link rel="canonical" href="https://galenspikes.github.io/music-generator/chords.html" />
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="Capricorn" />
+  <meta property="og:title" content="Chord reference: the notes and sound of every chord type — Capricorn" />
+  <meta property="og:description" content="Look up and hear major, minor, jazz, quartal and more unusual chords: their notes in any key, how tense they sound, and which other names they go by." />
+  <meta property="og:url" content="https://galenspikes.github.io/music-generator/chords.html" />
+  <meta property="og:image" content="https://galenspikes.github.io/music-generator/assets/previews/home.png" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta property="og:image:alt" content="Capricorn: make chord progressions and grooves in your browser" />
+  <meta name="twitter:card" content="summary_large_image" />
   <meta name="theme-color" content="#101215" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />

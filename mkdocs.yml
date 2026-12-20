@@ -1,7 +1,7 @@
 site_name: Capricorn docs
 site_description: >-
-  A token DSL for chords, percussion, and melody → harmony + voices + percussion
-  → MIDI. Tutorials, how-to guides, the token-grammar reference, and design notes.
+  How to make chord progressions, grooves and songs with Capricorn: tutorials,
+  how-to guides, the notation for chords, drums and melody, and why it works this way.
 site_url: https://galenspikes.github.io/music-generator/docs/
 repo_url: https://github.com/galenspikes/music-generator
 repo_name: galenspikes/music-generator

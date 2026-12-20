@@ -3,24 +3,37 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Capricorn — by Galen Spikes</title>
+    <title>Capricorn — make chord progressions and grooves in your browser</title>
+    <meta name="description" content="A free instrument for chords, bass, drums and melody. Type or build chords, set the drums on a grid, turn the knobs, and download it as MIDI." />
+    <link rel="canonical" href="https://galenspikes.github.io/music-generator/app/" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Capricorn" />
+    <meta property="og:title" content="Capricorn — make chord progressions and grooves in your browser" />
+    <meta property="og:description" content="A free instrument for chords, bass, drums and melody. Type or build chords, set the drums on a grid, turn the knobs, and download it as MIDI." />
+    <meta property="og:url" content="https://galenspikes.github.io/music-generator/app/" />
+    <meta property="og:image" content="https://galenspikes.github.io/music-generator/assets/previews/app.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="The Capricorn instrument, with a groove loaded" />
+    <meta name="twitter:card" content="summary_large_image" />
     <meta name="author" content="Galen Spikes" />
-    <meta
-      name="description"
-      content="Capricorn — a token-DSL music box. Created by Galen Spikes. MIT licensed."
-    />
     <meta name="copyright" content="© 2026 Galen Spikes" />
     <!-- Music Generator. Copyright (c) 2026 Galen Spikes. MIT License. -->
-    <meta property="og:title" content="Capricorn — by Galen Spikes" />
-    <meta
-      property="og:description"
-      content="A token-DSL music box. Created by Galen Spikes."
-    />
     <!-- Browser-side MIDI playback + piano-roll. -->
     <script src="https://cdn.jsdelivr.net/combine/npm/tone@14.7.77,npm/@magenta/music@1.23.1/es6/core.js,npm/focus-visible@5,npm/html-midi-player@1.5.0"></script>
   </head>
   <body>
-    <div id="root"></div>
+    <div id="root">
+      <!-- Read while the engine loads (browser-engine/install.js), and by search engines. -->
+      <div id="intro" style="max-width: 34rem; margin: 0 auto; text-align: center">
+        <h1>Capricorn</h1>
+        <p>
+          A free instrument for making chord progressions, grooves and songs in your browser.
+          Type or build chords, set the drums on a grid, turn the knobs, and download what you
+          hear as MIDI. No account, nothing to install.
+        </p>
+      </div>
+    </div>
     <script type="module" src="/src/main.jsx"></script>
   </body>
 </html>
