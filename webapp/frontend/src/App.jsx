@@ -23,7 +23,7 @@ import { useInstrumentPreview } from "./hooks/useInstrumentPreview.js";
 import { useKeyboardShortcuts } from "./hooks/useKeyboardShortcuts.js";
 import { useLibrary } from "./hooks/useLibrary.js";
 import { usePatch } from "./hooks/usePatch.js";
-import { useSoundBank } from "./hooks/useSoundBank.js";
+import { useSoundFont } from "./hooks/useSoundFont.js";
 import { useWelcome } from "./hooks/useWelcome.js";
 import { HOME_PRESET, isSongSpec } from "./util.js";
 
@@ -54,7 +54,7 @@ export default function App() {
   const patch = usePatch({ library, pushToast, showTab: openTab });
   const generation = useGeneration(pushToast);
   const preview = useInstrumentPreview();
-  const soundBank = useSoundBank();
+  const soundFont = useSoundFont(pushToast);
   const welcome = useWelcome();
   const { spec } = patch;
 
@@ -109,13 +109,6 @@ export default function App() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [spec]);
 
-  // Switching banks mid-playback would mix old audio buffers with newly
-  // loaded samples: stop, and let the player reload cleanly.
-  useEffect(() => {
-    generation.stop();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [soundBank.url]);
-
   const playSong = async () => {
     if (await patch.playDraft()) listenNext.current = true;
   };
@@ -131,7 +124,7 @@ export default function App() {
 
   return (
     <div className="rack">
-      <Topbar bpm={spec.bpm} onBpmChange={patch.setField("bpm")} soundBank={soundBank}
+      <Topbar bpm={spec.bpm} onBpmChange={patch.setField("bpm")} soundFont={soundFont}
         onNewTake={() => patch.setField("seed")(Math.floor(Math.random() * 999999))}
         status={generation.status} elapsed={generation.elapsed} onHelp={() => setShowHelp(true)} />
 
@@ -143,9 +136,7 @@ export default function App() {
         onReset={patch.resetDefaults} onExport={patch.exportSettings}
         onImport={patch.importSettings} />
 
-      <ListenDeck hidden={tab !== "listen"} generation={generation}
-        previewPlayerRef={preview.playerRef} soundFontUrl={soundBank.url}
-        isSong={isSong} onChart={patch.setField("keys")} />
+      <ListenDeck hidden={tab !== "listen"} generation={generation} isSong={isSong} onChart={patch.setField("keys")} />
 
       {tab === "library" && (
         <LibraryPage library={library} filter={libraryFilter} onFilterChange={setLibraryFilter}

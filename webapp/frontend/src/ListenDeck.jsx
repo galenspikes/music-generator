@@ -1,6 +1,9 @@
 // Music Generator — Copyright (c) 2026 Galen Spikes. MIT License.
 import React, { useEffect } from "react";
+import "@shared/sound/song-player.js";
 import { count } from "@shared/visits.js";
+import PianoRoll from "./PianoRoll.jsx";
+import { downloadAs } from "./util.js";
 
 // One-click charts under the player.
 const QUICK_CHARTS = [
@@ -11,32 +14,39 @@ const QUICK_CHARTS = [
 ];
 
 /** The Listen tab: the player, piano roll and stems. Always mounted (hidden on
- *  other tabs) because the players live here: a take keeps playing while you
- *  edit, and the hidden preview player auditions instruments. */
-export default function ListenDeck({ hidden, generation, previewPlayerRef, soundFontUrl, isSong, onChart }) {
-  const { playerRef, vizRef, envelope, tracks, downloadUrl } = generation;
+ *  other tabs) because the player lives here: a take keeps playing while you edit. */
+export default function ListenDeck({ hidden, generation, isSong, onChart }) {
+  const { playerRef, envelope, tracks, downloadUrl } = generation;
   useEffect(() => {
     playerRef.current.addEventListener("start", () => count("played"));
   }, [playerRef]);
+  const downloadAudio = async () => {
+    const url = URL.createObjectURL(await playerRef.current.wav());
+    downloadAs(url, "capricorn.wav");
+    URL.revokeObjectURL(url);
+    count("downloaded");
+  };
   return (
     <section className={"deck" + (hidden ? " tab-hidden" : "")}>
       <div className="player-wrap">
-        <midi-player
-          ref={playerRef}
-          sound-font={soundFontUrl}
-          visualizer="#viz"
-        />
+        <song-player ref={playerRef} />
         <Waveform envelope={envelope} />
-        <midi-visualizer ref={vizRef} id="viz" type="piano-roll" />
-        <midi-player ref={previewPlayerRef} sound-font={soundFontUrl} style={{ display: "none" }} />
+        <PianoRoll playerRef={playerRef} />
         <div className="deck-foot">
           <div className="stems">
             {tracks.map((t) => (
               <span className="stem" key={t.index}>{t.name}<b>{t.notes}</b></span>
             ))}
           </div>
-          {downloadUrl && <a className="dl" href={downloadUrl} download="capricorn.mid"
-            onClick={() => count("downloaded")}>⤓ MIDI</a>}
+          {downloadUrl && (
+            <div className="downloads">
+              <button className="dl" title="What you hear here, as an audio file"
+                onClick={downloadAudio}>⤓ WAV</button>
+              <a className="dl" href={downloadUrl} download="capricorn.mid"
+                title="The notes and the mix. Whatever opens it plays it with its own sounds."
+                onClick={() => count("downloaded")}>⤓ MIDI</a>
+            </div>
+          )}
         </div>
       </div>
       <div className="presets">

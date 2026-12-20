@@ -25,7 +25,7 @@ function splash(text, { error = false } = {}) {
   el.querySelector('[data-k="t"]').textContent = text;
   el.querySelector('[data-k="s"]').textContent = error
     ? "Reload to try again. The engine needs a recent browser with WebAssembly."
-    : "The music engine runs in your browser. The first visit downloads about 15 MB; later visits load from cache.";
+    : "The music engine runs in your browser. The first visit downloads it, about 15 MB; later visits load from cache.";
 }
 
 export function installBrowserEngine() {

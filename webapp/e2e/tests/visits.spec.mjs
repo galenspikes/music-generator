@@ -27,7 +27,7 @@ const servePublicSite = (page, baseURL) =>
   });
 
 async function playSaveAndDownload(page) {
-  const player = page.locator("midi-player").first();
+  const player = page.locator("song-player").first();
   const play = player.locator("button.play");
   await expect(play).toBeEnabled({ timeout: 90_000 });
   for (const playing of [true, false, true, false]) {

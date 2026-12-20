@@ -3,13 +3,9 @@
 Top first, one small PR each. The `fix-to-pr` skill takes items from here; a PR removes
 its own item and adds what it finds. Everything listed was reproduced unless it says not.
 
-1. **Everything sounds the same everywhere** (`.claude/rules/one-sound.md`). Plan approved. Today
-   there are five ways of making sound, and no two match. In order, one PR each:
-   - **The instrument.** Its player ignores volume, pan and reverb, and its samples die after
-     3 seconds: in Leaving Home's far point the drums are 3 dB over the strings instead of 7 dB
-     under. Replace it with FluidSynth in the browser, and MuseScore General (MIT) as the
-     default. "Open a SoundFont…" takes a file from your computer, remembered in the browser
-     and never uploaded; run locally, the picker lists `SoundFonts/`.
+1. **Everything sounds the same everywhere** (`.claude/rules/one-sound.md`). Plan approved. So far
+   the instrument plays through FluidSynth with MuseScore General (`webapp/shared/sound/`). In
+   order, one PR each:
    - **Renders and sketches:** `./play_music`, `hear-change` (its own loudness) and the
      built-in synth behind `POST /api/audio`. Then the test that compares them.
    - **ChordBuilder** (`smplr`) and **the home page** (`html-midi-player`).

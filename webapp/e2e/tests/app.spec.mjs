@@ -4,11 +4,11 @@ import { readFile } from "node:fs/promises";
 import { bootApp, bootWith, expect, openFromLibrary, test } from "./fixtures.mjs";
 
 const status = (page) => page.locator(".statustext");
-const player = (page) => page.locator("midi-player").first();
+const player = (page) => page.locator("song-player").first();
 
 /** Notes loaded into the main player (0 until a song is in). */
 const playerNotes = (page) =>
-  player(page).evaluate((el) => el.noteSequence?.notes?.length ?? 0);
+  player(page).evaluate((el) => el.notes.length);
 
 test.describe("web instrument", () => {
   test.beforeEach(async ({ page }) => {
@@ -21,10 +21,10 @@ test.describe("web instrument", () => {
     await expect(status(page)).toHaveText("ready");
     await expect.poll(() => playerNotes(page)).toBeGreaterThan(100);
     expect(await player(page).evaluate((el) => ({
-      pitches: [...new Set(el.noteSequence.notes.map((n) => n.pitch % 12))].sort((a, b) => a - b),
-      drums: el.noteSequence.notes.some((n) => n.isDrum),
+      pitches: [...new Set(el.notes.map((n) => n.pitch % 12))].sort((a, b) => a - b),
+      drums: el.notes.some((n) => n.drum),
     }))).toEqual({ pitches: [0, 4, 7, 11], drums: false });
-    await expect(page.locator("midi-visualizer svg").first()).toBeVisible();
+    await expect(page.locator(".piano-roll")).toBeVisible();
     // The /api calls were answered in the page: nothing hit the network.
     const apiRequests = [];
     page.on("request", (r) => { if (new URL(r.url()).pathname.startsWith("/api/")) apiRequests.push(r.url()); });
@@ -106,7 +106,7 @@ test.describe("web instrument", () => {
     await page.waitForTimeout(3000); // past the re-render delay, and a render
     expect(await takes()).toBe(before + 1);
 
-    const length = await player(page).evaluate((el) => Math.round(el.noteSequence.totalTime));
+    const length = await player(page).evaluate((el) => Math.round(el.seconds));
     await page.locator(".tabbar .tab", { hasText: "Editor" }).click();
     const shown = page.locator(".param", { has: page.getByText("seconds", { exact: true }) });
     const seconds = Number((await shown.locator(".param-control").innerText()).match(/\d+/)[0]);
@@ -140,7 +140,7 @@ test.describe("web instrument", () => {
 
   const openTab = (page, name) => page.locator(".tabbar .tab", { hasText: name }).click();
   const tempo = (page) => player(page).evaluate(
-    (el) => Math.round(el.noteSequence?.tempos?.[0]?.qpm ?? 0));
+    (el) => Math.round(el.bpm));
   const exported = async (page) => {
     const downloading = page.waitForEvent("download");
     await page.getByRole("button", { name: /Export/ }).click();
@@ -167,7 +167,7 @@ test.describe("web instrument", () => {
     const { controls: { seed } } = JSON.parse(await exported(page));
     await page.getByRole("button", { name: /Generate & Play/ }).click();
     await expect(player(page)).toBeVisible(); // the Listen tab
-    expect(await tempo(page)).toBe(151);
+    await expect.poll(() => tempo(page)).toBe(151);
     await expect(page.locator(".song-current")).toHaveText("My Version");
     await expect(page.locator(".transport-bpm")).toContainText("151");
     expect(JSON.parse(await exported(page)).controls.seed).toBe(seed);
@@ -226,7 +226,7 @@ test.describe("web instrument", () => {
       // The take in the player when the Listen tab opens.
       const look = () => {
         const tab = document.querySelector(".tabbar .tab.on").textContent;
-        if (tab.includes("Listen")) window.openedOn = document.querySelector("midi-player").src;
+        if (tab.includes("Listen")) window.openedOn = document.querySelector("song-player").src;
         else requestAnimationFrame(look);
       };
       look();
@@ -295,8 +295,8 @@ test.describe("web instrument", () => {
     await expect(page.locator(".song-current")).toContainText("Test Tune");
     // It plays with its own settings, not the last song's tempo and drums.
     await expect.poll(() => player(page).evaluate((el) => ({
-      tempo: Math.round(el.noteSequence?.tempos?.[0]?.qpm ?? 0),
-      drums: (el.noteSequence?.notes ?? []).some((n) => n.isDrum),
+      tempo: Math.round(el.bpm),
+      drums: el.notes.some((n) => n.drum),
     }))).toEqual({ tempo: 137, drums: false });
     await openTab(page, "Song");
     await expect(title).toHaveValue("Test Tune");
@@ -368,7 +368,7 @@ test.describe("web instrument", () => {
     await page.getByRole("button", { name: /Generate & Play/ }).click();
     await expect(player(page)).toBeVisible();
     await expect.poll(() => player(page).evaluate(
-      (el) => [...new Set(el.noteSequence?.notes.filter((n) => n.isDrum).map((n) => n.pitch))].sort()))
+      (el) => [...new Set(el.notes.filter((n) => n.drum).map((n) => n.pitch))].sort()))
       .toEqual([36, 38]); // the song's kick and snare
     expect(await tempo(page)).toBe(120);
     await expect(page.locator(".toast-warning, .toast-error")).toHaveCount(0);
@@ -724,7 +724,7 @@ test.describe("web instrument", () => {
     await expect(page.locator(".song-current")).toContainText("First Tune");
     await expect.poll(() => tempo(page)).toBe(148);
     await expect.poll(() => playerNotes(page)).toBeGreaterThan(0);
-    const length = () => player(page).evaluate((el) => Math.round(el.noteSequence?.totalTime ?? 0));
+    const length = () => player(page).evaluate((el) => Math.round(el.seconds));
     const songLength = await length();
     const importFile = (path) => page.locator(".song-actions input[type=file]").setInputFiles(path);
 
@@ -758,7 +758,7 @@ test.describe("web instrument", () => {
     await expect(page.locator(".toast-warning"))
       .toContainText("bpm: 5000 is above the maximum, using 960.");
     await expect.poll(() => player(page).evaluate(
-      (el) => Math.round(el.noteSequence?.tempos?.[0]?.qpm ?? 0))).toBe(960);
+      (el) => Math.round(el.bpm))).toBe(960);
   });
 });
 

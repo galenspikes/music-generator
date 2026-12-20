@@ -383,6 +383,18 @@ def recipes() -> dict:
     return {"recipes": recipe_catalog()}
 
 
+# SoundFonts on this computer, for the player. The public site has none.
+_SOUNDFONTS = REPO_ROOT / "SoundFonts"
+if _SOUNDFONTS.is_dir():
+    app.mount("/soundfonts", StaticFiles(directory=str(_SOUNDFONTS)), name="soundfonts")
+
+
+@app.get("/api/soundfonts")
+def soundfonts() -> dict:
+    """The SoundFonts in SoundFonts/, by file name; each is at /soundfonts/<name>."""
+    return {"soundfonts": sorted(p.name for p in _SOUNDFONTS.glob("*.sf[23]"))}
+
+
 # Serve the scholarly landing page (site/) so it's reachable from the webapp
 # without a second server. In dev the Vite proxy forwards /showcase here;
 # mounted before the catch-all "/" below so it wins for /showcase paths.
