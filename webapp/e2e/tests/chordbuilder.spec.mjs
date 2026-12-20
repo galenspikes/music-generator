@@ -1,26 +1,26 @@
 // Music Generator — Copyright (c) 2026 Galen Spikes. MIT License.
 // ChordBuilder (/chordbuilder/), running its engine in the browser.
-import { bootApp, expect, test } from "./fixtures.mjs";
+import { bootApp, expect, FONT, test } from "./fixtures.mjs";
 
 const statusLine = (page) => page.getByText(/\d+ chords? · /).first();
 const button = (within, name) => within.getByRole("button", { name, exact: true });
 const card = (page, n) => page.locator(".chord-card:not(.group-card)").nth(n);
 
-/** Count the notes that start, and answer requests for sounds with `sounds.serve`:
- *  wait for the promise it returns, then load them, or fail if it's false. */
+/** Count what starts to sound, and answer the request for the SoundFont with `sounds.serve`:
+ *  wait for the promise it returns, then load it, or fail if it's false. */
 async function watchSounds(page) {
-  const sounds = { serve: async () => true, started: () => page.evaluate(() => window.notes) };
+  const sounds = { serve: async () => true, started: () => page.evaluate(() => window.starts),
+                   notes: () => page.locator("song-player").evaluate((el) => el.notes) };
   await page.addInitScript(() => {
-    window.notes = 0;
+    window.starts = 0;
     const start = AudioBufferSourceNode.prototype.start;
     AudioBufferSourceNode.prototype.start = function (...args) {
-      window.notes += 1;
+      window.starts += 1;
       return start.apply(this, args);
     };
   });
-  // The context's route, not the page's: ChordBuilder's service worker asks for them.
-  // (A failure is a 203: not cached, like a real one, and no error in the console.)
-  await page.context().route(/midi-js-soundfonts.*-(ogg|mp3)\.js/, async (route) =>
+  // (A failure is a 203: no error in the console.)
+  await page.context().route(FONT, async (route) =>
     (await sounds.serve()) ? route.continue() : route.fulfill({ status: 203, body: "not a sound" }));
   return sounds;
 }
@@ -188,24 +188,24 @@ test.describe("ChordBuilder", () => {
 
   test("Stop stops everything, also while the sounds load", async ({ page }) => {
     const sounds = await watchSounds(page);
+    const release = hold(sounds);
     await bootApp(page, "/chordbuilder/");
     await button(page, "+ Chord").click();
     await button(card(page, 0), "Arp").click();
     const play = button(card(page, 0), "Play chord");
     const stop = button(page, "■ Stop");
 
-    let release = hold(sounds);
     await play.click();
+    await expect(page.locator(".builder-note")).toContainText("loading sounds");
     await stop.click();
+    await expect(page.locator(".builder-note")).toHaveCount(0);
     release();
     await page.waitForTimeout(2000); // the sounds load, and stay quiet
     expect(await sounds.started()).toBe(0);
 
-    release = hold(sounds); // another instrument's sounds
     await page.locator(".instrument-select").selectOption("electric_piano_1");
     await play.click();
     await play.click();
-    release();
     await expect.poll(sounds.started).toBeGreaterThan(0);
     await stop.click();
     await expectSilence(page, sounds);
@@ -232,7 +232,7 @@ test.describe("ChordBuilder", () => {
     await button(page, "+ Chord").click();
     await expect(statusLine(page)).toContainText("1 chord");
     await button(page, "▸ Play").click();
-    await expect(page.locator(".builder-err")).toContainText("Couldn't load the Grand Piano sounds");
+    await expect(page.locator(".builder-err")).toContainText("Couldn't load the sounds");
     await expect(page.locator(".monitor-idle")).toBeVisible(); // not shown as playing
 
     sounds.serve = async () => true;
@@ -250,11 +250,47 @@ test.describe("ChordBuilder", () => {
     for (const [i, label] of ["Cmaj", "Amin/G", "Fmaj"].entries())
       await expect(card(page, i).locator(".card-chord-label")).toHaveText(label);
     await button(card(page, 0), "Play chord").click();
-    await expect.poll(sounds.started).toBe(3);
+    await expect.poll(sounds.started).toBeGreaterThan(0);
+    expect((await sounds.notes()).map((n) => n.pitch)).toEqual([60, 64, 67]);
 
     await card(page, 0).locator(".chip-recipe").click(); // and there's no choosing "none"
     await expect(page.locator(".recipe-card-btn").first()).toBeVisible();
     await expect(page.getByText("bare")).toHaveCount(0);
+  });
+
+  test("each way of playing lasts as long as it should, and Live has no gap", async ({ page }) => {
+    const sounds = await watchSounds(page);
+    await page.addInitScript(() => {
+      localStorage.setItem("chords_draft_v1", JSON.stringify({ keys: "C::maj7*2, D::min", bpm: 120,
+        modes: ["strike", "arpeggio"] }));
+      localStorage.setItem("chords_instrument_v1", "string_ensemble_1");
+    });
+    await bootApp(page, "/chordbuilder/");
+    await expect(statusLine(page)).toContainText("3 chords");
+    await button(page, "▸ Play").click();
+    await expect.poll(sounds.started).toBeGreaterThan(0);
+    // Two beats at 120 is a second: two short hits, then one note after another.
+    const times = (await sounds.notes()).map((n) => [n.pitch, n.start, +n.end.toFixed(3)]);
+    expect(times).toEqual([
+      ...[60, 64, 67, 71].map((p) => [p, 0, 0.9]), ...[60, 64, 67, 71].map((p) => [p, 1, 1.9]),
+      [62, 2, 2.15], [65, 2.15, 2.3], [69, 2.3, 3]]);
+    await expect(page.locator(".monitor-idle")).toBeVisible({ timeout: 6000 }); // it ends by itself
+
+    await button(card(page, 0), "Sustain").click();
+    await button(card(page, 0), "Play chord").click();
+    const player = page.locator("song-player");
+    const at = () => player.evaluate((el) => (el.playing ? el.currentTime : -1));
+    await expect.poll(at).toBeGreaterThan(4); // until it's stopped
+    await button(page, "■ Stop").click();
+    expect(await at()).toBe(-1);
+
+    await button(page, "● Live").click();
+    const seen = [];
+    for (let i = 0; i < 45; i += 1) { seen.push(await at()); await page.waitForTimeout(100); }
+    expect(Math.max(...seen)).toBeLessThanOrEqual(3);
+    const playing = seen.slice(seen.findIndex((t) => t > 0));
+    expect(Math.min(...playing)).toBeGreaterThanOrEqual(0); // never stopped
+    expect(playing.some((t, i) => i && t < playing[i - 1])).toBe(true); // and came round again
   });
 
   test("a progression keeps how each chord plays", async ({ page }) => {

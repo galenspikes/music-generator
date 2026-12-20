@@ -35,7 +35,7 @@ the apps.
 
 ## Easy to get wrong
 
-- `html-midi-player`'s `start()` silently does nothing until its `load` event.
+- `<song-player>`'s `start()` does nothing until it `canPlay`; use `startWhenReady()`.
   `site/story.js` waits for it.
 - Playwright looks inside components: `.play` also finds the MIDI player's own button.
 - Opened as a file, a page can't load its sounds ("Failed to fetch"). To try them, run

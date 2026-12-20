@@ -17,6 +17,9 @@ export const test = base.extend({
 
 export { expect };
 
+/** The request for the default SoundFont, to hold back or answer with something else. */
+export const FONT = "**/app/sound/MuseScore_General.sf3";
+
 /** Open an app and wait for the engine splash to appear and go away. */
 export async function bootApp(page, path) {
   await page.goto(path);

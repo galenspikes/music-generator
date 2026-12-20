@@ -45,27 +45,14 @@ export default defineConfig(({ mode }) => {
           ],
         },
         workbox: {
-          // Only precache this app's own build output; API responses and
-          // soundfont samples are handled by the runtime routes below.
+          // Only precache this app's own build output; API responses are
+          // handled by the runtime routes below.
           globPatterns: ["**/*.{js,css,html,svg,png,ico}"],
           runtimeCaching: [
             {
               urlPattern: /\/api\/(vocab|recipes)$/,
               handler: "StaleWhileRevalidate",
               options: { cacheName: "chords-catalogue" },
-            },
-            {
-              // The soundfont sample host smplr's Soundfont() instrument fetches
-              // from (see webapp/shared: audio.js) — cache aggressively so the
-              // instrument works offline after first load.
-              urlPattern: ({ url }) =>
-                url.hostname === "gleitz.github.io" || url.hostname === "goldst.dev",
-              handler: "CacheFirst",
-              options: {
-                cacheName: "chords-soundfont-samples",
-                expiration: { maxEntries: 300, maxAgeSeconds: 60 * 60 * 24 * 30 },
-                cacheableResponse: { statuses: [0, 200] },
-              },
             },
           ],
         },
@@ -82,6 +69,7 @@ export default defineConfig(({ mode }) => {
       proxy: {
         "/api": "http://127.0.0.1:8753",
         "/showcase": "http://127.0.0.1:8753",
+        "/sound/": "http://127.0.0.1:8753", // from the instrument's last `npm run build`
       },
     },
     worker: { format: "es" },

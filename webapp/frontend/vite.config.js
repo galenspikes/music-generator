@@ -29,5 +29,14 @@ export default defineConfig(({ mode }) => ({
       "/soundfonts": "http://127.0.0.1:8753",
     },
   },
-  build: { outDir: mode === "browser" ? "dist-browser" : "dist" },
+  build: {
+    outDir: mode === "browser" ? "dist-browser" : "dist",
+    rolldownOptions: {
+      // The player by itself, for the home page (site/story.js) to import.
+      input: { index: "index.html", player: path.resolve(__dirname, "../shared/sound/player.js") },
+      preserveEntrySignatures: "exports-only",
+      output: { entryFileNames: (entry) =>
+        (entry.name === "player" ? "sound/player.js" : "assets/[name]-[hash].js") },
+    },
+  },
 }));

@@ -19,7 +19,7 @@ mkdirSync(folder, { recursive: true });
 const measure = () => {
   const seen = (e) => e.checkVisibility() && e.getBoundingClientRect().width > 0;
   const top = (e) => e.getBoundingClientRect().top;
-  const first = [...document.querySelectorAll("button, midi-player, audio")].find(seen);
+  const first = [...document.querySelectorAll("button, song-player, audio")].find(seen);
   const links = [...document.querySelectorAll("a[href]")].filter(seen);
   return {
     words: (document.body.innerText.match(/\S+/g) || []).length,
