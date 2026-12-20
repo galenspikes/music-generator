@@ -17,7 +17,7 @@ extra_javascript:
 
 # Published to GitHub Pages under /docs/ by .github/workflows/pages.yml, which
 # builds into a staging dir. site_dir here is deliberately NOT "site" (that's the
-# static showcase) so a local `mkdocs build` can't clobber the showcase.
+# home page) so a local `mkdocs build` can't clobber it.
 docs_dir: docs
 site_dir: _site_docs
 
@@ -54,13 +54,13 @@ markdown_extensions:
   - pymdownx.inlinehilite
   - pymdownx.details
 
-# The showcase, live instrument, and repo — same wayfinding set as the other
+# The home page, live instrument, and repo — same wayfinding set as the other
 # surfaces (see docs/design-notes/ecosystem-navigation-plan.md).
 extra:
   social:
     - icon: fontawesome/solid/house
       link: https://galenspikes.github.io/music-generator/
-      name: Showcase
+      name: Home page
     - icon: fontawesome/solid/play
       link: https://galenspikes.github.io/music-generator/app/
       name: Live instrument

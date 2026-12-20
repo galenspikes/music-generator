@@ -137,8 +137,8 @@ Run each from the repository root as a module (`python -m tools.<name>`).
   form, interval-class vector, Forte number, consonance rating, character flags
   (symmetry, quartal, whole-tone/octatonic subsets). Only the reference
   generator uses it.
-- **`render_gallery`** — batch-renders the curated demo set (`songs/*.yml` +
-  the `tools/song_cookbook.py` presets) to `site/assets/midi/`. Run via `make gallery`.
+- **`render_story`** — renders the music on the home page to `site/assets/midi/`.
+  Run via `make story`.
 
 ### Web instrument
 - **`webapp/frontend/`** (React + Vite) — the instrument UI. `App.jsx` only
@@ -197,7 +197,7 @@ engine        composition ──► chord_tokens, voicing    events ──► mi
                               ▼                                    ▼
 base              notes, instruments, recipes, paths ──────────► errors, suggest
 
-tools/        chord_reference ──► pcset        render_gallery ──► song_cookbook
+tools/        chord_reference ──► pcset        render_story        song_cookbook
               (imported by nothing outside tools/)
 ```
 

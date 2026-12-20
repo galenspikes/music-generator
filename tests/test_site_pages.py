@@ -1,11 +1,14 @@
 # Music Generator — Copyright (c) 2026 Galen Spikes. MIT License.
 """What search engines and link previews get from each public page."""
 
+import json
 import pathlib
 import re
 import struct
 
 import pytest
+
+from library.chord_recipes import CHORD_RECIPES
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 BASE = "https://galenspikes.github.io/music-generator/"
@@ -51,6 +54,25 @@ def test_page_counts_visits_and_says_so(source):
     assert "visits.js" in page
     workflow = (ROOT / ".github/workflows/pages.yml").read_text(encoding="utf-8")
     assert "cp webapp/shared/visits.js _public/" in workflow
+
+
+@pytest.mark.parametrize("page", ["index.html", "chords.html"])
+def test_page_links_to_and_plays_files_that_exist(page):
+    html = (ROOT / "site" / page).read_text(encoding="utf-8")
+    # chords.html#maj7 and the like are the page's own business; visits.js is put there by pages.yml
+    local = {ref.split("#")[0] for ref in re.findall(r'(?:href|src)="(?!https?:|#)([^"{]+)"', html)}
+    assert [ref for ref in sorted(local - {"visits.js"}) if not (ROOT / "site" / ref).is_file()] == []
+    docs = set(re.findall(rf'href="{BASE}docs/([^"#]*)', html))
+    missing = [d for d in sorted(docs) if d and not any(
+        (ROOT / "docs" / source).is_file() for source in (f"{d.rstrip('/')}.md", f"{d}index.md"))]
+    assert missing == []
+
+
+def test_the_home_page_counts_right():
+    page = (ROOT / "site/index.html").read_text(encoding="utf-8")
+    grooves = json.loads((ROOT / "library/percussion_library.json").read_text(encoding="utf-8"))["groups"]
+    assert f"{len(CHORD_RECIPES)} kinds of chord" in page
+    assert f"one of {len(grooves)} grooves" in page
 
 
 def test_the_sitemap_lists_every_page():

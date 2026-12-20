@@ -22,8 +22,8 @@ kept deliberately separate so each page does exactly one job:
 
 ## Start here
 
-- **Just want to hear it?** → run `make demo` (plays the flagship, *Kiss On My
-  List*) or open the browser [demo gallery](https://galenspikes.github.io/music-generator/).
+- **Just want to hear it?** → press play on the
+  [home page](https://galenspikes.github.io/music-generator/), or run `make demo` (*Kiss On My List*).
   The whole demo library — songs and capability presets — is documented in
   [Explore the demo library](how-to/explore-the-demo-library.md).
 - **New here?** → [Tutorial 1: Your first groove](tutorials/01-first-groove.md)
