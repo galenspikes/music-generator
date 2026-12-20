@@ -15,7 +15,8 @@ FastAPI in `webapp/`). The public deploy is the **browser build** on GitHub Page
 pure-Python or ship with Pyodide; the CI `browser-build` job checks this.
 
 ## Where things are written down
-- **`.claude/rules/`**: how we work, which musical decisions are the user's, and (when
+- **`.claude/rules/`**: how we work, which musical decisions are the user's, that everything
+  sounds the same everywhere, and (when
   you touch those files) the engine, web app and public page rules. They load by themselves.
 - **`.claude/skills/`**: `fix-to-pr` (a queue item to an open PR), `test-everything`,
   `hear-change` (before/after audio page), `write-music` (sketches to choose from),

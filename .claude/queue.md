@@ -3,13 +3,16 @@
 Top first, one small PR each. The `fix-to-pr` skill takes items from here; a PR removes
 its own item and adds what it finds. Everything listed was reproduced unless it says not.
 
-1. **The instrument misplays the mix.** Found when Leaving Home sounded different there. The
-   notes, tempos and instruments are right, but the player (`html-midi-player`):
-   - ignores volume, pan and reverb, so `mix` and `pan_spread` do nothing in it. At the far
-     point the drums are 3 dB over the strings instead of 7 dB under.
-   - lets every sample die after 3 seconds, so held notes fade out: the home chord, the last D.
-   - uses other samples than the audio renders.
-   Needs a plan: a SoundFont synth in the browser, and a SoundFont the site may host.
+1. **Everything sounds the same everywhere** (`.claude/rules/one-sound.md`). Plan approved. Today
+   there are five ways of making sound, and no two match. In order, one PR each:
+   - **The instrument.** Its player ignores volume, pan and reverb, and its samples die after
+     3 seconds: in Leaving Home's far point the drums are 3 dB over the strings instead of 7 dB
+     under. Replace it with FluidSynth in the browser, and MuseScore General (MIT) as the
+     default. "Open a SoundFont…" takes a file from your computer, remembered in the browser
+     and never uploaded; run locally, the picker lists `SoundFonts/`.
+   - **Renders and sketches:** `./play_music`, `hear-change` (its own loudness) and the
+     built-in synth behind `POST /api/audio`. Then the test that compares them.
+   - **ChordBuilder** (`smplr`) and **the home page** (`html-midi-player`).
 2. **The rest of how it explains itself.** The home page now tells the story. Still to do:
    - A page listing everything it does, one click from the home page (38 features; plan first).
    - "Explanation" in the docs doesn't list the page on home and stasis, and the docs' front

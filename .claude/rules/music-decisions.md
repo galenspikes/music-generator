@@ -5,8 +5,8 @@ Bring these as options and wait for the choice. Don't settle them in code:
 - **Anything that changes how an existing song, preset or groove sounds, bug fixes
   included.** Give a before and after to hear first (the `hear-change` skill).
 - **The user's last yes to a song or a sound is given in the web instrument,** where everyone
-  else hears it. The pages `hear-change` makes are for sketches: they use FluidSynth and
-  a SoundFont the site doesn't have. Say which of the two the user is listening to.
+  else hears it. Until everything sounds the same (`one-sound.md`), say which version the
+  user is listening to.
 - **Default and preset values:** the home sound (`musicgen/ground.py`), the feels (`tight`,
   `laidback`, `swing`, `funk`), the starter patches, how strong an effect is by default.
 - **Songs and grooves** in `songs/` and `library/`: don't add, remove or rewrite
