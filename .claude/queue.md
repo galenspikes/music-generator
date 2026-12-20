@@ -27,8 +27,7 @@ below marked *(rebuild X)* are closed by that rebuild, not fixed on their own.
    progression, chords, chord order and chord interrupters. Also a bass step, bass lock or
    counterpoint setting without the style it needs, a fill rate without fills, and a bass
    or voice style with dense voicing, and a song section's `instrument` under `voices`. The web app greys out the ones for songs.
-6. *(rebuild A)* **Small, command line:** no "did you mean" for `--keys-preset` or the flags with fixed
-   choices.
+6. *(rebuild A)* **Small, command line:** no "did you mean" for the flags with fixed choices.
 7. *(rebuild D)* **Small, web app:** the strip of bars above the piano roll has a fixed width, so on a wide
    screen it ends halfway and the music looks shorter than it is. Under the roll, a song's
    lead is called "ch4" (open Leaving Home).

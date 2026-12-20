@@ -76,7 +76,6 @@ def test_vamp_equal_to_keys_is_fine():
     {"keys": "F::maj7"},
     {"random_roots": True},
     {"full_progression": True},
-    {"keys_preset": "anything"},
     {"song": "tests/songs/tune.yml"},
 ])
 def test_vamp_conflicts_are_rejected(extra):

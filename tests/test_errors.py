@@ -125,7 +125,6 @@ class TestClassifyException:
             errors.InvalidBassError: ("invalid_chord", "ERR_CHORD_003"),
             errors.InvalidDrumLetterError: ("invalid_drum", "ERR_PERC_001"),
             errors.InvalidDurationError: ("invalid_duration", "ERR_DUR_001"),
-            errors.InvalidPresetError: ("invalid_preset", "ERR_PRESET_001"),
             errors.InvalidRepetitionError: ("invalid_syntax", "ERR_SYNTAX_001"),
             errors.EmptyTokenError: ("invalid_syntax", "ERR_SYNTAX_002"),
         }
@@ -147,7 +146,6 @@ class TestClassifyMessage:
         ("Unknown drum letter '1' in token 'q1'", "invalid_drum", "ERR_PERC_001"),
         ("Bad duration in token '2b'", "invalid_duration", "ERR_DUR_001"),
         ("Incomplete token 'q'", "invalid_duration", "ERR_DUR_001"),
-        ("Unknown keys preset 'nope'", "invalid_preset", "ERR_PRESET_001"),
         ("Bad repetition *N", "invalid_syntax", "ERR_SYNTAX_001"),
         ("Empty token", "invalid_syntax", "ERR_SYNTAX_002"),
         ("Empty chain in '[]*2'", "invalid_syntax", "ERR_SYNTAX_002"),
@@ -208,12 +206,6 @@ class TestApiSurfacesTypedClassification:
         assert ei.value.error_type == "invalid_chord"
         assert ei.value.code == "ERR_CHORD_001"
         assert ei.value.suggestion
-
-    def test_generate_unknown_preset(self):
-        with pytest.raises(generation_errors.GenerationError) as ei:
-            api.generate({"keys_preset": "no-such-preset", "seconds": 4})
-        assert ei.value.error_type == "invalid_preset"
-        assert ei.value.code == "ERR_PRESET_001"
 
     def test_parse_keys_uses_typed_classification(self):
         res = token_inspect.parse_keys("C, ZZ, G")

@@ -132,8 +132,6 @@ music-generator/
   mappings, and style-specific patterns.
 - `library/chord_recipes.py`: custom chord definitions, extended harmony, and
   inversion support.
-- `library/keys_presets.json`: pre-configured key progressions, circle-of-fifths
-  sequences, and modal progressions.
 
 ## Development
 

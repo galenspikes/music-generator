@@ -21,7 +21,6 @@ message-pattern matching in `generation_errors.classify_error()`.
 | `ERR_CHORD_003` | `invalid_chord` | `InvalidBassError` | Slash chord with a missing or unparseable bass note. | Shows the `C::maj7/G` form. |
 | `ERR_PERC_001` | `invalid_drum` | `InvalidDrumLetterError` | A percussion letter not in the active drum map. | Lists the valid drum letters from the active map. |
 | `ERR_DUR_001` | `invalid_duration` | `InvalidDurationError` | A rhythm token with a missing/unknown duration letter, or nothing after it. | Explains the `<duration><letters>` token shape. |
-| `ERR_PRESET_001` | `invalid_preset` | `InvalidPresetError` | Unknown keys-preset name. | Check the spelling. |
 | `ERR_SYNTAX_001` | `invalid_syntax` | `InvalidRepetitionError` | Malformed `*N` repetition or `[...]*N` chain. | Shows the `C*4` / `[C, G]*2` forms. |
 | `ERR_SYNTAX_002` | `invalid_syntax` | `EmptyTokenError` | A token came out empty (stray comma, dangling `:`). | Look for the stray separator. |
 | `ERR_SYNTAX_000` | `invalid_syntax` | `TokenSyntaxError` (base) | Any other DSL parse error (bad inversion, too many `:` sections, an unknown drum modifier, a bad melody or chord-interrupter token, …). | Points at the token grammar doc. |

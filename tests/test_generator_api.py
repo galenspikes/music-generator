@@ -249,7 +249,7 @@ class TestGenerateSong:
     # ...and a different value for every control.
     CHANGES = {
         "keys": "D::min7", "random_roots": True, "full_progression": True,
-        "keys_preset": "modal_g_eb_gm_long", "chords": ["quartal"], "chords_order": "random",
+        "chords": ["quartal"], "chords_order": "random",
         "instrument": "organ", "voice_instrument": ["bass=organ"], "bass_style": "root",
         "bass_step": 0.25, "bass_lock_kick": True, "bpm": 90, "chord_len": "h",
         "chord_interrupters": ["sr,sc"], "satb_style": "block", "voicing": "dense",
@@ -281,7 +281,6 @@ class TestGenerateErrors:
         ({"keys": "C::definitely_not_a_recipe"}, "invalid_recipe", "ERR_CHORD_002"),
         ({"keys": "C", "perc_main": "q9"}, "invalid_drum", "ERR_PERC_001"),
         ({"keys": "C", "voice_instrument": ["nonsense"]}, "invalid_argument", "ERR_ARG_003"),
-        ({"keys_preset": "no-such-preset"}, "invalid_preset", "ERR_PRESET_001"),
         ({"song": "songs/no-such-song.yml"}, "invalid_song", "ERR_SONG_003"),
         ({"song_yaml": "sections: ["}, "invalid_song", "ERR_SONG_002"),
         ({"keys": "C", "perc_main": "qb[loud]"}, "invalid_syntax", "ERR_SYNTAX_000"),

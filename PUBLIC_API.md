@@ -40,7 +40,7 @@ files under `output/` are touched. Import each name from its module.
 The exception hierarchy parsers raise; all subclass `ValueError`.
 `TokenSyntaxError` plus `InvalidKeyError`, `InvalidRecipeError`,
 `InvalidBassError`, `InvalidDrumLetterError`, `InvalidDurationError`,
-`InvalidPresetError`, `InvalidRepetitionError`, `EmptyTokenError` — each
+`InvalidRepetitionError`, `EmptyTokenError` — each
 carries a stable `error_type` and `code` class attribute.
 
 ## The DSL parsers (stable)
@@ -72,7 +72,7 @@ explicit context passing — expect keyword-only *additions*:
 - `groove.groove_spec(args)`
 - `settings.SETTINGS`, `clamp_settings(args)`
 - `params.build_parser()`, `apply_vamp(args, is_set)`,
-  `apply_arg_normalization(args)`, `resolve_keys_preset(args)`,
+  `apply_arg_normalization(args)`,
   `song_overrides_from_args(args, include)`, `args_from_song_defaults(defaults)`
 - `arrangement.resolve_defaults(raw)`, `arrangement.load_spec(path, ...)`,
   `arrangement.build_midi(spec)`, `arrangement.render(spec, out)`
