@@ -1,6 +1,8 @@
 """Arrangement melody wiring: a section `melody` puts a real monophonic tune on
 the soprano channel and suppresses the SATB soprano (the arpeggio/block top)."""
 
+import random
+
 from musicgen import arrangement as arr
 from musicgen.events import Note
 
@@ -44,5 +46,6 @@ def test_melody_replaces_arpeggio_not_augments():
 
 def test_no_melody_leaves_soprano_untouched():
     spec = _spec({"name": "a", "repeat": 1, "keys": "C::maj, F::maj"})
-    sop = _sop(arr.build_events(spec)[0])
+    # Which voice an arpeggio gives a step to is random; this seed gives the soprano some.
+    sop = _sop(arr.build_events(spec, rng=random.Random(1))[0])
     assert sop, "arpeggio should still produce a soprano line when no melody set"

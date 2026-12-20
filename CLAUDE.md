@@ -19,7 +19,8 @@ pure-Python or ship with Pyodide; the CI `browser-build` job checks this.
   you touch those files) the engine, web app and public page rules. They load by themselves.
 - **`.claude/skills/`**: `fix-to-pr` (a queue item to an open PR), `test-everything`,
   `hear-change` (before/after audio page), `write-music` (sketches to choose from),
-  `audit` (find and rank, fix nothing), `redesign-page` (measure, two sketches, build the pick).
+  `audit` (find and rank, fix nothing), `redesign-page` (measure, two sketches, build the pick),
+  and the theory: `harmony`, `voice-leading`, `post-tonal`.
 - **`.claude/queue.md`**: what to work on next.
 - **`docs/index.md`** is the map of the docs ([Diátaxis](https://diataxis.fr/) layout):
   - `docs/explanation/architecture.md`: module map, layers, data flow. *Read first to
