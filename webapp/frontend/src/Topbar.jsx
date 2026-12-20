@@ -1,11 +1,10 @@
 // Music Generator — Copyright (c) 2026 Galen Spikes. MIT License.
-import React from "react";
+import React, { useRef } from "react";
 import { Slider } from "./controls.jsx";
-import { SOUND_BANKS } from "./hooks/useSoundBank.js";
 
-/** The header: brand, site links, and the transport (tempo, sound bank, new
+/** The header: brand, site links, and the transport (tempo, SoundFont, new
  *  take, the status lamp, help). */
-export default function Topbar({ bpm, onBpmChange, soundBank, onNewTake, status, elapsed, onHelp }) {
+export default function Topbar({ bpm, onBpmChange, soundFont, onNewTake, status, elapsed, onHelp }) {
   return (
     <header className="topbar">
       <div className="brand">
@@ -29,7 +28,7 @@ export default function Topbar({ bpm, onBpmChange, soundBank, onNewTake, status,
           <span className="transport-bpm-label">BPM</span>
           <Slider value={bpm} min={40} max={300} step={1} onChange={onBpmChange} />
         </div>
-        <SoundBankPicker soundBank={soundBank} />
+        <SoundFontPicker {...soundFont} />
         <button className="run" title="reroll the seed for a fresh variation" onClick={onNewTake}>
           ⚄ new take
         </button>
@@ -49,30 +48,25 @@ export default function Topbar({ bpm, onBpmChange, soundBank, onNewTake, status,
   );
 }
 
-/* Which sound bank the browser plays through. Only two public banks exist in
-   the format the player can load; a custom-URL field covers anyone hosting
-   their own. */
-function SoundBankPicker({ soundBank }) {
-  const { bank, setBank, customUrl, setCustomUrl } = soundBank;
-  const current = SOUND_BANKS.find((b) => b.id === bank);
+/* The SoundFont everything plays through. One opened from this computer stays in
+   this browser until it's removed. */
+function SoundFontPicker({ fonts, font, pick, open, forget }) {
+  const fileRef = useRef(null);
   return (
-    <div className="soundbank">
-      <select className="dropdown soundbank-select" value={bank}
-        onChange={(e) => setBank(e.target.value)} title="Sound bank (browser playback)">
-        {SOUND_BANKS.map((b) => <option key={b.id} value={b.id}>{b.label}</option>)}
-        <option value="custom">Custom URL…</option>
+    <div className="soundfont">
+      <select className="dropdown soundfont-select" value={font.id} title="SoundFont: the sounds it plays with"
+        onChange={(e) => {
+          if (e.target.value === "open") fileRef.current.click();
+          else pick(fonts.find((f) => f.id === e.target.value));
+        }}>
+        {fonts.map((f) => <option key={f.id} value={f.id}>{f.label}</option>)}
+        <option value="open">Open a SoundFont…</option>
       </select>
-      {bank === "custom" && (
-        <input
-          className="textfield mono soundbank-url"
-          placeholder="https://.../soundfont-dir"
-          value={customUrl}
-          onChange={(e) => setCustomUrl(e.target.value)}
-        />
-      )}
-      {current?.note && (
-        <span className="info soundbank-note" data-tip={current.note} tabIndex={0}
-          role="button" aria-label={current.note}>⚠</span>
+      <input ref={fileRef} type="file" accept=".sf2,.sf3" hidden aria-label="SoundFont file"
+        onChange={(e) => { if (e.target.files[0]) open(e.target.files[0]); e.target.value = ""; }} />
+      {font.id.startsWith("opened:") && (
+        <button className="soundfont-forget" title={`Remove ${font.label} from this browser`}
+          aria-label={`remove ${font.label}`} onClick={() => forget(font)}>×</button>
       )}
     </div>
   );

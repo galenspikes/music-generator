@@ -344,3 +344,12 @@ def test_list_songs_reads_block_scalar_description(tmp_path, monkeypatch):
     assert by_name["folded"]["description"] == (
         "First line of the description, continued on a second line.")
     assert by_name["broken"]["title"] == "broken"  # still listed, by filename
+
+
+def test_soundfonts_lists_the_folder(tmp_path, monkeypatch):
+    for name in ("b.sf3", "a.sf2", "notes.txt"):
+        (tmp_path / name).write_bytes(b"")
+    monkeypatch.setattr("app._SOUNDFONTS", tmp_path)
+    assert client.get("/api/soundfonts").json() == {"soundfonts": ["a.sf2", "b.sf3"]}
+    monkeypatch.setattr("app._SOUNDFONTS", tmp_path / "none")  # as on the public site
+    assert client.get("/api/soundfonts").json() == {"soundfonts": []}

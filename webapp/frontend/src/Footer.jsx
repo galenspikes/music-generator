@@ -15,7 +15,9 @@ export default function Footer({ paramCount }) {
         <a href={TELL_ME_URL} target="_blank" rel="noreferrer">tell me what you made</a>
       </div>
       <div className="credit-sub">
-        in-process seam · {paramCount} parameters · browser-MIDI preview
+        in-process seam · {paramCount} parameters · sounds:{" "}
+        <a href="sound/LICENSE.MuseScore_General.md" target="_blank" rel="noreferrer">MuseScore General</a>, played by{" "}
+        <a href="sound/LICENSE.fluidsynth.txt" target="_blank" rel="noreferrer">FluidSynth</a>
       </div>
       <div className="counted">{WHAT_IS_COUNTED}</div>
     </footer>

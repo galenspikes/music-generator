@@ -57,6 +57,10 @@ jobs:
           cache-dependency-path: webapp/*/package-lock.json
       - name: Install docs dependencies
         run: pip install -r requirements-docs.txt
+      - uses: actions/cache@v5
+        with: # the default SoundFont, or the build downloads it (40 MB)
+          path: SoundFonts
+          key: soundfont-${{ hashFiles('webapp/shared/sound/build_sound.py') }}
       - name: Build the in-browser apps (web instrument, ChordBuilder)
         run: |
           for app in frontend chords-frontend; do

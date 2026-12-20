@@ -1,0 +1,117 @@
+// Music Generator — Copyright (c) 2026 Galen Spikes. MIT License.
+// FluidSynth in a worker: the synth ./play_music renders with, so a song sounds
+// the same here. A classic worker, copied as it is by build_sound.py, because
+// libfluidsynth can't be imported or bundled.
+/* global importScripts, Module, FS */
+const started = new Promise((resolve) => {
+  self.Module = {
+    onRuntimeInitialized: resolve,
+    // It mentions every file function this build leaves out. They aren't missed.
+    printErr: (line) => { if (!line.includes("is a stub")) console.warn(line); },
+  };
+});
+importScripts("libfluidsynth.js");
+
+const RATE = 44100;
+const GAIN = 0.5;
+const CHUNK = 64 * 1378; // two seconds, in the blocks of 64 it works in
+const TAIL = 2; // at most this many chunks after the last note, for the room to fade
+const FONT = "/font";
+const PLAYING = 1; // FLUID_PLAYER_PLAYING
+
+let synth = null; // { synth, settings }, with the SoundFont in it
+const newest = new Map(); // the last take each player asked for
+let queue = Promise.resolve(); // there is one synth: one thing at a time
+
+const pause = () => new Promise((resolve) => setTimeout(resolve)); // lets messages in
+
+/** A file's bytes, kept for the next visit. Reports how much is in. */
+async function download(url, id) {
+  const cache = await caches.open("soundfonts").catch(() => null); // not on every http page
+  const kept = await cache?.match(url);
+  if (kept) return kept.arrayBuffer();
+  const answer = await fetch(url);
+  if (!answer.ok) throw new Error(`HTTP ${answer.status}`);
+  const total = Number(answer.headers.get("content-length")) || 0;
+  const parts = [];
+  let size = 0;
+  for (const reader = answer.body.getReader(); ;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    parts.push(value);
+    size += value.length;
+    postMessage({ type: "font-progress", id, size, total });
+  }
+  const file = new Blob(parts);
+  await cache?.put(url, new Response(file)).catch(() => {}); // full: download it again next time
+  return file.arrayBuffer();
+}
+
+const call = (name, types, ...args) => Module.ccall(name, "number", types, args);
+
+function close({ synth: it, settings }) {
+  call("delete_fluid_synth", ["number"], it);
+  call("delete_fluid_settings", ["number"], settings);
+}
+
+/** A synth as ./play_music starts one, playing the SoundFont in FONT. */
+function open() {
+  const settings = call("new_fluid_settings", []);
+  const set = (kind, name, value) =>
+    call(`fluid_settings_set${kind}`, ["number", "string", "number"], settings, name, value);
+  set("num", "synth.sample-rate", RATE);
+  set("num", "synth.gain", GAIN);
+  set("int", "synth.dynamic-sample-loading", 1); // only the instruments that play
+  const it = { settings, synth: call("new_fluid_synth", ["number"], settings) };
+  if (call("fluid_synth_sfload", ["number", "string", "number"], it.synth, FONT, 1) >= 0) return it;
+  close(it);
+  throw new Error("this isn't a SoundFont it can read");
+}
+
+async function loadFont({ id, url, file }) {
+  await started;
+  const bytes = file ? await file.arrayBuffer() : await download(url, id);
+  if (synth) close(synth);
+  synth = null;
+  FS.writeFile(FONT, new Uint8Array(bytes), { canOwn: true });
+  synth = open();
+  postMessage({ type: "font-ready", id });
+}
+
+async function render({ player, take, midi }) {
+  const isNewest = () => newest.get(player) === take;
+  if (!synth || !isNewest()) return;
+  // A new synth for every take, so nothing of the last one is heard in it. The
+  // old one goes after, which keeps the instruments they share loaded.
+  const last = synth;
+  synth = open();
+  close(last);
+  const song = call("new_fluid_player", ["number"], synth.synth);
+  const bytes = new Uint8Array(midi);
+  call("fluid_player_add_mem", ["number", "array", "number"], song, bytes, bytes.length);
+  call("fluid_player_play", ["number"], song);
+  const out = call("malloc", ["number"], CHUNK * 8);
+  const side = (n) => new Float32Array(Module.HEAPF32.buffer, out + n * CHUNK * 4, CHUNK).slice();
+  for (let tail = 0; isNewest() && tail < TAIL; await pause()) {
+    if (call("fluid_player_get_status", ["number"], song) !== PLAYING) tail += 1;
+    call("fluid_synth_write_float", Array(8).fill("number"),
+      synth.synth, CHUNK, out, 0, 1, out, CHUNK, 1);
+    const [left, right] = [side(0), side(1)];
+    postMessage({ type: "audio", player, take, left, right }, [left.buffer, right.buffer]);
+  }
+  call("free", ["number"], out);
+  call("delete_fluid_player", ["number"], song);
+  if (isNewest()) postMessage({ type: "rendered", player, take });
+}
+
+self.onmessage = ({ data }) => {
+  if (data.type === "font") {
+    queue = queue.then(() => loadFont(data))
+      .catch((e) => postMessage({ type: "font-failed", id: data.id, error: String(e.message || e) }));
+  } else {
+    newest.set(data.player, data.take);
+    queue = queue.then(() => render(data))
+      .catch((e) => postMessage({ type: "render-failed", player: data.player, take: data.take,
+                                  error: String(e.message || e) }));
+  }
+};

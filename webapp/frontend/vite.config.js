@@ -25,6 +25,8 @@ export default defineConfig(({ mode }) => ({
     proxy: {
       "/api": "http://127.0.0.1:8753",
       "/showcase": "http://127.0.0.1:8753",
+      "/sound/": "http://127.0.0.1:8753", // from the last `npm run build`
+      "/soundfonts": "http://127.0.0.1:8753",
     },
   },
   build: { outDir: mode === "browser" ? "dist-browser" : "dist" },

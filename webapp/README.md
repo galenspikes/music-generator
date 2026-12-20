@@ -19,6 +19,11 @@ chord or percussion token, turn a knob, and hear it instantly.
   instant client-side soundfont playback, and a searchable, timestamped
   saved-progression library. Shares the same backend but is its own Vite
   project, mounted at `/chords`.
+- **`shared/sound/`** — how the instrument makes sound: FluidSynth, the synth
+  `./play_music` renders with, in a Web Worker (`synth-worker.js`). `<song-player>` plays a
+  MIDI file through it. `build_sound.py` adds FluidSynth and the default SoundFont,
+  MuseScore General, to a build; it downloads the SoundFont once into `SoundFonts/`.
+  A take renders in a few seconds and plays from memory, so **⤓ WAV** is what you hear.
 - **`shared/`** — a few fetch wrappers over the API, used by both frontends
   (`frontend/` and `chords-frontend/`) so the token/recipe contract lives in
   one place.

@@ -43,7 +43,7 @@ wait_until_ready() {
 needs_build() {
     [ -f webapp/frontend/dist/index.html ] || return 0
     [ -n "$(find webapp/frontend/src webapp/frontend/index.html \
-                 webapp/frontend/package.json \
+                 webapp/frontend/package.json webapp/shared \
                  -newer webapp/frontend/dist/index.html 2>/dev/null | head -1)" ]
 }
 
@@ -71,7 +71,7 @@ if [ ! -f venv/.deps-installed ] || [ requirements.txt -nt venv/.deps-installed 
     touch venv/.deps-installed
 fi
 command -v npm >/dev/null 2>&1 || die "npm not found — install Node.js first."
-if [ ! -d webapp/frontend/node_modules ]; then
+if [ ! -d webapp/frontend/node_modules/js-synthesizer ]; then
     say "Installing frontend dependencies…"
     ( cd webapp/frontend && npm install --silent )
 fi

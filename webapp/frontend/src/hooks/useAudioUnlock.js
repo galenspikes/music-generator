@@ -1,28 +1,13 @@
 // Music Generator — Copyright (c) 2026 Galen Spikes. MIT License.
 import { useEffect } from "react";
+import { unlock } from "@shared/sound/sound.js";
 
-/** Unlock Web Audio on the first user gesture. Browsers (and especially
- *  cross-origin iframes) start the shared AudioContext suspended; without an
- *  explicit resume the midi-player reports "playing" while the audio clock
- *  never advances, i.e. play does nothing. */
+/** Browsers start a page's audio suspended. Wake it on the first click or key, so
+ *  sounds that come a moment later (an instrument preview) are heard. */
 export function useAudioUnlock() {
   useEffect(() => {
-    const unlock = async () => {
-      try {
-        if (window.Tone) {
-          if (window.Tone.start) await window.Tone.start();
-          const ctx = window.Tone.getContext ? window.Tone.getContext().rawContext
-                                             : window.Tone.context;
-          if (ctx && ctx.state === "suspended" && ctx.resume) await ctx.resume();
-        }
-      } catch (_) { /* best-effort */ }
-    };
-    const opts = { capture: true };
-    window.addEventListener("pointerdown", unlock, opts);
-    window.addEventListener("keydown", unlock, opts);
-    return () => {
-      window.removeEventListener("pointerdown", unlock, opts);
-      window.removeEventListener("keydown", unlock, opts);
-    };
+    const events = ["pointerdown", "keydown"];
+    events.forEach((name) => window.addEventListener(name, unlock, { capture: true }));
+    return () => events.forEach((name) => window.removeEventListener(name, unlock, { capture: true }));
   }, []);
 }

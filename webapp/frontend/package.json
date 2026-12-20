@@ -5,11 +5,12 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "vite build",
-    "build:browser": "vite build --mode browser && python3 ../shared/browser-engine/build_engine.py dist-browser",
+    "build": "vite build && python3 ../shared/sound/build_sound.py dist",
+    "build:browser": "vite build --mode browser && python3 ../shared/browser-engine/build_engine.py dist-browser && python3 ../shared/sound/build_sound.py dist-browser",
     "preview": "vite preview"
   },
   "dependencies": {
+    "js-synthesizer": "1.13.0",
     "marked": "^18.4.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"

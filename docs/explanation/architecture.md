@@ -158,6 +158,9 @@ Run each from the repository root as a module (`python -m tools.<name>`).
   they read — not the CLI or the tools. User data (presets, saved songs)
   persists per device in IndexedDB. GitHub Pages serves this build at `/app/`
   and `/chordbuilder/`.
+- **`webapp/shared/sound/`** — the instrument's sound: FluidSynth in a Web Worker, with
+  MuseScore General or a SoundFont the user opens. The same synth as `render.py`, so a song
+  sounds the same in both. ChordBuilder and the home page don't use it yet.
 - **`webapp/chords-frontend/`** (React + Vite) — **ChordBuilder**, a separate,
   installable (PWA) instrument focused purely on chord progressions: a
   tap-driven builder (no typing tokens), per-chord Strike/Sustain/Arpeggio/Loop
