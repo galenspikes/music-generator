@@ -382,7 +382,10 @@ def render_html(catalog: dict, *, full_document: bool) -> str:
 
   <footer class="chd-foot"><div class="wrap">
     <span>Generated from the live catalogue &middot; <b>make chords</b> rebuilds it.</span>
-    <span><a href="index.html">&larr; Capricorn</a></span>
+    <span><a href="index.html">&larr; Capricorn</a> &middot;
+      <a href="https://github.com/galenspikes/music-generator/discussions/categories/show-and-tell">tell me what you made</a></span>
+    <span>The public site counts visits (country, browser and the site you came from) and whether
+      something was played, saved or downloaded. Never your music, titles or settings.</span>
   </div></footer>
 
 <script id="chd-data" type="application/json">{data_json}</script>
@@ -416,6 +419,7 @@ def render_html(catalog: dict, *, full_document: bool) -> str:
 </head>
 <body>
 {body}
+<script type="module" src="visits.js"></script>
 </body>
 </html>
 """

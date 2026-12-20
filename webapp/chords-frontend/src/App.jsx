@@ -10,6 +10,7 @@ import SaveDialog from "./SaveDialog.jsx";
 import Monitor from "./Monitor.jsx";
 import ChartStrip from "./ChartStrip.jsx";
 import { fetchRecipes } from "@shared/api.js";
+import { TELL_ME_URL, WHAT_IS_COUNTED, count } from "@shared/visits.js";
 import { saveProgression, listProgressions, nameExists } from "./progressionStore.js";
 import { INSTRUMENTS } from "./audio.js";
 import { blocksToKeys, blocksToModes, toBlocks } from "./tokenFormat.js";
@@ -178,6 +179,7 @@ export default function App() {
       { ...current, title, tags, tempo: bpm },
       { replace, copy: asNew }
     );
+    count("saved");
     setSaveOpen(false);
     setLoaded((l) => ({ ...l, title, tags }));
     setCurrentName(saved.name);
@@ -320,7 +322,9 @@ export default function App() {
         <a href="https://galenspikes.github.io/music-generator/chords.html" target="_blank" rel="noreferrer">
           chord reference
         </a>{" "}
-        · <a href="https://github.com/galenspikes/music-generator" target="_blank" rel="noreferrer">github</a>
+        · <a href="https://github.com/galenspikes/music-generator" target="_blank" rel="noreferrer">github</a> ·{" "}
+        <a href={TELL_ME_URL} target="_blank" rel="noreferrer">tell me what you made</a>
+        <p>{WHAT_IS_COUNTED}</p>
       </footer>
     </div>
   );

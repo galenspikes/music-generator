@@ -72,6 +72,19 @@ How it works (`shared/browser-engine/`):
 To try it locally, serve a `dist-browser/` folder with any static file server,
 for example `python3 -m http.server -d dist-browser`.
 
+## Counting visits
+
+The public site counts visits with [GoatCounter](https://www.goatcounter.com), at
+<https://capricorn.goatcounter.com>: the home page, the chord reference, the docs and
+both apps. In the apps it also counts that someone played, saved or downloaded a MIDI
+(ChordBuilder has no download), once each time the page is opened. `shared/visits.js` is
+everything that's sent: the page, the action and the address of the page that linked here.
+GoatCounter works out the country and the browser from the request. Any other copy sends
+nothing, whatever its address.
+
+To leave your own browser out, open
+<https://galenspikes.github.io/music-generator/#dont-count-me> once; `#count-me` undoes it.
+
 ## Browser tests
 
 `e2e/` drives both browser builds in Chromium with
@@ -86,7 +99,8 @@ song. Saving never takes the place of something else without asking, and neither
 app drops unsaved work without asking, the instrument also when its page is closed or
 reloaded. An emptied field goes back to its default, and
 a delete that fails says so. The drum grid shows the groove that plays, and a click on
-it changes one hit. ChordBuilder plays any group, stops when told
+it changes one hit. On the public address the apps count the page and the action and
+nothing else, and on any other address nothing. ChordBuilder plays any group, stops when told
 to, and keeps how each chord plays. Any page or console error fails the test. CI
 runs it in the `browser-build` job; on failure the report and traces are
 uploaded as the `playwright-report` artifact.
