@@ -1,5 +1,5 @@
 // Music Generator — Copyright (c) 2026 Galen Spikes. MIT License.
-// FluidSynth in a worker: the synth ./play_music renders with, so a song sounds
+// FluidSynth in a worker: the synth `music_generator.py --wav` renders with, so a song sounds
 // the same here. A classic worker, copied as it is by build_sound.py, because
 // libfluidsynth can't be imported or bundled.
 /* global importScripts, Module, FS */
@@ -19,7 +19,7 @@ const TAIL = 2; // at most this many chunks after the last note, for the room to
 const FONT = "/font";
 const PLAYING = 1; // FLUID_PLAYER_PLAYING
 
-let sound = null; // settings.json: what every synth here and in ./play_music is set to
+let sound = null; // settings.json: what every synth here and in sound.py is set to
 let synth = null; // { synth, settings }, with the SoundFont in it
 const newest = new Map(); // the last take each player asked for
 let queue = Promise.resolve(); // there is one synth: one thing at a time
@@ -52,7 +52,7 @@ function close({ synth: it, settings }) {
   call("delete_fluid_settings", ["number"], settings);
 }
 
-/** A synth as ./play_music starts one, playing the SoundFont in FONT. */
+/** A synth as sound.py starts one, playing the SoundFont in FONT. */
 function open() {
   const settings = call("new_fluid_settings", []);
   const faster = {

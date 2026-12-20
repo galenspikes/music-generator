@@ -90,7 +90,7 @@ CLI only and re-exports nothing.
 - `webapp/backend/app.py` HTTP routes — versioned by the frontend they
   serve, not by this contract (the JSON *shapes* come from the
   `results` value objects above, which are stable).
-- `render.py` and `tools/` internals — command-line tools; drive them via
+- `sound.py` and `tools/` internals — command-line tools; drive them via
   their command lines.
 - Module-global state (the active-drum-map cache, the recipe cache): use
   `set_active_drum_map` / `get_drum_map` rather than the cache variables —

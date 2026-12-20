@@ -33,7 +33,7 @@ real sections and make them **go somewhere**:
 ## 4. Render and master
 
 ```bash
-./play_music --save-wav \
+venv/bin/python music_generator.py --wav \
   --song songs/track_01.yml --out track_01 --normalize
 ```
 

@@ -2,7 +2,7 @@
 // What the instrument plays, measured on the audio itself (.claude/rules/one-sound.md).
 import { execFile } from "node:child_process";
 import { existsSync } from "node:fs";
-import { mkdir, readFile, writeFile } from "node:fs/promises";
+import { mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 import { promisify } from "node:util";
 import { bootApp, bootWith, expect, openFromLibrary, test } from "./fixtures.mjs";
@@ -67,7 +67,7 @@ test.describe("what it plays", () => {
     expect(level(left.left, 1, 3) - level(left.right, 1, 3)).toBeGreaterThan(6);
   });
 
-  test("./play_music renders what the instrument plays", async ({ page }) => {
+  test("a render sounds like what the instrument plays", async ({ page }) => {
     // Each part alone, in its own place, then all of them. An organ, because
     // FluidSynth once played its samples 6 dB too loud in the browser only.
     const voices = { soprano: 16, alto: 4, tenor: 42, bass: 32 };
@@ -93,9 +93,11 @@ test.describe("what it plays", () => {
     await mkdir(folder, { recursive: true });
     await writeFile(`${folder}/every.yml`, JSON.stringify(doc)); // JSON is YAML
     const python = existsSync(`${REPO}venv/bin/python`) ? `${REPO}venv/bin/python` : "python3";
-    const { stdout } = await promisify(execFile)(python, ["render.py", "--song", `${folder}/every.yml`,
-      "--seed", "42", "--save-wav", "--no-play", "--output-dir", folder, "--out", "every"], { cwd: REPO });
-    const rendered = samples(await readFile(stdout.match(/Rendering WAV -> (.+)/)[1]));
+    const { stdout } = await promisify(execFile)(python, ["music_generator.py", "--song", `${folder}/every.yml`,
+      "--seed", "42", "--wav", "--out", "_e2e_every"], { cwd: REPO });
+    const wav = stdout.match(/^Wrote (.+\.wav)$/m)[1];
+    const rendered = samples(await readFile(wav));
+    for (const kind of ["audio", "midi"]) await rm(`${REPO}output/${kind}/_e2e_every`, { recursive: true });
 
     // Quarter by quarter of a second: how loud, on which side, and for how long.
     const length = 2 * 2 * doc.sections.length;

@@ -1,12 +1,12 @@
 # How to render audio
 
-*Goal: turn a generation into a normalized WAV. The generator writes MIDI;
-`render.py` (or the `./play_music` shim) adds the FluidSynth → ffmpeg audio stage.*
+*Goal: hear a take, or keep it as a WAV that sounds like the web instrument. The
+generator writes MIDI; `--wav` also writes the audio, and `--play` plays it.*
 
 ## Prerequisites
 
 ```bash
-brew install fluidsynth ffmpeg     # audio toolchain
+brew install fluidsynth ffmpeg     # ffmpeg only for --normalize
 ```
 
 FluidSynth has to be 2.6.2 or newer. The SoundFont, MuseScore General (40 MB), downloads
@@ -18,63 +18,51 @@ A render has the same sound as the web instrument: FluidSynth with MuseScore Gen
 settings in
 [settings.json](https://github.com/galenspikes/music-generator/blob/main/webapp/shared/sound/settings.json),
 which both read. To hear another SoundFont, put the `.sf2` or `.sf3` file in `SoundFonts/`
-(git ignores it) and name it: `--sf2 arachno`. `--list-soundfonts` shows what's there.
+(git ignores it) and name it: `--sf2 arachno`. A name that isn't there is an error that
+lists the ones that are.
 
-## Render and keep a WAV
-
-`render.py` consumes its own wrapper flags and forwards the rest to the generator:
+## Keep a WAV
 
 ```bash
-./play_music --save-wav \
+venv/bin/python music_generator.py --wav \
   --keys "C::maj9, A::min11" --seconds 60 --out my_take
 ```
 
-`./play_music` is a thin shim over `render.py`; the two are interchangeable.
-
-## Useful wrapper flags
+## The flags
 
 | Flag | Effect |
 |---|---|
-| `--save-wav` | render and keep a WAV (otherwise MIDI only) |
-| `--sf2 PATH` | SoundFont; without it, the song file's own `soundfont`, then MuseScore General |
-| `--fx {none,dry,chorus-super,lush}` | `none` sounds like the web instrument, `dry` has no reverb or chorus |
-| `--normalize` | one volume change for the whole piece, to −14 LUFS or as near as its peaks allow |
-| `--boost-db N` / `--boost-normalize N` | volume boost (after normalize) |
-| `--no-play` | skip playback |
-| `--output-dir DIR` | WAV output directory |
-| `--stems` | also bounce each voice + drums to its own WAV (needs `--save-wav`) |
+| `--wav` | also write the take as a WAV |
+| `--normalize` | the WAV at −14 LUFS, or as near as its peaks allow, with one volume change for the whole piece; implies `--wav` |
+| `--play` | play the take when it's made |
+| `--sf2 NAME` | the SoundFont: a path, or a name in `SoundFonts/`; without it, the song file's own `soundfont`, then MuseScore General |
+| `--stems` | also write each voice and the drums as its own MIDI file, and with `--wav` its own WAV |
 
 ## Where output lands
 
-Everything goes under `output/{midi,audio,metadata}/<slug>/`. The `output/` tree is
+Each take is named after `--out` and the time it was made, in UTC:
+`output/midi/my_take/my_take_2026-12-20_141503.mid`, and with `--wav`
+`output/audio/my_take/my_take_2026-12-20_141503.wav`. The `output/` tree is
 gitignored.
 
 Next to each `.mid` is a `.args.json` with the settings and the random seed it was
-made with. Without `--seed` every take is different; to play one again, run the same
-command with the seed from its record (it is also printed when the take is made).
-
-## Tips
-- `--normalize` keeps the distance between a piece's quiet and loud parts, and
-  leaves its loudest peak at −1 dBTP at most. A `--boost-normalize` of more than
-  1 dB on top can therefore clip.
+made with, and the audio files, SoundFont and volume change if there are any. Without
+`--seed` every take is different; to play one again, run the same command with the
+seed from its record (it is also printed when the take is made).
 
 ## Stems for external mixing
 
-The engine splits stems by default (`--split-stems`), putting each voice on
-its own MIDI channel. Add `--stems` to also bounce each one to its own WAV,
-directly importable into a DAW:
+The engine splits stems by default (`--split-stems`), putting each voice on its own
+MIDI channel. Add `--stems` to write each one to its own file too, ready for a DAW:
 
 ```bash
-./play_music --save-wav --stems \
+venv/bin/python music_generator.py --wav --stems \
   --keys "C::maj9, A::min11" --seconds 60 --out my_take
 ```
 
-This writes `my_take.wav` (the full mix) plus `my_take_soprano.wav`,
-`my_take_alto.wav`, `my_take_tenor.wav`, `my_take_bass.wav`, and
-`my_take_drums.wav` alongside it. Stems are raw FluidSynth renders —
-`--normalize`/`--boost-db` only apply to the main mix, since independently
-loudness-matching each stem would destroy the relative balance between them
-(the whole point of exporting stems). Works with `--song` arrangements too.
+Beside the mix (`my_take_<time>.wav`) this writes `my_take_<time>_soprano.wav`, `_alto`,
+`_tenor`, `_bass` and `_drums`. With `--normalize` every stem gets the mix's volume
+change, so they keep the balance they have in it. Works with `--song` arrangements too.
 
 ## See also
-[CLI reference](../reference/cli-reference.md) · [architecture — render pipeline](../explanation/architecture.md)
+[CLI reference](../reference/cli-reference.md) · [architecture](../explanation/architecture.md)

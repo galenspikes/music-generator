@@ -49,33 +49,33 @@ def slug(request):
 
 def test_render_progression(slug):
     _run(["--keys", "C::maj,F::maj,G::maj/C,A::min7",
-          "--seconds", "4", "--seed", "1", "--no-play", "--out", slug])
+          "--seconds", "4", "--seed", "1", "--out", slug])
     _assert_valid_midi(slug)
 
 
 def test_render_random_roots(slug):
     _run(["--random-roots", "--seconds", "4", "--seed", "1",
-          "--no-play", "--out", slug])
+          "--out", slug])
     _assert_valid_midi(slug)
 
 
 def test_render_full_progression(slug):
     _run(["--full-progression", "--keys", "C::maj,F::maj,G::maj/C,A::min7",
-          "--seconds", "4", "--seed", "1", "--no-play", "--out", slug])
+          "--seconds", "4", "--seed", "1", "--out", slug])
     _assert_valid_midi(slug)
 
 
 def test_render_arpeggio_with_custom_bass(slug):
     _run(["--keys", "C::maj9,A::min11",
           "--satb-style", "arpeggio", "--bass-style", "octaves",
-          "--seconds", "4", "--seed", "1", "--no-play", "--out", slug])
+          "--seconds", "4", "--seed", "1", "--out", slug])
     _assert_valid_midi(slug)
 
 
 def test_render_dense_voicing(slug):
     _run(["--keys", "E::mystic,C::messiaen_resonance",
           "--voicing", "dense", "--seconds", "4", "--seed", "1",
-          "--no-play", "--out", slug])
+          "--out", slug])
     _assert_valid_midi(slug, min_notes=8)  # dense = many simultaneous tones
 
 
@@ -114,7 +114,7 @@ def test_render_song_no_perc_silences_drums(slug, tmp_path):
 
 
 def test_an_out_of_range_flag_warns_and_renders(slug, caplog):
-    _run(["--keys", "C::maj7", "--seconds", "2", "--swing", "5", "--no-play", "--out", slug])
+    _run(["--keys", "C::maj7", "--seconds", "2", "--swing", "5", "--out", slug])
     _assert_valid_midi(slug)
     assert "WARNING: swing: 5 is above the maximum, using 0.75." in caplog.text
 
@@ -153,7 +153,7 @@ def test_render_counterpoint_voicing(slug):
     """Test counterpoint voice leading mode."""
     _run(["--keys", "C::maj,F::maj,G::maj",
           "--satb-style", "counterpoint",
-          "--seconds", "4", "--seed", "2", "--no-play", "--out", slug])
+          "--seconds", "4", "--seed", "2", "--out", slug])
     _assert_valid_midi(slug)
 
 
@@ -161,7 +161,7 @@ def test_render_with_swing(slug):
     """Test swing timing application."""
     _run(["--keys", "C::maj,F::maj",
           "--swing", "0.3", "--seconds", "4", "--seed", "2",
-          "--no-play", "--out", slug])
+          "--out", slug])
     _assert_valid_midi(slug)
 
 
@@ -169,7 +169,7 @@ def test_render_with_pan_spread(slug):
     """Test stereo pan positioning."""
     _run(["--keys", "C::maj,A::min",
           "--pan-spread", "0.9", "--seconds", "3", "--seed", "2",
-          "--no-play", "--out", slug])
+          "--out", slug])
     _assert_valid_midi(slug)
 
 
@@ -177,7 +177,7 @@ def test_render_with_stems_writes_stem_files(slug):
     """Test per-stem MIDI export alongside the main render."""
     _run(["--keys", "C::maj,F::maj",
           "--stems", "--seconds", "3", "--seed", "2",
-          "--no-play", "--out", slug])
+          "--out", slug])
     _assert_valid_midi(slug)
     stem_names = {"soprano", "alto", "tenor", "bass", "drums"}
     files = {p.split("/")[-1] for p in glob.glob(str(OUT / slug / "*.mid"))}
@@ -191,7 +191,7 @@ def test_render_different_instruments(slug):
     for instrument in ["piano", "strings", "guitar"]:
         inst_slug = f"{slug}_{instrument}"
         _run(["--keys", "C::maj,G::maj", "--instrument", instrument,
-              "--seconds", "2", "--seed", "3", "--no-play", "--out", inst_slug])
+              "--seconds", "2", "--seed", "3", "--out", inst_slug])
         _assert_valid_midi(inst_slug)
 
 
@@ -200,7 +200,7 @@ def test_render_different_bpm(slug):
     for bpm in [60, 120, 180]:
         bpm_slug = f"{slug}_{bpm}"
         _run(["--keys", "C::maj", "--bpm", str(bpm),
-              "--seconds", "2", "--seed", "3", "--no-play", "--out", bpm_slug])
+              "--seconds", "2", "--seed", "3", "--out", bpm_slug])
         _assert_valid_midi(bpm_slug)
 
 
@@ -210,7 +210,7 @@ def test_render_with_percussion_patterns(slug):
     for i, pattern in enumerate(patterns):
         perc_slug = f"{slug}_perc{i}"
         _run(["--keys", "C::maj,F::maj", "--perc-main", pattern,
-              "--seconds", "2", "--seed", "3", "--no-play", "--out", perc_slug])
+              "--seconds", "2", "--seed", "3", "--out", perc_slug])
         _assert_valid_midi(perc_slug)
 
 
@@ -218,35 +218,35 @@ def test_render_with_fill_percussion(slug):
     """Test percussion with fill patterns."""
     _run(["--keys", "C::maj,F::maj,G::maj",
           "--perc-main", "qbeg", "--perc-fill-rate", "0.5",
-          "--seconds", "4", "--seed", "3", "--no-play", "--out", slug])
+          "--seconds", "4", "--seed", "3", "--out", slug])
     _assert_valid_midi(slug)
 
 
 def test_render_seventh_chords(slug):
     """Test rendering with seventh chords."""
     _run(["--keys", "C::maj7,F::maj7,G::7,A::min7",
-          "--seconds", "4", "--seed", "4", "--no-play", "--out", slug])
+          "--seconds", "4", "--seed", "4", "--out", slug])
     _assert_valid_midi(slug)
 
 
 def test_render_slash_chords(slug):
     """Test slash chord rendering (altered bass)."""
     _run(["--keys", "C::maj/E,F::maj/C,G::maj/B",
-          "--seconds", "4", "--seed", "4", "--no-play", "--out", slug])
+          "--seconds", "4", "--seed", "4", "--out", slug])
     _assert_valid_midi(slug)
 
 
 def test_render_complex_chords(slug):
     """Test complex chord types."""
     _run(["--keys", "C::maj9,D::min11,E::mystic,F::maj7",
-          "--seconds", "4", "--seed", "4", "--no-play", "--out", slug])
+          "--seconds", "4", "--seed", "4", "--out", slug])
     _assert_valid_midi(slug)
 
 
 def test_render_with_split_stems(slug):
     """Test multi-track rendering with split stems."""
     _run(["--keys", "C::maj,F::maj", "--split-stems",
-          "--seconds", "2", "--seed", "5", "--no-play", "--out", slug])
+          "--seconds", "2", "--seed", "5", "--out", slug])
     files = sorted(glob.glob(str(OUT / slug / "*.mid")))
     assert files  # Should produce MIDI file(s)
 
@@ -255,7 +255,7 @@ def test_render_human_velocity_mode(slug):
     """Test humanized velocity for chords."""
     _run(["--keys", "C::maj,F::maj",
           "--velocity-mode-chords", "human",
-          "--seconds", "2", "--seed", "5", "--no-play", "--out", slug])
+          "--seconds", "2", "--seed", "5", "--out", slug])
     _assert_valid_midi(slug)
 
 
@@ -263,7 +263,7 @@ def test_render_random_velocity_mode(slug):
     """Test randomized velocity."""
     _run(["--keys", "C::maj,F::maj",
           "--velocity-mode-drums", "random",
-          "--seconds", "2", "--seed", "5", "--no-play", "--out", slug])
+          "--seconds", "2", "--seed", "5", "--out", slug])
     _assert_valid_midi(slug)
 
 
@@ -272,14 +272,14 @@ def test_render_determinism_with_seed(slug):
     # First generation with seed 42
     slug1 = f"{slug}_1"
     _run(["--keys", "C::maj,F::maj,G::maj",
-          "--seconds", "2", "--seed", "42", "--no-play", "--out", slug1])
+          "--seconds", "2", "--seed", "42", "--out", slug1])
     files1 = sorted(glob.glob(str(OUT / slug1 / "*.mid")))
     mid1 = mido.MidiFile(files1[-1])
 
     # Second generation with same seed
     slug2 = f"{slug}_2"
     _run(["--keys", "C::maj,F::maj,G::maj",
-          "--seconds", "2", "--seed", "42", "--no-play", "--out", slug2])
+          "--seconds", "2", "--seed", "42", "--out", slug2])
     files2 = sorted(glob.glob(str(OUT / slug2 / "*.mid")))
     mid2 = mido.MidiFile(files2[-1])
 
@@ -291,13 +291,13 @@ def test_render_different_seeds_produce_different_output(slug):
     """Test that different seeds produce different MIDI."""
     slug1 = f"{slug}_seed1"
     _run(["--keys", "C::maj,F::maj",
-          "--seconds", "2", "--seed", "10", "--no-play", "--out", slug1])
+          "--seconds", "2", "--seed", "10", "--out", slug1])
     files1 = sorted(glob.glob(str(OUT / slug1 / "*.mid")))
     mid1 = mido.MidiFile(files1[-1])
 
     slug2 = f"{slug}_seed2"
     _run(["--keys", "C::maj,F::maj",
-          "--seconds", "2", "--seed", "20", "--no-play", "--out", slug2])
+          "--seconds", "2", "--seed", "20", "--out", slug2])
     files2 = sorted(glob.glob(str(OUT / slug2 / "*.mid")))
     mid2 = mido.MidiFile(files2[-1])
 
@@ -313,7 +313,7 @@ def test_render_different_seeds_produce_different_output(slug):
 def test_render_short_duration(slug):
     """Test rendering very short piece."""
     _run(["--keys", "C::maj", "--seconds", "0.5",
-          "--seed", "6", "--no-play", "--out", slug])
+          "--seed", "6", "--out", slug])
     _assert_valid_midi(slug)
 
 
@@ -321,21 +321,21 @@ def test_render_long_duration(slug):
     """Test rendering longer piece."""
     _run(["--keys", "C::maj,F::maj,G::maj",
           "--seconds", "8", "--seed", "6",
-          "--no-play", "--out", slug])
+          "--out", slug])
     _assert_valid_midi(slug)
 
 
 def test_render_single_chord_repeated(slug):
     """Test rendering with single chord repeated."""
     _run(["--keys", "C::maj*8", "--seconds", "4",
-          "--seed", "6", "--no-play", "--out", slug])
+          "--seed", "6", "--out", slug])
     _assert_valid_midi(slug)
 
 
 def test_render_chain_repetition(slug):
     """Test chain repetition syntax."""
     _run(["--keys", "[C::maj,G::maj]*2", "--seconds", "4",
-          "--seed", "7", "--no-play", "--out", slug])
+          "--seed", "7", "--out", slug])
     _assert_valid_midi(slug)
 
 
@@ -344,14 +344,14 @@ def test_render_ostinato_vs_full_progression(slug):
     # Ostinato (default)
     slug1 = f"{slug}_ostinato"
     _run(["--keys", "C,G,D", "--seconds", "2",
-          "--seed", "7", "--no-play", "--out", slug1])
+          "--seed", "7", "--out", slug1])
     files1 = sorted(glob.glob(str(OUT / slug1 / "*.mid")))
     assert files1
 
     # Full progression
     slug2 = f"{slug}_full"
     _run(["--keys", "C,G,D", "--full-progression", "--seconds", "2",
-          "--seed", "7", "--no-play", "--out", slug2])
+          "--seed", "7", "--out", slug2])
     files2 = sorted(glob.glob(str(OUT / slug2 / "*.mid")))
     assert files2
 
@@ -370,7 +370,6 @@ def test_render_all_modes_combined(slug):
           "--pan-spread", "0.7",
           "--velocity-mode-chords", "human",
           "--seed", "8",
-          "--no-play",
           "--out", slug])
     _assert_valid_midi(slug)
 
@@ -383,6 +382,5 @@ def test_render_dense_with_interrupters(slug):
           "--perc-interrupters", "qbceg",
           "--seconds", "3",
           "--seed", "8",
-          "--no-play",
           "--out", slug])
     _assert_valid_midi(slug)

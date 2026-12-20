@@ -67,9 +67,9 @@ jobs:
           v=$(python -c "import json; print(json.load(open('webapp/frontend/dist-browser/engine.json'))['pyodide'])")
           npm install --prefix "$RUNNER_TEMP/pyodide" --no-save "pyodide@$v"
           node webapp/shared/browser-engine/smoke.mjs webapp/frontend/dist-browser "$RUNNER_TEMP/pyodide/node_modules/pyodide"
-      # One browser test renders the same song with ./play_music and compares the
+      # One browser test renders the same song with music_generator.py --wav and compares the
       # audio. Ubuntu's own FluidSynth is too old to sound the same (sound.py).
-      - name: Install what ./play_music needs
+      - name: Install what music_generator.py --wav needs
         run: |
           pip install -r requirements.txt
           brew=/home/linuxbrew/.linuxbrew/bin

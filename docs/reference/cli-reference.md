@@ -1,7 +1,7 @@
 # CLI reference
 
-*Reference — the command-line flags for the generator and the audio render
-wrapper. Captured from `--help`; regenerate when flags change. Every generator
+*Reference — the command-line flags of `music_generator.py`, which makes MIDI and,
+with `--wav`, audio. Captured from `--help`; regenerate when flags change. Every
 flag is defined in `musicgen/settings.py`.*
 
 A number past a setting's limit doesn't stop the render: the nearest limit is
@@ -13,7 +13,7 @@ Duration codes used by `--chord-length` and throughout the token DSL:
 `w`=whole, `h`=half, `q`=quarter, `e`=eighth, `s`=sixteenth, `t`=thirty-second.
 See [reference/token-grammar.md](token-grammar.md) for the full grammar.
 
-## `music_generator.py` — generate MIDI
+## `music_generator.py`
 
 ```text
 usage: music_generator.py [-h] [--song SONG] [--keys KEYS] [--random-roots]
@@ -47,9 +47,9 @@ usage: music_generator.py [-h] [--song SONG] [--keys KEYS] [--random-roots]
                           [--velocity-mode-drums {uniform,random,human}]
                           [--chord-fill-rate CHORD_FILL_RATE]
                           [--seconds SECONDS] [--out OUT] [--overwrite]
-                          [--seed SEED] [--sf2 SF2] [--no-play]
-                          [--split-stems] [--no-split-stems] [--swing SWING]
-                          [--pan-spread PAN_SPREAD] [--stems]
+                          [--seed SEED] [--wav] [--normalize] [--play]
+                          [--sf2 SF2] [--split-stems] [--no-split-stems]
+                          [--swing SWING] [--pan-spread PAN_SPREAD] [--stems]
 
 Harmony + percussion generator (independent parts, SATB, interrupters).
 
@@ -182,8 +182,17 @@ options:
                         exists (it is overwritten either way).
   --seed SEED           The random seed. Same seed + same settings replays the
                         exact same music; change it for a fresh variation.
-  --sf2 SF2             Path to a SoundFont (.sf2).
-  --no-play             Generate MIDI only; do not launch FluidSynth.
+  --wav                 Also write the take as audio,
+                        output/audio/NAME/<take>.wav, sounding as the web
+                        instrument plays it (needs FluidSynth).
+  --normalize           Write the audio at -14 LUFS, with one volume change
+                        for the whole piece so its quiet and loud parts keep
+                        their distance (needs ffmpeg). Implies --wav.
+  --play                Play the take when it's made, the way the web
+                        instrument does.
+  --sf2 SF2             The SoundFont for --wav and --play: a path, or a name
+                        in SoundFonts/. Default: the song file's own, else
+                        MuseScore General, the web instrument's.
   --split-stems         On = each voice on its own MIDI track and channel
                         (needed for per-voice instruments and an independent
                         bass). Off = merge into one track.
@@ -194,47 +203,6 @@ options:
                         Spreads the voices across the stereo field. 0 =
                         centred, 1 = wide. Needs split stems.
   --stems               Also write each voice and the drums as its own MIDI
-                        file alongside the main output, for mixing externally.
-                        Needs split stems.
-```
-
-## `render.py` — generate + render audio
-
-Wrapper over the generator: runs FluidSynth then ffmpeg. Wrapper flags are
-consumed here; everything else is forwarded to `music_generator.py`.
-
-```text
-usage: render.py [-h] [--sf2 SF2] [--list-soundfonts] [--fx FX]
-                 [--chorus-super] [--normalize] [--boost-db BOOST_DB]
-                 [--boost-normalize BOOST_AFTER_NORM] [--no-play] [--save-wav]
-                 [--output-dir OUTPUT_DIR] [--keep-temporary] [--stems]
-
-Generate MIDI and optionally render/normalize audio.
-
-options:
-  -h, --help            show this help message and exit
-  --sf2 SF2             SoundFont path, or a bare name resolved against
-                        SoundFonts/ (e.g. --sf2 arachno for
-                        SoundFonts/arachno.sf2). Default: the song file's own
-                        'soundfont', then MuseScore General, which the web
-                        instrument starts with.
-  --list-soundfonts     List the SoundFonts found in SoundFonts/ and exit.
-  --fx FX               Change the effects: dry (no reverb or chorus), chorus-
-                        super or lush. Default: none, which sounds like the
-                        web instrument.
-  --chorus-super
-  --normalize           Bring the piece to -14 LUFS with one volume change, so
-                        its quiet and loud parts keep their distance; less if
-                        its loudest peak would pass -1 dBTP.
-  --boost-db BOOST_DB
-  --boost-normalize BOOST_AFTER_NORM
-  --no-play
-  --save-wav
-  --output-dir OUTPUT_DIR
-  --keep-temporary
-  --stems               Also bounce each voice + drums stem MIDI (forwards
-                        --stems to the generator) to its own raw WAV alongside
-                        the main one, for external mixing. Stems are not
-                        independently normalized/boosted — that would destroy
-                        the relative balance between them. Needs --save-wav.
+                        file alongside the main output, and with --wav its own
+                        WAV, for mixing externally. Needs split stems.
 ```

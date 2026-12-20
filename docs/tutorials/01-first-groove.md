@@ -25,7 +25,7 @@ time you render.
 venv/bin/python music_generator.py \
   --keys "C::maj9, A::min11, F::maj7, G::7" \
   --perc-main "qb, eg, qc, eg, qb, eg, qc, eg" \
-  --seconds 30 --out first_groove --no-play
+  --seconds 30 --out first_groove
 ```
 
 You just made a 30-second looping groove: four lush chords over a kick/hat/snare
@@ -34,7 +34,7 @@ beat. The MIDI is under `output/midi/first_groove/`. Open it in any DAW or playe
 ## 3. Hear it (audio)
 
 ```bash
-./play_music --save-wav \
+venv/bin/python music_generator.py --wav \
   --keys "C::maj9, A::min11, F::maj7, G::7" \
   --perc-main "qb, eg, qc, eg, qb, eg, qc, eg" \
   --seconds 30 --out first_groove
@@ -61,6 +61,6 @@ project — see [how percussion works](../explanation/how-percussion-works.md).
   honored and cycled by default; see `--random-roots` / `--full-progression`
   for other ways to pick the roots.
 - `--perc-main` writes a beat; interrupters + `--perc-fill-rate` add variation.
-- `--no-play` makes MIDI only; `./play_music --save-wav` renders audio.
+- A command makes MIDI; `--wav` also writes the audio, and `--play` plays it.
 
 **Next:** [Tutorial 2 — Your first song](02-your-first-song.md).

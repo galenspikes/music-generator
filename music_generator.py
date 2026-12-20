@@ -6,9 +6,10 @@
 Parses ``argv`` with :func:`params.build_parser`, resolves the spec, and
 renders a YAML song or a groove (:mod:`groove`) through :mod:`arrangement`,
 writing ``output/midi/<slug>/<take>.mid`` and, next to it, a record of how it
-was made (``<take>.args.json``). Nothing imports this module: it is the top of
-the dependency graph (see ``docs/explanation/architecture.md``). Audio
-rendering lives in ``render.py``.
+was made (``<take>.args.json``). With ``--wav`` it also writes
+``output/audio/<slug>/<take>.wav`` through :mod:`sound`, as the web instrument
+plays it; ``--play`` plays the take. Nothing imports this module: it is the top
+of the dependency graph (see ``docs/explanation/architecture.md``).
 """
 import json
 import logging
@@ -17,6 +18,7 @@ import sys
 from datetime import datetime, timezone
 from pathlib import Path
 
+import sound
 from musicgen import arrangement
 from musicgen.errors import SpecError, TokenSyntaxError
 from musicgen.groove import groove_spec
@@ -29,16 +31,18 @@ from musicgen.percussion.drum_map import load_drum_map_from
 log = logging.getLogger("music_generator")
 
 MIDI_DIR = Path(__file__).resolve().parent / "output" / "midi"
+AUDIO_DIR = Path(__file__).resolve().parent / "output" / "audio"
 
 
-def write_record(midi_path: str, settings: dict) -> str:
+def write_record(midi_path: str, settings: dict, audio: dict | None = None) -> str:
     """Write how a take was made next to it, and return the file's path."""
     path = Path(midi_path).with_suffix(".args.json")
     path.write_text(json.dumps({
         "generated_utc": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
         "midi": midi_path,
         "args": settings,
-    }, indent=2), encoding="utf-8")
+        **({"audio": audio} if audio else {}),
+    }, indent=2, default=str), encoding="utf-8")
     return str(path)
 
 
@@ -124,19 +128,49 @@ def _run(ap, args):
     if args.stems and not stems:
         log.warning("--stems has no effect without split stems "
                     "(all voices share one channel); ignoring.")
+    wav = args.wav or args.normalize
+    font = None
+    if wav or args.play:  # before anything is written, so a missing tool stops it
+        sound.find_fluidsynth()
+        if args.normalize:
+            sound.find_ffmpeg()
+        font, problem = sound.choose_font(args.sf2, piece.soundfont)
+        if problem:
+            log.warning(f"WARNING: {problem}")
 
     out_path = resolve_out_path(args.out, slug)
     warn_if_overwriting(out_path, args.overwrite)
     drum_map = load_drum_map_from(args.perc_lib)
-    arrangement.render(piece, out_path, stems=stems, rng=rng, drum_map=drum_map)
-    write_record(out_path, settings)
-    if picked_seed:
-        log.info(f"Seed: {args.seed} (--seed {args.seed} plays this take again)")
-
-    # render.py reads this line to find the take.
+    midis = arrangement.render(piece, out_path, stems=stems, rng=rng, drum_map=drum_map)
     print(f"Wrote {out_path}")
     if stems:
         print(f"Wrote stems alongside {out_path}")
+    audio = write_audio(midis, font, args.normalize) if wav else None
+    write_record(out_path, settings, audio)
+    if picked_seed:
+        log.info(f"Seed: {args.seed} (--seed {args.seed} plays this take again)")
+    if args.play:
+        print(f"Playing {Path(out_path).name}")
+        sound.play(out_path, font)
+
+
+def write_audio(midis: list[str], font: Path, normalize: bool) -> dict:
+    """Each MIDI file as a WAV in ``output/audio/<slug>/``, the mix first. Normalizing
+    gives every file the mix's volume change, so the stems keep its balance."""
+    folder = AUDIO_DIR / Path(midis[0]).parent.name
+    folder.mkdir(parents=True, exist_ok=True)
+    wavs = [folder / Path(midi).with_suffix(".wav").name for midi in midis]
+    for midi, wav in zip(midis, wavs):
+        sound.render_wav(midi, wav, font)
+    gain = sound.normalize_gain(*sound.loudness(wavs[0])) if normalize else 0.0
+    for wav in wavs:
+        if gain:
+            sound.change_volume(wav, gain)
+        print(f"Wrote {wav}")
+    if normalize:
+        print(f"Normalized to {sound.TARGET_LUFS:g} LUFS ({gain:+.1f} dB)")
+    return {"wav": [str(w) for w in wavs], "soundfont": str(font),
+            **({"normalized_db": round(gain, 2)} if normalize else {})}
 
 
 if __name__ == "__main__":

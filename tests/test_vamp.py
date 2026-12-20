@@ -106,7 +106,7 @@ def test_cli_vamp_end_to_end():
     shutil.rmtree(out, ignore_errors=True)
     old = sys.argv
     sys.argv = ["music_generator.py", "--vamp", "C::maj7", "--seconds", "4",
-                "--no-play", "--out", slug]
+                "--out", slug]
     try:
         mg.main()
         (path,) = glob.glob(str(out / "*.mid"))

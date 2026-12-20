@@ -10,7 +10,7 @@ sound together; `r` is a rest.
 
 ```bash
 venv/bin/python music_generator.py \
-  --keys "C::min9" --seconds 30 --out groove --no-play \
+  --keys "C::min9" --seconds 30 --out groove \
   --perc-main "qb, eg, qc, eg, qb, eg, qc, eg"
 #            kick  hat snare hat ...
 ```

@@ -26,7 +26,6 @@ BROWSER_ENGINE = REPO / "webapp" / "shared" / "browser-engine"
 # module -> the only modules allowed to import it
 FRONT_ENDS = {
     "music_generator": set(),                   # the CLI is the top of the graph
-    "render": set(),                            # the audio wrapper around the CLI
     "musicgen.web.generator_api": {"app", "inproc"},  # the API seam
     "app": {"inproc"},                          # the FastAPI app, driven in-process
     "inproc": set(),

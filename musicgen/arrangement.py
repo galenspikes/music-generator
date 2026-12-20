@@ -559,14 +559,13 @@ def build_midi(spec: SongSpec, rng=None,
 
 
 def render(spec: SongSpec, out_path: str, stems: bool = False, rng=None,
-           drum_map: dict[str, int] | None = None) -> str:
-    """:func:`build_midi`, written to a file at ``out_path`` (returned).
+           drum_map: dict[str, int] | None = None) -> list[str]:
+    """:func:`build_midi`, written to a file at ``out_path``.
 
     ``stems=True`` also writes each voice and the drums as their own MIDI files
-    alongside it (see ``MidiOut.write_stems``), for mixing externally.
+    alongside it (see ``MidiOut.write_stems``), for mixing externally. Returns the
+    files written, ``out_path`` first.
     """
     midi = build_midi(spec, rng=rng, drum_map=drum_map)
     midi.save(out_path)
-    if stems:
-        midi.write_stems(out_path)
-    return out_path
+    return [out_path, *(midi.write_stems(out_path) if stems else [])]

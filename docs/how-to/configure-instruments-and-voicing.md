@@ -76,7 +76,7 @@ complete.
 ```bash
 venv/bin/python music_generator.py \
   --keys 'C::maj9, A::min11, F::maj7#11, G::13, E::mystic, Db::messiaen_resonance' \
-  --voicing dense --instrument strings --chord-length w --out colors --no-play
+  --voicing dense --instrument strings --chord-length w --out colors
 ```
 
 Dense voicing uses a single timbre (`--instrument`); pair it with the chord

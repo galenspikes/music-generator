@@ -25,8 +25,9 @@ def test_what_is_kept_off_the_rack():
     # Files, output and CLI plumbing; everything else the UI must show
     # (controllability-audit.md).
     assert {s.name for s in SETTINGS if not s.rack} == {
-        "song", "vamp", "perc_lib", "out", "overwrite", "sf2", "no_play", "stems"}
-    assert namespace_from_spec({"no_play": True}).no_play is True  # still a spec key
+        "song", "vamp", "perc_lib", "out", "overwrite", "wav", "normalize", "play", "sf2",
+        "stems"}
+    assert namespace_from_spec({"wav": True}).wav is True  # still a spec key
 
 
 def test_every_entry_is_complete_and_carries_its_default():

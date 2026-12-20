@@ -5,7 +5,7 @@ as audio are the same sound: the same notes, instruments, balance, stereo, room 
 lengths. Otherwise approving something by ear means nothing.
 
 - **One synth, one default SoundFont.** Sketch pages, the instrument, ChordBuilder, the home
-  page, the chord reference and `./play_music` all use FluidSynth with MuseScore General, at the same settings.
+  page, the chord reference and `music_generator.py --wav` all use FluidSynth with MuseScore General, at the same settings.
   Someone can pick another SoundFont; then everything in that place uses it.
 - **Never add another way of making sound,** and never approximate one with another. If a
   place can't use the shared one yet, say so on the spot and in the queue.
@@ -15,4 +15,4 @@ lengths. Otherwise approving something by ear means nothing.
   brings its own sounds. Say so where one is exported.
 
 `sound.py` and `webapp/shared/sound/settings.json` have the one definition; the browser test
-"./play_music renders what the instrument plays" compares the two.
+"a render sounds like what the instrument plays" compares the two.

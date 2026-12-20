@@ -294,9 +294,19 @@ SETTINGS: tuple[Setting, ...] = (
             "The random seed. Same seed + same settings replays the exact same "
             "music; change it for a fresh variation.",
             Rack("Engine", "int", low=0, high=999999), with_song=True),
-    Setting("sf2", Text(), None, "Path to a SoundFont (.sf2)."),
-    Setting("no_play", Flag(), False,
-            "Generate MIDI only; do not launch FluidSynth."),
+    Setting("wav", Flag(), False,
+            "Also write the take as audio, output/audio/NAME/<take>.wav, sounding as "
+            "the web instrument plays it (needs FluidSynth)."),
+    Setting("normalize", Flag(), False,
+            "Write the audio at -14 LUFS, with one volume change for the whole piece "
+            "so its quiet and loud parts keep their distance (needs ffmpeg). "
+            "Implies --wav."),
+    Setting("play", Flag(), False,
+            "Play the take when it's made, the way the web instrument does."),
+    Setting("sf2", Text(), None,
+            "The SoundFont for --wav and --play: a path, or a name in SoundFonts/. "
+            "Default: the song file's own, else MuseScore General, the web "
+            "instrument's."),
     Setting("split_stems", Flag(), True,
             "On = each voice on its own MIDI track and channel (needed for per-voice "
             "instruments and an independent bass). Off = merge into one track.",
@@ -311,7 +321,8 @@ SETTINGS: tuple[Setting, ...] = (
             _share_knob("Dynamics"), song="pan_spread"),
     Setting("stems", Flag(), False,
             "Also write each voice and the drums as its own MIDI file alongside the "
-            "main output, for mixing externally. Needs split stems."),
+            "main output, and with --wav its own WAV, for mixing externally. Needs "
+            "split stems."),
 )
 
 
