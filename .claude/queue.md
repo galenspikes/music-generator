@@ -21,8 +21,7 @@ below marked *(rebuild X)* are closed by that rebuild, not fixed on their own.
 3. **A huge length takes all the memory.** `--seconds inf` never ends and had used
    2.6 GB in under a minute; `1e9` fills 1.5 GB in ten seconds. `C::maj7*1000000000`, or `repeat: 1000000000` in a song, does
    the same, in the web app's engine too. Its 600-second limit doesn't catch them.
-4. *(rebuild A)* **Small, command line:** no "did you mean" for the flags with fixed choices.
-5. *(rebuild D)* **Small, web app:** the strip of bars above the piano roll has a fixed width, so on a wide
+4. *(rebuild D)* **Small, web app:** the strip of bars above the piano roll has a fixed width, so on a wide
    screen it ends halfway and the music looks shorter than it is. Under the roll, a song's
    lead is called "ch4" (open Leaving Home).
    `webapp/frontend/public/kiss_opening_demo.mid` is an old demo nothing uses, still published.
