@@ -90,8 +90,9 @@ groove instead.
   Is **bass-style** set to *none* with no other voice? If you opened a **SoundFont** of
   your own, does it have the instrument you chose?
 - **A control did nothing.** Some only apply in context — e.g. *counterpoint-step*
-  only matters when *satb-style* is *counterpoint*; *bass-step* is ignored when
-  *bass-style* is *follow*. The **?** tooltip notes these.
+  only matters when *satb-style* is *counterpoint* or *arpeggio*; *bass-step* is
+  ignored when *bass-style* is *follow*. A warning says which control and what it
+  is waiting for, and the **?** tooltip notes these.
 - **An error popped up.** The toast tells you what's wrong (e.g. an unrecognized
   chord); click **Details** for the raw message. Fix the flagged field and it
   re-plays.

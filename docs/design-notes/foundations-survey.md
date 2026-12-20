@@ -83,7 +83,9 @@ first load isn't the home: `usePatch.js` starts on a four-chord groove with drum
 (`SEED_OVERRIDES`), and the blank song is a second set of defaults written in JavaScript
 (`BLANK_SONG`), apart from `musicgen/ground.py`. A refactor, not a rebuild. It keeps opening on
 the four-chord groove, defined once. Overlaps the queue's "how it explains itself" (the instrument never mentions home)
-and its small web-app items.
+and its small web-app items. The rack greys out only what a song decides; a control
+waiting on another (a bass step while the bass follows) could grey out too, from the same
+`needs` in `musicgen/settings.py` that the warnings come from.
 
 **E. One look.** `webapp/shared/theme.css` has the colors; ChordBuilder imports it, and the home
 page copies them. The instrument's stylesheet (1,362 lines) doesn't import it and has 41 colors of

@@ -308,7 +308,7 @@ class TestGenerateErrors:
         ({"seconds": 10**6}, 600, "seconds: 1e+06 is above the maximum, using 600."),
         ({"seconds": 4, "bpm": 0}, 4, "bpm: 0 is below the minimum, using 20."),
         ({"seconds": 4, "swing": 5}, 4, "swing: 5 is above the maximum, using 0.75."),
-        ({"seconds": 4, "perc_pocket": "c:-1"}, 4, "perc_pocket: -1 is below the minimum, using 0."),
+        ({"seconds": 4, "perc_main": "qb,qc", "perc_pocket": "c:-1"}, 4, "perc_pocket: -1 is below the minimum, using 0."),
     ])
     def test_out_of_range_plays_at_the_limit_with_a_warning(self, spec, seconds, warning):
         r = api.generate({"keys": "C", "seed": 1, **spec})
