@@ -44,7 +44,7 @@ of one; the `--fx` presets change the sound away from the instrument's; it write
 second record of each take beside the generator's. The rebuild: one command,
 `music_generator.py`, that can also write audio (`--wav`, `--normalize`, `--stems`)
 through `sound.py` in the same process. Gone: `play_music`, `render.py`, `config.json`,
-the FX presets (yours to decide), the boosts. Moves: the hear-change skill's
+the FX presets, the boosts, the keys presets. Moves: the hear-change skill's
 `listen.py` and the browser test that compares a render with the instrument.
 Closes queue items 4, 5 and 6, most of 7 and the command-line half of 8.
 
@@ -79,8 +79,8 @@ Dec 5; what's left from June is `HarmonyEditor.jsx` (a JavaScript chord parser),
 `PercEditor.jsx`, `controls.jsx` and the stylesheet. `App.jsx` has had 41 commits. The
 first load isn't the home: `usePatch.js` starts on a four-chord groove with drums
 (`SEED_OVERRIDES`), and the blank song is a second set of defaults written in JavaScript
-(`BLANK_SONG`), apart from `musicgen/ground.py`. A refactor, not a rebuild. What it opens
-with is yours to decide. Overlaps queue items 2 (the instrument never mentions home) and 9.
+(`BLANK_SONG`), apart from `musicgen/ground.py`. A refactor, not a rebuild. It keeps opening on
+the four-chord groove, defined once. Overlaps queue items 2 (the instrument never mentions home) and 9.
 
 **E. One look.** `webapp/shared/theme.css` has the colors; ChordBuilder imports it, and the home
 page copies them. The instrument's stylesheet (1,362 lines) doesn't import it and has 41 colors of
@@ -104,21 +104,23 @@ Takes in the docs half of queue item 2.
 - `melody.retrograde` and `melody.augment`: nothing in the product reaches them. Kept on
   purpose in December as part of the fugal operations, which are yours to shape.
 
-### Yours to decide, music
+### Decided (December 20)
 
-- `library/keys_presets.json`: six chord progressions from June (`twelve_bar_blues_g`,
-  `bebop_f_turnaround` and four more), reached by `--keys-preset`. Keep, rewrite or drop?
-- `library/percussion_library.json`: 15 groove families from June (rock, blues, jazz,
-  funk, salsa, bossa, afro 12/8, a 5/4 and others), three variations each.
+- **The FX presets go** (with A), and **so does the server mode, with the Dockerfile** (B).
+- **The instrument keeps opening on the four-chord groove** (D): it gets defined once,
+  not as `SEED_OVERRIDES` and `BLANK_SONG` in JavaScript beside `musicgen/ground.py`.
+- **The keys presets go** (`library/keys_presets.json` and `--keys-preset`, with A).
+  **The percussion library stays** (`library/percussion_library.json`).
+- Still open: ChordBuilder as its own app, or part of the instrument (C).
 
 ## The plan
 
 | Order | Rebuild | Closes in the queue | Decisions it needs |
 |---|---|---|---|
-| 1 | A. The command line | 4, 5, 6, most of 7, half of 8 | drop the FX presets? |
-| 2 | B. One way to run the web app | | drop the server mode and the Dockerfile? |
+| 1 | A. The command line | 4, 5, 6, most of 7, half of 8 | |
+| 2 | B. One way to run the web app | | |
 | 3 | C. ChordBuilder on the shared foundations | | its own app, or part of the instrument? |
-| 4 | D and E. The instrument's June parts, one look | 2 (instrument), 9 | what the instrument opens with |
+| 4 | D and E. The instrument's June parts, one look | 2 (instrument), 9 | |
 | 5 | F. The docs | 2 (docs) | |
 
 The leftovers go with whichever rebuild touches them, or in one small PR first. Queue
