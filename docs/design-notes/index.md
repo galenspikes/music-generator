@@ -7,6 +7,9 @@ plan here as a record.*
 
 ## Contents
 
+- **[foundations-survey.md](foundations-survey.md)** — which parts stand on settled
+  foundations, which don't, and the order of the rebuilds (December 2026). **The plan
+  of work; start here.**
 - **[ui-ux-roadmap.md](ui-ux-roadmap.md)** — the active UI/UX roadmap for the
   webapp instrument (presets, control-surface presentation, sound/instrument
   switching). **Start here for anything UI-facing.**
