@@ -11,7 +11,7 @@ files remain recoverable from git history.
 
 > The volume, reverb, chorus and polyphony flags these once carried no longer
 > exist; `--fx` picks the room (see [Render audio](../how-to/render-audio.md)).
-> `SoundFonts/` is gitignored, so `--sf2` needs a SoundFont of your own.
+> They play with MuseScore General; add `--sf2` for a SoundFont of your own.
 
 ---
 
@@ -32,7 +32,6 @@ files remain recoverable from git history.
   --perc-main 'sbg,sr,sg,sb,scg,sr,sg,sb,sg,sr,sbg,sr,scg,sr,sg,sb' \
   --perc-interrupters 'sq,ss,st,su,sv,sv,su,st,ss,sq,scg,sg,sg,sj,sg,sg' \
   --perc-fill-rate 0.28 \
-  --sf2 SoundFonts/arachno.sf2 \
   --chorus-super \
   --normalize --boost-normalize 2 \
   --out mathrock_blues_A
@@ -58,7 +57,6 @@ files remain recoverable from git history.
     'eg,ec,ecg,eg,ec,eg,ecg,eg' \
     'es,eg,et,ecg,eu,eg,ev,ecg' \
   --perc-fill-rate 0.1 \
-  --sf2 SoundFonts/arachno.sf2 \
   --out billiejean_vamp_dry
 ```
 
@@ -79,7 +77,6 @@ files remain recoverable from git history.
   --perc-main 'qb,qg,qc,qg' \
   --perc-interrupters 'sb,sg,scg,sg' \
   --perc-fill-rate 0.16 \
-  --sf2 SoundFonts/arachno.sf2 \
   --out superstition_fullform_dry
 ```
 
@@ -110,7 +107,6 @@ expanded chart + 16th perc-main) is in git history.
     'es,et,eu,ev,es,et,eu,ev' 'ecg,es,ecg,et,ecg,eu,ecg,ev' 'eg,eg,ecg,eg,eg,eg,ecg,eh' \
     'eb,ecg,eg,eb,eg,ecg,eg,eg' 'eg,ecl,eg,ecg,eg,eg,ecg,eg' \
   --perc-fill-rate 0.09 \
-  --sf2 SoundFonts/arachno.sf2 \
   --out rhythm_changes_bb_cherokee_dry
 ```
 
@@ -138,7 +134,6 @@ A fast (320 bpm) `rhythm_changes_bb_fast` variant on a Bb/G/C/F vamp is in git h
     'eg,eg,ecg,eg,eg,eg,ecg,eg' 'eg,ec,eg,ec,eg,ec,ecg,eg' 'eb,eg,ecg,eg,eb,eg,ecg,eg' \
     'es,et,eu,ev,es,et,eu,ev' 'ecg,es,ecg,et,ecg,eu,ecg,ev' \
   --perc-fill-rate 0.12 \
-  --sf2 SoundFonts/arachno.sf2 \
   --out allthethings_ab_dry
 ```
 
@@ -158,7 +153,6 @@ palette is in git history.
   --chords triads sevenths --chords-order roundrobin --chord-length e --chord-fill-rate 0.22 \
   --chord-interrupters 'er,ec,er,ec,sc' 'er,ec,ec,ec,sc' 'ec,er,ec,ec,sc' \
   --perc-main 'ebg,eg,eg,eg,eg,ebg,ebg,ecg' --perc-fill-rate 0.00 \
-  --sf2 SoundFonts/arachno.sf2 \
   --out augurs_punishing_ostinato_dry
 ```
 

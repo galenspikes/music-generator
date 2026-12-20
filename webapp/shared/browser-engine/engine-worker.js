@@ -10,7 +10,6 @@ let savesUserData = null;
 let manifest = null;
 let ready = null;
 let queue = Promise.resolve();
-const lazyLoaded = new Set();
 
 const status = (text) => self.postMessage({ type: "status", text });
 
@@ -85,22 +84,8 @@ async def _handle(method, path, query, headers, body):
   mark("ready");
 }
 
-// Dependencies only some endpoints need (numpy for /api/audio) load on that
-// endpoint's first call.
-async function loadLazy(path) {
-  const need = manifest.lazy?.[path];
-  if (!need || lazyLoaded.has(path)) return;
-  if (need.packages?.length) await py.loadPackage(need.packages, { messageCallback: () => {} });
-  if (need.micropip?.length) {
-    await py.loadPackage("micropip", { messageCallback: () => {} });
-    await py.pyimport("micropip").install(need.micropip);
-  }
-  lazyLoaded.add(path);
-}
-
 async function serve({ method, path, query, headers, body }) {
   await ready;
-  await loadLazy(path);
   const handle = async () => {
     const res = await handlePy(method, path, query, headers, body ?? undefined); // undefined -> None
     const [code, hdrs, view] = res;

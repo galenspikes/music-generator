@@ -43,7 +43,7 @@ differs. Not the code.
 **Then** tell the user what differs, which you'd choose, and ask. "Identical" means the
 MIDI is the same, so there's nothing to judge: say so and skip the question.
 
-**This page isn't what the public hears.** The web instrument has its own player and sounds,
-so a change to its playback doesn't show up here, and a song can sound quite different there.
-Before something goes into `songs/`, the library or the defaults, have the user hear it in
+**The page sounds like the web instrument:** the same synth, settings and SoundFont
+(`sound.py`). A change to the player itself still doesn't show up here. Before something goes
+into `songs/`, the library or the defaults, have the user hear it in
 the app too, and say that's what they're hearing.

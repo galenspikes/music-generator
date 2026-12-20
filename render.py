@@ -8,8 +8,9 @@ Python port of the old `play_music` zsh wrapper. Pipeline:
 
 Wrapper flags (consumed here); everything else is forwarded to the generator:
   --sf2 PATH            SoundFont (also forwarded to the generator); without it,
-                        the song file's own, then the one in config.json
-  --fx NAME             FX preset: chorus-super | lush | dry | none
+                        the song file's own, then the web instrument's
+  --fx NAME             FX preset: none (the web instrument's sound) | dry |
+                        chorus-super | lush
   --chorus-super        alias for --fx chorus-super
   --normalize           one volume change for the whole piece, to -14 LUFS
   --boost-db N          ffmpeg volume boost (dB)
@@ -35,10 +36,13 @@ from pathlib import Path
 
 import yaml
 
+import sound
+from sound import SOUNDFONTS_DIR, find_fluidsynth, find_tool
+
 SCRIPT_DIR = Path(__file__).resolve().parent
 GENERATOR = SCRIPT_DIR / "music_generator.py"
 CONFIG_PATH = SCRIPT_DIR / "config.json"
-SOUNDFONTS_DIR = SCRIPT_DIR / "SoundFonts"
+SOUNDFONT_TYPES = (".sf2", ".sf3")
 
 # Matches MidiOut.write_stems's naming: <base>_<name>.mid alongside the main
 # MIDI ("lead" only exists when the song used one; find_stem_midis skips
@@ -49,6 +53,7 @@ STEM_NAMES = ("soprano", "alto", "tenor", "bass", "lead", "drums")
 TARGET_LUFS = -14.0
 PEAK_DBTP = -1.0
 
+# What each one changes in the shared sound (sound.py).
 FX_PRESETS: dict[str, list[str]] = {
     "none": [],
     "dry": ["-o", "synth.chorus.active=0", "-o", "synth.reverb.active=0"],
@@ -66,33 +71,23 @@ FX_PRESETS: dict[str, list[str]] = {
 }
 
 
-def find_tool(name: str) -> str | None:
-    """Locate a CLI tool by absolute path then PATH (so it works even when the
-    caller's PATH is minimal — the bug that bit the old shell wrapper)."""
-    for cand in (f"/opt/homebrew/bin/{name}", f"/usr/local/bin/{name}"):
-        if Path(cand).is_file():
-            return cand
-    return shutil.which(name)
-
-
 def list_soundfonts(soundfonts_dir: Path = SOUNDFONTS_DIR) -> list[str]:
-    """Available .sf2 filenames in the soundfonts directory (unsorted glob,
-    sorted for stable output). SoundFonts/ is user-supplied and gitignored —
-    there's nothing bundled to discover in a fresh checkout."""
+    """The names of the SoundFonts in the folder, which git ignores."""
     if not soundfonts_dir.is_dir():
         return []
-    return sorted(p.name for p in soundfonts_dir.glob("*.sf2"))
+    return sorted(p.name for p in soundfonts_dir.iterdir() if p.suffix in SOUNDFONT_TYPES)
 
 
 def resolve_sf2(value: str | None, soundfonts_dir: Path = SOUNDFONTS_DIR) -> str | None:
     """Resolve --sf2 for convenience: a real path (or one containing a path
     separator) is used as-is; a bare name resolves against the soundfonts
-    directory, trying the name as given and with a .sf2 suffix. Falls back to
+    directory, trying the name as given, then with .sf2 and .sf3. Falls back to
     the original value unchanged if nothing matches, so existing full-path
     usage and error handling are unaffected."""
     if not value or Path(value).is_file() or "/" in value or "\\" in value:
         return value
-    for candidate in (soundfonts_dir / value, soundfonts_dir / f"{value}.sf2"):
+    for suffix in ("", *SOUNDFONT_TYPES):
+        candidate = soundfonts_dir / f"{value}{suffix}"
         if candidate.is_file():
             return str(candidate)
     return value
@@ -112,18 +107,25 @@ def song_soundfont(generator_args: list[str]) -> str | None:
     return str(name) if name else None
 
 
-def choose_sf2(asked: str | None, generator_args: list[str],
-               default: str | None) -> str | None:
+def choose_sf2(asked: str | None, generator_args: list[str]) -> str:
     """The SoundFont to render with: the one asked for with ``--sf2``, else the
-    song's own, else the ``default``."""
-    if asked is not None:
+    song's own, else the one the web instrument starts with."""
+    if asked:
         return resolve_sf2(asked, SOUNDFONTS_DIR)
     own = resolve_sf2(song_soundfont(generator_args), SOUNDFONTS_DIR)
     if own and not Path(own).is_file():
         print(f"WARNING: the song's soundfont {own} isn't here, "
-              f"using {default or 'none'}.")
+              f"using {sound.FONT.name}.")
         own = None
-    return own or resolve_sf2(default, SOUNDFONTS_DIR)
+    return own or str(sound.FONT)
+
+
+def fetch_sf2(sf2: str) -> None:
+    """Make sure the SoundFont is here: download it if it's the default one."""
+    if sf2 == str(sound.FONT):
+        sound.default_font()
+    if not Path(sf2).is_file():
+        raise SystemExit(f"❌ There is no SoundFont {sf2} (see --list-soundfonts).")
 
 
 def load_config(path: Path = CONFIG_PATH) -> dict:
@@ -144,9 +146,7 @@ def _config_output_dir(cfg: dict) -> str | None:
     return None
 
 
-def fx_opts(preset: str, have_sf2: bool) -> list[str]:
-    if not have_sf2:
-        return []
+def fx_opts(preset: str) -> list[str]:
     if preset not in FX_PRESETS:
         raise SystemExit(
             f"Unknown FX preset '{preset}'. Choices: {', '.join(FX_PRESETS)}")
@@ -157,7 +157,11 @@ def fx_opts(preset: str, have_sf2: bool) -> list[str]:
 
 def fluidsynth_render_cmd(fs: str, opts: list[str], wav: str, sf2: str,
                           mid: str) -> list[str]:
-    return [fs, "-q", "-ni", *opts, "-F", wav, sf2, mid]
+    return [fs, "-q", "-ni", *sound.fluidsynth_options(), *opts, "-F", wav, sf2, mid]
+
+
+def fluidsynth_play_cmd(fs: str, opts: list[str], sf2: str, mid: str) -> list[str]:
+    return [fs, "-q", "-i", *sound.fluidsynth_options(), *opts, sf2, mid]
 
 
 def ffmpeg_measure_cmd(ff: str, src: str) -> list[str]:
@@ -259,11 +263,14 @@ def build_parser(default_output_dir: str) -> argparse.ArgumentParser:
     p.add_argument("--sf2", default=None,
                    help="SoundFont path, or a bare name resolved against "
                    "SoundFonts/ (e.g. --sf2 arachno for SoundFonts/arachno.sf2). "
-                   "Default: the song file's own 'soundfont', then 'default_sf2' "
-                   "in config.json.")
+                   "Default: the song file's own 'soundfont', then MuseScore "
+                   "General, which the web instrument starts with.")
     p.add_argument("--list-soundfonts", action="store_true",
-                   help=f"List .sf2 files found in {SOUNDFONTS_DIR}/ and exit.")
-    p.add_argument("--fx", default="dry")
+                   help=f"List the SoundFonts found in {SOUNDFONTS_DIR}/ and exit.")
+    p.add_argument("--fx", default="none",
+                   help="Change the effects: dry (no reverb or chorus), "
+                   "chorus-super or lush. Default: none, which sounds like the "
+                   "web instrument.")
     p.add_argument("--chorus-super", dest="fx", action="store_const",
                    const="chorus-super")
     p.add_argument("--normalize", action="store_true",
@@ -282,7 +289,7 @@ def build_parser(default_output_dir: str) -> argparse.ArgumentParser:
         "the generator) to its own raw WAV alongside the main one, for "
         "external mixing. Stems are not independently normalized/boosted — "
         "that would destroy the relative balance between them. Needs "
-        "--sf2 and --save-wav.")
+        "--save-wav.")
     return p
 
 
@@ -299,33 +306,33 @@ def main(argv: list[str] | None = None) -> int:
     if args.list_soundfonts:
         names = list_soundfonts(SOUNDFONTS_DIR)
         if not names:
-            print(f"No .sf2 files found in {SOUNDFONTS_DIR}/ "
-                  "(SoundFonts/ is gitignored — supply your own).")
+            print(f"No SoundFonts in {SOUNDFONTS_DIR}/ yet. The default one "
+                  "downloads the first time it plays.")
         else:
             print(f"Available soundfonts in {SOUNDFONTS_DIR}/:")
             for name in names:
                 print(f"  {name}")
         return 0
 
-    args.sf2 = choose_sf2(args.sf2, forwarded, cfg.get("default_sf2"))
+    args.sf2 = choose_sf2(args.sf2, forwarded)
 
     # Generator args: forwarded unknowns + config defaults + (--sf2 is dual-use)
     gen_args = list(forwarded) + [str(x) for x in
                                   (cfg.get("default_generator_flags") or [])]
-    if args.sf2:
-        gen_args += ["--sf2", args.sf2]
+    gen_args += ["--sf2", args.sf2]
     if args.stems:
         gen_args += ["--stems"]
 
-    fluidsynth = find_tool("fluidsynth")
+    fluidsynth = None
+    if args.save_wav or not args.no_play:
+        fluidsynth = find_fluidsynth()
+        fetch_sf2(args.sf2)
     ffmpeg = find_tool("ffmpeg")
     needs_ffmpeg = args.normalize or args.boost_db or args.boost_after_norm
-    if args.sf2 and not fluidsynth:
-        raise SystemExit("❌ --sf2 provided but fluidsynth is not available.")
     if needs_ffmpeg and not ffmpeg:
         raise SystemExit("❌ ffmpeg is required for normalize/boost options.")
 
-    opts = fx_opts(args.fx, bool(args.sf2))
+    opts = fx_opts(args.fx)
 
     midi = run_generator(gen_args)
     slug = Path(midi).parent.name
@@ -338,32 +345,29 @@ def main(argv: list[str] | None = None) -> int:
     final_wav = None
     stem_wavs: dict[str, str] = {}
     if args.save_wav:
-        if not args.sf2:
-            print("ℹ️ --save-wav needs --sf2; skipping WAV render.")
-        else:
-            if opts:
-                print(f"✨ FX preset '{args.fx}'")
-            wav = str(audio_dir / f"{base}.wav")
-            print(f"Rendering WAV -> {wav}")
-            subprocess.run(fluidsynth_render_cmd(fluidsynth, opts, wav,
-                                                 args.sf2, midi), check=True)
-            final_wav, _ = post_process(
-                ffmpeg, wav, normalize=args.normalize, boost_db=args.boost_db,
-                boost_after_norm=args.boost_after_norm,
-                keep_temporary=args.keep_temporary)
+        if opts:
+            print(f"✨ FX preset '{args.fx}'")
+        wav = str(audio_dir / f"{base}.wav")
+        print(f"Rendering WAV -> {wav}")
+        subprocess.run(fluidsynth_render_cmd(fluidsynth, opts, wav,
+                                             args.sf2, midi), check=True)
+        final_wav, _ = post_process(
+            ffmpeg, wav, normalize=args.normalize, boost_db=args.boost_db,
+            boost_after_norm=args.boost_after_norm,
+            keep_temporary=args.keep_temporary)
 
-            if args.stems:
-                # Raw FluidSynth render, no normalize/boost: independently
-                # loudness-matching each stem would destroy the relative
-                # balance between them, which is the whole point of stems.
-                for name, stem_mid in find_stem_midis(midi).items():
-                    stem_wav = str(audio_dir / f"{base}_{name}.wav")
-                    print(f"Rendering stem WAV -> {stem_wav}")
-                    subprocess.run(
-                        fluidsynth_render_cmd(fluidsynth, opts, stem_wav,
-                                              args.sf2, stem_mid),
-                        check=True)
-                    stem_wavs[name] = stem_wav
+        if args.stems:
+            # Raw FluidSynth render, no normalize/boost: independently
+            # loudness-matching each stem would destroy the relative
+            # balance between them, which is the whole point of stems.
+            for name, stem_mid in find_stem_midis(midi).items():
+                stem_wav = str(audio_dir / f"{base}_{name}.wav")
+                print(f"Rendering stem WAV -> {stem_wav}")
+                subprocess.run(
+                    fluidsynth_render_cmd(fluidsynth, opts, stem_wav,
+                                          args.sf2, stem_mid),
+                    check=True)
+                stem_wavs[name] = stem_wav
     else:
         print("ℹ️ Skipping WAV render (use --save-wav to enable).")
 
@@ -373,7 +377,7 @@ def main(argv: list[str] | None = None) -> int:
         "generator_args": gen_args,
         "outputs": {"final_wav": final_wav, "latest_midi": midi,
                     "wav_saved": bool(final_wav), "stem_wavs": stem_wavs},
-        "render": {"soundfont": args.sf2 or None, "fx_preset": args.fx,
+        "render": {"soundfont": args.sf2, "fx_preset": args.fx,
                    "output_dir": args.output_dir},
         "post_processing": {"normalize": bool(args.normalize),
                             "boost_db": args.boost_db,
@@ -386,11 +390,9 @@ def main(argv: list[str] | None = None) -> int:
         if final_wav and afplay:
             print(f"▶️  Playing {final_wav}")
             subprocess.run([afplay, final_wav])
-        elif args.sf2 and fluidsynth:
-            print("▶️  Playing via FluidSynth")
-            subprocess.run([fluidsynth, "-q", "-i", *opts, args.sf2, midi])
         else:
-            print("ℹ️  No playback backend available; skipping.")
+            print("▶️  Playing via FluidSynth")
+            subprocess.run(fluidsynth_play_cmd(fluidsynth, opts, args.sf2, midi))
     return 0
 
 

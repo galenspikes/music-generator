@@ -67,13 +67,6 @@ def test_errors_keep_the_structured_envelope(browser):
     assert call("GET", "/api/songs/no-such-song")[0] == 404
 
 
-def test_binary_response(browser):
-    status, hdrs, body = call("POST", "/api/audio",
-                              {"spec": {"vamp": "C::maj7", "seconds": 1}})
-    assert status == 200 and hdrs["content-type"] == "audio/wav"
-    assert body[:4] == b"RIFF"
-
-
 def test_query_string_reaches_the_endpoint(browser, monkeypatch):
     # No app.py endpoint takes query parameters today; drive a stand-in app
     # so the transport's query-string handling stays covered.
@@ -117,7 +110,7 @@ def test_requests_that_save_are_known():
     saving = {("POST", "/api/presets/{name}"), ("DELETE", "/api/presets/{name}"),
               ("POST", "/api/songs/{name}"), ("POST", "/api/songs"), ("POST", "/api/presets")}
     not_saving = {("POST", p) for p in (
-        "/api/validate", "/api/parse-keys", "/api/parse-perc", "/api/audio",
+        "/api/validate", "/api/parse-keys", "/api/parse-perc",
         "/api/generate", "/api/generate-song", "/api/song/open", "/api/song/emit")}
     reading = {"GET", "HEAD"}
     routes = {(method, path) for path, methods in inproc.backend.app.openapi()["paths"].items()

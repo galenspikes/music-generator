@@ -3,12 +3,11 @@
 Top first, one small PR each. The `fix-to-pr` skill takes items from here; a PR removes
 its own item and adds what it finds. Everything listed was reproduced unless it says not.
 
-1. **Everything sounds the same everywhere** (`.claude/rules/one-sound.md`). Plan approved. So far
-   the instrument plays through FluidSynth with MuseScore General (`webapp/shared/sound/`). In
-   order, one PR each:
-   - **Renders and sketches:** `./play_music`, `hear-change` (its own loudness) and the
-     built-in synth behind `POST /api/audio`. Then the test that compares them.
-   - **ChordBuilder** (`smplr`) and **the home page** (`html-midi-player`).
+1. **Everything sounds the same everywhere** (`.claude/rules/one-sound.md`). Plan approved. The
+   instrument, `./play_music` and the sketch pages do, and a test compares them (`sound.py`).
+   Left, in one PR: **ChordBuilder** (`smplr`) and **the home page** (`html-midi-player`).
+   The browser has FluidSynth 2.4.6, with one fault fixed while building (`build_sound.py`). When
+   js-synthesizer brings 2.6.2 or newer, drop that fix and raise the version.
 2. **The rest of how it explains itself.** The home page now tells the story. Still to do:
    - A page listing everything it does, one click from the home page (38 features; plan first).
    - "Explanation" in the docs doesn't list the page on home and stasis, and the docs' front
@@ -22,11 +21,9 @@ its own item and adds what it finds. Everything listed was reproduced unless it 
 4. **A huge length takes all the memory.** `--seconds inf` never ends and had used
    2.6 GB in under a minute; `1e9` fills 1.5 GB in ten seconds. `C::maj7*1000000000`, or `repeat: 1000000000` in a song, does
    the same, in the web app's engine too. Its 600-second limit doesn't catch them.
-5. **`play_music` fails with a traceback:** a SoundFont that's missing or isn't one, a
-   `--boost-db` that isn't a number, and `--out` with a folder in it (the generator too).
-   From another folder it can't find the default SoundFont, and puts the WAV there but the
-   MIDI in the project. Without FluidSynth it won't even write the MIDI, and blames a
-   `--sf2` nobody typed. On a fresh copy: "the song's soundfont X isn't here, using X".
+5. **`play_music` fails with a traceback:** a SoundFont that isn't one, a `--boost-db`
+   that isn't a number, and `--out` with a folder in it (the generator too). From another
+   folder it puts the WAV there but the MIDI in the project.
 6. **`play_music` ignores settings and doesn't say so.** `--normalize` and the boosts do
    nothing without `--save-wav`. In `config.json`, default wrapper flags other than
    `--output-dir` do nothing, and default generator flags beat the ones you type.
@@ -51,7 +48,7 @@ Don't start these, and don't bring them up as the next step.
 - **Bass styles do nothing on chords no longer than the bass step**, the home's straight eighths included: every
   chord restarts the line, so octaves, walking and the rest only ever play its first note.
   Should a line carry on while the chord stays the same? It changes how music sounds.
-- **Audio is very quiet without `--normalize`:** -28 to -37 LUFS, where it aims for -14.
+- **Audio is very quiet without `--normalize`:** about -26 LUFS, where it aims for -14.
   Should it be on by default?
 - Parts that respond to each other, and a model of tonal distance
 - Lead-sheet import, shelved in `beta/leadsheet/`. It needs a plan first; the questions to

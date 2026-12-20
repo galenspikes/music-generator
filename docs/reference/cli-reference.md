@@ -216,9 +216,12 @@ options:
   --sf2 SF2             SoundFont path, or a bare name resolved against
                         SoundFonts/ (e.g. --sf2 arachno for
                         SoundFonts/arachno.sf2). Default: the song file's own
-                        'soundfont', then 'default_sf2' in config.json.
-  --list-soundfonts     List .sf2 files found in SoundFonts/ and exit.
-  --fx FX
+                        'soundfont', then MuseScore General, which the web
+                        instrument starts with.
+  --list-soundfonts     List the SoundFonts found in SoundFonts/ and exit.
+  --fx FX               Change the effects: dry (no reverb or chorus), chorus-
+                        super or lush. Default: none, which sounds like the
+                        web instrument.
   --chorus-super
   --normalize           Bring the piece to -14 LUFS with one volume change, so
                         its quiet and loud parts keep their distance; less if
@@ -233,6 +236,5 @@ options:
                         --stems to the generator) to its own raw WAV alongside
                         the main one, for external mixing. Stems are not
                         independently normalized/boosted — that would destroy
-                        the relative balance between them. Needs --sf2 and
-                        --save-wav.
+                        the relative balance between them. Needs --save-wav.
 ```

@@ -10,8 +10,7 @@ Writes into OUT_DIR (a built frontend's dist folder):
   vendored in under ``_vendor/`` (downloaded here at build time), so starting
   the engine needs neither micropip nor PyPI.
 - ``engine.json`` — what the worker loads: the Pyodide version, the Pyodide
-  packages loaded at startup, what to load lazily per endpoint, and a build
-  id that cache-busts engine.zip.
+  packages loaded at startup, and a build id that cache-busts engine.zip.
 
 Usage: python webapp/shared/browser-engine/build_engine.py OUT_DIR
 """
@@ -33,11 +32,6 @@ PYODIDE = "314.0.8"
 PACKAGES = ["pyyaml", "packaging", "fastapi", "pydantic", "starlette"]
 # Pure-Python wheels from PyPI, pinned, bundled into engine.zip under _vendor/.
 VENDOR = ["mido==1.3.3"]
-# Loaded the first time an endpoint is used, not at startup: "packages" from
-# Pyodide, "micropip" from PyPI. numpy is only needed by the in-process synth.
-LAZY = {
-    "/api/audio": {"packages": ["numpy"]},
-}
 VENDOR_DIR = "_vendor"
 
 
@@ -98,7 +92,7 @@ def build(out_dir: Path) -> dict:
             zf.writestr(info, data)
     manifest = {
         "pyodide": PYODIDE, "packages": PACKAGES, "vendor": VENDOR_DIR,
-        "lazy": LAZY, "build": digest.hexdigest()[:12], "files": len(entries),
+        "build": digest.hexdigest()[:12], "files": len(entries),
     }
     (out_dir / "engine.json").write_text(json.dumps(manifest, indent=1) + "\n")
     return manifest

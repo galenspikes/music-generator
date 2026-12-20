@@ -13,7 +13,6 @@ or a ``sys.argv`` hack. Endpoints:
     POST /api/generate  spec -> { midi (base64), tracks, duration, warnings }
     POST /api/song/open  spec of a song -> its document, for the Song editor
     POST /api/song/emit  an edited document -> the song_yaml of a spec
-    POST /api/audio     spec -> WAV bytes (in-process synth; no FluidSynth)
     GET  /api/docs      the docs/ tree (Diátaxis sections) for the Docs tab
     GET  /api/docs/{slug}  one doc's raw markdown (slug = path under docs/)
     GET  /api/recipes   chord-recipe catalog (category, intervals, notes) for
@@ -28,7 +27,7 @@ import mimetypes
 import pathlib
 import sys
 
-from fastapi import FastAPI, HTTPException, Response
+from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
@@ -112,23 +111,6 @@ class ParsePercRequest(BaseModel):
 @app.post("/api/parse-perc")
 def parse_perc(req: ParsePercRequest) -> dict:
     return token_inspect.parse_perc(req.pattern, req.kind)
-
-
-@app.post("/api/audio")
-def generate_audio(req: SpecRequest) -> Response:
-    """Spec → WAV, synthesized entirely in-process (synth.py) — the audio
-    preview path that needs no FluidSynth binary and no SoundFont. For
-    production-quality renders use the CLI (`render.py`) with a real
-    SoundFont; this endpoint trades timbre realism for zero dependencies."""
-    try:
-        result = generator_api.generate(req.spec)
-    except GenerationError as exc:
-        raise HTTPException(status_code=422, detail=exc.as_dict()) from exc
-    from musicgen import synth  # numpy-backed; imported on first use so startup doesn't pay for it
-
-    wav = synth.render_wav(result.midi)
-    return Response(content=wav, media_type="audio/wav",
-                    headers={"Cache-Control": "no-store"})
 
 
 @app.post("/api/generate")

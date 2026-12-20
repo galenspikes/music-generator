@@ -27,7 +27,6 @@ section overrides the defaults and supplies its own `keys`:
 ```yaml
 title: My Song
 tempo: 116
-soundfont: SoundFonts/arachno.sf2
 
 defaults:                      # applied to every section unless overridden
   instrument: epiano

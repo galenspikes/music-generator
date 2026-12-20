@@ -93,10 +93,6 @@ Key entry points:
 - **`arrangement`** → core, lanes, song_schema. The arrangement layer: a *song* is global
   settings plus an ordered list of *sections*, each built by `lanes` and
   concatenated into one evolving piece. Driven by YAML song files (`songs/*.yml`).
-- **`synth`** → (leaf, mido + numpy). In-process MIDI→WAV synthesis for the
-  web preview path (`POST /api/audio`): additive harmonics per GM family plus
-  synthesized drums — no FluidSynth binary, no SoundFont. Production-quality
-  audio still goes through `render.py` + FluidSynth.
 
 ### The web layer (`musicgen/web/`)
 What the web backend builds on, one module per job. Nothing else in
@@ -123,6 +119,10 @@ What the web backend builds on, one module per job. Nothing else in
   (normalize/boost) → play`. Consumes wrapper flags (`--sf2`, `--fx`,
   `--normalize`, `--boost-db`, `--save-wav`, …) and forwards the rest to the
   generator.
+- **`sound.py`** — what everything plays with: finds FluidSynth, downloads the default
+  SoundFont, and reads the settings `render.py` shares with the browser
+  (`webapp/shared/sound/settings.json`). Standard library only, because the web builds
+  use it too.
 - **`webapp/backend/`** — the FastAPI app (`app.py`) over `musicgen.web`;
   `inproc.py` drives the same app in-process for the browser build.
 
@@ -159,8 +159,8 @@ Run each from the repository root as a module (`python -m tools.<name>`).
   persists per device in IndexedDB. GitHub Pages serves this build at `/app/`
   and `/chordbuilder/`.
 - **`webapp/shared/sound/`** — the instrument's sound: FluidSynth in a Web Worker, with
-  MuseScore General or a SoundFont the user opens. The same synth as `render.py`, so a song
-  sounds the same in both. ChordBuilder and the home page don't use it yet.
+  MuseScore General or a SoundFont the user opens. The same synth and settings as `render.py`;
+  a browser test compares the two by their audio. ChordBuilder and the home page don't use it yet.
 - **`webapp/chords-frontend/`** (React + Vite) — **ChordBuilder**, a separate,
   installable (PWA) instrument focused purely on chord progressions: a
   tap-driven builder (no typing tokens), per-chord Strike/Sustain/Arpeggio/Loop
@@ -217,8 +217,8 @@ tools/        chord_reference ──► pcset        render_story
 5. **Tools stay tools, and betas stay out.** Nothing outside `tools/` imports
    them, and nothing outside `beta/` imports an experiment there, such as the
    shelved [lead-sheet import](https://github.com/galenspikes/music-generator/blob/main/beta/leadsheet/README.md).
-6. **An import inside a function needs a stated reason** (e.g. numpy loading
-   on the first audio request). Otherwise imports go at the top, where the
+6. **An import inside a function needs a stated reason**, in
+   `tests/test_architecture.py`. Otherwise imports go at the top, where the
    dependency is visible.
 7. **The browser bundle is exactly what the backend needs**: every module
    `app.py` and `inproc.py` import (transitively) is in `engine.zip`, and no

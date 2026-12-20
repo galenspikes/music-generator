@@ -11,14 +11,14 @@ const started = new Promise((resolve) => {
   };
 });
 importScripts("libfluidsynth.js");
+const settingsFile = fetch("settings.json").then((answer) => answer.json());
 
-const RATE = 44100;
-const GAIN = 0.5;
 const CHUNK = 64 * 1378; // two seconds, in the blocks of 64 it works in
 const TAIL = 2; // at most this many chunks after the last note, for the room to fade
 const FONT = "/font";
 const PLAYING = 1; // FLUID_PLAYER_PLAYING
 
+let sound = null; // settings.json: what every synth here and in ./play_music is set to
 let synth = null; // { synth, settings }, with the SoundFont in it
 const newest = new Map(); // the last take each player asked for
 let queue = Promise.resolve(); // there is one synth: one thing at a time
@@ -57,11 +57,13 @@ function close({ synth: it, settings }) {
 /** A synth as ./play_music starts one, playing the SoundFont in FONT. */
 function open() {
   const settings = call("new_fluid_settings", []);
-  const set = (kind, name, value) =>
-    call(`fluid_settings_set${kind}`, ["number", "string", "number"], settings, name, value);
-  set("num", "synth.sample-rate", RATE);
-  set("num", "synth.gain", GAIN);
-  set("int", "synth.dynamic-sample-loading", 1); // only the instruments that play
+  const only = { "synth.dynamic-sample-loading": 1 }; // the instruments that play
+  for (const [name, value] of Object.entries({ ...sound, ...only })) {
+    const kind = ["num", "int", "str"][call("fluid_settings_get_type", ["number", "string"], settings, name)];
+    // It has one reverb, the one settings.json names for newer versions, and no setting for it.
+    if (!kind) continue;
+    call(`fluid_settings_set${kind}`, ["number", "string", typeof value], settings, name, value);
+  }
   const it = { settings, synth: call("new_fluid_synth", ["number"], settings) };
   if (call("fluid_synth_sfload", ["number", "string", "number"], it.synth, FONT, 1) >= 0) return it;
   close(it);
@@ -70,6 +72,7 @@ function open() {
 
 async function loadFont({ id, url, file }) {
   await started;
+  sound = await settingsFile;
   const bytes = file ? await file.arrayBuffer() : await download(url, id);
   if (synth) close(synth);
   synth = null;

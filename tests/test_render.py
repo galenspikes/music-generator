@@ -16,6 +16,7 @@ import pytest
 
 import music_generator as mg
 import render
+import sound
 
 
 # --- FX presets and command builders ----------------------------------------------
@@ -25,7 +26,7 @@ import render
     ("dry", ["-o", "synth.chorus.active=0", "-o", "synth.reverb.active=0"]),
 ])
 def test_fx_presets(preset, expected):
-    assert render.fx_opts(preset, have_sf2=True) == expected
+    assert render.fx_opts(preset) == expected
 
 
 @pytest.mark.parametrize("preset, settings", [
@@ -33,28 +34,26 @@ def test_fx_presets(preset, expected):
     ("lush", {"synth.chorus.active=1", "synth.reverb.active=1"}),
 ])
 def test_wet_presets_turn_effects_on(preset, settings):
-    opts = render.fx_opts(preset, have_sf2=True)
+    opts = render.fx_opts(preset)
     assert opts[::2] == ["-o"] * (len(opts) // 2)   # every setting is an -o pair
     assert settings <= set(opts[1::2])
 
 
 def test_fx_opts_are_a_copy():
-    render.fx_opts("dry", True).append("x")
+    render.fx_opts("dry").append("x")
     assert render.FX_PRESETS["dry"][-1] != "x"
-
-
-def test_no_soundfont_means_no_fx():
-    assert render.fx_opts("lush", have_sf2=False) == []
 
 
 def test_an_unknown_preset_exits_naming_the_choices():
     with pytest.raises(SystemExit, match="Choices: none, dry, chorus-super, lush"):
-        render.fx_opts("bogus", True)
+        render.fx_opts("bogus")
 
 
 def test_fluidsynth_render_cmd():
-    assert render.fluidsynth_render_cmd("fs", ["-o", "x"], "a.wav", "s.sf2", "m.mid") == [
-        "fs", "-q", "-ni", "-o", "x", "-F", "a.wav", "s.sf2", "m.mid"]
+    cmd = render.fluidsynth_render_cmd("fs", ["-o", "x"], "a.wav", "s.sf2", "m.mid")
+    shared = sound.fluidsynth_options()
+    assert cmd == ["fs", "-q", "-ni", *shared, "-o", "x", "-F", "a.wav", "s.sf2", "m.mid"]
+    assert "synth.gain=0.5" in shared and "synth.reverb.engine=fdn" in shared
 
 
 @pytest.mark.parametrize("db", ["2", "-6"])
@@ -122,9 +121,9 @@ class TestNormalizedAudio:
 
 def test_load_config(tmp_path):
     good, bad = tmp_path / "good.json", tmp_path / "bad.json"
-    good.write_text('{"default_sf2": "a.sf2"}')
+    good.write_text('{"default_generator_flags": ["--seed", 1]}')
     bad.write_text("{invalid")
-    assert render.load_config(good) == {"default_sf2": "a.sf2"}
+    assert render.load_config(good) == {"default_generator_flags": ["--seed", 1]}
     assert render.load_config(bad) == {}
     assert render.load_config(tmp_path / "missing.json") == {}
 
@@ -142,11 +141,46 @@ def test_config_output_dir(flags, expected):
 
 
 def test_find_tool_falls_back_to_path(monkeypatch):
-    monkeypatch.setattr(render.shutil, "which", lambda name: f"/on/path/{name}")
-    assert render.find_tool("definitely-not-installed-xyz") == \
+    monkeypatch.setattr(sound.shutil, "which", lambda name: f"/on/path/{name}")
+    assert sound.find_tool("definitely-not-installed-xyz") == \
         "/on/path/definitely-not-installed-xyz"
-    monkeypatch.setattr(render.shutil, "which", lambda name: None)
-    assert render.find_tool("definitely-not-installed-xyz") is None
+    monkeypatch.setattr(sound.shutil, "which", lambda name: None)
+    assert sound.find_tool("definitely-not-installed-xyz") is None
+
+
+@pytest.mark.parametrize("version, message", [
+    ("2.3.4", "is FluidSynth 2.3.4. Audio needs 2.6.2 or newer"), ("2.6.2", None), ("2.10.0", None)])
+def test_an_old_fluidsynth_is_refused(tmp_path, monkeypatch, version, message):
+    tool = tmp_path / "fluidsynth"
+    tool.write_text(f"#!/bin/sh\necho 'FluidSynth runtime version {version}'\n")
+    tool.chmod(0o755)
+    monkeypatch.setattr(sound, "find_tool", lambda name: str(tool))
+    if message:
+        with pytest.raises(SystemExit, match=message):
+            sound.find_fluidsynth()
+    else:
+        assert sound.find_fluidsynth() == str(tool)
+
+
+def test_no_fluidsynth_says_how_to_get_it(monkeypatch):
+    monkeypatch.setattr(sound, "find_tool", lambda name: None)
+    with pytest.raises(SystemExit, match="brew install fluidsynth"):
+        sound.find_fluidsynth()
+
+
+def test_the_default_soundfont_downloads_once_and_is_checked(tmp_path, monkeypatch):
+    there = tmp_path / "there"
+    there.mkdir()
+    (there / "General.sf3").write_bytes(b"a SoundFont")
+    monkeypatch.setattr(sound, "FONT", tmp_path / "SoundFonts" / "General.sf3")
+    monkeypatch.setattr(sound, "FONT_URL", f"{there.as_uri()}/")
+    monkeypatch.setattr(sound, "FONT_SHA256", sound.checksum(there / "General.sf3"))
+    assert sound.default_font().read_bytes() == b"a SoundFont"
+    (there / "General.sf3").unlink()
+    assert sound.default_font() == sound.FONT           # it doesn't ask for it again
+    sound.FONT.write_bytes(b"something else")
+    with pytest.raises(SystemExit, match="isn't the version"):
+        sound.default_font()
 
 
 # --- soundfonts -----------------------------------------------------------------------
@@ -155,7 +189,7 @@ def test_list_soundfonts(tmp_path):
     assert render.list_soundfonts(tmp_path / "nope") == []
     for name in ("zeta.sf2", "alpha.sf2", "alpha.sf3", "notes.txt"):
         (tmp_path / name).touch()
-    assert render.list_soundfonts(tmp_path) == ["alpha.sf2", "zeta.sf2"]
+    assert render.list_soundfonts(tmp_path) == ["alpha.sf2", "alpha.sf3", "zeta.sf2"]
 
 
 @pytest.mark.parametrize("value", [None, "", "has/a/slash.sf2", "back\\slash.sf2",
@@ -168,6 +202,8 @@ def test_resolve_sf2_finds_a_bare_name_in_the_soundfonts_folder(tmp_path):
     (tmp_path / "arachno.sf2").touch()
     for value in ("arachno", "arachno.sf2"):
         assert render.resolve_sf2(value, tmp_path) == str(tmp_path / "arachno.sf2")
+    (tmp_path / "general.sf3").touch()
+    assert render.resolve_sf2("general", tmp_path) == str(tmp_path / "general.sf3")
 
 
 def test_resolve_sf2_keeps_a_real_path(tmp_path):
@@ -180,7 +216,7 @@ def test_resolve_sf2_keeps_a_real_path(tmp_path):
 
 def test_the_parser_defaults():
     args = render.build_parser("/audio").parse_args([])
-    assert (args.sf2, args.output_dir, args.fx) == (None, "/audio", "dry")
+    assert (args.sf2, args.output_dir, args.fx) == (None, "/audio", "none")
     assert not (args.save_wav or args.no_play or args.normalize or args.stems
                 or args.keep_temporary or args.list_soundfonts)
     assert (args.boost_db, args.boost_after_norm) == (None, None)
@@ -271,7 +307,16 @@ class TestMain:
         monkeypatch.setattr(render, "load_config", lambda: {
             "default_generator_flags": ["--seed", 1]})
         monkeypatch.setattr(render, "find_tool", lambda name: f"/bin/{name}")
+        monkeypatch.setattr(render, "find_fluidsynth", lambda: "/bin/fluidsynth")
         monkeypatch.setattr(render.shutil, "which", lambda name: None)  # no afplay
+        font = tmp_path / "SoundFonts" / "default.sf3"
+        monkeypatch.setattr(sound, "FONT", font)
+
+        def default_font():
+            font.parent.mkdir(exist_ok=True)
+            font.touch()
+        monkeypatch.setattr(sound, "default_font", default_font)
+        (tmp_path / "a.sf2").touch()
         monkeypatch.setattr(render, "SCRIPT_DIR", tmp_path)
         monkeypatch.setattr(render, "SOUNDFONTS_DIR", tmp_path / "SoundFonts")
 
@@ -283,24 +328,27 @@ class TestMain:
         main.commands = commands
         main.audio = tmp_path / "audio" / "groove"
         main.midi = midi
+        main.sf2 = str(tmp_path / "a.sf2")
+        main.default = str(font)
         return main
 
     def test_midi_only_forwards_flags_and_writes_metadata(self, env):
         meta = env("--keys", "C::maj7", "--no-play")
-        assert env.generated == [["--keys", "C::maj7", "--seed", "1"]]
+        assert env.generated == [["--keys", "C::maj7", "--seed", "1", "--sf2", env.default]]
+        assert not Path(env.default).exists()      # nothing plays, so it isn't downloaded
         assert env.commands == []
         assert meta["outputs"] == {"final_wav": None, "latest_midi": str(env.midi),
                                    "wav_saved": False, "stem_wavs": {}}
-        assert meta["render"]["fx_preset"] == "dry"
+        assert meta["render"]["fx_preset"] == "none"
 
     def test_save_wav_renders_normalizes_and_records_it(self, env):
-        meta = env("--sf2", "/sf/a.sf2", "--save-wav", "--normalize", "--fx", "lush",
+        meta = env("--sf2", env.sf2, "--save-wav", "--normalize", "--fx", "lush",
                    "--no-play")
-        assert env.generated[0][-2:] == ["--sf2", "/sf/a.sf2"]
+        assert env.generated[0][-2:] == ["--sf2", env.sf2]
         render_cmd, norm_cmd = env.commands
         wav = str(env.audio / "take.wav")
         assert render_cmd == render.fluidsynth_render_cmd(
-            "/bin/fluidsynth", render.FX_PRESETS["lush"], wav, "/sf/a.sf2", str(env.midi))
+            "/bin/fluidsynth", render.FX_PRESETS["lush"], wav, env.sf2, str(env.midi))
         assert norm_cmd == render.ffmpeg_volume_cmd(
             "/bin/ffmpeg", wav, str(env.audio / "take_norm.wav"), "6.00")
         assert meta["outputs"]["final_wav"] == str(env.audio / "take_norm.wav")
@@ -309,21 +357,26 @@ class TestMain:
     def test_stems_bounce_raw_wavs(self, env):
         for name in ("bass", "drums"):
             (env.midi.parent / f"take_{name}.mid").touch()
-        meta = env("--sf2", "/sf/a.sf2", "--save-wav", "--stems", "--no-play")
+        meta = env("--sf2", env.sf2, "--save-wav", "--stems", "--no-play")
         assert "--stems" in env.generated[0]
         assert meta["outputs"]["stem_wavs"] == {
             name: str(env.audio / f"take_{name}.wav") for name in ("bass", "drums")}
         assert len(env.commands) == 3   # the mix and two stems, none post-processed
 
-    def test_save_wav_without_a_soundfont_is_skipped(self, env, capsys):
-        assert env("--save-wav", "--no-play")["outputs"]["wav_saved"] is False
-        assert "--save-wav needs --sf2" in capsys.readouterr().out
+    def test_without_a_soundfont_it_renders_with_the_instruments(self, env):
+        assert env("--save-wav", "--no-play")["render"]["soundfont"] == env.default
+        assert env.commands == [render.fluidsynth_render_cmd(
+            "/bin/fluidsynth", [], str(env.audio / "take.wav"), env.default, str(env.midi))]
+
+    def test_a_soundfont_that_isnt_there_is_named(self, env):
+        with pytest.raises(SystemExit, match="There is no SoundFont /sf/nope.sf2"):
+            env("--sf2", "/sf/nope.sf2")
+        assert env.generated == []
 
     def test_the_soundfont_asked_for_then_the_songs_then_the_default(
-            self, env, tmp_path, monkeypatch, capsys):
-        monkeypatch.setattr(render, "load_config", lambda: {"default_sf2": "/sf/default.sf2"})
+            self, env, tmp_path, capsys):
         own = tmp_path / "SoundFonts" / "own.sf2"
-        own.parent.mkdir()
+        own.parent.mkdir(exist_ok=True)
         own.touch()
         for name in ("own", "elsewhere"):
             (tmp_path / f"{name}.yml").write_text(f"soundfont: {name}\nsections: []\n")
@@ -337,36 +390,27 @@ class TestMain:
         assert env.generated[-1][-2:] == ["--sf2", str(own)]
         for argv in (["--song", str(tmp_path / "none.yml")], ["--keys", "C"],
                      ["--song", str(tmp_path / "missing.yml")]):
-            assert used(*argv) == "/sf/default.sf2"
+            assert used(*argv) == env.default
         assert "WARNING" not in capsys.readouterr().out
-        assert used("--song", str(tmp_path / "elsewhere.yml")) == "/sf/default.sf2"
-        assert ("WARNING: the song's soundfont elsewhere isn't here, using /sf/default.sf2."
+        assert used("--song", str(tmp_path / "elsewhere.yml")) == env.default
+        assert ("WARNING: the song's soundfont elsewhere isn't here, using default.sf3."
                 in capsys.readouterr().out)
 
     def test_playback_goes_through_fluidsynth_without_afplay(self, env):
-        env("--sf2", "/sf/a.sf2")
-        assert env.commands == [["/bin/fluidsynth", "-q", "-i",
-                                 *render.FX_PRESETS["dry"], "/sf/a.sf2", str(env.midi)]]
+        env("--sf2", env.sf2, "--fx", "dry")
+        assert env.commands == [["/bin/fluidsynth", "-q", "-i", *sound.fluidsynth_options(),
+                                 *render.FX_PRESETS["dry"], env.sf2, str(env.midi)]]
 
-    def test_no_playback_backend_is_reported(self, env, capsys):
-        env()
-        assert "No playback backend" in capsys.readouterr().out
-
-    @pytest.mark.parametrize("missing, argv, message", [
-        ("fluidsynth", ["--sf2", "/sf/a.sf2"], "fluidsynth is not available"),
-        ("ffmpeg", ["--normalize"], "ffmpeg is required"),
-    ])
-    def test_a_missing_tool_exits(self, env, monkeypatch, missing, argv, message):
-        monkeypatch.setattr(render, "find_tool",
-                            lambda name: None if name == missing else f"/bin/{name}")
-        with pytest.raises(SystemExit, match=message):
-            env(*argv)
+    def test_a_missing_ffmpeg_exits(self, env, monkeypatch):
+        monkeypatch.setattr(render, "find_tool", lambda name: None)
+        with pytest.raises(SystemExit, match="ffmpeg is required"):
+            env("--normalize")
         assert env.generated == []   # before anything is generated
 
     def test_list_soundfonts(self, env, tmp_path, capsys):
         assert render.main(["--list-soundfonts"]) == 0
-        assert "No .sf2 files found" in capsys.readouterr().out
-        (tmp_path / "SoundFonts").mkdir()
+        assert "No SoundFonts in" in capsys.readouterr().out
+        (tmp_path / "SoundFonts").mkdir(exist_ok=True)
         (tmp_path / "SoundFonts" / "arachno.sf2").touch()
         assert render.main(["--list-soundfonts"]) == 0
         assert "  arachno.sf2" in capsys.readouterr().out
