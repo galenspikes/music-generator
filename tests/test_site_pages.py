@@ -60,7 +60,7 @@ def test_page_counts_visits_and_says_so(source):
 def test_page_links_to_and_plays_files_that_exist(page):
     html = (ROOT / "site" / page).read_text(encoding="utf-8")
     # chords.html#maj7 and the like are the page's own business; visits.js is put there by pages.yml
-    local = {ref.split("#")[0] for ref in re.findall(r'(?:href|src)="(?!https?:|#)([^"{]+)"', html)}
+    local = {ref.split("#")[0] for ref in re.findall(r'(?:href|src|data-midi)="(?!https?:|#)([^"{]+)"', html)}
     assert [ref for ref in sorted(local - {"visits.js"}) if not (ROOT / "site" / ref).is_file()] == []
     docs = set(re.findall(rf'href="{BASE}docs/([^"#]*)', html))
     missing = [d for d in sorted(docs) if d and not any(

@@ -381,6 +381,9 @@ def soundfonts() -> dict:
 # without a second server. In dev the Vite proxy forwards /showcase here;
 # mounted before the catch-all "/" below so it wins for /showcase paths.
 _SITE = REPO_ROOT / "site"
+_DIST = pathlib.Path(__file__).resolve().parent.parent / "frontend" / "dist"
+if _DIST.is_dir():  # where the page finds the player on the public site too
+    app.mount("/showcase/app", StaticFiles(directory=str(_DIST), html=True), name="showcase-app")
 if _SITE.is_dir():
     app.mount("/showcase", StaticFiles(directory=str(_SITE), html=True), name="showcase")
 
@@ -393,6 +396,5 @@ if _CHORDS_DIST.is_dir():
 
 
 # Serve the built frontend if present (production single-process mode).
-_DIST = pathlib.Path(__file__).resolve().parent.parent / "frontend" / "dist"
 if _DIST.is_dir():
     app.mount("/", StaticFiles(directory=str(_DIST), html=True), name="frontend")

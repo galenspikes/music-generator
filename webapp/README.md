@@ -16,12 +16,14 @@ chord or percussion token, turn a knob, and hear it instantly.
   progressions: a tap-driven builder (no typing tokens or numbers —
   root/quality/inversion/bass are all popups and steppers), each chord
   programmable with its own Strike/Sustain/Arpeggio/Loop playback behavior,
-  instant client-side soundfont playback, and a searchable, timestamped
+  playback through `shared/sound/`, and a searchable, timestamped
   saved-progression library. Shares the same backend but is its own Vite
   project, mounted at `/chords`.
-- **`shared/sound/`** — how the instrument makes sound: FluidSynth, the synth
+- **`shared/sound/`** — how every page makes sound: FluidSynth, the synth
   `./play_music` renders with, in a Web Worker (`synth-worker.js`). `<song-player>` plays a
-  MIDI file through it. `settings.json` is how loud it plays and in what room, for
+  MIDI file through it. ChordBuilder writes what it plays as short MIDI takes, and the home page
+  imports the player by itself (`player.js`); both load everything from the instrument's
+  `sound/` folder, so build `frontend/` too. `settings.json` is how loud it plays and in what room, for
   both. `build_sound.py` adds FluidSynth and the default SoundFont, MuseScore General, to a
   build; it downloads the SoundFont once into `SoundFonts/`, and fixes a fault in FluidSynth's
   browser version that made some instruments too loud.
@@ -106,7 +108,8 @@ app drops unsaved work without asking, the instrument also when its page is clos
 reloaded. An emptied field goes back to its default, and
 a delete that fails says so. The drum grid shows the groove that plays, and a click on
 it changes one hit. On a phone no tab or section is wider than the screen. The
-home page's play buttons play one at a time, and say so if the sounds never load. On the public address the apps count the page and the action and
+home page's play buttons play one at a time, load the sounds at the first press, and say so
+if they don't load. All three pages download them once between them. On the public address the apps count the page and the action and
 nothing else, and on any other address nothing. ChordBuilder plays any group, stops when told
 to, and keeps how each chord plays. Any page or console error fails the test. CI
 runs it in the `browser-build` job; on failure the report and traces are

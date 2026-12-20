@@ -15,5 +15,5 @@ lengths. Otherwise approving something by ear means nothing.
   brings its own sounds. Say so where one is exported.
 
 `sound.py` and `webapp/shared/sound/settings.json` have the one definition; the browser test
-"./play_music renders what the instrument plays" compares the two. Not true yet everywhere:
-what still differs is in `.claude/queue.md`.
+"./play_music renders what the instrument plays" compares the two. One page
+still makes its own sound: see `.claude/queue.md`.

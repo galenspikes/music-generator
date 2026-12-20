@@ -14,6 +14,7 @@ importScripts("libfluidsynth.js");
 const settingsFile = fetch("settings.json").then((answer) => answer.json());
 
 const CHUNK = 64 * 1378; // two seconds, in the blocks of 64 it works in
+const FIRST = 64 * 172; // the first one is a quarter of a second, to be heard sooner
 const TAIL = 2; // at most this many chunks after the last note, for the room to fade
 const FONT = "/font";
 const PLAYING = 1; // FLUID_PLAYER_PLAYING
@@ -25,11 +26,10 @@ let queue = Promise.resolve(); // there is one synth: one thing at a time
 
 const pause = () => new Promise((resolve) => setTimeout(resolve)); // lets messages in
 
-/** A file's bytes, kept for the next visit. Reports how much is in. */
+const keptFonts = () => caches.open("soundfonts").catch(() => null); // not on every http page
+
+/** A file from the site. Reports how much is in. */
 async function download(url, id) {
-  const cache = await caches.open("soundfonts").catch(() => null); // not on every http page
-  const kept = await cache?.match(url);
-  if (kept) return kept.arrayBuffer();
   const answer = await fetch(url);
   if (!answer.ok) throw new Error(`HTTP ${answer.status}`);
   const total = Number(answer.headers.get("content-length")) || 0;
@@ -42,9 +42,7 @@ async function download(url, id) {
     size += value.length;
     postMessage({ type: "font-progress", id, size, total });
   }
-  const file = new Blob(parts);
-  await cache?.put(url, new Response(file)).catch(() => {}); // full: download it again next time
-  return file.arrayBuffer();
+  return new Blob(parts);
 }
 
 const call = (name, types, ...args) => Module.ccall(name, "number", types, args);
@@ -57,8 +55,11 @@ function close({ synth: it, settings }) {
 /** A synth as ./play_music starts one, playing the SoundFont in FONT. */
 function open() {
   const settings = call("new_fluid_settings", []);
-  const only = { "synth.dynamic-sample-loading": 1 }; // the instruments that play
-  for (const [name, value] of Object.entries({ ...sound, ...only })) {
+  const faster = {
+    "synth.dynamic-sample-loading": 1, // load only the instruments that play
+    "player.reset-synth": 0, // and keep them after the last note, for the next take
+  };
+  for (const [name, value] of Object.entries({ ...sound, ...faster })) {
     const kind = ["num", "int", "str"][call("fluid_settings_get_type", ["number", "string"], settings, name)];
     // It has one reverb, the one settings.json names for newer versions, and no setting for it.
     if (!kind) continue;
@@ -73,33 +74,40 @@ function open() {
 async function loadFont({ id, url, file }) {
   await started;
   sound = await settingsFile;
-  const bytes = file ? await file.arrayBuffer() : await download(url, id);
+  const kept = file || await (await (await keptFonts())?.match(url))?.blob();
+  const font = kept || await download(url, id);
+  const bytes = await font.arrayBuffer();
   if (synth) close(synth);
   synth = null;
   FS.writeFile(FONT, new Uint8Array(bytes), { canOwn: true });
   synth = open();
   postMessage({ type: "font-ready", id });
+  // For the next visit. If there's no room, it downloads again.
+  if (!kept) keptFonts().then((cache) => cache?.put(url, new Response(font))).catch(() => {});
 }
 
 async function render({ player, take, midi }) {
   const isNewest = () => newest.get(player) === take;
   if (!synth || !isNewest()) return;
-  // A new synth for every take, so nothing of the last one is heard in it. The
-  // old one goes after, which keeps the instruments they share loaded.
-  const last = synth;
+  // A new synth for every take, so nothing of the last one is heard in it. The old
+  // one goes once this one has begun, which keeps the instruments they share loaded.
+  let last = synth;
   synth = open();
-  close(last);
   const song = call("new_fluid_player", ["number"], synth.synth);
   const bytes = new Uint8Array(midi);
   call("fluid_player_add_mem", ["number", "array", "number"], song, bytes, bytes.length);
   call("fluid_player_play", ["number"], song);
   const out = call("malloc", ["number"], CHUNK * 8);
-  const side = (n) => new Float32Array(Module.HEAPF32.buffer, out + n * CHUNK * 4, CHUNK).slice();
+  let size = FIRST;
+  const side = (n) => new Float32Array(Module.HEAPF32.buffer, out + n * size * 4, size).slice();
   for (let tail = 0; isNewest() && tail < TAIL; await pause()) {
     if (call("fluid_player_get_status", ["number"], song) !== PLAYING) tail += 1;
     call("fluid_synth_write_float", Array(8).fill("number"),
-      synth.synth, CHUNK, out, 0, 1, out, CHUNK, 1);
+      synth.synth, size, out, 0, 1, out, size, 1);
+    if (last) close(last);
+    last = null;
     const [left, right] = [side(0), side(1)];
+    size = CHUNK;
     postMessage({ type: "audio", player, take, left, right }, [left.buffer, right.buffer]);
   }
   call("free", ["number"], out);

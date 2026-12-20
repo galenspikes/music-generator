@@ -7,6 +7,7 @@ import React, { useEffect, useRef, useState } from "react";
 import ChordCard, { MODES } from "./ChordCard.jsx";
 import GroupCard from "./GroupCard.jsx";
 import { parseKeys } from "@shared/api.js";
+import { loadingText, onFont } from "@shared/sound/sound.js";
 import { count } from "@shared/visits.js";
 import { ROOTS, blocksToKeys, blocksToModes, makeId, segmentsById, toBlocks } from "./tokenFormat.js";
 import { realizeChord } from "./chordNotes.js";
@@ -18,10 +19,10 @@ import { summarizeSegments, labelForSegment } from "./segmentLabels.js";
 const MIN_BPM = 40;
 const MAX_BPM = 220;
 // Sanity cap on how many chords a single "Play progression" tap will
-// schedule — a progression can legitimately expand to thousands of chords
-// (e.g. a *1000 repeat), which would hang the browser's timer queue rather
-// than usefully "preview" anything.
-const MAX_PLAYBACK_CHORDS = 300;
+// play — a progression can legitimately expand to thousands of chords (e.g. a
+// *1000 repeat). This many last ten minutes at the slowest tempo, which is as
+// much audio as a phone can hold.
+const MAX_PLAYBACK_CHORDS = 200;
 // Roughly how long a one-shot solo tap sounds, so the HUD clears itself after
 // the note fades rather than lingering as if still playing.
 const STRIKE_HUD_MS = 1400;
@@ -60,6 +61,8 @@ export default function Builder({
   const [blocks, setBlocks] = useState(() => toBlocks(initialKeys, initialModes));
   const [parsed, setParsed] = useState({ ok: true, segments: [], byId: new Map() });
   const [soundError, setSoundError] = useState("");
+  const [waiting, setWaiting] = useState(false); // to hear what was played last
+  const [font, setFont] = useState({});
   const [activeId, setActiveId] = useState(null);
   const [live, setLive] = useState(false);
   // The step list currently feeding the HUD, plus the index within it that is
@@ -69,6 +72,7 @@ export default function Builder({
   const [playPos, setPlayPos] = useState(-1);
   const debounce = useRef(null);
   const hudTimer = useRef(null);
+  const latest = useRef(null); // what `waiting` is about
 
   const keys = blocksToKeys(blocks);
   const modes = blocksToModes(blocks);
@@ -92,6 +96,7 @@ export default function Builder({
 
   // "+ new" and Load put another Builder in this one's place.
   useEffect(() => stopAll, []);
+  useEffect(() => onFont(setFont), []);
 
   const setBlock = (i, patch) => setBlocks((bs) => bs.map((b, j) => (j === i ? { ...b, ...patch } : b)));
 
@@ -150,10 +155,12 @@ export default function Builder({
   // Every play goes through here: sounds that don't load are an error to show.
   const sound = (playing) => {
     setSoundError("");
+    setWaiting(true);
+    latest.current = playing;
     playing.then(() => count("played"), (e) => {
       stopEverything();
       setSoundError(e.message);
-    });
+    }).finally(() => { if (latest.current === playing) setWaiting(false); });
   };
 
   // Strikes a single chord (top-level or nested inside a group) according to
@@ -319,6 +326,7 @@ export default function Builder({
 
       {!parsed.ok && parsed.error && <div className="builder-err">⚠ {parsed.error}</div>}
       {soundError && <div className="builder-err" role="alert">⚠ {soundError}</div>}
+      {waiting && font.state === "loading" && <div className="builder-note" role="status">{loadingText(font)}</div>}
       {truncated && (
         <div className="builder-note">
           Progression expands to {programmedSteps.length} chords — playback previews the first{" "}

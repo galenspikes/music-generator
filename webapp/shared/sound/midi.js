@@ -61,3 +61,24 @@ export function readMidi(buffer) {
   return { notes, seconds: notes.reduce((last, n) => Math.max(last, n.end), 0),
            bpm: 60 / (tempos[0]?.beat || 0.5) };
 }
+
+/** A MIDI file (an ArrayBuffer) of notes: [{ pitch, start, end }], times in seconds. */
+export function writeMidi(notes, { program, velocity }) {
+  const TICKS = 1000; // a beat, which lasts one second: ticks are milliseconds
+  const varlen = (n) => (n < 128 ? [n] : [...varlen(n >> 7).map((b) => b | 128), n & 127]);
+  const size = (n) => [n >> 24, n >> 16, n >> 8, n].map((b) => b & 255);
+  const text = (s) => [...s].map((c) => c.charCodeAt(0));
+  const events = notes.flatMap(({ pitch, start, end }) => [
+    { at: Math.round(start * TICKS), data: [0x90, pitch, velocity] },
+    { at: Math.round(end * TICKS), data: [0x80, pitch, 0] },
+  ]).sort((a, b) => a.at - b.at || a.data[0] - b.data[0]); // a note ends before it starts again
+  let now = 0;
+  const track = [0, 0xff, 0x51, 3, 0x0f, 0x42, 0x40, 0, 0xc0, program];
+  for (const { at, data } of events) {
+    track.push(...varlen(at - now), ...data);
+    now = at;
+  }
+  track.push(0, 0xff, 0x2f, 0);
+  return new Uint8Array([...text("MThd"), ...size(6), 0, 0, 0, 1, TICKS >> 8, TICKS & 255,
+                         ...text("MTrk"), ...size(track.length), ...track]).buffer;
+}

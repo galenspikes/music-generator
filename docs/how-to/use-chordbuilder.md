@@ -38,8 +38,10 @@ is otherwise its own app (it even installs as a standalone PWA).
 
 - Tap a single card to preview **that chord** on its own.
 - Use the transport to **play the whole progression** back in order, each chord in
-  its own play mode. **● Live** loops it and follows your changes as you make them.
+  its own play mode (the first 200 chords). **● Live** loops it and follows your changes as you make them.
 - **■ Stop** stops whatever is playing, or about to play while its sounds load.
+- The sounds are the web instrument's (about 40 MB). They download the first time you open
+  either one.
 - Pick the **instrument** (piano, e-piano, strings, …) for playback; the choice is
   remembered between visits.
 

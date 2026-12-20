@@ -6,8 +6,14 @@ import settings from "./settings.json";
 
 export const RATE = settings["synth.sample-rate"];
 
+// Where the instrument's build has the worker and the SoundFont, from this page.
+let folder = "sound/";
+/** For the pages next to the instrument: they share its files, so they download once. */
+export const soundsAt = (path) => { folder = path; };
+
 /** The SoundFont everyone starts with. build_sound.py puts it next to the worker. */
-export const DEFAULT_FONT = { id: "default", label: "MuseScore General", path: "sound/MuseScore_General.sf3" };
+export const DEFAULT_FONT = { id: "default", label: "MuseScore General",
+                              get path() { return `${folder}MuseScore_General.sf3`; } };
 
 let worker = null;
 let context = null;
@@ -24,7 +30,7 @@ const report = (status) => {
 };
 
 function start() {
-  worker = new Worker(new URL("sound/synth-worker.js", document.baseURI));
+  worker = new Worker(new URL(`${folder}synth-worker.js`, document.baseURI));
   worker.onmessage = ({ data }) => {
     if (data.type.startsWith("font-")) {
       if (data.id !== loading.id) return; // another one was picked meanwhile
@@ -51,6 +57,10 @@ export function onFont(listen) {
   listen(fontStatus);
   return () => fontListeners.delete(listen);
 }
+
+/** What to show while the sounds load: "loading sounds 40%". */
+export const loadingText = ({ size, total }) =>
+  (size && total ? `loading sounds ${Math.round(100 * size / total)}%` : "loading sounds…");
 
 /** The page's audio output. At the synth's own rate, so nothing is resampled. */
 export function audio() {
