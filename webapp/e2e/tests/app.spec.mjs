@@ -345,6 +345,66 @@ test.describe("web instrument", () => {
     await expect(ghost).toHaveValue("c");
   });
 
+  test("the drum grid shows the groove that plays, and a click changes one hit", async ({ page }) => {
+    await bootApp(page, "/app/");
+    await page.getByRole("button", { name: "+ New" }).click();
+    const drums = field(page, "perc main");
+    const code = async () => {
+      await drums.getByRole("button", { name: "code" }).click();
+      return drums.locator("input.perc-text").inputValue();
+    };
+    const grid = async (pattern) => {
+      if (pattern) {
+        await drums.getByRole("button", { name: "code" }).click();
+        await drums.locator("input.perc-text").fill(pattern);
+      }
+      await drums.getByRole("button", { name: "grid" }).click();
+    };
+    const cell = (name) => drums.getByRole("button", { name, exact: true });
+    const hits = () => drums.locator(".seq-cell.on").evaluateAll(
+      (cells) => cells.map((el) => el.getAttribute("aria-label")));
+    const size = (name) => drums.locator(".seq-opt", { hasText: new RegExp(`^${name}$`) });
+
+    // The starting groove, quarters and eighths: three beats, at their times.
+    await grid();
+    const groove = ["Kick step 1", "Snare step 7", "Hat step 5", "Hat step 11"];
+    expect(await hits()).toEqual(groove);
+    await expect(size("12")).toHaveClass(/on/);
+    await size("8th").click(); // another view of the same groove
+    expect(await hits()).toEqual(["Kick step 1", "Snare step 4", "Hat step 3", "Hat step 6"]);
+    expect(await code()).toBe("qb, eg, qc, eg");
+    await grid();
+    await cell("Cowbell step 3").click();
+    expect(await hits()).toEqual([...groove, "Cowbell step 3"]);
+    expect(await code()).toBe("eb, ex, eg, qc, eg");
+
+    // Accents, chances and drums without a row of their own stay as they were.
+    await grid("eb, er, ec[vel+10,prob0.5]z, eg");
+    await expect(size("8th")).toBeEnabled();
+    await expect(cell("Maracas step 5")).toHaveClass(/on/);
+    await cell("Hat step 1").click();
+    expect(await code()).toBe("ebg, er, ec[vel+10,prob0.5]z, eg");
+    await grid();
+    await cell("Snare step 5").click(); // off
+    expect(await code()).toBe("ebg, er, ez, eg");
+
+    // Too fine for eighths; longer and shorter; nothing it can't read is touched.
+    await grid("sb, sg, sc, sg");
+    await expect(size("8th")).toBeDisabled();
+    await size("8").click();
+    expect(await code()).toBe("sb, sg, sc, sg, qr");
+    await grid("eb, t, eg");
+    await expect(drums.locator(".seq-note")).toBeVisible();
+    await expect(drums.locator(".seq-cell")).toHaveCount(0);
+    expect(await code()).toBe("eb, t, eg");
+
+    // From nothing.
+    await grid(" ");
+    await cell("Kick step 1").click();
+    await cell("Kick step 9").click();
+    expect(await hits()).toEqual(["Kick step 1", "Kick step 9"]);
+  });
+
   test("the chord editor: a chord with a bass note has a quality", async ({ page }) => {
     await bootApp(page, "/app/");
     await page.getByRole("button", { name: "+ New" }).click();

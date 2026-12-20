@@ -1,6 +1,9 @@
 // Music Generator — Copyright (c) 2026 Galen Spikes. MIT License.
 // https://github.com/galenspikes/music-generator
 import React, { useEffect, useId, useRef, useState } from "react";
+import {
+  fitsGrid, patternBeats, readPattern, stepBeats, toggleHit, withLength, writePattern,
+} from "./percPattern.js";
 
 // A few ready-to-tweak drum patterns offered as autocomplete on the code
 // field (plan 4.1). Kept short and idiomatic — a starting point, not a preset
@@ -36,22 +39,7 @@ function DrumLegend({ drums }) {
   );
 }
 
-/* ---- token helpers (bracket-aware so [vel+1,prob.5] isn't split) ---- */
-function splitTokens(s) {
-  const out = [];
-  let depth = 0, cur = "";
-  for (const ch of s || "") {
-    if (ch === "[") { depth++; cur += ch; }
-    else if (ch === "]") { depth--; cur += ch; }
-    else if (ch === "," && depth === 0) { out.push(cur.trim()); cur = ""; }
-    else cur += ch;
-  }
-  if (cur.trim()) out.push(cur.trim());
-  return out;
-}
-const stripMods = (s) => s.replace(/\[[^\]]*\]/g, "");
-
-/* ---- step grid <-> token string ---- */
+/* ---- the step grid ---- */
 const SEQ_ROWS = [
   { letter: "b", name: "Kick" },
   { letter: "c", name: "Snare" },
@@ -62,81 +50,68 @@ const SEQ_ROWS = [
   { letter: "s", name: "Tom" },
   { letter: "x", name: "Cowbell" },
 ];
+const SEQ_SIZES = [8, 16, 32];
+const SEQ_LENGTHS = [["e", "8th"], ["s", "16th"], ["t", "32nd"]];
 
-function gridFromValue(value, steps, resolution) {
-  const grid = {};
-  SEQ_ROWS.forEach((r) => (grid[r.letter] = Array(steps).fill(false)));
-  const toks = splitTokens(value);
-  let fits = toks.length > 0 && toks.length === steps;
-  toks.forEach((tok, i) => {
-    if (i >= steps) { fits = false; return; }
-    const dur = tok[0]?.toLowerCase();
-    if (dur !== resolution) fits = false;
-    const letters = stripMods(tok.slice(1)).toLowerCase();
-    if (letters === "r" || letters === "") return;
-    for (const ch of letters) {
-      if (grid[ch]) grid[ch][i] = true;
-      else fits = false; // a letter outside the row set; toggling would drop it
-    }
-  });
-  return { grid, fits };
-}
-
-function valueFromGrid(grid, steps, resolution) {
-  const toks = [];
-  for (let i = 0; i < steps; i++) {
-    const letters = SEQ_ROWS.filter((r) => grid[r.letter][i]).map((r) => r.letter).join("");
-    toks.push(resolution + (letters || "r"));
+function PercSequencer({ value, onChange, drums }) {
+  const [chosen, setChosen] = useState("s");
+  const others = useRef(new Set()); // drums in the pattern that aren't in SEQ_ROWS
+  const pattern = readPattern(value);
+  if (!pattern) {
+    return <div className="seq-note">⚠ there's a mistake in this pattern — fix it in code</div>;
   }
-  return toks.join(", ");
-}
 
-function PercSequencer({ value, onChange }) {
-  const [steps, setSteps] = useState(16);
-  const [resolution, setResolution] = useState("s");
-  const { grid, fits } = gridFromValue(value, steps, resolution);
+  // The grid is as long as the pattern, and as fine as it needs.
+  const fits = (length) => fitsGrid(pattern, stepBeats(length));
+  const length = [chosen, "s", "t"].find(fits);
+  const beats = stepBeats(length);
+  const steps = patternBeats(pattern) / beats || 16;
+  const full = withLength(pattern, steps * beats); // an empty one is a rest
 
-  const write = (g, s = steps, r = resolution) => onChange(valueFromGrid(g, s, r));
-  const toggle = (letter, i) =>
-    write({ ...grid, [letter]: grid[letter].map((v, j) => (j === i ? !v : v)) });
-  const changeSteps = (n) => { setSteps(n); write(gridFromValue(value, n, resolution).grid, n); };
-  const changeRes = (r) => { setResolution(r); write(gridFromValue(value, steps, r).grid, steps, r); };
-  const clear = () => {
-    const g = {}; SEQ_ROWS.forEach((row) => (g[row.letter] = Array(steps).fill(false)));
-    write(g);
-  };
+  const write = (p) => onChange(writePattern(p));
+  const hitAt = (letter, i) =>
+    full.find((step) => step.at === i * beats)?.hits.find((h) => h.letter === letter);
+
+  pattern.flatMap((step) => step.hits).forEach(({ letter }) => {
+    if (!SEQ_ROWS.some((r) => r.letter === letter)) others.current.add(letter);
+  });
+  const rows = [...SEQ_ROWS, ...[...others.current].sort().map(
+    (letter) => ({ letter, name: drumLabel(drums?.[letter]) || letter }))];
 
   return (
     <div className="seq">
       <div className="seq-bar">
         <span className="seq-lbl">steps</span>
-        {[8, 16, 32].map((n) => (
-          <button key={n} className={"seq-opt" + (steps === n ? " on" : "")} onClick={() => changeSteps(n)}>{n}</button>
+        {[...new Set([...SEQ_SIZES, steps])].sort((a, b) => a - b).map((n) => (
+          <button key={n} className={"seq-opt" + (steps === n ? " on" : "")}
+            onClick={() => write(withLength(pattern, n * beats))}>{n}</button>
         ))}
         <span className="seq-lbl">grid</span>
-        {[["e", "8th"], ["s", "16th"], ["t", "32nd"]].map(([r, lbl]) => (
-          <button key={r} className={"seq-opt" + (resolution === r ? " on" : "")} onClick={() => changeRes(r)}>{lbl}</button>
+        {SEQ_LENGTHS.map(([l, lbl]) => (
+          <button key={l} className={"seq-opt" + (length === l ? " on" : "")} disabled={!fits(l)}
+            title={fits(l) ? undefined : "this pattern has hits in between"}
+            onClick={() => setChosen(l)}>{lbl}</button>
         ))}
-        <button className="seq-clear" onClick={clear}>clear</button>
+        <button className="seq-clear" onClick={() => write(withLength([], steps * beats))}>clear</button>
       </div>
 
-      {value && !fits && (
-        <div className="seq-note">⚠ pattern not a clean {steps}-step grid — editing here normalizes it</div>
-      )}
-
       <div className="seq-grid">
-        {SEQ_ROWS.map((row) => (
+        {rows.map((row) => (
           <div className="seq-row" key={row.letter}>
-            <span className="seq-name" title={row.letter}>{row.name}</span>
+            <span className="seq-name" title={`${row.name} (${row.letter})`}>{row.name}</span>
             <div className="seq-cells">
-              {Array.from({ length: steps }).map((_, i) => (
-                <button
-                  key={i}
-                  className={"seq-cell" + (grid[row.letter][i] ? " on" : "") + (i % 4 === 0 ? " beat" : "")}
-                  onClick={() => toggle(row.letter, i)}
-                  aria-label={`${row.name} step ${i + 1}`}
-                />
-              ))}
+              {Array.from({ length: steps }).map((_, i) => {
+                const hit = hitAt(row.letter, i);
+                return (
+                  <button
+                    key={i}
+                    className={"seq-cell" + (hit ? " on" : "") + (Number.isInteger(i * beats) ? " beat" : "")}
+                    onClick={() => write(toggleHit(full, row.letter, i * beats))}
+                    aria-label={`${row.name} step ${i + 1}`}
+                    title={hit?.mods || undefined}
+                  />
+                );
+              })}
             </div>
           </div>
         ))}
@@ -193,7 +168,7 @@ export function PercField({ value, onChange, kind = "drums", placeholder, drums 
       {kind === "drums" && showLegend && <DrumLegend drums={drums} />}
 
       {mode === "grid" && kind === "drums" ? (
-        <PercSequencer value={value} onChange={onChange} />
+        <PercSequencer value={value} onChange={onChange} drums={drums} />
       ) : (
         <>
         <input
