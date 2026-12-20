@@ -46,7 +46,8 @@ second record of each take beside the generator's. The rebuild: one command,
 through `sound.py` in the same process. Gone: `play_music`, `render.py`, `config.json`,
 the FX presets, the boosts, the keys presets. Moves: the hear-change skill's
 `listen.py` and the browser test that compares a render with the instrument.
-Closes queue items 4, 5 and 6, most of 7 and the command-line half of 8.
+Closes the queue's items on `play_music`, takes that replace each other, flags that
+don't apply and the small command-line ones.
 
 **B. One way to run the web app.** The public site runs the browser build: the engine in
 a Web Worker, saves in the browser. `./start-webapp` runs a different setup: a uvicorn
@@ -81,7 +82,8 @@ Dec 5; what's left from June is `HarmonyEditor.jsx` (a JavaScript chord parser),
 first load isn't the home: `usePatch.js` starts on a four-chord groove with drums
 (`SEED_OVERRIDES`), and the blank song is a second set of defaults written in JavaScript
 (`BLANK_SONG`), apart from `musicgen/ground.py`. A refactor, not a rebuild. It keeps opening on
-the four-chord groove, defined once. Overlaps queue items 2 (the instrument never mentions home) and 9.
+the four-chord groove, defined once. Overlaps the queue's "how it explains itself" (the instrument never mentions home)
+and its small web-app items.
 
 **E. One look.** `webapp/shared/theme.css` has the colors; ChordBuilder imports it, and the home
 page copies them. The instrument's stylesheet (1,362 lines) doesn't import it and has 41 colors of
@@ -92,16 +94,15 @@ every page reads the one theme. Best done with C and D.
 and C change what they have to say (the command, how to run the app, ChordBuilder), so
 they come after those. The rebuild: tell it as the story (home, leaving, coming back), one
 page per thing a person does, and retire the 18 design notes that are finished records.
-Takes in the docs half of queue item 2.
+Takes in the docs half of the queue's "how it explains itself".
 
 ### Leftovers to remove
 
 - `library/gm_instruments.txt` and `library/instrument-list.txt`: nothing reads them.
-- `activate`: runs `venv/bin/activate` and prints tips; nothing mentions it.
 - `PUBLIC_API.md`: promises a stable API and loud notice of breaking changes, which goes
   against "nobody depends on this project yet"; nothing links to it.
 - `Dockerfile` and `.dockerignore`: they go with the server mode (B).
-- `webapp/frontend/public/kiss_opening_demo.mid` (queue item 9).
+- `webapp/frontend/public/kiss_opening_demo.mid` (in the queue).
 - `melody.retrograde` and `melody.augment`: nothing in the product reaches them. Kept on
   purpose in December as part of the fugal operations, which are yours to shape.
 
@@ -119,15 +120,15 @@ Takes in the docs half of queue item 2.
 
 | Order | Rebuild | Closes in the queue | Decisions it needs |
 |---|---|---|---|
-| 1 | A. The command line | 4, 5, 6, most of 7, half of 8 | |
+| 1 | A. The command line | `play_music`, same-second takes, flags that don't apply, small CLI | |
 | 2 | B. One way to run the web app | | |
 | 3 | C. ChordBuilder becomes the instrument's chord editor | | |
-| 4 | D and E. The instrument's June parts, one look | 2 (instrument), 9 | |
-| 5 | F. The docs | 2 (docs) | |
+| 4 | D and E. The instrument's June parts, one look | how it explains itself (the instrument), small web app | |
+| 5 | F. The docs | how it explains itself (the docs) | |
 
-The leftovers go with whichever rebuild touches them, or in one small PR first. Queue
-item 3 (a huge length takes all the memory) is in the engine, which is settled: it is
-fixed as it is. Item 1 waits for js-synthesizer.
+The leftovers go with whichever rebuild touches them, or in one small PR first. The
+queue's huge-length item (it takes all the memory) is in the engine, which is settled: it
+is fixed as it is. The FluidSynth version waits for js-synthesizer.
 
 The command line comes first because it stands alone and closes the most. The server
 mode comes next because it decides how everything after it is run and tested.
