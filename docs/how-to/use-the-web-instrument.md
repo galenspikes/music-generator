@@ -19,7 +19,7 @@ Across the top: **Listen · Library · Editor · Docs.**
 
 - **Listen** — the player, a piano-roll of what's playing, and quick chord presets.
   This is where you *hear* the current patch.
-- **Library** — pick a **demo song**, or browse **your saved presets**. Clicking any card loads it and jumps back to Listen.
+- **Library** — **your saved songs and presets**. Clicking one loads it and jumps back to Listen.
 - **Editor** — every control, grouped into modules (Harmony, Voicing, Bass,
   Percussion, …). This is where you *shape* the sound.
 - **Docs** — this documentation, in-app.
@@ -70,26 +70,16 @@ to move it and listen.
   loading something else asks first if you have changes that aren't saved.
 - Presets live in this browser; MIDI is the portable, shareable artifact.
 
-## What the demos showcase
-
-Open **Library › Songs** and try a few — each highlights something different:
-
-- A **jazz standard** (e.g. *Autumn Leaves*, *Kiss On My List*) — full arrangements
-  with evolving percussion.
-- A **dense / exotic-voicing** patch — hear what *voicing: dense* does to color.
-- A **counterpoint** patch — baroque-style independent voices.
-- A **percussion-forward** groove — where the drums, not the chords, drive it.
-
-Loading a demo fills every control, so it doubles as a worked example: switch to the
-**Editor** tab afterward to see *how* it was built, then start turning knobs.
-
 ## From exploring to composing
 
-1. Load a demo close to the mood you want.
-2. Change the **keys** to your own progression.
-3. Adjust **voicing**, **percussion**, and **tempo** to taste — use **⚄ new take**
-   when you're close but not quite there.
-4. **Save** it as a preset, and **⤓ MIDI** it out to finish in your DAW.
+The instrument opens at home: one held Cmaj7 and nothing else (see
+[Stasis and function](../explanation/stasis-and-function.md)). **+ New** starts from a
+groove instead.
+
+1. Change the **keys** to your own progression.
+2. Move one thing at a time away from home: the **voicing**, the **percussion**, the
+   **tempo**. Use **⚄ new take** when you're close but not quite there.
+3. **Save** it as a preset, and **⤓ MIDI** it out to finish in your DAW.
 
 ## Troubleshooting
 

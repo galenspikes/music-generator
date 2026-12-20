@@ -6,9 +6,8 @@ leaves as a classified GenerationError.
 Its neighbours have their own files: test_param_schema.py (spec ↔ flags),
 test_results.py (the result types), test_errors.py (classification),
 test_token_inspect.py (the editors' token descriptions) and test_storage.py
-(songs, presets, demos)."""
+(songs and presets)."""
 
-import glob
 import io
 import logging
 import random
@@ -23,6 +22,7 @@ from musicgen.events import render_events
 from musicgen.midiout import MidiOut
 from musicgen.web.param_schema import parameter_schema, song_values
 from musicgen.web import generator_api as api
+from musicgen.web import storage
 import music_generator as mg
 from musicgen.web.generation_errors import GenerationError
 from musicgen.notes import DRUM_CH
@@ -31,7 +31,7 @@ from musicgen.notes import DRUM_CH
 FLAT = {"keys": "C::maj7, A::min9, G::13", "seconds": 8, "bpm": 120, "seed": 1,
         "perc_main": "qk, eh, qs, eh", "perc_interrupters": ["qk,er,qs,er"],
         "perc_fill_rate": 0.5}
-KISS = "songs/kiss.yml"
+TUNE = "tests/songs/tune.yml"
 
 
 def notes(data: bytes):
@@ -161,7 +161,7 @@ def as_written(path):
 
 class TestGenerateSong:
     def test_a_song_file_renders_as_a_song(self):
-        r = api.generate({"song": KISS})
+        r = api.generate({"song": TUNE})
         assert (r.midi[:4], r.mode) == (b"MThd", "song")
         assert r.duration_seconds > 0 and len(r.envelope) == 60
 
@@ -173,8 +173,8 @@ class TestGenerateSong:
 
     def test_no_perc_overrides_the_songs_own_drums(self):
         # gap-analysis I1: a truthy check used to drop no_perc on the song path.
-        assert any(m.channel == DRUM_CH for m in notes(api.generate({"song": KISS}).midi))
-        silenced = api.generate({"song": KISS, "no_perc": True})
+        assert any(m.channel == DRUM_CH for m in notes(api.generate({"song": TUNE}).midi))
+        silenced = api.generate({"song": TUNE, "no_perc": True})
         assert not any(m.channel == DRUM_CH for m in notes(silenced.midi))
 
     def test_a_song_takes_grooves_and_letters_from_the_library_asked_for(self, tmp_path):
@@ -198,7 +198,7 @@ class TestGenerateSong:
         # section's extra pocket and tempo still merge with the song's.
         assert api.generate(rack(song_file)).midi == as_written(song_file)
 
-    @pytest.mark.parametrize("path", sorted(glob.glob("songs/*.yml")))
+    @pytest.mark.parametrize("path", [TUNE, *map(str, sorted(Path("songs").glob("*.yml")))])
     def test_every_shipped_song_plays_as_written_from_the_rack(self, path):
         assert api.generate(rack(path)).midi == as_written(path)
 
@@ -218,12 +218,13 @@ class TestGenerateSong:
         assert (info.value.error_type, info.value.code) == ("invalid_song", "ERR_SONG_002")
         assert info.value.suggestion
 
-    def test_a_song_path_from_another_machine_plays_the_library_song(self):
-        elsewhere = {"song": "/Users/someone/music-generator/songs/kiss.yml", "seed": 3}
-        assert api.generate(elsewhere).midi == api.generate({"song": KISS, "seed": 3}).midi
+    def test_a_song_path_from_another_machine_plays_the_library_song(self, monkeypatch):
+        monkeypatch.setattr(storage, "SONGS_DIR", Path(TUNE).resolve().parent)
+        elsewhere = {"song": "/Users/someone/music-generator/songs/tune.yml", "seed": 3}
+        assert api.generate(elsewhere).midi == api.generate({"song": TUNE, "seed": 3}).midi
 
     def test_the_length_bounds_do_not_apply_to_songs(self):
-        assert api.generate({"song": KISS, "seconds": 10**6}).mode == "song"
+        assert api.generate({"song": TUNE, "seconds": 10**6}).mode == "song"
 
 
     @pytest.mark.parametrize("generate", [

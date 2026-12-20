@@ -38,10 +38,6 @@ format: ## Apply ruff's safe autofixes
 .PHONY: check
 check: lint test ## Lint then test — run before committing
 
-.PHONY: demo
-demo: ## Play the flagship demo (Kiss On My List) — the "press demo" button
-	./play_music --song songs/kiss.yml --out kiss
-
 .PHONY: story
 story: ## Render the home page's music to MIDI (site/assets/midi)
 	$(PY) -m tools.render_story

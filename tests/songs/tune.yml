@@ -1,0 +1,28 @@
+# A song for the tests, with a bit of everything: it never ships.
+title: Test Tune
+description: >
+  Drums with fills, a tune, a tempo of
+  its own in one section, and two instruments.
+tempo: 148
+defaults:
+  instrument: epiano
+  voices: { bass: 33, soprano: vox }
+  bass: { style: octaves, step: 0.5 }
+  satb: arpeggio
+  chord_length: h
+  key: C
+  perc:
+    main: "ebg,eg,ecg,eg"
+    interrupters: ["sb,sc,sb,sc,sg,sg,sj"]
+    fill_rate: 0.2
+
+sections:
+  - name: opening
+    tempo: 140
+    repeat: 2
+    satb: block
+    keys: "C::maj7, F::maj7, G::sus4/D, G::7"
+  - name: tune
+    repeat: 4
+    melody: "q5 q6 q7 h1' q7 q6 h5"
+    keys: "C::maj7, A::min7, D::min7, G::13"

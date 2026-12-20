@@ -89,7 +89,7 @@ To leave your own browser out, open
 
 `e2e/` drives both browser builds in Chromium with
 [Playwright](https://playwright.dev): the engine boots, a take generates and
-plays, every tab renders, a library song loads (once), a song greys out the
+plays, every tab renders, a saved song loads (once), a song greys out the
 controls that don't apply to it, an out-of-range setting shows a warning, presets and
 ChordBuilder progressions survive a reload, and tabs open at the same time keep
 each other's presets and songs. An imported settings file plays what's in it, and a

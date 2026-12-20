@@ -6,7 +6,7 @@ Bring these as options and wait for the choice. Don't settle them in code:
   included.** Give a before and after to hear first (the `hear-change` skill).
 - **Default and preset values:** the home sound (`musicgen/ground.py`), the feels (`tight`,
   `laidback`, `swing`, `funk`), the starter patches, how strong an effect is by default.
-- **Songs, grooves and demos** in `songs/` and `library/`: don't add, remove or rewrite
+- **Songs and grooves** in `songs/` and `library/`: don't add, remove or rewrite
   any unless asked.
 - **Chord names and recipes** (`library/chord_recipes.py`): what a name means, which
   notes it has.

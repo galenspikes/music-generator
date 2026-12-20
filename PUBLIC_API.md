@@ -33,7 +33,6 @@ files under `output/` are touched. Import each name from its module.
 | `storage` | `song_document(spec)` / `song_spec(doc)` / `song_text(doc)` | The document of the song a spec plays; what a document gives the rack's controls; a document as YAML. |
 | `storage` | `list_presets()` / `load_preset()` / `save_preset()` / `delete_preset()` | User preset store. Raises `StorageError`. |
 | `storage` | `save_song_as_titled(doc, replace)` / `save_preset_as_titled(title, spec, description, replace)` | Save under a free name made from the title. Raises `TitleTakenError` (with `.name`) if something else has the title. |
-| `storage` | `list_demos()` | The bundled theory demos, each with its CLI args and web spec. |
 | `storage` | `slugify(name)` | Filesystem-safe identifier (the path-traversal guard). |
 | `synth` | `render_wav(midi_bytes, sample_rate)` | In-process MIDI→WAV preview synthesis (no FluidSynth/SoundFont); deterministic. |
 

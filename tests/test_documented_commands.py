@@ -15,8 +15,9 @@ ROOT = Path(__file__).resolve().parents[1]
 PAGES = [ROOT / "README.md", ROOT / "CLAUDE.md", ROOT / "webapp" / "README.md",
          *(p for p in sorted((ROOT / "docs").rglob("*.md"))
            if not {"design-notes", "sources"} & set(p.parts))]
-# Song files a page has the reader write, and one that stands in for each.
-READERS_OWN = {"songs/track_01.yml": "songs/kiss.yml"}
+# Song files a page has the reader write; one of ours stands in for each.
+READERS_OWN = dict.fromkeys(("songs/my_song.yml", "songs/my_first_song.yml", "songs/track_01.yml"),
+                            "tests/songs/tune.yml")
 
 BLOCK = re.compile(r"```(?:bash|sh|shell|console)?\n(.*?)```", re.S)
 COMMAND = re.compile(r"^(?:\$ )?(?:\S*python\S* )?(?:\./)?(music_generator\.py|play_music|render\.py)\s+(.+)")

@@ -8,14 +8,14 @@ allowed-tools: Bash(venv/bin/python .claude/skills/hear-change/listen.py *)
 # Hear a change
 
 1. Write a takes file in the scratchpad. `spec` uses the CLI's flag names with underscores
-   (`musicgen/settings.py`), or `song` with a file in `songs/`:
+   (`musicgen/settings.py`), or `song` with a song file:
 
    ```json
    {"title": "Bass rests with the chords",
     "takes": [
-      {"name": "Kiss On My List",
-       "listen_for": "The bass stops with the chords at the end of each chorus.",
-       "spec": {"song": "songs/kiss.yml"}},
+      {"name": "A whole song",
+       "listen_for": "The bass stops with the chords at the end of each section.",
+       "spec": {"song": "tests/songs/tune.yml"}},
       {"name": "Plain groove",
        "listen_for": "Nothing should differ here.",
        "spec": {"keys": "C::maj7, A::min9", "seconds": 16, "perc_main": "qb, eg, qc, eg"}}]}
@@ -34,8 +34,8 @@ allowed-tools: Bash(venv/bin/python .claude/skills/hear-change/listen.py *)
 3. Read what it prints: which parts changed, by how many notes, and from which beat. If
    something you meant to leave alone changed, fix that before asking anyone to listen.
 
-**Choosing takes:** three to five. One where the change is obvious, one or two real songs
-it touches, and one that shouldn't change. Keep grooves under 30 seconds.
+**Choosing takes:** three to five. One where the change is obvious, one or two songs or
+grooves it touches, and one that shouldn't change. Keep grooves under 30 seconds.
 
 **Writing `listen_for`:** one line a musician can act on: which part, where, what
 differs. Not the code.

@@ -7,8 +7,7 @@ deviation control at zero gives exactly this.
 
 This is the one place the home is defined. The CLI's flag defaults, the song
 format's engine defaults and the percussion fallback all read it, so the web
-instrument's "reset" lands here too. Demos and the web app's first-load patch are
-presets: they set what they want on top of the home.
+instrument opens here, and its "reset" lands here too.
 """
 
 from dataclasses import dataclass

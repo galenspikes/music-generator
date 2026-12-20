@@ -44,8 +44,8 @@ const controlsOf = ({ song: _song, song_yaml: _songYaml, seed: _seed, ...control
 const schemaDefaults = (params) => Object.fromEntries(params.map((p) => [p.name, p.default]));
 
 /** The patch: the spec the engine plays (CLI flag names → values), and where
- *  it came from: a song by name, or a title for anything else (a demo, a
- *  preset, an imported settings file). Every way to replace it
+ *  it came from: a song by name, or a title for anything else (a preset,
+ *  an imported settings file). Every way to replace it
  *  lives here.
  *
  *  Whatever is loaded starts from the same blank patch, so it sounds the same
@@ -215,10 +215,10 @@ export function usePatch({ library, pushToast, showTab }) {
     return saved.title;
   };
 
-  /** The first patch, from the schema the app booted with. */
+  /** The first patch, from the schema the app booted with: the home sound. */
   const initialize = (schema) => {
     defaultsRef.current = schemaDefaults(schema);
-    replacePatch(SEED_OVERRIDES);
+    replacePatch({});
   };
 
   const loadFailed = (name) => (e) => {
@@ -243,13 +243,6 @@ export function usePatch({ library, pushToast, showTab }) {
         pushToast({ type: "success", message: `Loaded: ${presetTitle}` });
       }
     }).catch(loadFailed(name));
-
-  const loadDemo = (name) => {
-    const demo = library.demos.find((d) => d.name === name);
-    if (!demo) return;
-    if (!open(demo.spec, { title: demo.title })) return;
-    pushToast({ type: "success", message: `Loaded: ${demo.title}`, hint: demo.description });
-  };
 
   // "+ New": a fresh patch seeded to a good-sounding start.
   const newPatch = () => {
@@ -306,7 +299,7 @@ export function usePatch({ library, pushToast, showTab }) {
   return {
     spec, setField, currentSong, title,
     markSaved, draft, openDraft, editDraft, playDraft, saveDraft,
-    initialize, loadSong, loadPreset, loadDemo,
+    initialize, loadSong, loadPreset,
     newPatch, resetDefaults, exportSettings, importSettings,
   };
 }

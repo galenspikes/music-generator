@@ -82,7 +82,6 @@ nav:
       - Create an arrangement: how-to/create-an-arrangement.md
       - Configure instruments and voicing: how-to/configure-instruments-and-voicing.md
       - Render audio: how-to/render-audio.md
-      - Explore the demo library: how-to/explore-the-demo-library.md
       - Use the web instrument: how-to/use-the-web-instrument.md
       - ChordBuilder quick start: how-to/use-chordbuilder.md
       - Set up for development: how-to/set-up-for-development.md
@@ -105,8 +104,6 @@ nav:
       - Music-theory companion: explanation/music-theory-companion.md
       - Control-surface companion: explanation/control-surface-companion.md
       - Stasis and function: explanation/stasis-and-function.md
-      - Song studies:
-          - Kiss On My List: explanation/song-studies/kiss-on-my-list.md
       - Decisions (ADRs):
           - explanation/decisions/index.md
           - ADR-0001 · Colon chord tokens: explanation/decisions/0001-colon-chord-tokens.md

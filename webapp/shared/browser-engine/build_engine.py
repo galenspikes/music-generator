@@ -4,8 +4,7 @@
 Writes into OUT_DIR (a built frontend's dist folder):
 
 - ``engine.zip`` — the engine package (``musicgen/``), the FastAPI app and
-  the data they read (chord library, songs, seed presets, docs for the Docs
-  tab). The CLI and the developer tools stay out.
+  the data they read (chord library, songs, docs for the Docs tab). The CLI and the developer tools stay out.
   Taken from ``git ls-files``, so untracked files (personal presets,
   SoundFonts, output) never ship. The pure-Python PyPI dependencies are
   vendored in under ``_vendor/`` (downloaded here at build time), so starting
@@ -50,12 +49,10 @@ def wanted(path: str) -> bool:
     top = parts[0]
     if top == "musicgen":
         return path.endswith(".py")
-    if top == "library":                     # chord recipes, percussion, presets data
+    if top == "library":                     # chord recipes, percussion, key presets
         return len(parts) == 2
     if top == "songs":
         return len(parts) == 2 and path.endswith(".yml")
-    if top == "presets":                     # seed presets (copied to user storage)
-        return path.endswith(".json")
     if top == "docs":                        # the Docs tab reads the markdown
         return path.endswith(".md")
     return len(parts) == 3 and path.startswith("webapp/backend/") and path.endswith(".py")

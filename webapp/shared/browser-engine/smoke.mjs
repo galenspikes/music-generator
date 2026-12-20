@@ -57,12 +57,12 @@ await check("health", "GET", "/api/health")
 await check("schema", "GET", "/api/schema")
 await check("generate", "POST", "/api/generate", {"spec": {"vamp": "C::maj7", "seconds": 4}})
 await check("bad chord -> 422", "POST", "/api/generate", {"spec": {"keys": "Q::zz"}}, want=422)
-await check("song", "GET", "/api/songs/kiss")
+await check("save song", "POST", "/api/songs/smoke", {"song": {"sections": [{"keys": "C::maj7"}]}})
+await check("song", "GET", "/api/songs/smoke")
 
 await check("save preset", "POST", "/api/presets/smoke", {"spec": {"keys": "C::maj7"}})
 assert "smoke" in (await check("list presets", "GET", "/api/presets")).decode()
 await check("docs", "GET", "/api/docs")
-assert len(json.loads(await check("theory demos", "GET", "/api/demos"))["demos"]) > 0
 json.dumps(checks)
 `);
   // The lazily-loaded dependencies, loaded the way the worker does.

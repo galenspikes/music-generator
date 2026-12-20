@@ -9,8 +9,8 @@ side by side, and says which notes changed. Without ``--before`` each take is
 rendered once, to choose between sketches. takes.json:
 
     {"title": "Ghost notes on empty 16ths",
-     "takes": [{"name": "Kiss", "listen_for": "the hi-hat between the snares",
-                "spec": {"song": "songs/kiss.yml"}}]}
+     "takes": [{"name": "A song", "listen_for": "the hi-hat between the snares",
+                "spec": {"song": "tests/songs/tune.yml"}}]}
 
 A ``spec`` is what the web app posts to /api/generate: CLI flag names with
 underscores, or a ``song`` file. The page goes to output/listen/.

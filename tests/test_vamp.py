@@ -77,7 +77,7 @@ def test_vamp_equal_to_keys_is_fine():
     {"random_roots": True},
     {"full_progression": True},
     {"keys_preset": "anything"},
-    {"song": "songs/kiss.yml"},
+    {"song": "tests/songs/tune.yml"},
 ])
 def test_vamp_conflicts_are_rejected(extra):
     with pytest.raises(generation_errors.GenerationError, match="--vamp"):
