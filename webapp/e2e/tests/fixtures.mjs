@@ -24,3 +24,36 @@ export async function bootApp(page, path) {
   await splash.waitFor({ state: "attached", timeout: 30_000 }).catch(() => {});
   await splash.waitFor({ state: "detached", timeout: 150_000 });
 }
+
+/** Two songs for the tests, by the name each is saved under. */
+export const SONGS = {
+  "first-tune": { title: "First Tune", tempo: 148,
+    defaults: { chord_length: "h", satb: "arpeggio", bass: { style: "octaves", step: 0.5 },
+                perc: { main: "ebg,eg,ecg,eg", interrupters: ["sb,sc,sb,sc,sg,sg,sj"], fill_rate: 0.2 } },
+    sections: [{ name: "A", keys: "C::maj7, A::min7, D::min7, G::13", repeat: 4 },
+               { name: "B", keys: "F::maj7, G::7", repeat: 2 }] },
+  "second-tune": { title: "Second Tune", tempo: 90, sections: [{ name: "A", keys: "D::min7, G::7", repeat: 4 }] },
+};
+
+/** Open the instrument with things already saved: songs and presets by name. */
+export async function bootWith(page, { songs = SONGS, presets = {} } = {}) {
+  await bootApp(page, "/app/");
+  const requests = [
+    ...Object.entries(songs).map(([name, song]) => [`/api/songs/${name}`, { song }]),
+    ...Object.entries(presets).map(([name, preset]) => [`/api/presets/${name}`, preset]),
+  ];
+  await page.evaluate(async (all) => {
+    for (const [url, body] of all) {
+      const res = await fetch(url, { method: "POST", body: JSON.stringify(body),
+                                     headers: { "content-type": "application/json" } });
+      if (!res.ok) throw new Error(`${url}: HTTP ${res.status}`);
+    }
+  }, requests);
+  await bootApp(page, "/app/"); // so the library lists them
+}
+
+/** Open a song or a preset from the Library tab. */
+export async function openFromLibrary(page, title) {
+  await page.locator(".tabbar .tab", { hasText: "Library" }).click();
+  await page.locator(".lib-row", { hasText: title }).click();
+}

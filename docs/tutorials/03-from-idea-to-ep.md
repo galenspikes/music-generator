@@ -51,4 +51,3 @@ proof of what the instrument can do.
 
 - [How harmony works](../explanation/how-harmony-works.md) — shape the voicings.
 - [Create an arrangement](../how-to/create-an-arrangement.md) — the YAML reference.
-- The existing `songs/` files — worked templates across several styles.

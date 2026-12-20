@@ -1,6 +1,6 @@
 # Music Generator — Copyright (c) 2026 Galen Spikes. MIT License.
 # https://github.com/galenspikes/music-generator
-"""Songs, presets and theory demos on disk: what the web app lists, loads and
+"""Songs and presets on disk: what the web app lists, loads and
 saves. Every name that reaches the filesystem goes through :func:`slugify`
 and :func:`_safe_path_for`, so a name from an HTTP path can't escape its
 directory.
@@ -23,7 +23,6 @@ from pathlib import Path
 import yaml
 
 from musicgen import paths
-from musicgen.params import build_parser
 from musicgen.web.param_schema import song_values
 
 
@@ -240,41 +239,6 @@ def save_song_as_titled(song: dict, replace: str | None = None) -> dict:
         mine = [s for s in list_songs() if s["user"]]
         name = _name_for(title, mine, replace, lambda n: _song_path(n) is None)
         return {**save_user_song(name, {**song, "title": title}), "title": title}
-
-
-THEORY_DEMOS_PATH = paths.LIBRARY_DIR / "theory_demos.json"
-_DEMOS_LOCK = threading.Lock()
-_DEMOS_CACHE: list[dict] | None = None
-
-
-def _spec_from_cli_args(argv: list[str]) -> dict:
-    """Parse CLI flags into a web spec holding only the non-default values,
-    so the UI can lay it over the engine's defaults. Raises StorageError
-    on flags the parser rejects."""
-    ap = build_parser()
-    try:
-        ns = ap.parse_args([str(a) for a in argv])
-    except SystemExit as exc:
-        raise StorageError(f"Invalid demo arguments: {argv}") from exc
-    return {dest: value for dest, value in vars(ns).items()
-            if value != ap.get_default(dest)}
-
-
-def list_demos() -> list[dict]:
-    """The bundled theory demos (library/theory_demos.json): one short render
-    per harmonic idea. Each entry carries its CLI ``args`` and the equivalent
-    ``spec`` (non-default values only) for the webapp. Read once, cached."""
-    global _DEMOS_CACHE
-    with _DEMOS_LOCK:
-        if _DEMOS_CACHE is None:
-            raw = json.loads(THEORY_DEMOS_PATH.read_text(encoding="utf-8"))
-            _DEMOS_CACHE = [
-                {"name": d["slug"], "title": d["title"],
-                 "category": d["category"], "description": d["description"],
-                 "args": list(d["args"]), "spec": _spec_from_cli_args(d["args"])}
-                for d in raw["demos"]
-            ]
-        return [dict(d, spec=dict(d["spec"])) for d in _DEMOS_CACHE]
 
 
 def list_presets() -> list[dict]:

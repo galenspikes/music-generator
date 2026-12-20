@@ -101,15 +101,14 @@ def test_a_name_in_the_url_is_decoded(browser):
 
 
 def test_user_data_lives_in_the_storage_dir(browser):
-    seeds = {p.name for p in (BACKEND.parents[1] / "presets" / "user").glob("*.json")}
-    assert {p.name for p in (browser / "presets").glob("*.json")} == seeds
+    assert json.loads(call("GET", "/api/presets")[2])["presets"] == []
     call("POST", "/api/presets/my-groove", {"spec": {"keys": "C::maj7"}})
     assert (browser / "presets" / "my-groove.json").exists()
     call("POST", "/api/songs/my-song", {"song": {"title": "Mine", "bpm": 100,
          "sections": [{"name": "A", "bars": 2, "keys": "C::maj7"}]}})
     assert (browser / "songs" / "my-song.yml").exists()
     names = [s["name"] for s in json.loads(call("GET", "/api/songs")[2])["songs"]]
-    assert "my-song" in names and "kiss" in names
+    assert "my-song" in names
 
 
 def test_requests_that_save_are_known():
@@ -125,12 +124,3 @@ def test_requests_that_save_are_known():
               for method in map(str.upper, methods)}
     assert {r for r in routes if r[0] not in reading} == saving | not_saving
     assert {r for r in routes if inproc.saves_user_data(*r)} == saving
-
-
-def test_seeding_happens_once(browser):
-    seeded = sorted((browser / "presets").glob("*.json"))
-    if not seeded:
-        pytest.skip("no bundled presets to seed")
-    seeded[0].unlink()                       # the user deletes a seed preset
-    inproc.configure_storage(browser)        # next boot
-    assert not seeded[0].exists()            # ...and it stays deleted

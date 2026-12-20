@@ -9,17 +9,7 @@ A single `--keys` loop is a groove. A *song* is several sections that share
 material but **change texture** — that's what makes it evolve instead of repeat.
 Songs are written as YAML files and run with `--song`.
 
-## 1. Start from a worked example
-
-Render one of the included songs and listen:
-
-```bash
-venv/bin/python music_generator.py --song songs/autumn_leaves.yml --out al --no-play
-```
-
-Open `songs/autumn_leaves.yml` and read it alongside the output.
-
-## 2. Write your own
+## 1. Write it
 
 Create `songs/my_first_song.yml`:
 
@@ -59,7 +49,7 @@ sections:
     keys: "C::maj9, C::maj9"
 ```
 
-## 3. Render it
+## 2. Render it
 
 ```bash
 venv/bin/python music_generator.py --song songs/my_first_song.yml --out my_first_song --no-play

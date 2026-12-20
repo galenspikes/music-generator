@@ -15,8 +15,6 @@ knows the basics. Recipes, not lessons.*
   per-voice patches, bass lines, velocity modes, SATB styles, dense voicing.
 - **[Render audio](render-audio.md)** — FluidSynth + ffmpeg via `render.py` /
   `play_music`.
-- **[Explore the demo library](explore-the-demo-library.md)** — the curated
-  songs and capability presets.
 - **[Use the web instrument](use-the-web-instrument.md)** — make music in the browser:
   the tabs, what each knob does, saving & exporting, troubleshooting (plus how to run it locally).
 - **[ChordBuilder quick start](use-chordbuilder.md)** — the tap-based progression

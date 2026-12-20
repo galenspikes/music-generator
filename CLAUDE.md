@@ -25,7 +25,7 @@ pure-Python or ship with Pyodide; the CI `browser-build` job checks this.
     know where code lives.*
   - `docs/reference/token-grammar.md`: the chord, percussion and melody mini-languages,
     the project's core asset. Read before touching a parser.
-  - `docs/reference/song-format.md`: song files. Worked examples: `songs/*.yml`.
+  - `docs/reference/song-format.md`: song files. `songs/` is empty until the one new demo song is written.
   - `docs/design-notes/`: plans and audits, many finished. `refactor-plan.md` is complete;
     `roadmap-phase2.md` is ideas, not the queue.
 

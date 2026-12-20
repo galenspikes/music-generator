@@ -77,9 +77,6 @@ brew install fluidsynth ffmpeg   # macOS
 From here, pick a way in:
 - **[Tutorial 1: your first groove](docs/tutorials/01-first-groove.md)** —
   the fastest path from a fresh clone to a playing groove.
-- **`make demo`** — plays the flagship song (*Kiss On My List*); see
-  [Explore the demo library](docs/how-to/explore-the-demo-library.md) for the
-  full catalog.
 - **The web instrument** — `make webapp`, then see
   [`webapp/README.md`](webapp/README.md) to run the frontend(s) locally.
 - **[docs/how-to/](docs/how-to/index.md)** — task-oriented recipes for chord
@@ -121,10 +118,9 @@ music-generator/
     chord_reference.py    #   generates the chord-recipe reference (make chords)
     pcset.py              #   pitch-class set analysis (Forte numbers, prime forms) for it
     render_story.py       #   renders the home page's music (make story)
-    song_cookbook.py      #   the capability-preset recipes
   webapp/                 # web instrument (backend, frontend, ChordBuilder)
   beta/                   # shelved experiments the app doesn't use (lead-sheet import)
-  library/                # chord recipes, percussion, key presets, theory demos
+  library/                # chord recipes, percussion, key presets
   songs/                  # YAML song files
   site/                   # the home page and the chord reference (GitHub Pages)
   docs/                   # architecture, grammar, how-to guides, design notes
@@ -140,8 +136,6 @@ music-generator/
   inversion support.
 - `library/keys_presets.json`: pre-configured key progressions, circle-of-fifths
   sequences, and modal progressions.
-- `tools/song_cookbook.py`: pre-configured capability-preset recipes
-  (`docs/how-to/explore-the-demo-library.md`).
 
 ## Development
 

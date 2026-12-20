@@ -7,12 +7,12 @@ ignored.*
 ## Render a song
 
 ```bash
-venv/bin/python music_generator.py --song songs/autumn_leaves.yml --out autumn --no-play
+venv/bin/python music_generator.py --song songs/my_song.yml --out my_song --no-play
 ```
 
 Add `--stems` to also write each voice (soprano/alto/tenor/bass) and drums as
-its own standalone MIDI file alongside the main one — `autumn_soprano.mid`,
-`autumn_bass.mid`, ... — directly importable into a DAW for external
+its own standalone MIDI file alongside the main one — `my_song_soprano.mid`,
+`my_song_bass.mid`, ... — directly importable into a DAW for external
 mixing/mastering. Works for both the song path and the flat `--keys` path;
 needs split stems (the default — `--no-split-stems` disables it).
 
@@ -22,7 +22,7 @@ A *song* is global settings + `defaults` + an ordered list of `sections`. Each
 section overrides the defaults and supplies its own `keys`:
 
 ```yaml
-title: Autumn Leaves
+title: My Song
 tempo: 116
 soundfont: SoundFonts/arachno.sf2
 
@@ -81,8 +81,7 @@ sections:
 The melody tiles to fill the section, so write one phrase and let `repeat` loop it.
 Use `melody_relative: chord` to have a short motif re-fit each chord (degree 1
 lands on the current chord's root) — nice for solos over changes. Sections without
-a `melody` keep their SATB top voice as before. Worked example:
-[`songs/kiss.yml`](https://github.com/galenspikes/music-generator/blob/main/songs/kiss.yml).
+a `melody` keep their SATB top voice as before.
 See [ADR-0005 (scale degrees)](../explanation/decisions/0005-scale-degree-melody.md)
 for why the grammar uses degrees, and
 [token grammar §4](../reference/token-grammar.md) for the full syntax
@@ -347,9 +346,8 @@ in one section, where `swing: 0` plays straight in a swung song.
 
 The arrangement layer is where the *evolution* lives: keep `keys` similar across
 sections but **change the texture** — instrument, `satb` style, `bass` style, and
-especially `perc.fill_rate` — so the piece develops rather than just loops. Use the
-existing files in `songs/` as worked templates.
+especially `perc.fill_rate` — so the piece develops rather than just loops.
 
 ## See also
 [arrangement design note](../design-notes/arrangement-plan.md) ·
-[Kiss On My List song study](../explanation/song-studies/kiss-on-my-list.md)
+[Tutorial 2: your first song](../tutorials/02-your-first-song.md)

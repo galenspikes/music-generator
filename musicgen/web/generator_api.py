@@ -19,7 +19,7 @@ read-only and lock-protected. See tests/test_concurrency.py.
 Its neighbours, which the backend imports directly: :mod:`param_schema`
 (spec ↔ CLI flags, the UI's parameter list), :mod:`results` (the result
 types), :mod:`generation_errors` (error classification), :mod:`token_inspect`
-(the editors' token descriptions) and :mod:`storage` (songs, presets, demos).
+(the editors' token descriptions) and :mod:`storage` (songs, presets).
 """
 
 from __future__ import annotations

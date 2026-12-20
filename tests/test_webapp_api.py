@@ -213,8 +213,15 @@ def test_preset_path_traversal_rejected(presets_dir):
 
 # --- Song editor endpoints ---------------------------------------------------
 
-def test_song_raw_returns_sections():
-    r = client.get("/api/songs/kiss/raw")
+@pytest.fixture
+def tune(monkeypatch):
+    """The tests' song, in the library as "tune"."""
+    from musicgen.web import storage
+    monkeypatch.setattr(storage, "SONGS_DIR", pathlib.Path(__file__).parent / "songs")
+
+
+def test_song_raw_returns_sections(tune):
+    r = client.get("/api/songs/tune/raw")
     assert r.status_code == 200
     song = r.json()["song"]
     assert isinstance(song.get("sections"), list) and song["sections"]
@@ -247,10 +254,10 @@ def test_generate_song_rejects_empty():
     assert r.status_code == 422
 
 
-def test_an_edited_song_becomes_a_spec_that_plays_it():
-    loaded = client.get("/api/songs/kiss").json()["spec"]
+def test_an_edited_song_becomes_a_spec_that_plays_it(tune):
+    loaded = client.get("/api/songs/tune").json()["spec"]
     opened = client.post("/api/song/open", json={"spec": loaded}).json()
-    assert opened["song"] == client.get("/api/songs/kiss/raw").json()["song"]
+    assert opened["song"] == client.get("/api/songs/tune/raw").json()["song"]
     # what it gives the controls is what loading it from the library does
     assert {"song": loaded["song"], **opened["song_spec"]} == loaded
 

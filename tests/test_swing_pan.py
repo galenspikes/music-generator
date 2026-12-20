@@ -185,7 +185,7 @@ def test_api_song_pan_reaches_midi():
     import io
     import mido
     from musicgen.web import generator_api as api
-    res = api.generate({"song": "songs/kiss.yml", "pan_spread": 0.8})
+    res = api.generate({"song": "tests/songs/tune.yml", "pan_spread": 0.8})
     mid = mido.MidiFile(file=io.BytesIO(res.midi))
     pan_channels = {msg.channel for tr in mid.tracks for msg in tr
                     if msg.type == "control_change" and msg.control == 10}

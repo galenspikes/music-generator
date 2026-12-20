@@ -23,13 +23,10 @@ kept deliberately separate so each page does exactly one job:
 ## Start here
 
 - **Just want to hear it?** → press play on the
-  [home page](https://galenspikes.github.io/music-generator/), or run `make demo` (*Kiss On My List*).
-  The whole demo library — songs and capability presets — is documented in
-  [Explore the demo library](how-to/explore-the-demo-library.md).
+  [home page](https://galenspikes.github.io/music-generator/).
 - **New here?** → [Tutorial 1: Your first groove](tutorials/01-first-groove.md)
 - **Want the big picture?** → [Architecture](explanation/architecture.md)
 - **Writing tokens?** → [Token grammar reference](reference/token-grammar.md)
-- **How the flagship is built** → [Kiss On My List study](explanation/song-studies/kiss-on-my-list.md)
 
 ---
 

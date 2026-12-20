@@ -1,4 +1,4 @@
-"""storage: songs, presets and theory demos on disk, as the web app lists,
+"""storage: songs and presets on disk, as the web app lists,
 loads and saves them. Every name that reaches the filesystem is slugified and
 checked, so a name from an HTTP path can't escape its directory.
 
@@ -46,7 +46,7 @@ SECTION = {"name": "A", "keys": "C::maj7"}
 
 @pytest.mark.parametrize("name, slug", [
     ("four_organs", "four_organs"),      # song filenames round-trip unchanged
-    ("Kiss", "kiss"),
+    ("Upper", "upper"),
     ("My Cool Groove!", "my-cool-groove"),
     ("Test!@#$%Preset", "test-preset"),
     ("  spaced  ", "spaced"),
@@ -62,11 +62,6 @@ def test_slugify(name, slug):
 # --- songs ------------------------------------------------------------------------
 
 class TestSongs:
-    def test_the_bundled_songs_list_with_titles(self):
-        by_name = {s["name"]: s for s in storage.list_songs()}
-        assert by_name["kiss"]["title"].startswith("Kiss On My List")
-        assert by_name["kiss"]["user"] is False
-
     def test_user_songs_list_first_and_shadow_built_ins(self, songs):
         songs("b", {"title": "Bravo"})
         songs("a", {"title": "Alpha"})
@@ -137,17 +132,19 @@ class TestSongs:
         other = tmp_path / "tune.yml"
         other.write_text("{}")
         assert storage.song_file(str(other)) == other
-        assert storage.song_file("songs/kiss.yml") == paths.REPO_ROOT / "songs" / "kiss.yml"
+        ours = "tests/songs/tune.yml"  # inside the repository
+        assert storage.song_file(ours) == paths.REPO_ROOT / ours
 
     def test_a_song_that_is_nowhere_is_a_storage_error(self, songs):
         with pytest.raises(StorageError, match="Song 'gone' not found"):
             storage.song_file("songs/gone.yml")
 
-    def test_loaded_songs_say_where_they_are_the_same_way_everywhere(self, monkeypatch, tmp_path):
+    def test_loaded_songs_say_where_they_are_the_same_way_everywhere(self, songs, monkeypatch, tmp_path):
         # in the browser, user songs live outside the repository
         monkeypatch.setattr(storage, "USER_SONGS_DIR", tmp_path)
         (tmp_path / "mine.yml").write_text("sections: [{name: a, keys: C}]")
-        for name, ref in (("mine", "songs/user/mine.yml"), ("kiss", "songs/kiss.yml")):
+        songs("ours", {"sections": [SECTION]})
+        for name, ref in (("mine", "songs/user/mine.yml"), ("ours", "songs/ours.yml")):
             assert storage.load_song(name)["song"] == ref
             assert storage.song_file(ref).stem == name
 
@@ -347,45 +344,3 @@ class TestPresets:
         storage.save_preset("here", {"keys": "C", "perc_lib": str(here)})
         assert storage.load_preset("there") == {"keys": "C"}
         assert storage.load_preset("here")["perc_lib"] == str(here)
-
-    def test_the_bundled_preset_works_on_any_machine(self):
-        file = paths.PRESETS_DIR / "user" / "kiss-slow.json"
-        spec = json.loads(file.read_text(encoding="utf-8"))["spec"]
-        assert spec["song"] == "songs/kiss.yml"
-        assert not [v for v in spec.values() if isinstance(v, str) and v.startswith("/")]
-
-
-# --- theory demos -----------------------------------------------------------------
-
-class TestDemos:
-    @pytest.fixture
-    def demos_file(self, tmp_path, monkeypatch):
-        path = tmp_path / "demos.json"
-        monkeypatch.setattr(storage, "THEORY_DEMOS_PATH", path)
-        monkeypatch.setattr(storage, "_DEMOS_CACHE", None)
-
-        def write(*args_lists):
-            path.write_text(json.dumps({"demos": [
-                {"slug": f"d{i}", "title": f"Demo {i}", "category": "c",
-                 "description": "d", "args": args}
-                for i, args in enumerate(args_lists)]}))
-        return write
-
-    def test_a_demos_spec_is_its_non_default_flags(self, demos_file):
-        demos_file(["--keys", "C::maj7", "--bpm", "90"])
-        (demo,) = storage.list_demos()
-        assert demo == {"name": "d0", "title": "Demo 0", "category": "c",
-                        "description": "d", "args": ["--keys", "C::maj7", "--bpm", "90"],
-                        "spec": {"keys": "C::maj7", "bpm": 90}}
-
-    def test_demos_are_read_once_and_handed_out_as_copies(self, demos_file):
-        demos_file(["--bpm", "90"])
-        first = storage.list_demos()
-        first[0]["spec"]["bpm"] = 1
-        demos_file(["--bpm", "100"])  # not re-read
-        assert storage.list_demos()[0]["spec"] == {"bpm": 90}
-
-    def test_a_demo_with_bad_flags_is_a_storage_error(self, demos_file):
-        demos_file(["--no-such-flag"])
-        with pytest.raises(StorageError, match="Invalid demo arguments"):
-            storage.list_demos()

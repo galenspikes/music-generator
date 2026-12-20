@@ -112,7 +112,7 @@ What the web backend builds on, one module per job. Nothing else in
   the classifier that adds a code and a suggestion to every failure.
 - **`token_inspect`** → chord_tokens, percussion. `parse_keys` / `parse_perc`:
   tokens described for the editors' chip strips.
-- **`storage`** → params, paths, param_schema. Songs, presets and theory demos on disk.
+- **`storage`** → params, paths, param_schema. Songs and presets on disk.
 
 ### Front ends (outside the package)
 - **`music_generator.py`** → params, groove, arrangement. The **CLI**:
@@ -197,7 +197,7 @@ engine        composition ──► chord_tokens, voicing    events ──► mi
                               ▼                                    ▼
 base              notes, instruments, recipes, paths ──────────► errors, suggest
 
-tools/        chord_reference ──► pcset        render_story        song_cookbook
+tools/        chord_reference ──► pcset        render_story
               (imported by nothing outside tools/)
 ```
 

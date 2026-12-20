@@ -36,7 +36,7 @@ if [ "$VIRTUAL_ENV" = "$VENV_DIR" ]; then
     echo ""
     echo "💡 Quick start:"
     echo "   python music_generator.py --seconds 30 --out my_song"
-    echo "   python music_generator.py --song songs/kiss.yml --out kiss --no-play"
+    echo "   python music_generator.py --keys 'C::maj7, A::min9' --out my_chords --no-play"
 else
     echo "❌ Failed to activate virtual environment"
     return 1

@@ -56,3 +56,4 @@ presets/**/*.db-shm
 
 # User-saved songs from the web Song editor (personal workspace)
 songs/user/
+presets/user/

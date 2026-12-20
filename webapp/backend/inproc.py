@@ -20,7 +20,6 @@ validation and error envelopes as the server, not a re-implementation.
 
 from __future__ import annotations
 
-import shutil
 from pathlib import Path
 from urllib.parse import unquote
 
@@ -46,22 +45,9 @@ def use_inline_threadpool() -> None:
 
 
 def configure_storage(data_dir: str | Path) -> None:
-    """Keep presets and user songs under ``data_dir``.
-
-    The first time (no ``.seeded`` marker) the bundled presets are copied in,
-    so a fresh device starts with the same presets the server ships; after
-    that the directory is the user's — a deleted seed preset stays deleted."""
-    data = Path(data_dir)
-    presets = data / "presets"
-    marker = data / ".seeded"
-    if not marker.exists():
-        presets.mkdir(parents=True, exist_ok=True)
-        for seed in sorted(storage.PRESETS_DIR.glob("*.json")):
-            if not (presets / seed.name).exists():
-                shutil.copy2(seed, presets / seed.name)
-        marker.write_text("1\n")
-    storage.PRESETS_DIR = presets
-    storage.USER_SONGS_DIR = data / "songs"
+    """Keep presets and user songs under ``data_dir``."""
+    storage.PRESETS_DIR = Path(data_dir) / "presets"
+    storage.USER_SONGS_DIR = Path(data_dir) / "songs"
 
 
 def saves_user_data(method: str, path: str) -> bool:

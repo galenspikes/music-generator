@@ -70,7 +70,7 @@ def run(output, monkeypatch):
 
 GROOVE = ("--keys", "C, Am", "--seconds", "4", "--chords-order", "random",
           "--perc-main", "qb,qc", "--perc-ghost-rate", "0.5")
-SONG = ("--song", "songs/kiss.yml")
+SONG = ("--song", "tests/songs/tune.yml")
 
 
 def test_a_groove_records_every_setting(run):
@@ -82,8 +82,8 @@ def test_a_groove_records_every_setting(run):
 
 def test_a_song_records_what_was_set_on_top_of_it(run):
     _, record = run(*SONG, "--bpm", "90", "--seed", "3")
-    assert record["args"] == {"song": "songs/kiss.yml", "bpm": 90, "seed": 3, "no_play": True}
-    assert Path(record["midi"]).name.startswith("kiss_")
+    assert record["args"] == {"song": "tests/songs/tune.yml", "bpm": 90, "seed": 3, "no_play": True}
+    assert Path(record["midi"]).name.startswith("tune_")
 
 
 @pytest.mark.parametrize("argv", [GROOVE, SONG])

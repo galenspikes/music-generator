@@ -3,11 +3,11 @@ import React from "react";
 import { deletePreset, loadPresetSpec, savePreset } from "./backend.js";
 import { HOME_PRESET, matchesFilter } from "./util.js";
 
-/** The Library tab: folders of songs, theory demos and presets, filtered by
- *  one search box. */
+/** The Library tab: folders of songs and presets, filtered by one
+ *  search box. */
 export default function LibraryPage({ library, filter, onFilterChange, currentSong,
-                                      onOpenSong, onOpenDemo, onOpenPreset, pushToast }) {
-  const { songs, presets, demos, refreshPresets } = library;
+                                      onOpenSong, onOpenPreset, pushToast }) {
+  const { songs, presets, refreshPresets } = library;
 
   const removePreset = async (name, ev) => {
     ev.stopPropagation(); // don't trigger the row's onClick (load)
@@ -36,10 +36,6 @@ export default function LibraryPage({ library, filter, onFilterChange, currentSo
   const folders = [
     { key: "mysongs", label: "My Songs", items: songs.filter((s) => s.user), onOpen: onOpenSong, active: currentSong },
     { key: "songs", label: "Songs", items: songs.filter((s) => !s.user), onOpen: onOpenSong, active: currentSong },
-    ...[...new Set(demos.map((d) => d.category))].map((cat) => ({
-      key: `theory-${cat}`, label: `Theory · ${cat}`, closed: true,
-      items: demos.filter((d) => d.category === cat), onOpen: onOpenDemo, active: null,
-    })),
     { key: "presets", label: "Presets", items: presets, onOpen: onOpenPreset, active: null, presets: true },
   ].map((f) => ({ ...f, items: f.items.filter((it) => matchesFilter(filter, it.title, it.description)) }))
     .filter((f) => f.items.length > 0);
@@ -52,9 +48,12 @@ export default function LibraryPage({ library, filter, onFilterChange, currentSo
         value={filter}
         onChange={(e) => onFilterChange(e.target.value)}
       />
+      {folders.length === 0 && (
+        <p className="lib-empty">{filter ? "Nothing matches that."
+          : "Nothing saved yet. Save keeps the groove or the song you're on, and it shows up here."}</p>
+      )}
       {folders.map((f) => (
-        // Theory folders start closed (33 rows), but open while filtering.
-        <details className="lib-folder" key={f.key} open={!f.closed || !!filter}>
+        <details className="lib-folder" key={f.key} open>
           <summary className="lib-folder-head">
             <span className="lib-folder-caret">▸</span>
             <span className="lib-folder-name">{f.label}</span>

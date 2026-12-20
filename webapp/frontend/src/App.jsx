@@ -67,26 +67,24 @@ export default function App() {
   });
 
   // Boot: the schema, vocab and library, then the user's home preset if they
-  // have saved one, otherwise the opening demo song.
+  // have saved one. Otherwise it opens on the home sound.
   useEffect(() => {
     Promise.all([
       getJson("/api/schema"),
       getJson("/api/vocab").catch(() => ({})),
       getJson("/api/songs").catch(() => ({ songs: [] })),
       getJson("/api/presets").catch(() => ({ presets: [] })),
-      getJson("/api/demos").catch(() => ({ demos: [] })),
     ])
-      .then(([schema, v, songs, presets, demos]) => {
+      .then(([schema, v, songs, presets]) => {
         setParams(schema.params);
         setVocab({
           grooves: v.grooves || [], drums: v.drums || {},
           instruments: v.instruments || [], instrumentCatalog: v.instrument_catalog || [],
         });
-        library.replace({ songs: songs.songs, presets: presets.presets, demos: demos.demos });
+        library.replace({ songs: songs.songs, presets: presets.presets });
         patch.initialize(schema.params);
         const hasHome = (presets.presets || []).some((p) => p.name === HOME_PRESET);
         if (hasHome) patch.loadPreset(HOME_PRESET, { notify: false });
-        else patch.loadSong("kiss", { notify: false });
       })
       .catch((e) => setBootError(String(e)));
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -151,7 +149,7 @@ export default function App() {
 
       {tab === "library" && (
         <LibraryPage library={library} filter={libraryFilter} onFilterChange={setLibraryFilter}
-          currentSong={patch.currentSong} onOpenSong={patch.loadSong} onOpenDemo={patch.loadDemo}
+          currentSong={patch.currentSong} onOpenSong={patch.loadSong}
           onOpenPreset={patch.loadPreset} pushToast={pushToast} />
       )}
 
@@ -183,8 +181,8 @@ export default function App() {
 
       {welcome.show && (
         <WelcomeDialog onDismiss={welcome.dismiss}
-          onPlayDemo={() => { welcome.dismiss(); openTab("listen"); }}
-          onStartFresh={() => { welcome.dismiss(); patch.newPatch(); }} />
+          onStartHome={() => { welcome.dismiss(); openTab("listen"); }}
+          onStartGroove={() => { welcome.dismiss(); patch.newPatch(); }} />
       )}
 
       {showHelp && <ShortcutsDialog onClose={() => setShowHelp(false)} />}

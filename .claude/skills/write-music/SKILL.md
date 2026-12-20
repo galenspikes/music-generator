@@ -13,7 +13,7 @@ Brief: $ARGUMENTS
    - `docs/reference/song-format.md`: song files
    - `library/chord_recipes.py`: the chord names that exist
    - `docs/explanation/stasis-and-function.md`: what the music is for
-   - a song in `songs/` near the brief, for how the pieces fit
+   - `docs/tutorials/02-your-first-song.md`, for how the pieces of a song fit
 2. **Sketch two or three, 8 to 20 seconds each,** that differ in something you can hear:
    the harmony, the groove, how far it strays from home. Not one idea in three keys.
 3. **Put them on one page** with `hear-change`, without `--before`. Say in a line each what

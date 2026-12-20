@@ -1,7 +1,7 @@
 // Music Generator — Copyright (c) 2026 Galen Spikes. MIT License.
 // The web instrument (/app/), running its engine in the browser.
 import { readFile } from "node:fs/promises";
-import { bootApp, expect, test } from "./fixtures.mjs";
+import { bootApp, bootWith, expect, openFromLibrary, test } from "./fixtures.mjs";
 
 const status = (page) => page.locator(".statustext");
 const player = (page) => page.locator("midi-player").first();
@@ -16,10 +16,14 @@ test.describe("web instrument", () => {
     await page.addInitScript(() => localStorage.setItem("mg_seen_welcome", "1"));
   });
 
-  test("boots the engine and loads the opening song into the player", async ({ page }) => {
+  test("boots the engine at home: one chord, held, and no drums", async ({ page }) => {
     await bootApp(page, "/app/");
     await expect(status(page)).toHaveText("ready");
     await expect.poll(() => playerNotes(page)).toBeGreaterThan(100);
+    expect(await player(page).evaluate((el) => ({
+      pitches: [...new Set(el.noteSequence.notes.map((n) => n.pitch % 12))].sort((a, b) => a - b),
+      drums: el.noteSequence.notes.some((n) => n.isDrum),
+    }))).toEqual({ pitches: [0, 4, 7, 11], drums: false });
     await expect(page.locator("midi-visualizer svg").first()).toBeVisible();
     // The /api calls were answered in the page: nothing hit the network.
     const apiRequests = [];
@@ -55,7 +59,7 @@ test.describe("web instrument", () => {
 
     await tab("Library").click();
     await expect(page.getByPlaceholder("filter songs & presets…")).toBeVisible();
-    await expect(page.locator(".lib-row", { hasText: "Autumn Leaves" })).toBeVisible();
+    await expect(page.locator(".lib-empty")).toContainText("Nothing saved yet");
 
     await tab("Song").click();
     await expect(page.getByRole("button", { name: /Generate & Play/ })).toBeVisible();
@@ -73,10 +77,9 @@ test.describe("web instrument", () => {
   });
 
   test("loading a song from the library generates it", async ({ page }) => {
-    await bootApp(page, "/app/");
-    await page.locator(".tabbar .tab", { hasText: "Library" }).click();
-    await page.locator(".lib-row", { hasText: "Autumn Leaves" }).click();
-    await expect(page.locator(".song-current")).toContainText("Autumn Leaves");
+    await bootWith(page);
+    await openFromLibrary(page, "First Tune");
+    await expect(page.locator(".song-current")).toContainText("First Tune");
     await expect(status(page)).toHaveText("ready");
     await expect.poll(() => playerNotes(page)).toBeGreaterThan(0);
   });
@@ -91,14 +94,13 @@ test.describe("web instrument", () => {
         return create(blob);
       };
     });
-    await bootApp(page, "/app/");
+    await bootWith(page);
     await expect.poll(() => playerNotes(page)).toBeGreaterThan(0);
-    await page.waitForTimeout(3000); // let the opening song settle
+    await page.waitForTimeout(3000); // let the opening take settle
     const takes = () => page.evaluate(() => window.takes);
     const before = await takes();
 
-    await page.locator(".tabbar .tab", { hasText: "Library" }).click();
-    await page.locator(".lib-row", { hasText: "Autumn Leaves" }).click();
+    await openFromLibrary(page, "First Tune");
     await expect.poll(takes).toBe(before + 1);
     await page.waitForTimeout(3000); // past the re-render delay, and a render
     expect(await takes()).toBe(before + 1);
@@ -111,7 +113,9 @@ test.describe("web instrument", () => {
   });
 
   test("with a song loaded, controls that don't apply are greyed out and the rest change it", async ({ page }) => {
-    await bootApp(page, "/app/"); // the opening song
+    await bootWith(page);
+    await openFromLibrary(page, "First Tune");
+    await expect(page.locator(".song-current")).toContainText("First Tune");
     await expect.poll(() => playerNotes(page)).toBeGreaterThan(0);
     await expect(page.locator(".preset").first()).toBeDisabled(); // the quick charts
     await page.locator(".tabbar .tab", { hasText: "Editor" }).click();
@@ -143,7 +147,8 @@ test.describe("web instrument", () => {
   };
 
   test("an edited song stays in the Song editor, and is what plays from then on", async ({ page }) => {
-    await bootApp(page, "/app/"); // the opening song
+    await bootWith(page);
+    await openFromLibrary(page, "First Tune");
     await expect.poll(() => playerNotes(page)).toBeGreaterThan(0);
     const title = page.locator(".song-title-input");
     const chords = page.locator(".song-section textarea").first();
@@ -197,7 +202,8 @@ test.describe("web instrument", () => {
   });
 
   test("Generate & Play works while another take renders, and opens on its own take", async ({ page }) => {
-    await bootApp(page, "/app/");
+    await bootWith(page);
+    await openFromLibrary(page, "First Tune");
     await expect.poll(() => playerNotes(page)).toBeGreaterThan(0);
     await openTab(page, "Song");
     await page.locator(".song-tempo input").fill("151");
@@ -238,7 +244,9 @@ test.describe("web instrument", () => {
   });
 
   test("the Song editor opens the song that's loaded, wherever it came from", async ({ page }) => {
-    await bootApp(page, "/app/");
+    await bootWith(page, { presets: {
+      "slow-tune": { title: "Slow One", spec: { song: "songs/user/first-tune.yml", bpm: 70 } } } });
+    await openFromLibrary(page, "First Tune");
     const title = page.locator(".song-title-input");
     const importSettings = (buffer) => page.locator(".song-actions input[type=file]")
       .setInputFiles({ name: "settings.json", mimeType: "application/json", buffer });
@@ -248,7 +256,7 @@ test.describe("web instrument", () => {
     const songFile = Buffer.from(JSON.stringify({ name: "Test Tune", controls: { song_yaml: song, bpm: 137 } }));
     await importSettings(songFile);
     await expect(page.locator(".song-current")).toContainText("Test Tune");
-    // It plays with its own settings, not the opening song's tempo and drums.
+    // It plays with its own settings, not the last song's tempo and drums.
     await expect.poll(() => player(page).evaluate((el) => ({
       tempo: Math.round(el.noteSequence?.tempos?.[0]?.qpm ?? 0),
       drums: (el.noteSequence?.notes ?? []).some((n) => n.isDrum),
@@ -258,24 +266,21 @@ test.describe("web instrument", () => {
     await expect(page.locator(".song-section textarea").first()).toHaveValue(/C::min7/);
     const saved = await exported(page);
 
-    await openTab(page, "Library"); // a song from the library
-    await page.locator(".lib-row", { hasText: "Autumn Leaves" }).click();
-    await expect(page.locator(".song-current")).toContainText("Autumn Leaves");
+    await openFromLibrary(page, "Second Tune");
+    await expect(page.locator(".song-current")).toContainText("Second Tune");
     await openTab(page, "Song");
-    await expect(title).toHaveValue(/Autumn Leaves/);
+    await expect(title).toHaveValue("Second Tune");
 
     await importSettings(saved); // the settings the app saved for it
     await expect(page.locator(".song-current")).toContainText("Test Tune");
     await openTab(page, "Song");
     await expect(title).toHaveValue("Test Tune");
 
-    await openTab(page, "Library"); // a preset of a song
-    const row = page.locator(".lib-row", { hasText: "kiss-slow" });
-    if (!(await row.isVisible())) await page.locator("summary", { hasText: "Presets" }).click();
-    await row.click();
-    await expect(page.locator(".toast-success", { hasText: "Loaded: kiss-slow" })).toBeVisible();
+    await openFromLibrary(page, "Slow One"); // a preset of a song
+    await expect(page.locator(".toast-success", { hasText: "Loaded: Slow One" })).toBeVisible();
+    await expect.poll(() => tempo(page)).toBe(70);
     await openTab(page, "Song");
-    await expect(title).toHaveValue(/Kiss/i);
+    await expect(title).toHaveValue("First Tune");
 
     // A song begun over a groove stays while you try other grooves.
     const groove = (name) => Buffer.from(JSON.stringify({ name, controls: { keys: "C::maj7", seconds: 4 } }));
@@ -453,10 +458,9 @@ test.describe("web instrument", () => {
   });
 
   test("a delete or a new home that fails says so", async ({ page }) => {
-    await bootApp(page, "/app/");
+    await bootWith(page, { songs: {}, presets: { mine: { title: "Mine", spec: { keys: "C::maj7" } } } });
     await openTab(page, "Library");
-    const row = page.locator(".lib-row", { hasText: "kiss-slow" });
-    if (!(await row.isVisible())) await page.locator("summary", { hasText: "Presets" }).click();
+    const row = page.locator(".lib-row", { hasText: "Mine" });
     await page.evaluate(() => {
       const { fetch } = window;
       window.fetch = (url, init) => (["POST", "DELETE"].includes(init?.method) && url.includes("/presets/")
@@ -504,7 +508,6 @@ test.describe("web instrument", () => {
     await expect(dialog).toHaveCount(0);
     await openTab(page, "Library");
     const presets = page.locator(".lib-folder", { hasText: "Presets" });
-    if (!(await presets.locator(".lib-row").first().isVisible())) await presets.locator("summary").click();
     for (const title of titles) {
       await expect(presets.locator(".lib-row-title").getByText(title, { exact: true })).toHaveCount(1);
     }
@@ -530,34 +533,31 @@ test.describe("web instrument", () => {
   });
 
   test("unsaved changes are dropped only if you say so", async ({ page }) => {
-    await bootApp(page, "/app/"); // the opening song
+    await bootWith(page);
     await expect.poll(() => playerNotes(page)).toBeGreaterThan(0);
     const questions = [];
     let answer = false;
     page.on("dialog", (d) => { questions.push(d.message()); if (answer) d.accept(); else d.dismiss(); });
     const current = page.locator(".song-current");
-    const load = async (title) => {
-      await openTab(page, "Library");
-      await page.locator(".lib-row", { hasText: title }).click();
-    };
+    const load = (title) => openFromLibrary(page, title);
 
     await page.getByRole("button", { name: /new take/i }).click(); // nothing to save
-    await load("Autumn Leaves");
-    await expect(current).toContainText("Autumn Leaves");
+    await load("First Tune");
+    await expect(current).toContainText("First Tune");
     expect(questions).toEqual([]);
 
     await openTab(page, "Song"); // an edit to the song
-    await page.locator(".song-title-input").fill("Leaves, Mine");
-    await load("Yesterday");
+    await page.locator(".song-title-input").fill("Tune, Mine");
+    await load("Second Tune");
     await expect.poll(() => questions.length).toBe(1);
-    expect(questions[0]).toContain("“Leaves, Mine” aren't saved");
-    await expect(current).toContainText("Autumn Leaves");
+    expect(questions[0]).toContain("“Tune, Mine” aren't saved");
+    await expect(current).toContainText("First Tune");
     await openTab(page, "Song");
-    await expect(page.locator(".song-title-input")).toHaveValue("Leaves, Mine");
+    await expect(page.locator(".song-title-input")).toHaveValue("Tune, Mine");
     await page.locator(".song-toolbar").getByRole("button", { name: "Save" }).click();
-    await expect(page.locator(".song-savemsg")).toContainText("Leaves, Mine");
-    await load("Yesterday"); // it's saved now
-    await expect(current).toContainText("Yesterday");
+    await expect(page.locator(".song-savemsg")).toContainText("Tune, Mine");
+    await load("Second Tune"); // it's saved now
+    await expect(current).toContainText("Second Tune");
     expect(questions).toHaveLength(1);
 
     await openTab(page, "Editor"); // a control
@@ -565,7 +565,7 @@ test.describe("web instrument", () => {
     await order.getByRole("button", { name: "random", exact: true }).click();
     await page.getByRole("button", { name: "+ New" }).click();
     await expect.poll(() => questions.length).toBe(2);
-    await expect(current).toContainText("Yesterday");
+    await expect(current).toContainText("Second Tune");
     answer = true;
     await page.getByRole("button", { name: "+ New" }).click();
     await expect(current).toHaveText("untitled");
@@ -577,23 +577,24 @@ test.describe("web instrument", () => {
     page.on("dialog", (d) => { asked.push(d.type()); if (leave) d.accept(); else d.dismiss(); });
     const current = page.locator(".song-current");
 
-    await bootApp(page, "/app/"); // the opening song
-    await expect(current).toContainText("Kiss");
+    await bootApp(page, "/app/");
+    await expect(current).toHaveText("untitled");
     await page.getByRole("button", { name: /new take/i }).click(); // nothing to save
     await bootApp(page, "/app/");
-    await expect(current).toContainText("Kiss");
+    await expect(current).toHaveText("untitled");
     expect(asked).toEqual([]);
 
-    await openTab(page, "Song"); // an edit to the song
+    await openTab(page, "Song"); // an edit to a song
     const title = page.locator(".song-title-input");
-    await title.fill("Kiss, Mine");
+    await title.fill("Mine");
     await page.close({ runBeforeUnload: true });
     await expect.poll(() => asked).toEqual(["beforeunload"]);
-    await expect(title).toHaveValue("Kiss, Mine"); // stayed
+    await expect(title).toHaveValue("Mine"); // stayed
     await page.locator(".song-toolbar").getByRole("button", { name: "Save" }).click();
-    await expect(page.locator(".song-savemsg")).toContainText("Kiss, Mine");
+    await expect(page.locator(".song-savemsg")).toContainText("Mine");
+    await expect(current).toHaveText("Mine");
     await bootApp(page, "/app/"); // it's saved now
-    await expect(current).toContainText("Kiss");
+    await expect(current).toHaveText("untitled");
     expect(asked).toHaveLength(1);
 
     // Chords still being typed count, though they play once you leave the field.
@@ -606,7 +607,7 @@ test.describe("web instrument", () => {
     leave = true;
     await page.reload();
     expect(asked).toHaveLength(3);
-    await expect(current).toContainText("Kiss");
+    await expect(current).toHaveText("untitled");
   });
 
   test("tabs open at the same time keep each other's presets and songs", async ({ page, context }) => {
@@ -650,28 +651,21 @@ test.describe("web instrument", () => {
   });
 
   test("a preset or a song opens the same whatever was open before", async ({ page }) => {
-    await bootApp(page, "/app/");
-    // A preset from before most of the controls: it doesn't mention them.
-    await page.evaluate(() => fetch("/api/presets/early", {
-      method: "POST", headers: { "content-type": "application/json" },
-      body: JSON.stringify({ title: "Early Groove", spec: { keys: "C::maj7", seconds: 4 } }),
-    }));
-    await bootApp(page, "/app/"); // so the library lists it
+    // One is a preset from before most of the controls: it doesn't mention them.
+    await bootWith(page, { presets: {
+      early: { title: "Early Groove", spec: { keys: "C::maj7", seconds: 4 } } } });
     const controls = async () => {
       const downloading = page.waitForEvent("download");
       await page.getByRole("button", { name: /Export/ }).click();
       return JSON.parse(await readFile(await (await downloading).path(), "utf8")).controls;
     };
     const open = async (title) => {
-      await page.locator(".tabbar .tab", { hasText: "Library" }).click();
-      const row = page.locator(".lib-row", { hasText: title });
-      if (!(await row.isVisible())) await page.locator("summary", { hasText: "Presets" }).click();
-      await row.click();
+      await openFromLibrary(page, title);
       await expect(page.locator(".toast-success", { hasText: `Loaded: ${title}` }).last()).toBeVisible();
       return controls();
     };
-    const presetFirst = await open("Early Groove"); // after the opening song
-    const songFirst = await open("Autumn Leaves");
+    const presetFirst = await open("Early Groove");
+    const songFirst = await open("First Tune");
 
     await page.locator(".song-actions input[type=file]").setInputFiles({
       name: "busy.json", mimeType: "application/json",
@@ -684,11 +678,14 @@ test.describe("web instrument", () => {
     expect((await controls()).seed).toBe(7);
     expect(await open("Early Groove")).toEqual(presetFirst);
     expect(presetFirst).toMatchObject({ keys: "C::maj7", swing: 0, no_perc: false });
-    expect(await open("Autumn Leaves")).toEqual(songFirst);
+    expect(await open("First Tune")).toEqual(songFirst);
   });
 
   test("an imported settings file plays what's in it: a groove, or the song it came from", async ({ page }) => {
-    await bootApp(page, "/app/"); // the opening song
+    await bootWith(page);
+    await openFromLibrary(page, "First Tune");
+    await expect(page.locator(".song-current")).toContainText("First Tune");
+    await expect.poll(() => tempo(page)).toBe(148);
     await expect.poll(() => playerNotes(page)).toBeGreaterThan(0);
     const length = () => player(page).evaluate((el) => Math.round(el.noteSequence?.totalTime ?? 0));
     const songLength = await length();
@@ -698,7 +695,7 @@ test.describe("web instrument", () => {
     await page.getByRole("button", { name: /Export/ }).click();
     const exported = await (await downloading).path();
     const { controls } = JSON.parse(await readFile(exported, "utf8"));
-    expect(controls.song).toBe("songs/kiss.yml"); // nothing tied to this machine
+    expect(controls.song).toBe("songs/user/first-tune.yml"); // nothing tied to this machine
 
     await importFile({
       name: "groove.json", mimeType: "application/json",
@@ -711,18 +708,6 @@ test.describe("web instrument", () => {
       name: "song.json", mimeType: "application/json", buffer: await readFile(exported),
     });
     await expect.poll(length).toBe(songLength);
-  });
-
-  test("the bundled preset of a song plays", async ({ page }) => {
-    await bootApp(page, "/app/");
-    await page.locator(".tabbar .tab", { hasText: "Library" }).click();
-    const row = page.locator(".lib-row", { hasText: "kiss-slow" });
-    if (!(await row.isVisible())) await page.locator("summary", { hasText: "Presets" }).click();
-    await row.click();
-    await expect(page.locator(".toast-success")).toContainText("Loaded: kiss-slow");
-    await page.waitForTimeout(2000); // past the re-render delay, and a render
-    await expect(status(page)).toHaveText("ready");
-    await expect(page.locator(".toast-error")).toHaveCount(0);
   });
 
   test("an out-of-range setting plays at the nearest limit, and says so", async ({ page }) => {

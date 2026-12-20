@@ -80,11 +80,8 @@ async def _handle(method, path, query, headers, body):
 
   py.FS.mkdirTree("/data");
   py.FS.mount(py.FS.filesystems.IDBFS, {}, "/data");
-  await withUserDataLock(async () => {
-    await loadUserData();
-    py.runPython(`inproc.configure_storage("/data")`); // adds the bundled presets on a first visit
-    await storeUserData();
-  });
+  await withUserDataLock(loadUserData);
+  py.runPython(`inproc.configure_storage("/data")`);
   mark("ready");
 }
 
