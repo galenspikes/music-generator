@@ -7,6 +7,7 @@ import React, { useEffect, useRef, useState } from "react";
 import ChordCard, { MODES } from "./ChordCard.jsx";
 import GroupCard from "./GroupCard.jsx";
 import { parseKeys } from "@shared/api.js";
+import { count } from "@shared/visits.js";
 import { ROOTS, blocksToKeys, blocksToModes, makeId, segmentsById, toBlocks } from "./tokenFormat.js";
 import { realizeChord } from "./chordNotes.js";
 import { playChord, playSustain, playArpeggio, playProgression, stopAll, INSTRUMENTS } from "./audio.js";
@@ -149,7 +150,7 @@ export default function Builder({
   // Every play goes through here: sounds that don't load are an error to show.
   const sound = (playing) => {
     setSoundError("");
-    playing.catch((e) => {
+    playing.then(() => count("played"), (e) => {
       stopEverything();
       setSoundError(e.message);
     });

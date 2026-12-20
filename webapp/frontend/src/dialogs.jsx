@@ -1,5 +1,6 @@
 // Music Generator — Copyright (c) 2026 Galen Spikes. MIT License.
 import React, { useState } from "react";
+import { count } from "@shared/visits.js";
 import { isTitleTaken, savePreset, savePresetAsTitled } from "./backend.js";
 import { HOME_PRESET } from "./util.js";
 
@@ -27,6 +28,7 @@ export function SavePresetDialog({ spec, onClose, onSaved, pushToast }) {
     if (!name || !spec) return;
     try {
       await savePresetAsTitled({ title: name, spec, description, replace: taken });
+      count("saved");
       if (asHome) await savePreset(HOME_PRESET, { spec, title: name, description });
       await onSaved(name);
       onClose();

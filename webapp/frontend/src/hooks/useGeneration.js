@@ -1,5 +1,6 @@
 // Music Generator — Copyright (c) 2026 Galen Spikes. MIT License.
 import { useEffect, useRef, useState } from "react";
+import { count } from "@shared/visits.js";
 import { postJson } from "../backend.js";
 import { downloadAs, friendlyError, midiObjectUrl } from "../util.js";
 
@@ -99,7 +100,9 @@ export function useGeneration(pushToast) {
   };
 
   const downloadMidi = () => {
-    if (downloadUrl) downloadAs(downloadUrl, "capricorn.mid");
+    if (!downloadUrl) return;
+    downloadAs(downloadUrl, "capricorn.mid");
+    count("downloaded");
   };
 
   return { status, elapsed, tracks, envelope, downloadUrl, playerRef, vizRef,

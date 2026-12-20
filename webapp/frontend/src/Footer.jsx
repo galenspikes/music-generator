@@ -1,5 +1,6 @@
 // Music Generator — Copyright (c) 2026 Galen Spikes. MIT License.
 import React from "react";
+import { TELL_ME_URL, WHAT_IS_COUNTED } from "@shared/visits.js";
 
 export default function Footer({ paramCount }) {
   return (
@@ -10,11 +11,13 @@ export default function Footer({ paramCount }) {
         <a href="https://galenspikes.github.io/music-generator/chords.html" target="_blank" rel="noreferrer">chords</a> ·{" "}
         <a href="https://galenspikes.github.io/music-generator/chordbuilder/" target="_blank" rel="noreferrer">chord builder</a> ·{" "}
         <a href="https://galenspikes.github.io/music-generator/docs/" target="_blank" rel="noreferrer">docs</a> ·{" "}
-        <a href="https://github.com/galenspikes/music-generator" target="_blank" rel="noreferrer">github</a>
+        <a href="https://github.com/galenspikes/music-generator" target="_blank" rel="noreferrer">github</a> ·{" "}
+        <a href={TELL_ME_URL} target="_blank" rel="noreferrer">tell me what you made</a>
       </div>
       <div className="credit-sub">
         in-process seam · {paramCount} parameters · browser-MIDI preview
       </div>
+      <div className="counted">{WHAT_IS_COUNTED}</div>
     </footer>
   );
 }

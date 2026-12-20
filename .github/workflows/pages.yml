@@ -67,6 +67,7 @@ jobs:
           rm -rf _public
           mkdir -p _public
           cp -r site/. _public/
+          cp webapp/shared/visits.js _public/
           mkdocs build --strict -d _public/docs
           cp -r webapp/frontend/dist-browser _public/app
           cp -r webapp/chords-frontend/dist-browser _public/chordbuilder

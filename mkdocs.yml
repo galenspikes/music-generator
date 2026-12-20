@@ -6,7 +6,14 @@ site_url: https://galenspikes.github.io/music-generator/docs/
 repo_url: https://github.com/galenspikes/music-generator
 repo_name: galenspikes/music-generator
 edit_uri: edit/main/docs/
-copyright: Capricorn · MIT licensed · Galen Spikes
+copyright: >-
+  Capricorn · MIT licensed · Galen Spikes ·
+  <a href="https://github.com/galenspikes/music-generator/discussions/categories/show-and-tell">Tell me what you made</a><br>
+  The public site counts visits (country, browser and the site you came from) and whether something was played, saved or downloaded. Never your music, titles or settings.
+# Put next to the public pages by pages.yml; on a local copy it isn't there.
+extra_javascript:
+  - path: /music-generator/visits.js
+    type: module
 
 # Published to GitHub Pages under /docs/ by .github/workflows/pages.yml, which
 # builds into a staging dir. site_dir here is deliberately NOT "site" (that's the

@@ -39,6 +39,20 @@ def test_page_says_what_it_is(address):
     assert size == (1200, 630)
 
 
+@pytest.mark.parametrize("source", ["site/index.html", "site/chords.html", "mkdocs.yml"])
+def test_page_counts_visits_and_says_so(source):
+    """The apps take both from visits.js; the static pages have their own copy."""
+    script = (ROOT / "webapp/shared/visits.js").read_text(encoding="utf-8")
+    said = re.search(r"WHAT_IS_COUNTED =\n(.+?);", script, re.S).group(1)
+    tell_me = re.search(r'TELL_ME_URL =\n\s+"(.+?)"', script).group(1)
+    page = " ".join((ROOT / source).read_text(encoding="utf-8").split())
+    assert "".join(re.findall(r'"(.*?)"', said)) in page
+    assert tell_me in page
+    assert "visits.js" in page
+    workflow = (ROOT / ".github/workflows/pages.yml").read_text(encoding="utf-8")
+    assert "cp webapp/shared/visits.js _public/" in workflow
+
+
 def test_the_sitemap_lists_every_page():
     listed = re.findall(r"<loc>(.+?)</loc>", (ROOT / "site/sitemap.xml").read_text())
     assert sorted(listed) == sorted(BASE + address for address in PAGES)

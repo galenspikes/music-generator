@@ -4,6 +4,7 @@ import { flushSync } from "react-dom";
 import {
   emitSong, isTitleTaken, loadPresetSpec, loadSongSpec, openSong, saveSong,
 } from "../backend.js";
+import { count } from "@shared/visits.js";
 import { downloadAs, friendlyError, isSongSpec, slugify } from "../util.js";
 
 // A seed keeps the rest of the music as it is while one control changes; without
@@ -204,6 +205,7 @@ export function usePatch({ library, pushToast, showTab }) {
       if (!window.confirm(`You already have a song called “${taken}”. Replace it?`)) return null;
       saved = await saveSong(song, e.structured.name);
     }
+    count("saved");
     library.refreshSongs();
     if (load !== loadsRef.current) return saved.title;
     setDraft((d) => d && { ...d, saved: song, name: saved.name });

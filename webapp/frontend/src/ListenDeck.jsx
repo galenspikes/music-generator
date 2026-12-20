@@ -1,5 +1,6 @@
 // Music Generator — Copyright (c) 2026 Galen Spikes. MIT License.
-import React from "react";
+import React, { useEffect } from "react";
+import { count } from "@shared/visits.js";
 
 // One-click charts under the player.
 const QUICK_CHARTS = [
@@ -14,6 +15,9 @@ const QUICK_CHARTS = [
  *  edit, and the hidden preview player auditions instruments. */
 export default function ListenDeck({ hidden, generation, previewPlayerRef, soundFontUrl, isSong, onChart }) {
   const { playerRef, vizRef, envelope, tracks, downloadUrl } = generation;
+  useEffect(() => {
+    playerRef.current.addEventListener("start", () => count("played"));
+  }, [playerRef]);
   return (
     <section className={"deck" + (hidden ? " tab-hidden" : "")}>
       <div className="player-wrap">
@@ -31,7 +35,8 @@ export default function ListenDeck({ hidden, generation, previewPlayerRef, sound
               <span className="stem" key={t.index}>{t.name}<b>{t.notes}</b></span>
             ))}
           </div>
-          {downloadUrl && <a className="dl" href={downloadUrl} download="capricorn.mid">⤓ MIDI</a>}
+          {downloadUrl && <a className="dl" href={downloadUrl} download="capricorn.mid"
+            onClick={() => count("downloaded")}>⤓ MIDI</a>}
         </div>
       </div>
       <div className="presets">

@@ -304,6 +304,7 @@ input {
   color: var(--ink-dim);
 }
 
+.app-footer p { margin: 6px 0 0; }
 .app-footer a { color: var(--ink-dim); }
 .app-footer a:hover { color: var(--ink); }
 
