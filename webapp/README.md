@@ -20,7 +20,7 @@ chord or percussion token, turn a knob, and hear it instantly.
   saved-progression library. Shares the same backend but is its own Vite
   project, mounted at `/chords`.
 - **`shared/sound/`** — how every page makes sound: FluidSynth, the synth
-  `./play_music` renders with, in a Web Worker (`synth-worker.js`). `<song-player>` plays a
+  `music_generator.py --wav` renders with, in a Web Worker (`synth-worker.js`). `<song-player>` plays a
   MIDI file through it. ChordBuilder writes what it plays as short MIDI takes, and the home page
   imports the player by itself (`player.js`); both load everything from the instrument's
   `sound/` folder, so build `frontend/` too. `settings.json` is how loud it plays and in what room, for

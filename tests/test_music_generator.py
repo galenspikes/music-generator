@@ -59,7 +59,7 @@ def run(output, monkeypatch):
     """Run the CLI; returns (the take's MIDI bytes, its record)."""
     def run(*argv):
         shutil.rmtree(mg.MIDI_DIR, ignore_errors=True)
-        monkeypatch.setattr(mg.sys, "argv", ["music_generator.py", *argv, "--no-play"])
+        monkeypatch.setattr(mg.sys, "argv", ["music_generator.py", *argv])
         mg.main()
         midi, = (p for p in mg.MIDI_DIR.rglob("*.mid") if not p.stem.endswith("_bass"))
         record, = mg.MIDI_DIR.rglob("*.args.json")
@@ -82,7 +82,7 @@ def test_a_groove_records_every_setting(run):
 
 def test_a_song_records_what_was_set_on_top_of_it(run):
     _, record = run(*SONG, "--bpm", "90", "--seed", "3")
-    assert record["args"] == {"song": "tests/songs/tune.yml", "bpm": 90, "seed": 3, "no_play": True}
+    assert record["args"] == {"song": "tests/songs/tune.yml", "bpm": 90, "seed": 3}
     assert Path(record["midi"]).name.startswith("tune_")
 
 

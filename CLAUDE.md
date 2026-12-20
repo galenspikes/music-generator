@@ -37,8 +37,8 @@ pure-Python or ship with Pyodide; the CI `browser-build` job checks this.
   Audio needs `brew install fluidsynth ffmpeg`.
 - Python tests: `venv/bin/python -m pytest`. Everything, web apps included:
   `venv/bin/python .claude/skills/test-everything/run.py`.
-- Generate (MIDI only): `venv/bin/python music_generator.py --keys '...' --out NAME --no-play`
-- Render audio: `./play_music --save-wav ...` (a thin shim over `render.py`). It sounds like the
+- Generate MIDI: `venv/bin/python music_generator.py --keys '...' --out NAME`
+- Audio: add `--wav` (a WAV beside the take), `--normalize` or `--play`. It sounds like the
   web instrument; `sound.py` has the shared synth, settings and SoundFont.
 - Web instrument: `./start-webapp` (builds the UI, serves UI + API on :8753); `./stop-webapp`.
-- Output lands in `output/{midi,audio,metadata}/<slug>/`, which git ignores.
+- Output lands in `output/{midi,audio}/<slug>/`, which git ignores.

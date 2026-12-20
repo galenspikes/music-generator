@@ -11,7 +11,7 @@
 ```bash
 venv/bin/python music_generator.py \
   --keys "C::maj7, A::min7, D::min7, G::7" \
-  --seconds 60 --out my_progression --no-play
+  --seconds 60 --out my_progression
 ```
 
 ## Control each chord precisely
@@ -48,7 +48,7 @@ identical stack, and adds nothing around it:
 ```bash
 # 30 s of straight-eighth Cmaj7 on electric piano, unchanged
 venv/bin/python music_generator.py --vamp C::maj7 --chord-length e \
-  --bpm 120 --seconds 30 --instrument epiano --out vamp --no-play
+  --bpm 120 --seconds 30 --instrument epiano --out vamp
 
 # a two-chord vamp works too
 --vamp "D::min7, G::7"

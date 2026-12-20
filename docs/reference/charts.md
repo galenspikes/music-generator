@@ -10,7 +10,7 @@ files remain recoverable from git history.
 > superstition."
 
 > The volume, reverb, chorus and polyphony flags these once carried no longer
-> exist; `--fx` picks the room (see [Render audio](../how-to/render-audio.md)).
+> exist: they sound as the web instrument does (see [Render audio](../how-to/render-audio.md)).
 > They play with MuseScore General; add `--sf2` for a SoundFont of your own.
 
 ---
@@ -21,7 +21,7 @@ files remain recoverable from git history.
 > A 300s (5-min) variant existed with the same chart.
 
 ```bash
-./play_music \
+venv/bin/python music_generator.py --play \
   --seconds 1200 \
   --bpm 176 \
   --instrument saw \
@@ -32,8 +32,7 @@ files remain recoverable from git history.
   --perc-main 'sbg,sr,sg,sb,scg,sr,sg,sb,sg,sr,sbg,sr,scg,sr,sg,sb' \
   --perc-interrupters 'sq,ss,st,su,sv,sv,su,st,ss,sq,scg,sg,sg,sj,sg,sg' \
   --perc-fill-rate 0.28 \
-  --chorus-super \
-  --normalize --boost-normalize 2 \
+  --normalize \
   --out mathrock_blues_A
 ```
 
@@ -42,7 +41,7 @@ files remain recoverable from git history.
 ## billie jean — "this is the one"
 
 ```bash
-./play_music \
+venv/bin/python music_generator.py --play \
   --seconds 300 \
   --bpm 117 \
   --instrument saw \
@@ -65,7 +64,7 @@ files remain recoverable from git history.
 ## superstition (full-form, dry)
 
 ```bash
-./play_music \
+venv/bin/python music_generator.py --play \
   --seconds 60 \
   --bpm 104 \
   --instrument saw \
@@ -88,7 +87,7 @@ expanded chart + 16th perc-main) is in git history.
 ## I GOT RHYTHM / rhythm changes (Cherokee, dry)
 
 ```bash
-./play_music \
+venv/bin/python music_generator.py --play \
   --seconds 200 \
   --bpm 200 \
   --instrument saw \
@@ -117,7 +116,7 @@ A fast (320 bpm) `rhythm_changes_bb_fast` variant on a Bb/G/C/F vamp is in git h
 ## ALL THE THINGS YOU ARE (dry)
 
 ```bash
-./play_music \
+venv/bin/python music_generator.py --play \
   --seconds 120 \
   --bpm 160 \
   --instrument saw \
@@ -148,7 +147,7 @@ palette is in git history.
 > reference; the chromatic E/Eb ostinato idea may be worth revisiting.
 
 ```bash
-./play_music \
+venv/bin/python music_generator.py --play \
   --seconds 300 --bpm 150 --instrument saw --keys 'E,Eb,E,Eb,E,Eb,E,Eb, E,Eb,E,Eb,E,Eb,E,Eb, E,Eb,E,Eb,E,Eb,E,Eb' \
   --chords triads sevenths --chords-order roundrobin --chord-length e --chord-fill-rate 0.22 \
   --chord-interrupters 'er,ec,er,ec,sc' 'er,ec,ec,ec,sc' 'ec,er,ec,ec,sc' \
@@ -166,7 +165,7 @@ palette is in git history.
 > history (`misc/scratch2`). Core idea:
 
 ```bash
-./play_music \
+venv/bin/python music_generator.py --play \
   --seconds 200 --bpm 220 --instrument saw --keys 'Abm,G,F#m,Gm,G, Ab,G,Gm,F#m,G, Abm,G,  Ebm,D,C#m,Dm,D, Eb,D,Dm,C#m,D,Ebm,D,  E,Eb,D,Ebm,Eb, E,Eb,Db,Ebm,Eb,  G,Abm,G,F#m,Gm,G,  C,Bbm,Bb,Ebm,Ab,D,G,  Bbm,Bb,Bbm,Bb,  Ebm,Eb,Ebm,Eb,Ebm,Eb,  G,Abm,G,F#m,Gm,G' \
   --chords sevenths sevenths sevenths ninths ninths extended-chords extended-chords lyd-dom sus add6 \
   --chords-order random --chord-length e --chord-fill-rate 0.01 \
@@ -181,7 +180,7 @@ palette is in git history.
 ## evolving_three_act — 10-min chromatic journey
 
 ```bash
-./play_music \
+venv/bin/python music_generator.py --play \
   --seconds 600 --bpm 132 --instrument saw --keys 'G,Gm,F#m,G,F,Gb,Fm,E, Eb,Ebm,D,Db,Dm,C, B,Bbm,B, Bb,Abm,Ab,A,Bb,B, C,C#,D,Eb,E,Ebm,F, G,Gm,Em,Eb,Ebm,Cm,C, Ab,Abm,Fm,F,E,Eb, Db,Dbm,Bbm,Bb,Bm,B, Gm,G,Am,A,Bb,Bbm,Abm,Ab, G,Cm,F,Bbm,Eb,Abm,Db,Gb,B,E,Am,D,Gm,C,Fm,Bb,Ebm,Ab,Dbm,Gbm,Bm,Em,A,Dm,G,Cm' \
   --chords sevenths ninths extended-chords lyd-dom sus add6 \
   --chords-order random --chord-length e --chord-fill-rate 0.30 \

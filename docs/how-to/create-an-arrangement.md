@@ -7,7 +7,7 @@ ignored.*
 ## Render a song
 
 ```bash
-venv/bin/python music_generator.py --song songs/my_song.yml --out my_song --no-play
+venv/bin/python music_generator.py --song songs/my_song.yml --out my_song
 ```
 
 For a finished one to take apart, open `songs/leaving-home.yml`, or **Leaving Home** in the

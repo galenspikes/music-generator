@@ -13,8 +13,8 @@ knows the basics. Recipes, not lessons.*
   sections, and melody overlays (scale degrees, anchoring).
 - **[Configure instruments and voicing](configure-instruments-and-voicing.md)** —
   per-voice patches, bass lines, velocity modes, SATB styles, dense voicing.
-- **[Render audio](render-audio.md)** — FluidSynth + ffmpeg via `render.py` /
-  `play_music`.
+- **[Render audio](render-audio.md)** — hear a take, or keep it as a WAV that
+  sounds like the web instrument (`--wav`, `--play`).
 - **[Use the web instrument](use-the-web-instrument.md)** — make music in the browser:
   the tabs, what each knob does, saving & exporting, troubleshooting (plus how to run it locally).
 - **[ChordBuilder quick start](use-chordbuilder.md)** — the tap-based progression

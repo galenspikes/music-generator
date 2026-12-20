@@ -1,5 +1,6 @@
 """Every generator command the docs tell you to type runs, and without a
-warning: a flag that is renamed or removed takes its examples with it."""
+warning: a flag that is renamed or removed takes its examples with it. Audio is
+stood in for, so the commands run without FluidSynth."""
 
 import re
 import shlex
@@ -8,7 +9,7 @@ from pathlib import Path
 import pytest
 
 import music_generator
-import render
+import sound
 
 ROOT = Path(__file__).resolve().parents[1]
 # Plans and sources record what was once true; their commands are not instructions.
@@ -20,7 +21,7 @@ READERS_OWN = dict.fromkeys(("songs/my_song.yml", "songs/my_first_song.yml", "so
                             "tests/songs/tune.yml")
 
 BLOCK = re.compile(r"```(?:bash|sh|shell|console)?\n(.*?)```", re.S)
-COMMAND = re.compile(r"^(?:\$ )?(?:\S*python\S* )?(?:\./)?(music_generator\.py|play_music|render\.py)\s+(.+)")
+COMMAND = re.compile(r"^(?:\$ )?(?:\S*python\S* )?(?:\./)?(music_generator\.py)\s+(.+)")
 
 
 def documented_commands():
@@ -46,14 +47,18 @@ def test_the_docs_have_commands_to_check():
 
 @pytest.mark.parametrize("program, args", COMMANDS)
 def test_a_documented_command_runs(program, args, tmp_path, monkeypatch, caplog):
-    if program != "music_generator.py":  # the audio wrapper takes its own flags first
-        _, args = render.build_parser("audio").parse_known_args(args)
     args = [READERS_OWN.get(a, a) for a in args]
     if "--song" not in args:
         args += ["--seconds", "8"]  # enough to show it runs; some ask for 20 minutes
     monkeypatch.chdir(ROOT)
     monkeypatch.setattr(music_generator, "MIDI_DIR", tmp_path)
-    monkeypatch.setattr(music_generator.sys, "argv", ["music_generator.py", *args, "--no-play"])
+    monkeypatch.setattr(music_generator, "AUDIO_DIR", tmp_path / "audio")
+    for tool in ("find_fluidsynth", "find_ffmpeg", "play", "change_volume"):
+        monkeypatch.setattr(sound, tool, lambda *_: None)
+    monkeypatch.setattr(sound, "choose_font", lambda *_: (Path("font.sf3"), None))
+    monkeypatch.setattr(sound, "render_wav", lambda midi, wav, font: Path(wav).touch())
+    monkeypatch.setattr(sound, "loudness", lambda wav: (-20.0, -6.0))
+    monkeypatch.setattr(music_generator.sys, "argv", ["music_generator.py", *args])
 
     assert not music_generator.main()
 
@@ -61,15 +66,15 @@ def test_a_documented_command_runs(program, args, tmp_path, monkeypatch, caplog)
     assert not [r.getMessage() for r in caplog.records if r.levelname == "WARNING"]
 
 
-# Flags on these pages that aren't the generator's or play_music's, and why that's right.
+# Flags on these pages that aren't the generator's, and why that's right.
 NOT_OURS = {"--port", "--app-dir"}  # the web server's
 GONE = {"--process": "stasis-and-function.md"}  # named as removed, on this page
 FLAG = re.compile(r"(?<![\w-])--[a-z][a-z0-9-]*")
 
 
 def test_every_flag_the_docs_name_exists():
-    known = {flag for parser in (music_generator.build_parser(), render.build_parser("audio"))
-             for action in parser._actions for flag in action.option_strings}
+    known = {flag for action in music_generator.build_parser()._actions
+             for flag in action.option_strings}
     # Decision records list the alternatives they turned down; those were never flags.
     pages = [p for p in PAGES if "decisions" not in p.parts]
     unknown = {(page.name, flag) for page in pages

@@ -51,9 +51,9 @@ sections:
 ## 2. Render it
 
 ```bash
-venv/bin/python music_generator.py --song songs/my_first_song.yml --out my_first_song --no-play
+venv/bin/python music_generator.py --song songs/my_first_song.yml --out my_first_song
 # or with audio:
-./play_music --save-wav --song songs/my_first_song.yml --out my_first_song
+venv/bin/python music_generator.py --wav --song songs/my_first_song.yml --out my_first_song
 ```
 
 ## The lesson

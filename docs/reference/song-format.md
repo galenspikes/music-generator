@@ -33,7 +33,7 @@ checks that this page names every setting.
 | `title` | text | `untitled` |
 | `description` | text, shown in the library | none |
 | `tempo` | beats per minute, 20–960 | 120 |
-| `soundfont` | path to an `.sf2` or `.sf3` file, or its name in `SoundFonts/`, for `./play_music` | MuseScore General |
+| `soundfont` | path to an `.sf2` or `.sf3` file, or its name in `SoundFonts/`, for `--wav` and `--play` | MuseScore General |
 | `length` | `{ seconds: N }`: loop the whole song until it lasts this long (`seconds`: 1 or more) | play once |
 | `defaults` | settings for every section (below) | the ground state |
 | `sections` | list of sections, played in order | |

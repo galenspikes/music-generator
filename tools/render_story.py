@@ -34,7 +34,7 @@ STORY: dict[str, list[str]] = {
 def render(name: str) -> None:
     takes = ROOT / "output" / "midi" / f"_{name}"
     subprocess.run([sys.executable, str(ROOT / "music_generator.py"), *STORY[name],
-                    "--no-play", "--seed", str(SEED), "--out", takes.name],
+                    "--seed", str(SEED), "--out", takes.name],
                    cwd=ROOT, check=True, stdout=subprocess.DEVNULL)
     newest = max(takes.glob("*.mid"), key=lambda take: take.stat().st_mtime)
     shutil.copyfile(newest, STORY_DIR / f"{name}.mid")

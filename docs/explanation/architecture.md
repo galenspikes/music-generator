@@ -24,8 +24,8 @@ progression** (from `--keys`, else the home chord; or a shuffled circle-of-fifth
    parse tokens  ──►  harmony + voicing  ──►  event timeline  ──►  MIDI file
         │            percussion engine          (notes, hits)          │
         ▼                                                              ▼
-   (CLI or API)                                           render.py: FluidSynth
-                                                          → WAV → ffmpeg → audio
+   (CLI or API)                                           sound.py: FluidSynth
+                                                          → WAV (--wav)
 ```
 
 ## Module map
@@ -111,16 +111,13 @@ What the web backend builds on, one module per job. Nothing else in
 - **`storage`** → params, paths, param_schema. Songs and presets on disk.
 
 ### Front ends (outside the package)
-- **`music_generator.py`** → params, groove, arrangement. The **CLI**:
+- **`music_generator.py`** → params, groove, arrangement, sound. The **CLI**:
   parses `argv`, renders a song or a groove, writes the `.mid` and a record of
-  its settings and seed under `output/midi/`. Nothing imports it.
-- **`render.py`** — the audio wrapper (Python port of the old `play_music` zsh
-  script). Pipeline: `music_generator.py → FluidSynth (WAV) → ffmpeg
-  (normalize/boost) → play`. Consumes wrapper flags (`--sf2`, `--fx`,
-  `--normalize`, `--boost-db`, `--save-wav`, …) and forwards the rest to the
-  generator.
-- **`sound.py`** — what everything plays with: finds FluidSynth, downloads the default
-  SoundFont, and reads the settings `render.py` shares with the browser
+  its settings and seed under `output/midi/`, and with `--wav` the audio under
+  `output/audio/`; `--play` plays it. Nothing imports it.
+- **`sound.py`** — what everything plays with, and the steps from a take to audio:
+  finds FluidSynth, chooses and downloads the SoundFont, renders a WAV, normalizes it
+  with ffmpeg, plays. Its settings are the browser's too
   (`webapp/shared/sound/settings.json`). Standard library only, because the web builds
   use it too.
 - **`webapp/backend/`** — the FastAPI app (`app.py`) over `musicgen.web`;
@@ -161,7 +158,7 @@ Run each from the repository root as a module (`python -m tools.<name>`).
 - **`webapp/shared/sound/`** — how every page makes sound: FluidSynth in a Web Worker,
   with MuseScore General or, in the instrument, a SoundFont the user opens. The files are in
   the instrument's build; ChordBuilder, the home page and the chord reference use them from
-  there, so they download once. The same synth and settings as `render.py`;
+  there, so they download once. The same synth and settings as `sound.py`;
   a browser test compares the two by their audio.
 - **`webapp/chords-frontend/`** (React + Vite) — **ChordBuilder**, a separate,
   installable (PWA) instrument focused purely on chord progressions: a
@@ -212,7 +209,7 @@ tools/        chord_reference ──► pcset        render_story
 1. **No import cycles**, counting imports inside functions.
 2. **The engine is self-contained.** `musicgen` imports nothing of the repo
    outside itself.
-3. **Front ends sit on top.** Nothing imports the CLI or `render.py`; only
+3. **Front ends sit on top.** Nothing imports the CLI; only
    the web backend imports `generator_api`.
 4. **The web layer sits above the engine.** Only `musicgen.web` and the
    backend import `musicgen.web`.
@@ -246,8 +243,8 @@ isolation.
 5. **Assemble.** Voices, percussion, and any melody/lead are merged into one event
    timeline sized to `--seconds` (or the section/song length).
 6. **Write MIDI.** The timeline is written to `output/midi/<slug>/…`.
-7. **Render (optional).** `render.py` runs FluidSynth to WAV, then ffmpeg for
-   loudness normalization / boost. Output lands under `output/{midi,audio,metadata}/<slug>/`.
+7. **Audio (optional).** With `--wav`, `sound.py` runs FluidSynth to a WAV, and with
+   `--normalize` ffmpeg changes its volume. Output lands under `output/{midi,audio}/<slug>/`.
 
 ## Root selection (where it plugs in)
 

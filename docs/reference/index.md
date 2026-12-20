@@ -11,8 +11,8 @@ explain or teach. Structured for looking things up, not reading start to finish.
   `tests/test_melody.py`.)*
 - **[Song format](song-format.md)** — every setting of a `songs/*.yml` file, and what
   it accepts. *(Pinned by `tests/test_song_schema.py`.)*
-- **[CLI reference](cli-reference.md)** — every flag of `music_generator.py` and
-  `render.py`. *(Generated from `--help`.)*
+- **[CLI reference](cli-reference.md)** — every flag of `music_generator.py`.
+  *(Generated from `--help`.)*
 - **[Chord recipe reference](chord-recipes.md)** — all 81 named recipes with
   their notes, prime form, Forte number, and interval-class vector, with cited
   sources. **One catalogue, three views:** `library/chord_recipes.py` is the

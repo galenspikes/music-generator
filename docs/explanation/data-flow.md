@@ -74,9 +74,9 @@ each span a lane doesn't play, so the drum lane covers the piece end to end.
 engine's actual product — everything after is optional audio.
 
 ### 7. Render (optional)
-[render.py](https://github.com/galenspikes/music-generator/blob/main/render.py) (or the `./play_music` shim) runs the MIDI through
-FluidSynth (→ WAV) and ffmpeg (loudness normalize / boost), landing audio under
-`output/audio/<slug>/`. See [how to render audio](../how-to/render-audio.md).
+With `--wav`, [sound.py](https://github.com/galenspikes/music-generator/blob/main/sound.py) runs the MIDI through
+FluidSynth (→ WAV), and with `--normalize` ffmpeg brings it to −14 LUFS, landing audio
+under `output/audio/<slug>/`. See [how to render audio](../how-to/render-audio.md).
 
 ## Why this shape
 

@@ -1,6 +1,0 @@
-{
-  "default_wrapper_flags": [
-    ["--output-dir", "output/audio"]
-  ],
-  "default_generator_flags": []
-}

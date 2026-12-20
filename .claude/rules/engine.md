@@ -6,7 +6,7 @@ paths:
   - "tools/**"
   - "tests/**"
   - "music_generator.py"
-  - "render.py"
+  - "sound.py"
   - "webapp/backend/**"
 ---
 
@@ -14,7 +14,7 @@ paths:
 
 - **Layers** (`docs/explanation/architecture.md`, enforced by `tests/test_architecture.py`):
   a module imports only modules below it, `musicgen` imports nothing outside itself, and
-  nothing imports `music_generator` or `render`. Import a name from the module that
+  nothing imports `music_generator`. Import a name from the module that
   defines it.
 - **One definition each.** A setting lives in `musicgen/settings.py`; the CLI flag, the
   web control and the song-file setting are made from it. The home sound lives in

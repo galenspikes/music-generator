@@ -26,7 +26,7 @@ def render(tmp_path, monkeypatch):
     monkeypatch.setattr(mg, "MIDI_DIR", tmp_path)
 
     def run(*argv):
-        monkeypatch.setattr(sys, "argv", ["music_generator.py", *map(str, argv), "--no-play"])
+        monkeypatch.setattr(sys, "argv", ["music_generator.py", *map(str, argv)])
         mg.main()
         (file,) = tmp_path.rglob("*.mid")
         return mido.MidiFile(file)
