@@ -142,15 +142,11 @@ SETTINGS: tuple[Setting, ...] = (
             "Play the keys through once and stop, however many seconds that takes "
             "(with random roots: one shuffled circle of fifths).",
             Rack("Harmony")),
-    Setting("keys_preset", Text(), None,
-            "Name of a progression from library/keys_presets.json.",
-            Rack("Harmony")),
     Setting("vamp", Text(), None,  # off the rack: shorthand for what it already shows
             "Hold a chord (or a short vamp) literally, e.g. --vamp C::maj7: the home "
             "with these chords, the same voicing on every hit and nothing added. "
             "Other flags still apply (e.g. add --perc-main ... for drums). Not "
-            "combinable with --song, --keys, --random-roots, --full-progression or "
-            "--keys-preset.",
+            "combinable with --song, --keys, --random-roots or --full-progression.",
             metavar="CHORDS"),
     Setting("chords", ListOf(tuple(CHORD_FAMILIES)), ["triads"],
             "The chord families a bare root (C, Gm) draws from. A root with a recipe "

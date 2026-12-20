@@ -23,7 +23,7 @@ from musicgen import arrangement
 from musicgen.errors import SpecError, TokenSyntaxError
 from musicgen.groove import groove_spec
 from musicgen.params import (
-    apply_arg_normalization, apply_vamp, build_parser, cli_set_predicate, resolve_keys_preset,
+    apply_arg_normalization, apply_vamp, build_parser, cli_set_predicate,
     song_overrides_from_args)
 from musicgen.settings import clamp_settings
 from musicgen.percussion.drum_map import load_drum_map_from
@@ -98,7 +98,6 @@ def _run(ap, args):
     :class:`SpecError` for bad specs — ``main`` turns that into exit 2."""
     is_set = cli_set_predicate(ap, args)
     apply_vamp(args, is_set)
-    resolve_keys_preset(args)
     warnings = clamp_settings(args)
     apply_arg_normalization(args)
     picked_seed = args.seed is None

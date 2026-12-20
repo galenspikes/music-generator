@@ -17,8 +17,7 @@ See [reference/token-grammar.md](token-grammar.md) for the full grammar.
 
 ```text
 usage: music_generator.py [-h] [--song SONG] [--keys KEYS] [--random-roots]
-                          [--full-progression] [--keys-preset KEYS_PRESET]
-                          [--vamp CHORDS]
+                          [--full-progression] [--vamp CHORDS]
                           [--chords {chromatic-mediants,extended-chords,triads,sevenths,ninths,quartal,sus,add6,lyd-dom} [{chromatic-mediants,extended-chords,triads,sevenths,ninths,quartal,sus,add6,lyd-dom} ...]]
                           [--chords-order {random,roundrobin}]
                           [--instrument INSTRUMENT]
@@ -68,14 +67,12 @@ options:
   --full-progression    Play the keys through once and stop, however many
                         seconds that takes (with random roots: one shuffled
                         circle of fifths).
-  --keys-preset KEYS_PRESET
-                        Name of a progression from library/keys_presets.json.
   --vamp CHORDS         Hold a chord (or a short vamp) literally, e.g. --vamp
                         C::maj7: the home with these chords, the same voicing
                         on every hit and nothing added. Other flags still
                         apply (e.g. add --perc-main ... for drums). Not
-                        combinable with --song, --keys, --random-roots,
-                        --full-progression or --keys-preset.
+                        combinable with --song, --keys, --random-roots or
+                        --full-progression.
   --chords {chromatic-mediants,extended-chords,triads,sevenths,ninths,quartal,sus,add6,lyd-dom} [{chromatic-mediants,extended-chords,triads,sevenths,ninths,quartal,sus,add6,lyd-dom} ...]
                         The chord families a bare root (C, Gm) draws from. A
                         root with a recipe (C::maj7) is played as written.

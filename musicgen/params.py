@@ -6,119 +6,24 @@ The settings themselves are defined in :mod:`musicgen.settings`;
 :func:`build_parser` turns that table into the CLI's flags. The helpers here
 resolve a parsed spec before rendering — ``--vamp`` expansion, settings that
 depend on each other (:func:`apply_arg_normalization`), song-arrangement
-overrides, key presets — and take an ``is_set(dest)`` predicate so each front end decides what counts
+overrides — and take an ``is_set(dest)`` predicate so each front end decides what counts
 as explicitly set (CLI: the flag is in ``argv``; API: the key is in the spec).
 """
 from __future__ import annotations
 
 import argparse
 import copy
-import json
 import sys
-import threading
 
-from musicgen.errors import InvalidPresetError, SpecError
-from musicgen.paths import LIBRARY_DIR
+from musicgen.errors import SpecError
 from musicgen.settings import SETTINGS, Choice, Flag, ListOf, Number, Text
 from musicgen.song_schema import NONE_BY_DEFAULT, from_song, to_song
 
 __all__ = [
-    "KEY_PRESETS_PATH",
-    "load_key_presets", "resolve_keys_preset", "build_parser", "apply_vamp",
+    "build_parser", "apply_vamp",
     "cli_set_predicate", "apply_arg_normalization", "song_overrides_from_args",
     "args_from_song_defaults",
 ]
-
-KEY_PRESETS_PATH = LIBRARY_DIR / "keys_presets.json"
-
-_KEY_PRESETS_CACHE: dict[str, list[str]] | None = None
-_KEY_PRESETS_LOCK = threading.Lock()
-
-
-def load_key_presets(force_reload: bool = False) -> dict[str, list[str]]:
-    """Load key presets from library/keys_presets.json (cached, thread-safe)."""
-
-    global _KEY_PRESETS_CACHE
-    with _KEY_PRESETS_LOCK:
-        if _KEY_PRESETS_CACHE is not None and not force_reload:
-            return _KEY_PRESETS_CACHE
-
-    if not KEY_PRESETS_PATH.exists():
-        with _KEY_PRESETS_LOCK:
-            _KEY_PRESETS_CACHE = {}
-            return _KEY_PRESETS_CACHE
-
-    try:
-        with open(KEY_PRESETS_PATH, "r", encoding="utf-8") as handle:
-            data = json.load(handle)
-    except Exception as exc:  # pragma: no cover
-        raise RuntimeError(f"Failed to load key presets: {exc}") from exc
-
-    presets_raw = data.get("presets", {})
-    out: dict[str, list[str]] = {}
-    if isinstance(presets_raw, dict):
-        for name, payload in presets_raw.items():
-            if not isinstance(name, str):
-                continue
-            seq: list[str] | None = None
-            if isinstance(payload, dict):
-                if 'keys' in payload:
-                    raw_seq = payload.get('keys')
-                    if isinstance(raw_seq, list):
-                        seq = raw_seq
-                elif 'blocks' in payload:
-                    blocks = payload.get('blocks')
-                    if isinstance(blocks, list):
-                        flattened: list[str] = []
-                        for block in blocks:
-                            if isinstance(block, dict):
-                                sequence = block.get('sequence')
-                                repeat = block.get('repeat', 1)
-                            else:
-                                sequence = block
-                                repeat = 1
-                            if not isinstance(sequence, list):
-                                continue
-                            cleaned_seq = [str(item).strip() for item in sequence if isinstance(item, str) and item.strip()]
-                            if not cleaned_seq:
-                                continue
-                            repeat = int(repeat) if isinstance(repeat, (int, float)) else 1
-                            repeat = max(1, repeat)
-                            flattened.extend(cleaned_seq * repeat)
-                        if flattened:
-                            seq = flattened
-                else:
-                    # fallback to preview if provided
-                    raw_seq = payload.get('preview')
-                    if isinstance(raw_seq, list):
-                        seq = raw_seq
-            else:
-                if isinstance(payload, list):
-                    seq = payload
-            if not seq:
-                continue
-            cleaned = [item.strip() for item in seq if isinstance(item, str) and item.strip()]
-            if cleaned:
-                out[name] = cleaned
-
-    with _KEY_PRESETS_LOCK:
-        _KEY_PRESETS_CACHE = out
-    return out
-
-
-def resolve_keys_preset(args) -> str | None:
-    """Expand ``--keys-preset NAME`` into ``args.keys`` in place; return the
-    preset name used (``None`` when no preset was asked for). Raises
-    :class:`errors.InvalidPresetError` for an unknown name."""
-    name = getattr(args, "keys_preset", None)
-    if not name:
-        return None
-    preset = load_key_presets().get(name)
-    if not preset:
-        raise InvalidPresetError(f"Unknown keys preset '{name}'")
-    args.keys = ",".join(preset)
-    return name
-
 
 def build_parser() -> argparse.ArgumentParser:
     """The CLI's parser: one flag per :data:`settings.SETTINGS` entry. An
@@ -164,7 +69,7 @@ def apply_vamp(args, is_set) -> None:
 
     >>> import argparse
     >>> a = argparse.Namespace(vamp="C::maj7", song=None, keys=None,
-    ...     random_roots=False, full_progression=False, keys_preset=None)
+    ...     random_roots=False, full_progression=False)
     >>> apply_vamp(a, lambda dest: False)
     >>> a.keys
     'C::maj7'
@@ -174,8 +79,7 @@ def apply_vamp(args, is_set) -> None:
         return
     conflicts = [flag for dest, flag in (
         ("song", "--song"), ("random_roots", "--random-roots"),
-        ("full_progression", "--full-progression"),
-        ("keys_preset", "--keys-preset"))
+        ("full_progression", "--full-progression"))
         if getattr(args, dest, None)]
     if is_set("keys") and args.keys and args.keys.strip() != vamp:
         conflicts.append("--keys")

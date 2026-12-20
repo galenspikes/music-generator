@@ -108,8 +108,6 @@ class ErrorClassifier:
             errors.InvalidDurationError: lambda: (
                 f"Each token starts with a duration letter ({_DUR_CRIB}), then "
                 "the drum letters — e.g. qb = quarter kick, eg = eighth hi-hat."),
-            errors.InvalidPresetError: lambda: (
-                "That key preset name isn't known — check the spelling."),
             errors.InvalidRepetitionError: lambda: (
                 "Repeats use *N — e.g. C*4, or [C, G]*2 for a group."),
             errors.EmptyTokenError: lambda: (
@@ -158,10 +156,6 @@ class ErrorClassifier:
             return ("invalid_duration",
                     self._suggestions[errors.InvalidDurationError](),
                     "ERR_DUR_001")
-        if "keys preset" in m.lower():
-            return ("invalid_preset",
-                    self._suggestions[errors.InvalidPresetError](),
-                    "ERR_PRESET_001")
         if re.search(r"repetition|\*N", m):
             return ("invalid_syntax",
                     self._suggestions[errors.InvalidRepetitionError](),

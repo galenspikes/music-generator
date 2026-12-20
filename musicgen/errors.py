@@ -25,7 +25,6 @@ __all__ = [
     "InvalidBassError",
     "InvalidDrumLetterError",
     "InvalidDurationError",
-    "InvalidPresetError",
     "InvalidRepetitionError",
     "InvalidSongError",
     "EmptyTokenError",
@@ -73,13 +72,6 @@ class InvalidDurationError(TokenSyntaxError):
 
     error_type = "invalid_duration"
     code = "ERR_DUR_001"
-
-
-class InvalidPresetError(TokenSyntaxError):
-    """An unknown keys-preset name."""
-
-    error_type = "invalid_preset"
-    code = "ERR_PRESET_001"
 
 
 class InvalidRepetitionError(TokenSyntaxError):
