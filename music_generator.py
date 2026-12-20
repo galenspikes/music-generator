@@ -14,7 +14,6 @@ of the dependency graph (see ``docs/explanation/architecture.md``).
 import json
 import logging
 import random
-import sys
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -46,36 +45,35 @@ def write_record(midi_path: str, settings: dict, audio: dict | None = None) -> s
     return str(path)
 
 
-def ts_filename(stem: str) -> str:
-    ts = datetime.now(timezone.utc).strftime("%Y-%m-%d_%H%M%S")
-    base = stem if stem else "out"
-    return f"{base}_{ts}.mid"
+def _now() -> str:
+    return datetime.now(timezone.utc).strftime("%Y-%m-%d_%H%M%S")
 
 
-def resolve_out_path(out_arg: str | None, default_slug: str) -> str:
-    """Build output/midi/<slug>/<timestamp>.mid, making the dir. <slug> is the
-    --out value (unless it's empty/the default 'out'), else default_slug."""
-    slug = out_arg if (out_arg and out_arg != "out") else default_slug
-    subdir = MIDI_DIR / slug
-    subdir.mkdir(parents=True, exist_ok=True)
-    return str(subdir / ts_filename(slug))
+def take_name(out_arg: str | None, default_slug: str) -> str:
+    """The name takes are filed under: ``--out``, unless it's empty or the default
+    'out', else ``default_slug``. Raises :class:`SpecError` for a path."""
+    name = out_arg if (out_arg and out_arg != "out") else default_slug
+    if Path(name).name != name or "\\" in name or name in (".", ".."):
+        raise SpecError(f"--out takes a name, not a path: {name!r}. "
+                        "Takes go to output/midi/NAME/.")
+    return name
 
 
-def warn_if_overwriting(out_path: str, overwrite_ok: bool = False) -> bool:
-    """Warn when ``out_path`` already exists and is about to be clobbered.
-
-    Timestamped filenames make this rare (same slug, same second), but it can
-    bite scripted runs. Pass ``overwrite_ok=True`` (the ``--overwrite`` flag)
-    to acknowledge and silence the warning. Returns True if the path existed.
-    """
-    exists = Path(out_path).exists()
-    if exists and not overwrite_ok:
-        log.warning(
-            f"Output file already exists and will be overwritten: {out_path} "
-            "(pass --overwrite to silence this warning)")
-        print(f"WARNING: overwriting existing file {out_path} "
-              "(pass --overwrite to silence)", file=sys.stderr)
-    return exists
+def new_take(out_arg: str | None, default_slug: str) -> str:
+    """A new, empty file for a take, ``output/midi/<name>/<name>_<UTC time>.mid``. A
+    second take in the same second gets ``_2``, then ``_3``: no take replaces
+    another, even when several are made at once."""
+    name = take_name(out_arg, default_slug)
+    folder = MIDI_DIR / name
+    folder.mkdir(parents=True, exist_ok=True)
+    stem, count = f"{name}_{_now()}", 1
+    while True:
+        path = folder / (f"{stem}.mid" if count == 1 else f"{stem}_{count}.mid")
+        try:
+            path.open("x").close()  # claims the name, so no other take can have it
+            return str(path)
+        except FileExistsError:
+            count += 1
 
 
 def main():
@@ -121,6 +119,7 @@ def _run(ap, args):
         piece = groove_spec(args, rng=rng)
         slug = "out"
         settings = vars(args)
+    take_name(args.out, slug)  # a path in --out stops it here, before anything is fetched
     for warning in warnings + piece.warnings:
         log.warning(f"WARNING: {warning}")
     stems = args.stems and piece.split_stems
@@ -137,8 +136,7 @@ def _run(ap, args):
         if problem:
             log.warning(f"WARNING: {problem}")
 
-    out_path = resolve_out_path(args.out, slug)
-    warn_if_overwriting(out_path, args.overwrite)
+    out_path = new_take(args.out, slug)
     drum_map = load_drum_map_from(args.perc_lib)
     midis = arrangement.render(piece, out_path, stems=stems, rng=rng, drum_map=drum_map)
     print(f"Wrote {out_path}")
