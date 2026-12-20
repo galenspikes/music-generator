@@ -4,9 +4,9 @@ Top first, one small PR each. The `fix-to-pr` skill takes items from here; a PR 
 its own item and adds what it finds. Everything listed was reproduced unless it says not.
 
 1. **Closing or reloading the page drops unsaved work** in the instrument without asking.
-2. **The welcome can be missed on a slow device** (from reading the code, not reproduced):
-   it dismisses itself after 8 seconds, counted while the engine is still loading. Its
-   browser test fails now and then when tests run in parallel, and passes alone.
+2. **Generate & Play can ignore a click.** The Song editor's button is greyed out while any
+   take renders, so one that starts mid-click (a new take just before) swallows it. Fails
+   "an edited song stays in the Song editor…" now and then when tests run in parallel.
 
 ## Waiting for the user
 

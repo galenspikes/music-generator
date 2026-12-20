@@ -65,6 +65,24 @@ test.describe("ChordBuilder", () => {
     await expect(page.getByText("E2E progression")).toBeVisible();
   });
 
+  test("the save form opens with its name filled in", async ({ page }) => {
+    await bootApp(page, "/chordbuilder/");
+    // The name in the field the moment it appears: one that changes after
+    // that gets mixed into what you type.
+    await page.evaluate(() => {
+      new MutationObserver((_, observer) => {
+        const field = document.querySelector(".save-title-input");
+        if (!field) return;
+        window.nameAtOpen = field.value;
+        observer.disconnect();
+      }).observe(document.body, { childList: true, subtree: true });
+    });
+    await page.getByRole("button", { name: "+ Chord", exact: true }).click();
+    await page.locator(".save-btn-top").click();
+    await expect(page.locator(".save-title-input")).toHaveValue(/ new #1$/);
+    expect(await page.evaluate(() => window.nameAtOpen)).toMatch(/ new #1$/);
+  });
+
   test("keeps every progression you save, and asks before dropping one you haven't", async ({ page }) => {
     await bootApp(page, "/chordbuilder/");
     const button = (name) => page.getByRole("button", { name, exact: true });
