@@ -10,14 +10,14 @@ python3 -m venv venv
 venv/bin/pip install -r requirements.txt
 ```
 
-For audio (optional but recommended), install the toolchain and have a SoundFont:
+For audio (optional but recommended), install the toolchain:
 
 ```bash
 brew install fluidsynth ffmpeg     # macOS
 ```
 
-`SoundFonts/` is gitignored — drop a `.sf2` file in there (any General MIDI
-SoundFont works).
+The sounds come from a SoundFont, MuseScore General (40 MB), which downloads the first
+time you render.
 
 ## 2. Generate your first piece (MIDI only)
 
@@ -34,7 +34,7 @@ beat. The MIDI is under `output/midi/first_groove/`. Open it in any DAW or playe
 ## 3. Hear it (audio)
 
 ```bash
-./play_music --save-wav --sf2 SoundFonts/your.sf2 \
+./play_music --save-wav \
   --keys "C::maj9, A::min11, F::maj7, G::7" \
   --perc-main "qb, eg, qc, eg, qb, eg, qc, eg" \
   --seconds 30 --out first_groove

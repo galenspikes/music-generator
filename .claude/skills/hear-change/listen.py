@@ -37,11 +37,11 @@ import mido
 
 REPO = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(REPO))
-from musicgen import synth  # noqa: E402
 from musicgen.notes import DRUM_CH, LEAD_CH, VOICE_ORDER  # noqa: E402
 from musicgen.settings import SETTINGS  # noqa: E402
 from musicgen.suggest import not_one_of  # noqa: E402
-from render import find_tool, resolve_sf2  # noqa: E402
+from render import choose_sf2, fetch_sf2, fluidsynth_render_cmd  # noqa: E402
+from sound import find_fluidsynth  # noqa: E402
 
 SEED = 42  # both sides get the same one, or every note would differ
 
@@ -141,14 +141,11 @@ def describe_change(before: bytes, after: bytes) -> list[str]:
     return lines or ["The notes are the same; the files differ in other ways."]
 
 
-def to_wav(midi: bytes, path: Path, sf2: str | None) -> None:
-    fluidsynth = find_tool("fluidsynth")
-    path.with_suffix(".mid").write_bytes(midi)
-    if fluidsynth and sf2:
-        subprocess.run([fluidsynth, "-q", "-ni", "-g", "0.5", "-F", str(path), sf2,
-                        str(path.with_suffix(".mid"))], check=True, stdout=subprocess.DEVNULL)
-    else:
-        path.write_bytes(synth.render_wav(midi))
+def to_wav(midi: bytes, path: Path, fluidsynth: str, sf2: str) -> None:
+    mid = path.with_suffix(".mid")
+    mid.write_bytes(midi)
+    subprocess.run(fluidsynth_render_cmd(fluidsynth, [], str(path), sf2, str(mid)),
+                   check=True, stdout=subprocess.DEVNULL)
 
 
 PAGE = """<!doctype html><meta charset="utf-8"><title>{title}</title>
@@ -174,9 +171,12 @@ def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("takes", type=Path)
     ap.add_argument("--before", metavar="REF", help="also render with the engine at this commit")
-    ap.add_argument("--sf2", default="arachno", help="SoundFont, as for render.py")
+    ap.add_argument("--sf2", help="SoundFont, as for render.py; default: the web instrument's")
     ap.add_argument("--no-open", action="store_true", help="don't open the page")
     args = ap.parse_args()
+
+    fluidsynth, sf2 = find_fluidsynth(), choose_sf2(args.sf2, [])
+    fetch_sf2(sf2)
 
     doc = json.loads(args.takes.read_text(encoding="utf-8"))
     check_names(doc["takes"])
@@ -186,12 +186,10 @@ def main() -> int:
         with checkout(args.before) as tree:
             sides = {"before": render(tree, specs), **sides}
 
-    sf2 = resolve_sf2(args.sf2)
-    sf2 = sf2 if sf2 and Path(sf2).is_file() else None
     slug = re.sub(r"[^a-z0-9]+", "-", doc["title"].lower()).strip("-") or "takes"
     out = REPO / "output" / "listen" / slug
     out.mkdir(parents=True, exist_ok=True)
-    jobs = [(r["midi"], out / f"{i + 1}-{side}.wav", sf2) for side, results in sides.items()
+    jobs = [(r["midi"], out / f"{i + 1}-{side}.wav", fluidsynth, sf2) for side, results in sides.items()
             for i, r in enumerate(results) if "midi" in r]
     with ThreadPoolExecutor(4) as pool:
         list(pool.map(lambda job: to_wav(*job), jobs))
@@ -221,8 +219,7 @@ def main() -> int:
             f"<p>{html.escape(take.get('listen_for', ''))}</p>"
             f'<div class="sides">{"".join(players)}</div>'
             f"<ul>{''.join(f'<li>{html.escape(c)}</li>' for c in changes)}</ul></section>")
-    sound = f"SoundFont: {Path(sf2).name}." if sf2 else (
-        "Played with the engine's simple built-in synth: FluidSynth or the SoundFont isn't here.")
+    sound = f"SoundFont: {Path(sf2).name}."
     page = out / "index.html"
     page.write_text(PAGE.format(title=html.escape(doc["title"]), takes="".join(blocks),
                                 intro=html.escape(f"{doc.get('intro', '')} {sound}".strip())),

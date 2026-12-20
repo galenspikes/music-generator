@@ -33,7 +33,7 @@ real sections and make them **go somewhere**:
 ## 4. Render and master
 
 ```bash
-./play_music --save-wav --sf2 SoundFonts/your.sf2 \
+./play_music --save-wav \
   --song songs/track_01.yml --out track_01 --normalize
 ```
 

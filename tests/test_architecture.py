@@ -33,9 +33,7 @@ FRONT_ENDS = {
 }
 
 # (importer, imported): why the import is inside a function
-DEFERRED_IMPORTS = {
-    ("app", "musicgen.synth"): "numpy loads on the first /api/audio call, not at startup",
-}
+DEFERRED_IMPORTS: dict[tuple[str, str], str] = {}
 
 
 def _modules() -> dict[str, Path]:

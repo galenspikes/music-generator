@@ -16,7 +16,6 @@ Create `songs/my_first_song.yml`:
 ```yaml
 title: My First Song
 tempo: 100
-soundfont: SoundFonts/your.sf2
 
 defaults:
   instrument: epiano
@@ -54,7 +53,7 @@ sections:
 ```bash
 venv/bin/python music_generator.py --song songs/my_first_song.yml --out my_first_song --no-play
 # or with audio:
-./play_music --save-wav --sf2 SoundFonts/your.sf2 --song songs/my_first_song.yml --out my_first_song
+./play_music --save-wav --song songs/my_first_song.yml --out my_first_song
 ```
 
 ## The lesson

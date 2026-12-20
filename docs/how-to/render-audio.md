@@ -9,14 +9,23 @@
 brew install fluidsynth ffmpeg     # audio toolchain
 ```
 
-You also need a SoundFont (`.sf2`). `SoundFonts/` is gitignored — supply your own.
+FluidSynth has to be 2.6.2 or newer. The SoundFont, MuseScore General (40 MB), downloads
+the first time you render.
+
+## It sounds like the web instrument
+
+A render has the same sound as the web instrument: FluidSynth with MuseScore General, at the
+settings in
+[settings.json](https://github.com/galenspikes/music-generator/blob/main/webapp/shared/sound/settings.json),
+which both read. To hear another SoundFont, put the `.sf2` or `.sf3` file in `SoundFonts/`
+(git ignores it) and name it: `--sf2 arachno`. `--list-soundfonts` shows what's there.
 
 ## Render and keep a WAV
 
 `render.py` consumes its own wrapper flags and forwards the rest to the generator:
 
 ```bash
-./play_music --save-wav --sf2 SoundFonts/arachno.sf2 \
+./play_music --save-wav \
   --keys "C::maj9, A::min11" --seconds 60 --out my_take
 ```
 
@@ -27,8 +36,8 @@ You also need a SoundFont (`.sf2`). `SoundFonts/` is gitignored — supply your 
 | Flag | Effect |
 |---|---|
 | `--save-wav` | render and keep a WAV (otherwise MIDI only) |
-| `--sf2 PATH` | SoundFont; without it, the song file's own `soundfont`, then `default_sf2` in `config.json` |
-| `--fx {chorus-super,lush,dry,none}` | FX preset (or `--chorus-super`) |
+| `--sf2 PATH` | SoundFont; without it, the song file's own `soundfont`, then MuseScore General |
+| `--fx {none,dry,chorus-super,lush}` | `none` sounds like the web instrument, `dry` has no reverb or chorus |
 | `--normalize` | one volume change for the whole piece, to −14 LUFS or as near as its peaks allow |
 | `--boost-db N` / `--boost-normalize N` | volume boost (after normalize) |
 | `--no-play` | skip playback |
@@ -56,7 +65,7 @@ its own MIDI channel. Add `--stems` to also bounce each one to its own WAV,
 directly importable into a DAW:
 
 ```bash
-./play_music --save-wav --stems --sf2 SoundFonts/arachno.sf2 \
+./play_music --save-wav --stems \
   --keys "C::maj9, A::min11" --seconds 60 --out my_take
 ```
 

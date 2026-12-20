@@ -1,9 +1,14 @@
 // Music Generator — Copyright (c) 2026 Galen Spikes. MIT License.
 // What the instrument plays, measured on the audio itself (.claude/rules/one-sound.md).
-import { readFile } from "node:fs/promises";
+import { execFile } from "node:child_process";
+import { existsSync } from "node:fs";
+import { mkdir, readFile, writeFile } from "node:fs/promises";
+import { fileURLToPath } from "node:url";
+import { promisify } from "node:util";
 import { bootApp, bootWith, expect, openFromLibrary, test } from "./fixtures.mjs";
 
 const RATE = 44100;
+const REPO = fileURLToPath(new URL("../../../", import.meta.url));
 const DEFAULT_FONT = new URL("../../frontend/dist-browser/sound/MuseScore_General.sf3", import.meta.url);
 
 /** The WAV the instrument gives: { left, right }, samples from -1 to 1. */
@@ -11,16 +16,20 @@ async function heard(page) {
   await expect(page.locator("song-player .play").first()).toBeEnabled({ timeout: 90_000 });
   const downloading = page.waitForEvent("download");
   await page.getByRole("button", { name: /WAV/ }).click();
-  const file = await readFile(await (await downloading).path());
-  expect(file.toString("latin1", 0, 4)).toBe("RIFF");
-  const side = (at) => Float32Array.from({ length: (file.length - 44) / 4 },
-    (_, i) => file.readInt16LE(44 + i * 4 + at) / 32768);
+  return samples(await readFile(await (await downloading).path()));
+}
+
+/** A WAV file's samples from -1 to 1: { left, right }. */
+function samples(file) {
+  const at = file.indexOf("data") + 8;
+  const side = (n) => Float32Array.from({ length: Math.floor((file.length - at) / 4) },
+    (_, i) => file.readInt16LE(at + i * 4 + n) / 32768);
   return { left: side(0), right: side(2) };
 }
 
 /** Level in dB from one second to another. */
-const level = (samples, from, to) => {
-  const part = samples.subarray(from * RATE, to * RATE);
+const level = (side, from, to) => {
+  const part = side.subarray(from * RATE, to * RATE);
   return 20 * Math.log10(Math.sqrt(part.reduce((sum, x) => sum + x * x, 0) / part.length) + 1e-9);
 };
 
@@ -56,6 +65,51 @@ test.describe("what it plays", () => {
     expect(level(loud.left, 1, 3) - level(quiet.left, 1, 3)).toBeGreaterThan(9);
     const left = await open("Left");
     expect(level(left.left, 1, 3) - level(left.right, 1, 3)).toBeGreaterThan(6);
+  });
+
+  test("./play_music renders what the instrument plays", async ({ page }) => {
+    // Each part alone, in its own place, then all of them. An organ, because
+    // FluidSynth once played its samples 6 dB too loud in the browser only.
+    const voices = { soprano: 16, alto: 4, tenor: 42, bass: 32 };
+    const places = { soprano: 20, alto: 100, tenor: 50, bass: 80 };
+    const mix = (heard) => Object.fromEntries(Object.entries(places).map(([part, pan]) =>
+      [part, { vol: heard.includes(part) ? 100 : 0, pan }]));
+    const section = (name, heard, drums) => ({ name, keys: "C::maj7, F::maj7", bars: 2,
+      mix: mix(heard), ...(drums && { perc: { main: "qb, eg, qc, eg" } }) });
+    const all = Object.keys(voices);
+    const doc = { title: "Every part", tempo: 120,
+      defaults: { voices, chord_length: "h", satb: "block" },
+      sections: [...all.map((part) => section(part, [part])), section("drums", [], true),
+                 section("together", all, true)] };
+    await bootWith(page, { songs: { every: doc } });
+    const src = () => page.locator("song-player").first().evaluate((el) => el.src);
+    await expect.poll(src).not.toBe("");
+    const before = await src();
+    await openFromLibrary(page, "Every part");
+    await expect.poll(src).not.toBe(before);
+    const played = await heard(page);
+
+    const folder = test.info().outputPath("render");
+    await mkdir(folder, { recursive: true });
+    await writeFile(`${folder}/every.yml`, JSON.stringify(doc)); // JSON is YAML
+    const python = existsSync(`${REPO}venv/bin/python`) ? `${REPO}venv/bin/python` : "python3";
+    const { stdout } = await promisify(execFile)(python, ["render.py", "--song", `${folder}/every.yml`,
+      "--seed", "42", "--save-wav", "--no-play", "--output-dir", folder, "--out", "every"], { cwd: REPO });
+    const rendered = samples(await readFile(stdout.match(/Rendering WAV -> (.+)/)[1]));
+
+    // Quarter by quarter of a second: how loud, on which side, and for how long.
+    const length = 2 * 2 * doc.sections.length;
+    const apart = [];
+    for (const side of ["left", "right"]) {
+      for (let at = 0; at < length; at += 0.25) {
+        const [here, there] = [played, rendered].map((take) => Math.max(level(take[side], at, at + 0.25), -60));
+        if (Math.abs(here - there) > 1) {
+          apart.push(`${doc.sections[Math.floor(at / 4)].name} ${side} ${at}s: ${here.toFixed(1)} / ${there.toFixed(1)} dB`);
+        }
+      }
+    }
+    expect(apart, "played / rendered").toEqual([]);
+    for (let at = 0; at < length; at += 4) expect(level(played.left, at, at + 4)).toBeGreaterThan(-50);
   });
 
   test("a take played again sounds the same", async ({ page }) => {

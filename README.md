@@ -110,7 +110,6 @@ music-generator/
     groove.py             #   a groove (one chart + drum loop) as a one-section piece
     melody.py, lead.py    #   scale-degree melodies and the lead/hook generator
     feel.py               #   genre feel presets (swing, ghost notes, pocket)
-    synth.py              #   in-process MIDI -> WAV preview synthesis
     web/                  #   what the web backend builds on: generator_api (generate /
                           #   validate), param_schema, results, generation_errors,
                           #   token_inspect, storage

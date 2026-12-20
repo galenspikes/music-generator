@@ -2,7 +2,9 @@
 // Everything a page plays goes through here: one synth (synth-worker.js), one
 // SoundFont at a time, one audio context.
 
-export const RATE = 44100;
+import settings from "./settings.json";
+
+export const RATE = settings["synth.sample-rate"];
 
 /** The SoundFont everyone starts with. build_sound.py puts it next to the worker. */
 export const DEFAULT_FONT = { id: "default", label: "MuseScore General", path: "sound/MuseScore_General.sf3" };

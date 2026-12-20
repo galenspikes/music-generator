@@ -14,4 +14,6 @@ lengths. Otherwise approving something by ear means nothing.
 - **A MIDI file is the exception.** It holds the notes and the mix, but whatever opens it
   brings its own sounds. Say so where one is exported.
 
-Not true yet: what still differs is in `.claude/queue.md`.
+`sound.py` and `webapp/shared/sound/settings.json` have the one definition; the browser test
+"./play_music renders what the instrument plays" compares the two. Not true yet everywhere:
+what still differs is in `.claude/queue.md`.

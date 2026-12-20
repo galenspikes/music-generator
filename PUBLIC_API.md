@@ -34,7 +34,6 @@ files under `output/` are touched. Import each name from its module.
 | `storage` | `list_presets()` / `load_preset()` / `save_preset()` / `delete_preset()` | User preset store. Raises `StorageError`. |
 | `storage` | `save_song_as_titled(doc, replace)` / `save_preset_as_titled(title, spec, description, replace)` | Save under a free name made from the title. Raises `TitleTakenError` (with `.name`) if something else has the title. |
 | `storage` | `slugify(name)` | Filesystem-safe identifier (the path-traversal guard). |
-| `synth` | `render_wav(midi_bytes, sample_rate)` | In-process MIDI→WAV preview synthesis (no FluidSynth/SoundFont); deterministic. |
 
 ## Typed errors — `errors` (stable)
 

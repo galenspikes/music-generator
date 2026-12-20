@@ -1,54 +1,52 @@
 # Music Generator — Copyright (c) 2026 Galen Spikes. MIT License.
 """Put what the apps play through into OUT_DIR/sound: FluidSynth for the browser,
-the worker that runs it, and the default SoundFont.
-
-The SoundFont (40 MB) is downloaded once into SoundFonts/, which git ignores.
+the worker that runs it, its settings, and the default SoundFont.
 
 Usage, from webapp/frontend: python3 ../shared/sound/build_sound.py OUT_DIR
 """
 
-import hashlib
+import base64
+import re
 import shutil
+import struct
 import sys
-import urllib.request
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
-REPO = HERE.parents[2]
-FONT = REPO / "SoundFonts" / "MuseScore_General.sf3"
-FONT_URL = "https://ftp.osuosl.org/pub/musescore/soundfont/MuseScore_General/"
-FONT_SHA256 = "5b85b6c2c61d10b2b91cddd41efcce7b25cd31c8271d511c73afafbef20b6fa3"
+sys.path.insert(0, str(HERE.parents[2]))
+from sound import default_font  # noqa: E402
+
+# FluidSynth 2.4.6 makes every compressed sample of an .sf3 as loud as it can be, so
+# some instruments come out up to 6 dB too loud. 2.6.2 fixed that, but there is no
+# browser build of it. The level it divides a sample by is `peak * 32768/32767`; this
+# makes it `max(peak, 1)`, which leaves every sample alone that isn't over full scale.
+F64_CONST, F64_MUL, F64_MAX = b"\x44", b"\xa2", b"\xa5"
+LOUDER = F64_CONST + struct.pack("<d", 32768 / 32767) + F64_MUL
+AS_IT_IS = F64_CONST + struct.pack("<d", 1) + F64_MAX
+NOTICE = ("// FluidSynth 2.4.6, LGPL-2.1, from js-synthesizer 1.13.0. Changed by\n"
+          "// webapp/shared/sound/build_sound.py: .sf3 samples keep their own level.\n")
 
 
-def checksum(path: Path) -> str:
-    return hashlib.sha256(path.read_bytes()).hexdigest()
-
-
-def default_font() -> Path:
-    if not FONT.exists():
-        print(f"Downloading {FONT.name} (40 MB)…")
-        FONT.parent.mkdir(exist_ok=True)
-        partial = FONT.with_suffix(".part")
-        with urllib.request.urlopen(FONT_URL + FONT.name) as answer, partial.open("wb") as file:
-            shutil.copyfileobj(answer, file)
-        partial.rename(FONT)
-    if checksum(FONT) != FONT_SHA256:
-        sys.exit(f"{FONT} isn't the version this project plays with. Move it away to download that one.")
-    return FONT
+def fixed_fluidsynth(source: str) -> str:
+    """The library's JavaScript, which has the WebAssembly in it, with the fix."""
+    found = re.search(r"(?<=data:application/octet-stream;base64,)[A-Za-z0-9+/=]{100,}", source)
+    wasm = base64.b64decode(found[0]) if found else b""
+    if wasm.count(LOUDER) != 1:
+        sys.exit("This isn't the FluidSynth that build_sound.py fixes. Does a newer one still need it?")
+    fixed = base64.b64encode(wasm.replace(LOUDER, AS_IT_IS)).decode()
+    return NOTICE + source[:found.start()] + fixed + source[found.end():]
 
 
 def main() -> None:
     out = Path(sys.argv[1]) / "sound"
     out.mkdir(parents=True, exist_ok=True)
-    package = Path("node_modules/js-synthesizer")  # for the FluidSynth it comes with
-    for source, name in [
-        (HERE / "synth-worker.js", "synth-worker.js"),
-        (package / "externals/libfluidsynth-2.4.6-with-libsndfile.js", "libfluidsynth.js"),
-        (package / "externals/LICENSE.fluidsynth.txt", "LICENSE.fluidsynth.txt"),
-        (HERE / "LICENSE.MuseScore_General.md", "LICENSE.MuseScore_General.md"),
-        (default_font(), FONT.name),
-    ]:
-        shutil.copyfile(source, out / name)
+    package = Path("node_modules/js-synthesizer/externals")  # for the FluidSynth it comes with
+    library = (package / "libfluidsynth-2.4.6-with-libsndfile.js").read_text(encoding="utf-8")
+    (out / "libfluidsynth.js").write_text(fixed_fluidsynth(library), encoding="utf-8")
+    for source in (HERE / "synth-worker.js", HERE / "settings.json",
+                   HERE / "LICENSE.MuseScore_General.md",
+                   package / "LICENSE.fluidsynth.txt", default_font()):
+        shutil.copyfile(source, out / source.name)
 
 
 if __name__ == "__main__":

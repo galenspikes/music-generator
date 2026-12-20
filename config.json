@@ -1,5 +1,4 @@
 {
-  "default_sf2": "SoundFonts/arachno.sf2",
   "default_wrapper_flags": [
     ["--output-dir", "output/audio"]
   ],

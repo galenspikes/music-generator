@@ -21,8 +21,10 @@ chord or percussion token, turn a knob, and hear it instantly.
   project, mounted at `/chords`.
 - **`shared/sound/`** — how the instrument makes sound: FluidSynth, the synth
   `./play_music` renders with, in a Web Worker (`synth-worker.js`). `<song-player>` plays a
-  MIDI file through it. `build_sound.py` adds FluidSynth and the default SoundFont,
-  MuseScore General, to a build; it downloads the SoundFont once into `SoundFonts/`.
+  MIDI file through it. `settings.json` is how loud it plays and in what room, for
+  both. `build_sound.py` adds FluidSynth and the default SoundFont, MuseScore General, to a
+  build; it downloads the SoundFont once into `SoundFonts/`, and fixes a fault in FluidSynth's
+  browser version that made some instruments too loud.
   A take renders in a few seconds and plays from memory, so **⤓ WAV** is what you hear.
 - **`shared/`** — a few fetch wrappers over the API, used by both frontends
   (`frontend/` and `chords-frontend/`) so the token/recipe contract lives in
@@ -56,8 +58,7 @@ How it works (`shared/browser-engine/`):
 - `build_engine.py` bundles the tracked engine, `backend/app.py` and the data
   it reads into `engine.zip`, with `engine.json` pinning the Pyodide version and
   packages. The pure-Python PyPI dependency, mido, is vendored into the zip,
-  so startup never touches PyPI. A dependency only one endpoint needs loads on
-  its first call: numpy for `/api/audio`.
+  so startup never touches PyPI.
 - `engine-worker.js` (a Web Worker) loads Pyodide from the jsDelivr CDN, unpacks
   the engine and serves requests through `backend/inproc.py`, which drives the
   real FastAPI app in-process. Every endpoint and error envelope is the server's.
