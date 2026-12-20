@@ -122,6 +122,7 @@ nav:
       - Barber fugue study: token-grammar/barber-fugue-study.md
   - Design notes:
       - design-notes/index.md
+      - Foundations survey: design-notes/foundations-survey.md
       - Roadmap (Phase 2): design-notes/roadmap-phase2.md
       - Arrangement plan: design-notes/arrangement-plan.md
       - Melody primitive plan: design-notes/melody-primitive-plan.md
