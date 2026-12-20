@@ -284,10 +284,10 @@ test.describe("web instrument", () => {
     await section.getByPlaceholder(/blank = song default/).fill("");
     await page.getByRole("button", { name: /Generate & Play/ }).click();
     await expect(player(page)).toBeVisible();
-    await expect.poll(() => tempo(page)).toBe(120);
-    expect(await player(page).evaluate(
-      (el) => [...new Set(el.noteSequence.notes.filter((n) => n.isDrum).map((n) => n.pitch))].sort()))
+    await expect.poll(() => player(page).evaluate(
+      (el) => [...new Set(el.noteSequence?.notes.filter((n) => n.isDrum).map((n) => n.pitch))].sort()))
       .toEqual([36, 38]); // the song's kick and snare
+    expect(await tempo(page)).toBe(120);
     await expect(page.locator(".toast-warning, .toast-error")).toHaveCount(0);
 
     // On the rack: a knob keeps its value, and text goes back to its default.

@@ -303,15 +303,16 @@ export default function App() {
         </div>
       </main>
 
-      <SaveDialog
-        open={saveOpen}
-        onClose={() => setSaveOpen(false)}
-        onSave={handleSave}
-        defaultTitle={loaded.title || suggestedTitle}
-        titleHint={titleHint}
-        defaultTags={loaded.tags}
-        isExisting={!!currentName}
-      />
+      {saveOpen && (
+        <SaveDialog
+          onClose={() => setSaveOpen(false)}
+          onSave={handleSave}
+          defaultTitle={loaded.title || suggestedTitle}
+          titleHint={titleHint}
+          defaultTags={loaded.tags}
+          isExisting={!!currentName}
+        />
+      )}
 
       <footer className="app-footer">
         <a href="https://galenspikes.github.io/music-generator/" target="_blank" rel="noreferrer">home</a> ·{" "}

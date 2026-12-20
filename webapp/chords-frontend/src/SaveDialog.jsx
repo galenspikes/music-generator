@@ -5,7 +5,8 @@
 // one-off custom tag. When editing an already-saved progression, saving
 // updates that entry in place (or renames it, if the title changed) unless
 // "save as a new copy" is checked. `onSave` rejects if it couldn't save.
-import React, { useEffect, useState } from "react";
+// Render it only while it's open, so each time starts from the current progression.
+import React, { useState } from "react";
 import Sheet from "./Sheet.jsx";
 
 const CURATED_TAGS = [
@@ -13,7 +14,7 @@ const CURATED_TAGS = [
   "ambient", "turnaround", "vamp", "ballad",
 ];
 
-export default function SaveDialog({ open, onClose, onSave, defaultTitle, titleHint, defaultTags, isExisting }) {
+export default function SaveDialog({ onClose, onSave, defaultTitle, titleHint, defaultTags, isExisting }) {
   const [title, setTitle] = useState(defaultTitle || "");
   const [tags, setTags] = useState(defaultTags || []);
   const [addingTag, setAddingTag] = useState(false);
@@ -34,18 +35,6 @@ export default function SaveDialog({ open, onClose, onSave, defaultTitle, titleH
       setTaken(e.taken || null);
     });
 
-  // Re-sync from the current progression each time the dialog opens — it
-  // doesn't remount, so stale state from a previous open would otherwise stick.
-  useEffect(() => {
-    if (open) {
-      setTitle(defaultTitle || "");
-      setTags(defaultTags || []);
-      setAsNew(false);
-      clearError();
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [open]);
-
   const toggleTag = (t) => setTags((ts) => (ts.includes(t) ? ts.filter((x) => x !== t) : [...ts, t]));
 
   const commitCustomTag = () => {
@@ -59,7 +48,7 @@ export default function SaveDialog({ open, onClose, onSave, defaultTitle, titleH
   const willUpdate = isExisting && !asNew;
 
   return (
-    <Sheet open={open} onClose={onClose} title={willUpdate ? "Update library entry" : "Save to library"}>
+    <Sheet open onClose={onClose} title={willUpdate ? "Update library entry" : "Save to library"}>
       <label className="save-title-label">
         Title
         <input
