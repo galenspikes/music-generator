@@ -29,7 +29,7 @@ maps how the modules fit together.
 **Live demo:** [the web instrument](https://galenspikes.github.io/music-generator/app/) and [ChordBuilder](https://galenspikes.github.io/music-generator/chordbuilder/) run
 entirely in your browser: the Python engine runs in the page via
 [Pyodide](https://pyodide.org), with no server. GitHub Pages hosts them next to
-the [showcase](https://galenspikes.github.io/music-generator/) (`site/`) and the
+the [home page](https://galenspikes.github.io/music-generator/) (`site/`) and the
 [docs](https://galenspikes.github.io/music-generator/docs/). See
 [`webapp/README.md`](webapp/README.md#browser-build-no-server). To self-host the
 server version instead, use [`Dockerfile`](Dockerfile) or `./start-webapp`.
@@ -120,13 +120,13 @@ music-generator/
   tools/                  # developer scripts (never shipped to the browser)
     chord_reference.py    #   generates the chord-recipe reference (make chords)
     pcset.py              #   pitch-class set analysis (Forte numbers, prime forms) for it
-    render_gallery.py     #   batch-renders the demo gallery (make gallery)
-    song_cookbook.py      #   the capability-preset recipes the gallery renders
+    render_story.py       #   renders the home page's music (make story)
+    song_cookbook.py      #   the capability-preset recipes
   webapp/                 # web instrument (backend, frontend, ChordBuilder)
   beta/                   # shelved experiments the app doesn't use (lead-sheet import)
   library/                # chord recipes, percussion, key presets, theory demos
   songs/                  # YAML song files
-  site/                   # static demo gallery / project showcase (GitHub Pages)
+  site/                   # the home page and the chord reference (GitHub Pages)
   docs/                   # architecture, grammar, how-to guides, design notes
   tests/                  # pytest suite, one file per module
   output/                 # generated MIDI, audio, and metadata (gitignored)
@@ -140,8 +140,8 @@ music-generator/
   inversion support.
 - `library/keys_presets.json`: pre-configured key progressions, circle-of-fifths
   sequences, and modal progressions.
-- `tools/song_cookbook.py`: pre-configured capability-preset recipes (`make gallery`,
-  `docs/how-to/explore-the-demo-library.md`).
+- `tools/song_cookbook.py`: pre-configured capability-preset recipes
+  (`docs/how-to/explore-the-demo-library.md`).
 
 ## Development
 

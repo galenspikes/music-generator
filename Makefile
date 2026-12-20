@@ -42,9 +42,9 @@ check: lint test ## Lint then test — run before committing
 demo: ## Play the flagship demo (Kiss On My List) — the "press demo" button
 	./play_music --song songs/kiss.yml --out kiss
 
-.PHONY: gallery
-gallery: ## Render the demo highlight set to committable MIDI (site/assets/midi)
-	$(PY) -m tools.render_gallery
+.PHONY: story
+story: ## Render the home page's music to MIDI (site/assets/midi)
+	$(PY) -m tools.render_story
 
 .PHONY: chords
 chords: ## Regenerate the chord-recipe reference (site/chords.html + docs table)

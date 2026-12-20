@@ -17,484 +17,172 @@
   <meta property="og:image:alt" content="Capricorn: make chord progressions and grooves in your browser" />
   <meta name="twitter:card" content="summary_large_image" />
   <meta name="google-site-verification" content="ZvcSeeOLfb_JLPOqsVwYvKkCJjoiRNZifDOsrmRqXT8" />
-  <meta name="theme-color" content="#f7f8fb" />
+  <meta name="theme-color" content="#101215" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Serif:wght@500;600&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="style.css" />
   <script src="https://cdn.jsdelivr.net/combine/npm/tone@14.7.77,npm/@magenta/music@1.23.1/es6/core.js,npm/focus-visible@5,npm/html-midi-player@1.5.0"></script>
 </head>
 <body>
 
-  <nav class="site-nav">
-    <div class="wrap nav-inner">
-      <span class="nav-brand">Capricorn</span>
-      <ul class="nav-links">
-        <li><a href="#how-it-works">How it works</a></li>
-        <li><a href="#tokens">Tokens</a></li>
-        <li><a href="#modes">Modes</a></li>
-        <li><a href="#examples">Examples</a></li>
-        <li><a href="#quickstart">Quick start</a></li>
-        <li><a href="chords.html">Chords</a></li>
-        <li><a href="https://galenspikes.github.io/music-generator/chordbuilder/">ChordBuilder</a></li>
-        <li><a href="https://galenspikes.github.io/music-generator/docs/">Docs</a></li>
-        <li><a href="https://github.com/galenspikes/music-generator">GitHub</a></li>
-        <li><a class="nav-cta" href="https://galenspikes.github.io/music-generator/app/">Player →</a></li>
-      </ul>
-    </div>
+  <nav class="site-nav wrap">
+    <a class="nav-brand" href="index.html"><span aria-hidden="true">◇</span> Capricorn</a>
+    <ul>
+      <li><a href="chords.html">Chords</a></li>
+      <li><a href="https://galenspikes.github.io/music-generator/docs/">Docs</a></li>
+    </ul>
   </nav>
 
-  <header class="hero">
-    <div class="wrap">
-      <p class="eyebrow">Chords · grooves · songs · MIDI</p>
-      <h1>Capricorn</h1>
+  <main class="wrap">
+
+    <header class="hero">
+      <h1>Music is leaving home and coming back.</h1>
       <p class="lede">
-        Make chord progressions, long hypnotic grooves and whole songs in your
-        browser, and download them as MIDI. You choose the chords and the drums;
-        Capricorn leads the voices from chord to chord and plays it back. It's
-        free, with no account and nothing to install.
+        Capricorn is a free instrument for chords, long hypnotic grooves and whole
+        songs. It runs in your browser and saves to MIDI. Scroll down and press play
+        as you go, or jump straight in.
       </p>
-      <p class="actions">
-        <a class="btn" href="https://galenspikes.github.io/music-generator/app/">Try it live</a>
-        <a class="btn btn-ghost" href="chords.html">Explore chords</a>
-        <a class="btn btn-ghost" href="https://galenspikes.github.io/music-generator/chordbuilder/">Build a progression</a>
-        <a class="btn btn-ghost" href="https://github.com/galenspikes/music-generator">View on GitHub</a>
-        <a class="btn btn-ghost" href="#examples">Hear examples</a>
-      </p>
+        <p class="actions">
+          <a class="btn btn-go" href="https://galenspikes.github.io/music-generator/app/">Open the instrument</a>
+          <a class="btn" href="https://galenspikes.github.io/music-generator/chordbuilder/">Just chords: ChordBuilder</a>
+        </p>
+      <p id="sound-problem" role="alert" hidden>The sounds didn’t load. Check your connection, then reload the page.</p>
+    </header>
+
+    <div class="trip">
+
+      <section class="stop">
+        <div class="way">
+        <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+          <path class="home-line" d="M15 0V100" /><path class="trip-line" d="M15 0C15 12.5 15 25 15 50C15 75 18.88 87.5 22.75 100" />
+        </svg>
+        <button class="play" type="button" style="left: 15%" aria-pressed="false" aria-label="Play: This is home"></button>
+        <midi-player src="assets/midi/story_home.mid" sound-font></midi-player>
+        </div>
+        <div class="stop-text">
+          <h2>This is home.</h2>
+          <p>One chord, held, going nowhere. Everything else is leaving it and coming back.</p>
+          <details>
+            <summary>Go deeper</summary>
+            <p>Home is C major 7 on an electric piano, in straight eighths at 120. It holds its own leading tone, so even at rest it leans a little. Every other setting starts from here.</p>
+            <p class="deeper"><a href="https://galenspikes.github.io/music-generator/docs/explanation/stasis-and-function/">Why there’s a home</a></p>
+          </details>
+        </div>
+      </section>
+
+      <section class="stop">
+        <div class="way">
+        <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+          <path class="home-line" d="M15 0V100" /><path class="trip-line" d="M22.75 0C26.62 12.5 30.5 25 30.5 50C30.5 75 34.38 87.5 38.25 100" />
+        </svg>
+        <button class="play" type="button" style="left: 30.5%" aria-pressed="false" aria-label="Play: Walk away with chords"></button>
+        <midi-player src="assets/midi/story_chords.mid" sound-font></midi-player>
+        </div>
+        <div class="stop-text">
+          <h2>Walk away with chords.</h2>
+          <p>You choose them. Capricorn moves four voices from one to the next by the shortest path that still sounds good.</p>
+          <details>
+            <summary>Go deeper</summary>
+            <p>Type <code>C::maj7, A::min9, D::min7, G::13</code>, or tap them in. There are 81 kinds of chord, from plain triads to Scriabin’s mystic chord.</p>
+            <p class="deeper"><a href="https://galenspikes.github.io/music-generator/docs/explanation/how-harmony-works/">How the voices decide</a><a href="chords.html">Hear every chord</a></p>
+          </details>
+        </div>
+      </section>
+
+      <section class="stop">
+        <div class="way">
+        <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+          <path class="home-line" d="M15 0V100" /><path class="trip-line" d="M38.25 0C42.12 12.5 46 25 46 50C46 75 49.88 87.5 53.75 100" />
+        </svg>
+        <button class="play" type="button" style="left: 46%" aria-pressed="false" aria-label="Play: Give it legs"></button>
+        <midi-player src="assets/midi/story_drums.mid" sound-font></midi-player>
+        </div>
+        <div class="stop-text">
+          <h2>Give it legs.</h2>
+          <p>Click drums into a grid, or start from one of 15 grooves: funk, bossa, blues shuffle, 5/4.</p>
+          <details>
+            <summary>Go deeper</summary>
+            <p>Behind the grid is a short notation: <code>eb</code> is an eighth-note kick, <code>ec</code> a snare. Any hit can be louder, a little late, or play only some of the time.</p>
+            <p class="deeper"><a href="https://galenspikes.github.io/music-generator/docs/how-to/build-percussion-patterns/">Build a groove</a></p>
+          </details>
+        </div>
+      </section>
+
+      <section class="stop">
+        <div class="way">
+        <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+          <path class="home-line" d="M15 0V100" /><path class="trip-line" d="M53.75 0C57.62 12.5 61.5 25 61.5 50C61.5 75 65.38 87.5 69.25 100" />
+        </svg>
+        <button class="play" type="button" style="left: 61.5%" aria-pressed="false" aria-label="Play: Now interrupt it"></button>
+        <midi-player src="assets/midi/story_interrupters.mid" sound-font></midi-player>
+        </div>
+        <div class="stop-text">
+          <h2>Now interrupt it.</h2>
+          <p>A groove wants to keep going. An interrupter breaks in, then the groove comes back. One knob sets how often.</p>
+          <details>
+            <summary>Go deeper</summary>
+            <p>At 0.05 it’s locked and hypnotic. At 0.4 it never settles. An interrupter takes the groove’s place for a moment and never piles on top, so the beat holds together. Chords have interrupters too.</p>
+            <p class="deeper"><a href="https://galenspikes.github.io/music-generator/docs/explanation/stasis-and-function/#why-interrupters-are-called-interrupters">Why they’re called interrupters</a><a href="https://galenspikes.github.io/music-generator/docs/explanation/how-percussion-works/">Two kinds of chance</a></p>
+          </details>
+        </div>
+      </section>
+
+      <section class="stop">
+        <div class="way">
+        <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+          <path class="home-line" d="M15 0V100" /><path class="trip-line" d="M69.25 0C73.12 12.5 77 25 77 50C77 75 61.5 87.5 46 100" />
+        </svg>
+        <button class="play" type="button" style="left: 77%" aria-pressed="false" aria-label="Play: Let the voices argue"></button>
+        <midi-player src="assets/midi/story_voices.mid" sound-font></midi-player>
+        </div>
+        <div class="stop-text">
+          <h2>Let the voices argue.</h2>
+          <p>Each voice gets its own line. Some hang on too long, some arrive early. The bass starts walking.</p>
+          <details>
+            <summary>Go deeper</summary>
+            <p>That’s counterpoint, with suspensions and anticipations. You set how likely each one is, and the same seed always plays the same take.</p>
+            <p class="deeper"><a href="https://galenspikes.github.io/music-generator/docs/how-to/configure-instruments-and-voicing/">Shape the voices and bass</a></p>
+          </details>
+        </div>
+      </section>
+
+      <section class="stop stop-end">
+        <div class="way">
+        <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+          <path class="home-line" d="M15 0V50" /><path class="trip-line" d="M46 0C30.5 12.5 15 25 15 50" />
+        </svg>
+        <span class="arrived" style="left: 15%" aria-hidden="true">◇</span>
+        </div>
+        <div class="stop-text">
+          <h2>Home again. Your turn.</h2>
+          <p>How far you go is up to you: one chord for ten minutes, or <a href="https://galenspikes.github.io/music-generator/docs/how-to/create-an-arrangement/">a whole song</a>.</p>
+          <p class="actions">
+          <a class="btn btn-go" href="https://galenspikes.github.io/music-generator/app/">Open the instrument</a>
+          <a class="btn" href="https://galenspikes.github.io/music-generator/chordbuilder/">Just chords: ChordBuilder</a>
+        </p>
+        </div>
+      </section>
     </div>
-  </header>
-
-  <main>
-
-    <!-- ── HOW IT WORKS ───────────────────────────────────────── -->
-    <section id="how-it-works" class="wrap">
-      <h2>How it works</h2>
-      <p>
-        The system is a pipeline from text to sound. You describe music in a
-        compact notation; the engine does the rest — voice leading, rhythm,
-        and rendering are all handled automatically.
-      </p>
-
-      <div class="pipeline">
-        <div class="pipe-step">
-          <span class="pipe-num">1</span>
-          <div>
-            <strong>Write tokens</strong>
-            <p>Describe your progression, drums, and melody as compact tokens in the CLI or the web instrument.</p>
-          </div>
-        </div>
-        <div class="pipe-arrow">↓</div>
-        <div class="pipe-step">
-          <span class="pipe-num">2</span>
-          <div>
-            <strong>Parse &amp; expand</strong>
-            <p>Chord tokens resolve to pitch classes. Repetition groups like <code>[A::min7, G]*8</code> expand into flat event lists.</p>
-          </div>
-        </div>
-        <div class="pipe-arrow">↓</div>
-        <div class="pipe-step">
-          <span class="pipe-num">3</span>
-          <div>
-            <strong>Voice &amp; arrange</strong>
-            <p>The harmony engine applies voice leading and voicing rules across soprano, alto, tenor, and bass. Percussion tokens become timed hits. Melody follows scale-degree rules.</p>
-          </div>
-        </div>
-        <div class="pipe-arrow">↓</div>
-        <div class="pipe-step">
-          <span class="pipe-num">4</span>
-          <div>
-            <strong>MIDI out</strong>
-            <p>Events are assembled into a multi-track MIDI file. Optionally rendered to WAV/MP3 via FluidSynth and a SoundFont.</p>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <!-- ── TOKEN LANGUAGE ─────────────────────────────────────── -->
-    <section id="tokens" class="wrap">
-      <h2>The token language</h2>
-      <p>
-        The heart of the project is a small notation. Each chord, drum hit, or
-        melody note is a single token. A progression is a comma-separated
-        sequence. The grammar is designed to be terse enough to type at the
-        command line but expressive enough to describe complex harmony.
-      </p>
-
-      <div class="token-grid">
-
-        <div class="token-block">
-          <h3>Chords</h3>
-          <p class="token-syntax"><code>root[:inversion][:recipe][/bass][*reps]</code></p>
-          <pre><code>C                  C major (bare triad)
-C::maj7            C major seventh
-A::min9            A minor ninth
-A:1:min9           A minor ninth, 1st inversion
-G::13              G dominant thirteenth
-G::maj7/C          G major 7 over a C pedal bass
-[A::min7, G]*8     repeat the group 8 times</code></pre>
-          <p class="token-note">
-            Recipes cover common jazz and classical voicings —
-            <code>maj7</code>, <code>min9</code>, <code>13</code>, <code>aug</code>,
-            <code>dim7</code>, <code>mystic</code>, <code>messiaen_resonance</code>,
-            and dozens more.
-          </p>
-        </div>
-
-        <div class="token-block">
-          <h3>Percussion</h3>
-          <p class="token-syntax"><code>duration + instrument[modifiers]</code></p>
-          <pre><code>qb               quarter-note kick
-eg               eighth-note hi-hat
-esc              eighth snare
-qb,eg,esc,eg     a token-per-beat groove
-
-# per-hit modifiers in brackets:
-sb[vel+20]       sixteenth kick, louder
-eg[prob.75]      hat fires 75% of the time</code></pre>
-          <p class="token-note">
-            Duration letters: <code>w</code> whole · <code>h</code> half ·
-            <code>q</code> quarter · <code>e</code> eighth · <code>s</code> sixteenth.
-            Instruments: <code>b</code> kick · <code>c</code> snare · <code>g</code> hat ·
-            <code>i</code> open hat · <code>f</code> clap · <code>k</code> ride.
-          </p>
-        </div>
-
-        <div class="token-block">
-          <h3>Melody</h3>
-          <p class="token-syntax"><code>duration + scale-degree</code></p>
-          <pre><code>q1 q5 e4 e3 e2 e1   quarter and eighth notes
-q7 h1               leading tone to tonic
-
-# transforms apply to the whole line:
---melody-transform invert
---melody-transform retrograde</code></pre>
-          <p class="token-note">
-            Degrees are relative to the current key, so the same melody
-            tokens work over any progression.
-          </p>
-        </div>
-
-      </div>
-
-      <div class="player-cta">
-        <div>
-          <strong>Every chord recipe, analysed</strong>
-          <p>See the notes on a keyboard, hear each voicing (short, sustained, or
-            arpeggiated), and read its pitch-class set &mdash; prime form, Forte
-            number, and consonance &mdash; for all 81 recipes.</p>
-        </div>
-        <a class="btn" href="chords.html">Open the chord reference →</a>
-      </div>
-
-      <p class="muted">
-        Full grammar reference:
-        <a href="https://galenspikes.github.io/music-generator/docs/reference/token-grammar/">the token grammar reference</a>.
-      </p>
-    </section>
-
-    <!-- ── MODES ─────────────────────────────────────────────── -->
-    <section id="modes" class="wrap">
-      <h2>Generation modes</h2>
-      <p>
-        The same token language feeds two ways of unfolding material over
-        time: an endless loop, or a song with a form.
-      </p>
-
-      <div class="mode-grid">
-        <article class="mode-card">
-          <h3>Ostinato</h3>
-          <p>
-            A chord progression loops for as long as you specify. The workhorse
-            mode — good for groove sketches, backing tracks, and quick experiments.
-          </p>
-          <pre><code>--keys 'C::maj7, A::min9, D::min7, G::13' \
-  --seconds 48 --instrument epiano</code></pre>
-        </article>
-
-        <article class="mode-card">
-          <h3>Arrangement</h3>
-          <p>
-            A YAML song file defines named sections (verse, chorus, bridge) with
-            their own keys, percussion, and instrument choices. Sections are
-            assembled into a full song structure.
-          </p>
-          <pre><code>--song songs/kiss.yml</code></pre>
-        </article>
-      </div>
-
-      <p class="muted">
-        Two feel controls cut across every mode: <code>--swing</code> (0–0.75)
-        delays the off-beats for a shuffle, and <code>--pan-spread</code> (0–1)
-        fans the voices from soprano to bass across the stereo field. Both are
-        written into the MIDI and appear as knobs in the web instrument.
-      </p>
-    </section>
-
-    <!-- ── EXAMPLES ───────────────────────────────────────────── -->
-    <section id="examples" class="wrap">
-      <h2>Worked examples</h2>
-      <p class="muted">
-        Each is rendered from the engine's own MIDI, played in your browser — no
-        plugins, no SoundFont. They span idiomatic covers, four-voice
-        counterpoint, exotic voicings, and evolving grooves. Regenerate the set
-        with
-        <code>make gallery</code>; the flagship is <code>make demo</code>.
-      </p>
-      <div class="player-cta">
-        <div>
-          <strong>Want to tweak them?</strong>
-          <p>Open the live instrument — pick a mode, swap the instrument, dial
-            swing and stereo spread, and hear your own progression render right
-            in the browser.</p>
-        </div>
-        <a class="btn" href="https://galenspikes.github.io/music-generator/app/">Open the player →</a>
-      </div>
-
-      <article class="example">
-        <div class="example-head">
-          <h3>★ Kiss On My List</h3>
-          <span class="ex-tag">arrangement · the demo button</span>
-        </div>
-        <p>The flagship. A full multi-section pop arrangement with a real sung
-          lead (verse tune, pre-chorus lift, chorus hook) that turns to a bright
-          saw on the choruses, over slash/pedal bass, a per-section tempo map, and
-          a fill-rate arc that builds and releases — it plays like a record.</p>
-        <pre><code>make demo          # or:
-music_generator.py --song songs/kiss.yml --out kiss --no-play</code></pre>
-        <midi-player src="assets/midi/kiss.mid" sound-font visualizer="#vis-kiss"></midi-player>
-        <midi-visualizer id="vis-kiss" type="piano-roll"></midi-visualizer>
-      </article>
-
-      <article class="example">
-        <div class="example-head">
-          <h3>Autumn Leaves</h3>
-          <span class="ex-tag">arrangement · walking bass</span>
-        </div>
-        <p>A sax head melody over walking bass and arpeggiated SATB on the ii–V–i
-          cycle, jazz brushes, then a saw-lead solo chorus.</p>
-        <pre><code>music_generator.py --song songs/autumn_leaves.yml --out autumn --no-play</code></pre>
-        <midi-player src="assets/midi/autumn_leaves.mid" sound-font visualizer="#vis-autumn"></midi-player>
-        <midi-visualizer id="vis-autumn" type="piano-roll"></midi-visualizer>
-      </article>
-
-      <article class="example">
-        <div class="example-head">
-          <h3>A Whiter Shade of Pale</h3>
-          <span class="ex-tag">arrangement · descending bass</span>
-        </div>
-        <p>A Bach-style descending bass built entirely from slash chords
-          (C, C/B, Am, Am/G, …) under church organ.</p>
-        <pre><code>music_generator.py --song songs/whiter_shade_of_pale.yml --out wsop --no-play</code></pre>
-        <midi-player src="assets/midi/whiter_shade_of_pale.mid" sound-font visualizer="#vis-wsop"></midi-player>
-        <midi-visualizer id="vis-wsop" type="piano-roll"></midi-visualizer>
-      </article>
-
-      <article class="example">
-        <div class="example-head">
-          <h3>Isn't She Lovely</h3>
-          <span class="ex-tag">arrangement · sung melody</span>
-        </div>
-        <p>A funk-soul groove with a real verse melody on top — a sung lead over
-          octave bass and a syncopated kit, then a harmonica solo on the bridge.</p>
-        <pre><code>music_generator.py --song songs/isnt_she_lovely.yml --out lovely --no-play</code></pre>
-        <midi-player src="assets/midi/isnt_she_lovely.mid" sound-font visualizer="#vis-lovely"></midi-player>
-        <midi-visualizer id="vis-lovely" type="piano-roll"></midi-visualizer>
-      </article>
-
-      <article class="example">
-        <div class="example-head">
-          <h3>Girl from Ipanema</h3>
-          <span class="ex-tag">arrangement · bossa modulation</span>
-        </div>
-        <p>A bossa AABA where the bridge modulates up to G&flat; major and swaps
-          the soprano for a flute lead, then drops back to F for the out-head —
-          gentle clave percussion throughout.</p>
-        <pre><code>music_generator.py --song songs/girl_from_ipanema.yml --out ipanema --no-play</code></pre>
-        <midi-player src="assets/midi/girl_from_ipanema.mid" sound-font visualizer="#vis-ipanema"></midi-player>
-        <midi-visualizer id="vis-ipanema" type="piano-roll"></midi-visualizer>
-      </article>
-
-      <article class="example">
-        <div class="example-head">
-          <h3>Yesterday</h3>
-          <span class="ex-tag">arrangement · lead-sheet ballad</span>
-        </div>
-        <p>A verse tune sung by a nylon guitar over an F-major Real Book chart,
-          with arpeggiated inner voices and acoustic bass — and a flute taking
-          the bridge.</p>
-        <pre><code>music_generator.py --song songs/yesterday.yml --out yesterday --no-play</code></pre>
-        <midi-player src="assets/midi/yesterday.mid" sound-font visualizer="#vis-yesterday"></midi-player>
-        <midi-visualizer id="vis-yesterday" type="piano-roll"></midi-visualizer>
-      </article>
-
-      <article class="example">
-        <div class="example-head">
-          <h3>Riders on the Storm</h3>
-          <span class="ex-tag">arrangement · brooding vamp</span>
-        </div>
-        <p>A slow, brooding Dm7 vamp: a walking bass wanders under sparse
-          percussion and a rock organ, then an organ solo swaps the lead patch
-          and lifts the fill rate. Restraint as the feature.</p>
-        <pre><code>music_generator.py --song songs/riders_on_the_storm.yml --out riders --no-play</code></pre>
-        <midi-player src="assets/midi/riders_on_the_storm.mid" sound-font visualizer="#vis-riders"></midi-player>
-        <midi-visualizer id="vis-riders" type="piano-roll"></midi-visualizer>
-      </article>
-
-      <article class="example">
-        <div class="example-head">
-          <h3>Dense colour voicing</h3>
-          <span class="ex-tag">dense · exotic recipes</span>
-        </div>
-        <p>The token DSL as a colour organ: extended and exotic chord sets
-          (maj7#11, mystic, messiaen, quartal, 7alt) sounded complete across the
-          register.</p>
-        <pre><code>music_generator.py --keys 'C::maj9, A::min11, F::maj7#11, G::13, E::mystic, …' \
-  --voicing dense --instrument slowstrings …</code></pre>
-        <midi-player src="assets/midi/dense_colors.mid" sound-font visualizer="#vis-colors"></midi-player>
-        <midi-visualizer id="vis-colors" type="piano-roll"></midi-visualizer>
-      </article>
-
-      <article class="example">
-        <div class="example-head">
-          <h3>Counterpoint study</h3>
-          <span class="ex-tag">counterpoint · suspensions</span>
-        </div>
-        <p>Four independent SATB lines over a ii–V cycle, with suspensions and
-          anticipations woven in — voiced as a choir.</p>
-        <pre><code>music_generator.py --keys 'C::maj7, A::min7, D::min7, G::7, …' \
-  --satb-style counterpoint --counterpoint-suspension-prob 0.35 --instrument choir …</code></pre>
-        <midi-player src="assets/midi/counterpoint.mid" sound-font visualizer="#vis-counter"></midi-player>
-        <midi-visualizer id="vis-counter" type="piano-roll"></midi-visualizer>
-      </article>
-
-      <article class="example">
-        <div class="example-head">
-          <h3>Prelude in C style</h3>
-          <span class="ex-tag">arpeggio · harpsichord</span>
-        </div>
-        <p>A flowing homage to Bach's Well-Tempered Clavier Prelude in C — steady
-          arpeggiated motion and gentle harmonic shifts, voiced as harpsichord.</p>
-        <pre><code>music_generator.py --full-progression --keys 'C::maj, D:3:min7, G:1:7, C::maj, …' \
-  --satb-style arpeggio --instrument piano …</code></pre>
-        <midi-player src="assets/midi/bach_prelude.mid" sound-font visualizer="#vis-bach"></midi-player>
-        <midi-visualizer id="vis-bach" type="piano-roll"></midi-visualizer>
-      </article>
-
-
-
-
-      <article class="example">
-        <div class="example-head">
-          <h3>Percussion evolution</h3>
-          <span class="ex-tag">staged grooves · fill curve</span>
-        </div>
-        <p>Over a held vamp the kit builds in four obvious stages — kick + hats →
-          + backbeat snare → + off-beat open hats → full 16th-note kit with fills —
-          while the fill rate ramps 0 → 0.6 across the piece.</p>
-        <pre><code>music_generator.py --keys 'A::min9, A::min9, F::maj9, G::13' --instrument pad \
-  --perc-stages 48:eb,eg,er,eg,… --perc-fill-curve 0.0:0.6 …</code></pre>
-        <midi-player src="assets/midi/perc_evolution.mid" sound-font visualizer="#vis-perc"></midi-player>
-        <midi-visualizer id="vis-perc" type="piano-roll"></midi-visualizer>
-      </article>
-
-      <article class="example">
-        <div class="example-head">
-          <h3>Salsa Brava</h3>
-          <span class="ex-tag">groove · clave &amp; brass</span>
-        </div>
-        <p>A bright salsa progression with a brass lead, clave-driven
-          percussion, and lively counterpoint lines.</p>
-        <pre><code>music_generator.py --keys C,F,G,Bb --bpm 188 --instrument trumpet \
-  --perc-main-key salsa:4/4:clave-3-2 --satb-style counterpoint …</code></pre>
-        <midi-player src="assets/midi/salsa.mid" sound-font visualizer="#vis-salsa"></midi-player>
-        <midi-visualizer id="vis-salsa" type="piano-roll"></midi-visualizer>
-      </article>
-
-      <article class="example">
-        <div class="example-head">
-          <h3>Arena Rock Pulse</h3>
-          <span class="ex-tag">groove · distorted guitar</span>
-        </div>
-        <p>A driving anthem with distorted guitar, a high-energy kit, and
-          round-robin chord movement.</p>
-        <pre><code>music_generator.py --keys E,A,D --bpm 144 --instrument distguitar \
-  --perc-main-key rock:4/4:fast --perc-interrupter-keys rock:4/4:halftime …</code></pre>
-        <midi-player src="assets/midi/rock.mid" sound-font visualizer="#vis-rock"></midi-player>
-        <midi-visualizer id="vis-rock" type="piano-roll"></midi-visualizer>
-      </article>
-
-      <article class="example">
-        <div class="example-head">
-          <h3>Midnight R&amp;B</h3>
-          <span class="ex-tag">groove · electric piano</span>
-        </div>
-        <p>A smooth electric-piano vibe with extended chords, humanized
-          dynamics, and soulful counterpoint.</p>
-        <pre><code>music_generator.py --keys Eb,Gb,Bb --bpm 92 --instrument epiano \
-  --chords extended-chords ninths sus --perc-main-key funk:4/4:med …</code></pre>
-        <midi-player src="assets/midi/rnb.mid" sound-font visualizer="#vis-rnb"></midi-player>
-        <midi-visualizer id="vis-rnb" type="piano-roll"></midi-visualizer>
-      </article>
-    </section>
-
-    <!-- ── QUICK START ────────────────────────────────────────── -->
-    <section id="quickstart" class="wrap">
-      <h2>Quick start</h2>
-
-      <div class="qs-steps">
-        <div class="qs-step">
-          <span class="qs-label">Clone &amp; install</span>
-          <pre><code>git clone https://github.com/galenspikes/music-generator
-cd music-generator
-python3 -m venv venv && venv/bin/pip install -r requirements.txt</code></pre>
-        </div>
-        <div class="qs-step">
-          <span class="qs-label">Generate MIDI</span>
-          <pre><code>venv/bin/python music_generator.py \
-  --keys 'C::maj7, A::min9, D::min7, G::13' \
-  --out my_song --no-play</code></pre>
-        </div>
-        <div class="qs-step">
-          <span class="qs-label">Render audio <span class="qs-opt">(needs fluidsynth + ffmpeg)</span></span>
-          <pre><code>brew install fluidsynth ffmpeg   # macOS
-./play_music --save-wav --sf2 path/to/soundfont.sf2 \
-  --keys 'C::maj7, A::min9, D::min7, G::13'</code></pre>
-        </div>
-        <div class="qs-step">
-          <span class="qs-label">Or use the web instrument</span>
-          <pre><code>venv/bin/pip install -r requirements.txt
-make webapp                       # backend → http://127.0.0.1:8753
-cd webapp/frontend && npm install && npm run dev</code></pre>
-        </div>
-      </div>
-
-      <p class="muted">
-        Output lands in <code>output/midi/</code>, <code>output/audio/</code>, and
-        <code>output/metadata/</code>. Full CLI reference:
-        <a href="https://galenspikes.github.io/music-generator/docs/reference/cli-reference/">the CLI reference</a>.
-      </p>
-    </section>
 
   </main>
 
   <footer>
     <div class="wrap footer-inner">
-      <p>Capricorn · MIT licensed · built by Galen Spikes</p>
+      <p>Capricorn · free and open source (MIT) · by Galen Spikes</p>
       <p class="footer-links">
-        <a href="https://github.com/galenspikes/music-generator">GitHub</a>
-        <span>·</span>
-        <a href="https://galenspikes.github.io/music-generator/app/">Live demo</a>
-        <span>·</span>
+        <a href="https://galenspikes.github.io/music-generator/app/">Instrument</a>
         <a href="https://galenspikes.github.io/music-generator/chordbuilder/">ChordBuilder</a>
-        <span>·</span>
-        <a href="https://galenspikes.github.io/music-generator/docs/reference/token-grammar/">Token grammar</a>
-        <span>·</span>
+        <a href="chords.html">Chords</a>
+        <a href="https://galenspikes.github.io/music-generator/docs/">Docs</a>
+        <a href="https://github.com/galenspikes/music-generator">GitHub</a>
         <a href="https://github.com/galenspikes/music-generator/discussions/categories/show-and-tell">Tell me what you made</a>
       </p>
       <p>The public site counts visits (country, browser and the site you came from) and whether something was played, saved or downloaded. Never your music, titles or settings.</p>
     </div>
   </footer>
 
+  <script src="story.js"></script>
   <script type="module" src="visits.js"></script>
 </body>
 </html>

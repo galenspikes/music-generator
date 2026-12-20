@@ -14,7 +14,6 @@ Two kinds of demo live in the repo:
 
 ```bash
 make demo                          # play the flagship (Kiss On My List)
-make gallery                       # render the highlight set to site/assets/midi
 
 venv/bin/python music_generator.py --song songs/kiss.yml --out kiss --no-play
 ./play_music --sf2 SoundFonts/arachno.sf2 --song songs/isnt_she_lovely.yml
@@ -57,11 +56,6 @@ print(' '.join(repr(a) if ' ' in a else a for a in d['tritone-substitution']['ar
 
 `tests/test_theory_demos.py` renders every one and pins the musical claim of
 several (the lament's A–G–F–E bass, D♭7 as the tritone sub of G7, …).
-
-A browser-playable gallery (rendered MIDI, no SoundFont needed) is the
-[showcase site](https://galenspikes.github.io/music-generator/), built from
-`site/` in the repo — regenerate it with `make gallery`
-(runs `python -m tools.render_gallery`).
 
 Add your own preset to `tools/song_cookbook.py`:
 

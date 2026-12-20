@@ -6,8 +6,7 @@ Each recipe is a ready-to-run set of ``music_generator.py`` arguments that shows
 off one strength of the engine — dense/exotic harmony, counterpoint, or evolving
 percussion. The args are pure generator args (no ``--sf2``/``--fx``), so the same
 recipe can be rendered to MIDI (``music_generator.py --no-play``) *or* to audio
-(via ``play_music``). ``make gallery`` renders the ``demo``-tagged ones to
-committable MIDI.
+(via ``play_music``).
 """
 
 from __future__ import annotations

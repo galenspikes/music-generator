@@ -1,8 +1,8 @@
-name: Deploy showcase + docs to GitHub Pages
+name: Deploy site + docs to GitHub Pages
 
 # This is the SINGLE authoritative publisher of the GitHub Pages site. It
 # assembles one artifact and deploys it once:
-#   /              → the static showcase in `site/`
+#   /              → the home page and chord reference in `site/`
 #   /docs/         → the MkDocs (Material) docs built from `docs/`
 #   /app/          → the web instrument, engine running in the browser (Pyodide)
 #   /chordbuilder/ → ChordBuilder, same in-browser engine
@@ -62,7 +62,7 @@ jobs:
           for app in frontend chords-frontend; do
             (cd webapp/$app && npm ci && npm run build:browser)
           done
-      - name: Assemble Pages site (showcase /, docs /docs/, apps /app/ + /chordbuilder/)
+      - name: Assemble Pages site (home page /, docs /docs/, apps /app/ + /chordbuilder/)
         run: |
           rm -rf _public
           mkdir -p _public
