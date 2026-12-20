@@ -7,9 +7,8 @@ its own item and adds what it finds. Everything listed was reproduced unless it 
    and played, saved and downloaded a MIDI. Only the page and the action are sent, never
    music, titles or settings, and the footer says so. The user can leave themselves out.
    A "tell me what you made" link to GitHub Discussions. Needs the user's GoatCounter account.
-2. **The drum grid misreads patterns that aren't all one step long.** It puts each token on
-   the next step whatever its length, so the starting groove (quarters and eighths) shows its
-   hits a sixteenth apart, and one click there rewrites it to that rhythm.
+2. **On a phone the drum grid makes the whole page slide sideways.** Its squares don't fit
+   the screen, so only the first seven steps show.
 3. **Audit the command line and audio rendering** the way saving and ChordBuilder were.
 
 ## Waiting for the user

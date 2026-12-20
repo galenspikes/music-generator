@@ -85,7 +85,8 @@ Song editor, which opens whatever song is loaded, and new takes are of the edite
 song. Saving never takes the place of something else without asking, and neither
 app drops unsaved work without asking, the instrument also when its page is closed or
 reloaded. An emptied field goes back to its default, and
-a delete that fails says so. ChordBuilder plays any group, stops when told
+a delete that fails says so. The drum grid shows the groove that plays, and a click on
+it changes one hit. ChordBuilder plays any group, stops when told
 to, and keeps how each chord plays. Any page or console error fails the test. CI
 runs it in the `browser-build` job; on failure the report and traces are
 uploaded as the `playwright-report` artifact.
