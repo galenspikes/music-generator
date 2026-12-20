@@ -83,7 +83,8 @@ each other's presets and songs. An imported settings file plays what's in it, an
 preset or song opens the same whatever was open before. Edits to a song stay in the
 Song editor, which opens whatever song is loaded, and new takes are of the edited
 song. Saving never takes the place of something else without asking, and neither
-app drops unsaved work without asking. An emptied field goes back to its default, and
+app drops unsaved work without asking, the instrument also when its page is closed or
+reloaded. An emptied field goes back to its default, and
 a delete that fails says so. ChordBuilder plays any group, stops when told
 to, and keeps how each chord plays. Any page or console error fails the test. CI
 runs it in the `browser-build` job; on failure the report and traces are

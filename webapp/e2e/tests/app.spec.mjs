@@ -440,6 +440,44 @@ test.describe("web instrument", () => {
     await expect(current).toHaveText("untitled");
   });
 
+  test("closing or reloading the page asks about unsaved changes", async ({ page }) => {
+    const asked = [];
+    let leave = false;
+    page.on("dialog", (d) => { asked.push(d.type()); if (leave) d.accept(); else d.dismiss(); });
+    const current = page.locator(".song-current");
+
+    await bootApp(page, "/app/"); // the opening song
+    await expect(current).toContainText("Kiss");
+    await page.getByRole("button", { name: /new take/i }).click(); // nothing to save
+    await bootApp(page, "/app/");
+    await expect(current).toContainText("Kiss");
+    expect(asked).toEqual([]);
+
+    await openTab(page, "Song"); // an edit to the song
+    const title = page.locator(".song-title-input");
+    await title.fill("Kiss, Mine");
+    await page.close({ runBeforeUnload: true });
+    await expect.poll(() => asked).toEqual(["beforeunload"]);
+    await expect(title).toHaveValue("Kiss, Mine"); // stayed
+    await page.locator(".song-toolbar").getByRole("button", { name: "Save" }).click();
+    await expect(page.locator(".song-savemsg")).toContainText("Kiss, Mine");
+    await bootApp(page, "/app/"); // it's saved now
+    await expect(current).toContainText("Kiss");
+    expect(asked).toHaveLength(1);
+
+    // Chords still being typed count, though they play once you leave the field.
+    await page.getByRole("button", { name: "+ New" }).click();
+    const chords = field(page, "keys").locator("textarea");
+    await chords.fill("C::maj7, F::maj7");
+    await page.close({ runBeforeUnload: true });
+    await expect.poll(() => asked).toHaveLength(2);
+    await expect(chords).toHaveValue("C::maj7, F::maj7");
+    leave = true;
+    await page.reload();
+    expect(asked).toHaveLength(3);
+    await expect(current).toContainText("Kiss");
+  });
+
   test("tabs open at the same time keep each other's presets and songs", async ({ page, context }) => {
     const request = (tab, path, method = "GET", body = undefined) =>
       tab.evaluate(async ([url, options]) => {

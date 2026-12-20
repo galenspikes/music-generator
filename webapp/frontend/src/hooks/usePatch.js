@@ -1,5 +1,6 @@
 // Music Generator — Copyright (c) 2026 Galen Spikes. MIT License.
-import { useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { flushSync } from "react-dom";
 import {
   emitSong, isTitleTaken, loadPresetSpec, loadSongSpec, openSong, saveSong,
 } from "../backend.js";
@@ -54,8 +55,9 @@ const schemaDefaults = (params) => Object.fromEntries(params.map((p) => [p.name,
  *  another tab. Playing or saving it makes it the patch's song, and everything
  *  that works on the patch (new takes, presets, export) then works on it.
  *
- *  Nothing unsaved is replaced without asking. Unsaved is a control moved since
- *  the patch was loaded or saved, or an edit to the song since then.
+ *  Nothing unsaved is replaced, or left behind with the page, without asking.
+ *  Unsaved is a control moved since the patch was loaded or saved, or an edit
+ *  to the song since then.
  *
  *  `library` is the useLibrary() lists (for titles), and `showTab` switches
  *  tabs after a load. */
@@ -101,6 +103,19 @@ export function usePatch({ library, pushToast, showTab }) {
     const question = unsavedQuestion(options);
     return !question || window.confirm(question);
   };
+
+  // Closing or reloading the page: the browser asks, in its own words.
+  useEffect(() => {
+    const onLeave = (e) => {
+      if (!latest.current.spec) return; // still booting
+      // Leaving a text field is what sets it, so one being typed in counts.
+      flushSync(() => document.activeElement?.blur());
+      if (unsavedQuestion()) e.preventDefault();
+    };
+    window.addEventListener("beforeunload", onLeave);
+    return () => window.removeEventListener("beforeunload", onLeave);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []); // unsavedQuestion reads refs only
 
   /** Replace the patch, as replacePatch does, and show it, unless the user would
    *  rather keep what they have. Returns whether it did. */
