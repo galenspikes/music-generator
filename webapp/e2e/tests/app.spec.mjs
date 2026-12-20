@@ -244,6 +244,42 @@ test.describe("web instrument", () => {
     expect(await page.evaluate(() => window.openedOn)).toBe(await player(page).evaluate((el) => el.src));
   });
 
+  test("the last thing you open is what you get, however slowly the one before it loads", async ({ page }) => {
+    await bootWith(page);
+    await page.evaluate(() => {
+      const send = window.fetch;
+      window.fetch = async (url, init) => {
+        const answer = await send(url, init);
+        if (String(url).endsWith("/api/songs/first-tune")) await new Promise((go) => { window.letItIn = go; });
+        return answer;
+      };
+    });
+    const current = page.locator(".song-current");
+    const afterASlowSong = async (openNext, title) => {
+      await openFromLibrary(page, "First Tune");
+      await page.waitForFunction(() => window.letItIn);
+      await openNext();
+      await expect(current).toHaveText(title);
+      await page.evaluate(async () => {
+        window.letItIn();
+        window.letItIn = null;
+        await new Promise((r) => setTimeout(r, 300)); // it would be in by now
+      });
+      expect(await current.textContent()).toBe(title);
+    };
+
+    await afterASlowSong(() => openFromLibrary(page, "Second Tune"), "Second Tune");
+    await afterASlowSong(() => page.locator(".song-actions input[type=file]").setInputFiles({
+      name: "settings.json", mimeType: "application/json",
+      buffer: Buffer.from(JSON.stringify({ name: "Imported", controls: { keys: "C::maj7", seconds: 4 } })),
+    }), "Imported");
+    await afterASlowSong(async () => {
+      await openTab(page, "Song");
+      await page.getByRole("button", { name: /Generate & Play/ }).click();
+    }, "Untitled song");
+    await afterASlowSong(() => page.getByRole("button", { name: "+ New" }).click(), "untitled");
+  });
+
   test("the Song editor opens the song that's loaded, wherever it came from", async ({ page }) => {
     await bootWith(page, { presets: {
       "slow-tune": { title: "Slow One", spec: { song: "songs/user/first-tune.yml", bpm: 70 } } } });

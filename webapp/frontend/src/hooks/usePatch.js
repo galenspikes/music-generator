@@ -73,6 +73,7 @@ export function usePatch({ library, pushToast, showTab }) {
   const [draft, setDraft] = useState(null);
   const defaultsRef = useRef({}); // the engine's own, from the schema
   const loadsRef = useRef(0); // how many times the patch was replaced
+  const asksRef = useRef(0); // and how many times that was asked for
   const cleanRef = useRef(null); // the spec with nothing unsaved in it
 
   const title = currentSong
@@ -118,6 +119,13 @@ export function usePatch({ library, pushToast, showTab }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []); // unsavedQuestion reads refs only
 
+  /** Something else is to be the patch. Returns a check for when it has loaded:
+   *  is it still the last thing asked for? If not, it's dropped. */
+  const ask = () => {
+    const mine = asksRef.current += 1;
+    return () => mine === asksRef.current;
+  };
+
   /** Replace the patch, as replacePatch does, and show it, unless the user would
    *  rather keep what they have. Returns whether it did. */
   const open = (values, from) => {
@@ -137,6 +145,7 @@ export function usePatch({ library, pushToast, showTab }) {
   /** Replace the patch with `values` over a blank one. It comes from the song
    *  named `song`, or from something else with a `title`, or from neither. */
   const replacePatch = (values, { song = null, title: otherTitle = null } = {}) => {
+    ask(); // whatever is still loading was asked for before this
     cleanRef.current = { ...defaultsRef.current, seed: FIRST_SEED, ...values };
     setSpec(cleanRef.current);
     setCurrentSong(song);
@@ -161,7 +170,7 @@ export function usePatch({ library, pushToast, showTab }) {
   /** Make the draft the patch's song. Resolves to whether it is. */
   const playDraft = async () => {
     const { song, inPatch } = draft;
-    const load = loadsRef.current;
+    const isLast = ask();
     let emitted;
     try {
       emitted = await emitSong(song);
@@ -171,7 +180,7 @@ export function usePatch({ library, pushToast, showTab }) {
         hint: e.structured?.suggestion || "", details });
       return false;
     }
-    if (load !== loadsRef.current) return false;
+    if (!isLast()) return false;
     if (!inPatch && !mayReplace({ draftStays: true })) return false; // it takes a groove's place
     const { song_yaml: songYaml, song_spec: songSpec } = emitted;
     const withSong = (s) => {
@@ -228,21 +237,25 @@ export function usePatch({ library, pushToast, showTab }) {
 
   // `notify` posts a "Loaded: …" toast for explicit user loads; boot-time
   // loads pass false so the app doesn't greet itself.
-  const loadSong = (name, { notify = true } = {}) =>
-    loadSongSpec(name).then((data) => {
-      if (open(data.spec, { song: name }) && notify) {
+  const loadSong = (name, { notify = true } = {}) => {
+    const isLast = ask();
+    return loadSongSpec(name).then((data) => {
+      if (isLast() && open(data.spec, { song: name }) && notify) {
         const songTitle = library.songs.find((s) => s.name === name)?.title || name;
         pushToast({ type: "success", message: `Loaded: ${songTitle}` });
       }
     }).catch(loadFailed(name));
+  };
 
-  const loadPreset = (name, { notify = true } = {}) =>
-    loadPresetSpec(name).then((data) => {
+  const loadPreset = (name, { notify = true } = {}) => {
+    const isLast = ask();
+    return loadPresetSpec(name).then((data) => {
       const presetTitle = library.presets.find((p) => p.name === name)?.title || name;
-      if (open(data.spec, { title: presetTitle }) && notify) {
+      if (isLast() && open(data.spec, { title: presetTitle }) && notify) {
         pushToast({ type: "success", message: `Loaded: ${presetTitle}` });
       }
     }).catch(loadFailed(name));
+  };
 
   // "+ New": a fresh patch seeded to a good-sounding start.
   const newPatch = () => {
@@ -275,8 +288,10 @@ export function usePatch({ library, pushToast, showTab }) {
 
   const importSettings = (file) => {
     if (!file) return;
+    const isLast = ask();
     const reader = new FileReader();
     reader.onload = () => {
+      if (!isLast()) return;
       try {
         const data = JSON.parse(String(reader.result));
         const controls = data.controls || data.spec || data;
