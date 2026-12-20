@@ -3,13 +3,8 @@
 Top first, one small PR each. The `fix-to-pr` skill takes items from here; a PR removes
 its own item and adds what it finds. Everything listed was reproduced unless it says not.
 
-1. **Everything sounds the same everywhere** (`.claude/rules/one-sound.md`). Plan approved. All
-   done except **the chord reference page** (`site/chords.html`, made by
-   `tools/chord_reference.py`, its script in `site/_chords.js`): its Strike, Sustain and Arpeggio
-   play plain triangle waves. It wasn't in the plan; the home page's player
-   (`site/story.js`) would do.
-   The browser has FluidSynth 2.4.6, with one fault fixed while building (`build_sound.py`). When
-   js-synthesizer brings 2.6.2 or newer, drop that fix and raise the version.
+1. **The browser's FluidSynth is 2.4.6,** with one fault fixed while building (`build_sound.py`).
+   When js-synthesizer brings 2.6.2 or newer, drop that fix and raise the version.
 2. **The rest of how it explains itself.** The home page now tells the story. Still to do:
    - A page listing everything it does, one click from the home page (38 features; plan first).
    - "Explanation" in the docs doesn't list the page on home and stasis, and the docs' front
@@ -42,8 +37,6 @@ its own item and adds what it finds. Everything listed was reproduced unless it 
 10. **Small, web app:** the strip of bars above the piano roll has a fixed width, so on a wide
    screen it ends halfway and the music looks shorter than it is. Under the roll, a song's
    lead is called "ch4" (open Leaving Home).
-   ChordBuilder's arpeggio isn't always upwards: F major plays C, F, A with the C on top first
-   (`realizeChord` in `chordNotes.js` doesn't sort). It changes how it sounds, so ask.
    `webapp/frontend/public/kiss_opening_demo.mid` is an old demo nothing uses, still published.
 
 ## Waiting for the user

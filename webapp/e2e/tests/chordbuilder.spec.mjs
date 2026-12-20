@@ -261,7 +261,7 @@ test.describe("ChordBuilder", () => {
   test("each way of playing lasts as long as it should, and Live has no gap", async ({ page }) => {
     const sounds = await watchSounds(page);
     await page.addInitScript(() => {
-      localStorage.setItem("chords_draft_v1", JSON.stringify({ keys: "C::maj7*2, D::min", bpm: 120,
+      localStorage.setItem("chords_draft_v1", JSON.stringify({ keys: "C::maj7*2, F::maj", bpm: 120,
         modes: ["strike", "arpeggio"] }));
       localStorage.setItem("chords_instrument_v1", "string_ensemble_1");
     });
@@ -269,11 +269,11 @@ test.describe("ChordBuilder", () => {
     await expect(statusLine(page)).toContainText("3 chords");
     await button(page, "▸ Play").click();
     await expect.poll(sounds.started).toBeGreaterThan(0);
-    // Two beats at 120 is a second: two short hits, then one note after another.
+    // Two beats at 120 is a second: two short hits, then one note after another, upwards.
     const times = (await sounds.notes()).map((n) => [n.pitch, n.start, +n.end.toFixed(3)]);
     expect(times).toEqual([
       ...[60, 64, 67, 71].map((p) => [p, 0, 0.9]), ...[60, 64, 67, 71].map((p) => [p, 1, 1.9]),
-      [62, 2, 2.15], [65, 2.15, 2.3], [69, 2.3, 3]]);
+      [65, 2, 2.15], [69, 2.15, 2.3], [72, 2.3, 3]]);
     await expect(page.locator(".monitor-idle")).toBeVisible({ timeout: 6000 }); // it ends by itself
 
     await button(card(page, 0), "Sustain").click();

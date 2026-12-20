@@ -74,3 +74,60 @@ test.describe("home page", () => {
     expect(asked).toBe(1);
   });
 });
+
+test.describe("chord reference", () => {
+  const player = (page) => page.locator("song-player");
+  const notes = async (page) => (await player(page).evaluate((el) => el.notes))
+    .map((n) => [n.pitch, +n.start.toFixed(3), +n.end.toFixed(3)]);
+  const playing = (page) => player(page).evaluate((el) => el.playing);
+
+  test("every button plays on the instrument's sound, the arpeggio upwards", async ({ page }) => {
+    const starts = [];
+    await page.exposeFunction("started", () => starts.push(1));
+    await page.addInitScript(() => {
+      const start = AudioBufferSourceNode.prototype.start;
+      AudioBufferSourceNode.prototype.start = function (...args) { window.started(); return start.apply(this, args); };
+    });
+    await page.goto("/chords.html#messiaen_resonance_pc"); // the one whose notes aren't written lowest first
+    const up = [48, 50, 52, 54, 55, 57, 58];
+    expect((await page.evaluate(() => window.__chords())).voiced).toEqual(up);
+
+    await page.locator("#p-arp").click();
+    await expect.poll(() => starts.length, { timeout: 60_000 }).toBeGreaterThan(0);
+    expect(await notes(page)).toEqual(up.map((p, i) => [p, +(i * 0.175).toFixed(3), +(i * 0.175 + 0.42).toFixed(3)]));
+    await expect.poll(() => playing(page)).toBe(false); // it ends by itself
+
+    await page.locator("#p-strike").click();
+    await expect.poll(() => playing(page)).toBe(true);
+    expect(await notes(page)).toEqual(up.map((p) => [p, 0, 0.55]));
+
+    await page.locator("#p-loop").click();
+    await expect(page.locator("#p-loop")).toHaveClass(/\bon\b/);
+    expect(await player(page).evaluate((el) => el.loop)).toBeCloseTo(7 * 0.175);
+    await expect.poll(() => player(page).evaluate((el) => el.playing && el.currentTime)).toBeGreaterThan(0);
+    await page.locator("#p-loop").click(); // pressed again, it stops
+    expect(await playing(page)).toBe(false);
+    await expect(page.locator(".pbtn.on")).toHaveCount(0);
+
+    await page.locator("#p-sustain").click();
+    await expect(page.locator("#p-sustain")).toHaveClass(/\bon\b/);
+    await expect.poll(() => player(page).evaluate((el) => el.currentTime), { timeout: 10_000 }).toBeGreaterThan(2);
+    await page.locator("#p-stop").click();
+    expect(await playing(page)).toBe(false);
+    await expect(page.locator(".pbtn.on")).toHaveCount(0);
+  });
+
+  test("the sounds load at the first press, and say so if they don't", async ({ page }) => {
+    let asked = 0;
+    await page.context().route(FONT, (route) => (++asked === 1
+      ? route.fulfill({ status: 203, body: "not a SoundFont" }) : route.continue()));
+    await page.goto("/chords.html");
+    await page.waitForTimeout(1000);
+    expect(asked).toBe(0);
+    await page.locator("#p-strike").click();
+    await expect(page.locator("#p-say")).toContainText("Couldn’t load the sounds");
+    await page.locator("#p-strike").click(); // what came instead wasn't kept
+    await expect.poll(() => playing(page), { timeout: 60_000 }).toBe(true);
+    await expect(page.locator("#p-say")).toBeEmpty();
+  });
+});

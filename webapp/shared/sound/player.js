@@ -3,3 +3,4 @@
 // build puts it at sound/player.js.
 import "./song-player.js";
 export * from "./sound.js";
+export { writeMidi } from "./midi.js";
