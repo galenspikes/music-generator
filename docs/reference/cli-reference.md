@@ -45,10 +45,10 @@ usage: music_generator.py [-h] [--song SONG] [--keys KEYS] [--random-roots]
                           [--velocity-mode-chords {uniform,random,human}]
                           [--velocity-mode-drums {uniform,random,human}]
                           [--chord-fill-rate CHORD_FILL_RATE]
-                          [--seconds SECONDS] [--out OUT] [--overwrite]
-                          [--seed SEED] [--wav] [--normalize] [--play]
-                          [--sf2 SF2] [--split-stems] [--no-split-stems]
-                          [--swing SWING] [--pan-spread PAN_SPREAD] [--stems]
+                          [--seconds SECONDS] [--out OUT] [--seed SEED]
+                          [--wav] [--normalize] [--play] [--sf2 SF2]
+                          [--split-stems] [--no-split-stems] [--swing SWING]
+                          [--pan-spread PAN_SPREAD] [--stems]
 
 Harmony + percussion generator (independent parts, SATB, interrupters).
 
@@ -174,9 +174,8 @@ options:
                         interrupter motifs break up the changes more often.
   --seconds SECONDS     How long the piece runs, in seconds. Songs use their
                         own section lengths instead.
-  --out OUT             Name for the output: files go to output/midi/NAME/.
-  --overwrite           Silence the warning when the output MIDI path already
-                        exists (it is overwritten either way).
+  --out OUT             Name for the output: files go to output/midi/NAME/,
+                        one per take, named with the time it was made.
   --seed SEED           The random seed. Same seed + same settings replays the
                         exact same music; change it for a fresh variation.
   --wav                 Also write the take as audio,

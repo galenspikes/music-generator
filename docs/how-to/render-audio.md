@@ -42,8 +42,9 @@ venv/bin/python music_generator.py --wav \
 
 Each take is named after `--out` and the time it was made, in UTC:
 `output/midi/my_take/my_take_2026-12-20_141503.mid`, and with `--wav`
-`output/audio/my_take/my_take_2026-12-20_141503.wav`. The `output/` tree is
-gitignored.
+`output/audio/my_take/my_take_2026-12-20_141503.wav`. A take made in the same second
+as another gets `_2`, then `_3`: no take replaces another. `--out` is a name, not a
+path. The `output/` tree is gitignored.
 
 Next to each `.mid` is a `.args.json` with the settings and the random seed it was
 made with, and the audio files, SoundFont and volume change if there are any. Without

@@ -282,10 +282,8 @@ SETTINGS: tuple[Setting, ...] = (
             "lengths instead.",
             Rack("Engine", "slider", low=4, high=600, step=2)),
     Setting("out", Text(), "out",
-            "Name for the output: files go to output/midi/NAME/."),
-    Setting("overwrite", Flag(), False,
-            "Silence the warning when the output MIDI path already exists (it is "
-            "overwritten either way)."),
+            "Name for the output: files go to output/midi/NAME/, one per take, named "
+            "with the time it was made."),
     Setting("seed", Number(whole=True), None,
             "The random seed. Same seed + same settings replays the exact same "
             "music; change it for a fresh variation.",

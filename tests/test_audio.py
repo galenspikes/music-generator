@@ -4,6 +4,7 @@ in for, except where a test says it needs them; the browser test "a render sound
 like what the instrument plays" compares real audio."""
 
 import json
+import sys
 import math
 import struct
 import wave
@@ -178,7 +179,7 @@ def run(tmp_path, monkeypatch):
     monkeypatch.setattr(sound, "play", lambda midi, font: calls.append(("play", str(font))))
 
     def main(*argv):
-        monkeypatch.setattr(mg.sys, "argv", ["music_generator.py", "--keys", "C::maj7", "--seconds", "2",
+        monkeypatch.setattr(sys, "argv", ["music_generator.py", "--keys", "C::maj7", "--seconds", "2",
                                              "--seed", "1", "--out", "take", *argv])
         mg.main()
         record, = (tmp_path / "midi" / "take").glob("*.args.json")
@@ -225,7 +226,7 @@ def test_play_plays_the_take_with_the_soundfont(run):
 def test_a_songs_own_soundfont_and_a_warning_when_it_isnt_here(run, tmp_path, monkeypatch, caplog):
     song = tmp_path / "s.yml"
     song.write_text("soundfont: x\nsections:\n  - name: A\n    keys: C::maj7\n    bars: 1\n")
-    monkeypatch.setattr(mg.sys, "argv", ["music_generator.py", "--song", str(song), "--wav"])
+    monkeypatch.setattr(sys, "argv", ["music_generator.py", "--song", str(song), "--wav"])
     mg.main()
     assert run.calls[-1][0] == "render" and run.calls[-1][3] == "x"
     assert "WARNING: the song's soundfont x isn't here" in caplog.text

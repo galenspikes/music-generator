@@ -3,6 +3,7 @@ warning: a flag that is renamed or removed takes its examples with it. Audio is
 stood in for, so the commands run without FluidSynth."""
 
 import re
+import sys
 import shlex
 from pathlib import Path
 
@@ -58,7 +59,7 @@ def test_a_documented_command_runs(program, args, tmp_path, monkeypatch, caplog)
     monkeypatch.setattr(sound, "choose_font", lambda *_: (Path("font.sf3"), None))
     monkeypatch.setattr(sound, "render_wav", lambda midi, wav, font: Path(wav).touch())
     monkeypatch.setattr(sound, "loudness", lambda wav: (-20.0, -6.0))
-    monkeypatch.setattr(music_generator.sys, "argv", ["music_generator.py", *args])
+    monkeypatch.setattr(sys, "argv", ["music_generator.py", *args])
 
     assert not music_generator.main()
 

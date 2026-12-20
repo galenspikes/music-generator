@@ -1,8 +1,9 @@
-"""music_generator, the CLI: where a take lands on disk (output paths, the
-overwrite warning), and the record of how it was made. Rendering is covered end to end by
+"""music_generator, the CLI: where a take lands on disk (every take keeps its own
+file), and the record of how it was made. Rendering is covered end to end by
 test_integration.py; the shared builders by test_seam.py."""
 
 import json
+import sys
 import re
 import shutil
 from pathlib import Path
@@ -21,35 +22,35 @@ def output(tmp_path, monkeypatch):
 
 # --- output paths -----------------------------------------------------------------
 
-def test_ts_filename_is_the_stem_and_a_utc_timestamp():
-    assert re.fullmatch(r"chord_\d{4}-\d{2}-\d{2}_\d{6}\.mid", mg.ts_filename("chord"))
-    assert mg.ts_filename("").startswith("out_")
+def test_a_take_is_named_after_out_and_the_time(output):
+    take = Path(mg.new_take("chord", "fallback"))
+    assert take.parent == output / "midi" / "chord" and take.is_file()
+    assert re.fullmatch(r"chord_\d{4}-\d{2}-\d{2}_\d{6}\.mid", take.name)
 
 
 @pytest.mark.parametrize("out, folder", [
     ("my_song", "my_song"), (None, "fallback"), ("", "fallback"), ("out", "fallback")])
-def test_resolve_out_path_files_takes_by_slug(output, out, folder):
-    path = Path(mg.resolve_out_path(out, "fallback"))
-    assert path.parent == output / "midi" / folder and path.parent.is_dir()
-    assert path.name.startswith(f"{folder}_") and path.suffix == ".mid"
+def test_takes_are_filed_by_name(output, out, folder):
+    take = Path(mg.new_take(out, "fallback"))
+    assert take.parent == output / "midi" / folder and take.name.startswith(f"{folder}_")
 
 
-class TestWarnIfOverwriting:
-    def test_a_fresh_path_is_quiet(self, tmp_path, capsys):
-        assert mg.warn_if_overwriting(str(tmp_path / "fresh.mid")) is False
-        assert capsys.readouterr().err == ""
+def test_takes_made_in_the_same_second_are_all_kept(output, monkeypatch):
+    monkeypatch.setattr(mg, "_now", lambda: "2026-12-20_141503")
+    takes = [Path(mg.new_take("same", "fallback")).name for _ in range(4)]
+    assert takes == ["same_2026-12-20_141503.mid", "same_2026-12-20_141503_2.mid",
+                     "same_2026-12-20_141503_3.mid", "same_2026-12-20_141503_4.mid"]
 
-    def test_an_existing_path_warns(self, tmp_path, capsys):
-        target = tmp_path / "existing.mid"
-        target.touch()
-        assert mg.warn_if_overwriting(str(target)) is True
-        assert "overwriting existing file" in capsys.readouterr().err
 
-    def test_overwrite_acknowledges_it(self, tmp_path, capsys):
-        target = tmp_path / "existing.mid"
-        target.touch()
-        assert mg.warn_if_overwriting(str(target), overwrite_ok=True) is True
-        assert capsys.readouterr().err == ""
+@pytest.mark.parametrize("out", ["a/b", "../up", "back\\slash", ".."])
+def test_out_is_a_name_not_a_path(output, monkeypatch, capsys, out):
+    monkeypatch.setattr(sys, "argv", ["music_generator.py", "--keys", "C", "--seconds", "1",
+                                         "--out", out])
+    with pytest.raises(SystemExit) as stop:
+        mg.main()
+    assert stop.value.code == 2
+    assert f"--out takes a name, not a path: {out!r}" in capsys.readouterr().err
+    assert not (output / "midi").exists()
 
 
 # --- a take and its record ----------------------------------------------------------
@@ -59,7 +60,7 @@ def run(output, monkeypatch):
     """Run the CLI; returns (the take's MIDI bytes, its record)."""
     def run(*argv):
         shutil.rmtree(mg.MIDI_DIR, ignore_errors=True)
-        monkeypatch.setattr(mg.sys, "argv", ["music_generator.py", *argv])
+        monkeypatch.setattr(sys, "argv", ["music_generator.py", *argv])
         mg.main()
         midi, = (p for p in mg.MIDI_DIR.rglob("*.mid") if not p.stem.endswith("_bass"))
         record, = mg.MIDI_DIR.rglob("*.args.json")
