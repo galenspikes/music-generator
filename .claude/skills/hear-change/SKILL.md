@@ -43,5 +43,7 @@ differs. Not the code.
 **Then** tell the user what differs, which you'd choose, and ask. "Identical" means the
 MIDI is the same, so there's nothing to judge: say so and skip the question.
 
-A change to the web app's own playback (the browser's sounds, the mixer) doesn't show up
-here; play that in the app.
+**This page isn't what the public hears.** The web instrument has its own player and sounds,
+so a change to its playback doesn't show up here, and a song can sound quite different there.
+Before something goes into `songs/`, the library or the defaults, have the user hear it in
+the app too, and say that's what they're hearing.

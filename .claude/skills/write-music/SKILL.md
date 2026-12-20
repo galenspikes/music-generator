@@ -26,7 +26,8 @@ user's own ideas before offering yours. What's settled is in `.claude/queue.md`.
 3. **Put them on one page** with `hear-change`, without `--before`. Say in a line each what
    the idea is, and which you'd pick. Wait for the choice.
 4. **Build out the pick** as a song file in the scratchpad, and play it to the user the
-   same way. It goes in `songs/` or `library/` only if they ask.
+   same way. It goes in `songs/` or `library/` only if they ask, and after they've heard it
+   in the web instrument (`./start-webapp`).
 
 ## Easy to get wrong
 
@@ -41,6 +42,8 @@ user's own ideas before offering yours. What's settled is in `.claude/queue.md`.
 - For one chord held as written, use `vamp`.
 - For a groove, length is `seconds`; in a song file it's `bars` or `repeat`.
 - In a song, `voicing: dense` switches off `satb` and `bass`.
+- `voices` beats `instrument`, also when it's only in `defaults`: a section's `instrument: 44`
+  is then silently ignored. Set the section's `voices`, and check the programs in the MIDI.
 
 Transcribing a real song: check the key, form and changes against a chart the user gives
 you, and say which parts you're unsure of.
