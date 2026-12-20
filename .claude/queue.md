@@ -14,8 +14,8 @@ its own item and adds what it finds. Everything listed was reproduced unless it 
    - "Explanation" in the docs doesn't list the page on home and stasis. The docs' front
      page opens with "a token DSL", and "just want to hear it?" answers `make demo`. The
      app's Docs tab lists every page, old plans and an empty template included.
-   - Nothing in the instrument plays home: it opens on a song, and "+ New" has drums.
-     Feels, generated hooks, fills between sections and the mix can't be set in it at all.
+   - The instrument never mentions home. It opens on a song, "+ New" has drums, and Reset,
+     which does load it, doesn't say so. Feels, generated hooks, fills between sections and the mix can't be set in it at all.
    **Then, if the user wants it,** a page listing everything it does, and the docs' order.
 2. **The site and docs teach things that aren't so.** `--melody`, `--melody-key`, `-mode`,
    `-relative` and `-transform` aren't flags; `esc` is a snare and a tom, not a snare; the
