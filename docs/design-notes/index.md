@@ -11,7 +11,7 @@ plan here as a record.*
   foundations, which don't, and the order of the rebuilds (December 2026). **The plan
   of work; start here.**
 - **[one-way-to-run-plan.md](one-way-to-run-plan.md)**: rebuild B, `./start-webapp` serving
-  the browser build and the server mode going. Waiting for approval.
+  the browser build and the server mode gone. Done; kept as the record.
 - **[ui-ux-roadmap.md](ui-ux-roadmap.md)** — the active UI/UX roadmap for the
   webapp instrument (presets, control-surface presentation, sound/instrument
   switching). **Start here for anything UI-facing.**

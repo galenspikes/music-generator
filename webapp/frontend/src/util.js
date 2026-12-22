@@ -3,8 +3,8 @@
 
 export const pretty = (name) => name.replace(/_/g, " ");
 
-// Mirrors storage.slugify() on the server: good enough for a client-side
-// preview and for URL-encoding; the server has final say on the saved filename.
+// Mirrors storage.slugify() in the engine: good enough for a client-side
+// preview and for URL-encoding; the engine has final say on the saved filename.
 export const slugify = (text) => {
   const s = (text || "").trim().toLowerCase()
     .replace(/[^a-z0-9_-]+/g, "-").replace(/-{2,}/g, "-").replace(/^-+|-+$/g, "");

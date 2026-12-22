@@ -36,7 +36,7 @@ jobs:
       - name: Run tests
         run: pytest
 
-  # The serverless build (GitHub Pages /app/, /chordbuilder/): both frontends
+  # The web apps (GitHub Pages /app/, /chordbuilder/; ./start-webapp): both frontends
   # built with the engine bundled for Pyodide, the bundle smoke-tested under
   # Pyodide itself (a dependency that can't run in the browser fails here,
   # not on the live site), then both apps driven in Chromium (webapp/e2e).

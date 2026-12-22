@@ -29,8 +29,9 @@ that rewards getting to know it, not a toy that has to impress in 30 seconds.
 
 **Code**
 - Two apps, `webapp/frontend` (the instrument) and `webapp/chords-frontend` (ChordBuilder),
-  one backend, `webapp/backend/app.py`. The public site runs that backend in a Web Worker
-  (`webapp/shared/browser-engine/`), and all open tabs share one store.
+  one backend, `webapp/backend/app.py`. It runs in the page, in a Web Worker
+  (`webapp/shared/browser-engine/`), on the public site and under `./start-webapp`
+  alike. There is no server. All open tabs share one store.
 - There are no frontend unit tests: cover a change in `webapp/e2e/tests/`. Rebuild **both**
   apps first, because the tests drive the builds, not the source.
 - Playwright dismisses `confirm()` dialogs by itself. A test that discards edits needs a
