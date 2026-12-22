@@ -87,7 +87,7 @@ def main():
     try:
         return _run(ap, args)
     except (SpecError, TokenSyntaxError) as exc:
-        ap.exit(2, f"{ap.prog}: error: {exc}\n")  # argparse's own, less the page of usage
+        ap.error(str(exc))
 
 
 def _run(ap, args):

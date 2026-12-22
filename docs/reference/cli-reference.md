@@ -7,7 +7,15 @@ flag is defined in `musicgen/settings.py`.*
 A number past a setting's limit doesn't stop the render: the nearest limit is
 used and a warning says so (`WARNING: swing: 5 is above the maximum, using
 0.75.`). A name that doesn't exist, text that can't be read, or a file that
-isn't there stops it, with one line saying what's wrong and exit code 2.
+isn't there stops it, with one line saying what's wrong and exit code 2. A
+misspelled flag or choice names the nearest one (`error: argument --bass-style:
+'walkng' isn't one of follow, none, root, octaves, fifths, walking, arp. Did you
+mean 'walking'?`).
+
+A setting that can't change anything also says so, and the take is made anyway:
+`--bass-step` while the bass follows the chord, a fill rate with no fills to play,
+drum settings with no drums, `--keys` with `--song` (`WARNING: bass_step does
+nothing while the bass style is follow.`).
 
 A setting that can't change anything also says so, and the take is made anyway:
 `--bass-step` while the bass follows the chord, a fill rate with no fills to play,

@@ -18,6 +18,7 @@ import sys
 from musicgen.errors import SpecError
 from musicgen.settings import SETTINGS, Choice, Flag, ListOf, Number, Text, split_stems_on
 from musicgen.song_schema import NONE_BY_DEFAULT, from_song, to_song
+from musicgen.suggest import did_you_mean, not_one_of
 
 __all__ = [
     "build_parser", "apply_vamp",
@@ -25,10 +26,38 @@ __all__ = [
     "args_from_song_defaults",
 ]
 
+class _Parser(argparse.ArgumentParser):
+    """Says what's wrong in one line, without the page of usage, and points
+    at the nearest flag when one is misspelled."""
+
+    def error(self, message):
+        self.exit(2, f"{self.prog}: error: {message}\n")
+
+    def parse_args(self, args=None, namespace=None):
+        parsed, extras = self.parse_known_args(args, namespace)
+        if extras and extras[0].startswith("-"):
+            flag = extras[0].split("=")[0]
+            flags = [option for action in self._actions for option in action.option_strings]
+            self.error(f"there's no {flag}.{did_you_mean(flag, flags)}")
+        if extras:
+            self.error(f"unrecognized arguments: {' '.join(extras)}")
+        return parsed
+
+
+def _one_of(names: tuple[str, ...]):
+    """An argparse ``type`` that turns a misspelled name into the shared
+    "isn't one of ... Did you mean" message."""
+    def check(value: str) -> str:
+        if value not in names:
+            raise argparse.ArgumentTypeError(not_one_of(value, names))
+        return value
+    return check
+
+
 def build_parser() -> argparse.ArgumentParser:
     """The CLI's parser: one flag per :data:`settings.SETTINGS` entry. An
     on/off setting that is on by default also gets a ``--no-`` flag."""
-    ap = argparse.ArgumentParser(
+    ap = _Parser(
         description="Harmony + percussion generator (independent parts, SATB, interrupters).")
     for setting in SETTINGS:
         option, default = setting.option, copy.copy(setting.default)
@@ -43,12 +72,13 @@ def build_parser() -> argparse.ArgumentParser:
             case Number(whole=whole):
                 ap.add_argument(option, type=int if whole else float, **about)
             case Choice(names):
-                ap.add_argument(option, choices=list(names), **about)
+                ap.add_argument(option, type=_one_of(names), choices=names, **about)
             case ListOf(repeats=True):
                 ap.add_argument(option, action="append", metavar=setting.metavar, **about)
             case ListOf(names):
                 ap.add_argument(option, nargs="+" if names else "*",
-                                choices=list(names) or None, **about)
+                                type=_one_of(names) if names else None,
+                                choices=names or None, **about)
             case Text():
                 ap.add_argument(option, metavar=setting.metavar, **about)
     return ap

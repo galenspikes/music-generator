@@ -159,3 +159,23 @@ def test_a_setting_that_changes_nothing_says_so(run, caplog, argv, warning):
 def test_settings_that_apply_say_nothing(run, caplog, argv):
     run(*argv)
     assert "does nothing" not in caplog.text
+
+
+# --- a misspelling is one line that suggests the nearest ----------------------------
+
+@pytest.mark.parametrize("argv, message", [
+    (("--bass-style", "walkng"), "argument --bass-style: 'walkng' isn't one of follow, none, "
+     "root, octaves, fifths, walking, arp. Did you mean 'walking'?"),
+    (("--chords", "triads", "sevnths"), "argument --chords: 'sevnths' isn't one of "
+     "chromatic-mediants, extended-chords, triads, sevenths, ninths, quartal, sus, add6, "
+     "lyd-dom. Did you mean 'sevenths'?"),
+    (("--chord-length", "x"), "argument --chord-length: 'x' isn't one of w, h, q, e, s, t."),
+    (("--bas-style", "walking"), "there's no --bas-style. Did you mean '--bass-style'?"),
+    (("--keys", "C", "F"), "unrecognized arguments: F"),
+    (("--bpm", "fast"), "argument --bpm: invalid int value: 'fast'"),
+])
+def test_a_misspelling_is_one_line_suggesting_the_nearest(run, capsys, argv, message):
+    with pytest.raises(SystemExit) as exit_info:
+        run(*argv)
+    assert exit_info.value.code == 2
+    assert capsys.readouterr().err == f"music_generator.py: error: {message}\n"
