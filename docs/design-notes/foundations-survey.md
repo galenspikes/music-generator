@@ -36,7 +36,8 @@ What the parts rebuilt in December already do, and the rest should:
 
 ### To rebuild
 
-**A. The command line.** `music_generator.py` makes MIDI; `play_music` is a zsh shim over
+**A. The command line.** *Done, December 20–21, in #112–#117 (and #118–#119 after).*
+`music_generator.py` makes MIDI; `play_music` is a zsh shim over
 `render.py`, a port of the June wrapper, which runs the generator as a second program
 and reads `Wrote <path>` from what it prints. Two parsers split the flags between them;
 `config.json` adds defaults that override what you type; three volume flags do the work
@@ -49,7 +50,8 @@ the FX presets, the boosts, the keys presets. Moves: the hear-change skill's
 Closes the queue's items on `play_music`, takes that replace each other, flags that
 don't apply and the small command-line ones.
 
-**B. One way to run the web app.** The public site runs the browser build: the engine in
+**B. One way to run the web app.** *Planned: [one-way-to-run-plan.md](one-way-to-run-plan.md),
+waiting for approval.* The public site runs the browser build: the engine in
 a Web Worker, saves in the browser. `./start-webapp` runs a different setup: a uvicorn
 server, saves on disk, other paths (`/chords/` against `/chordbuilder/`, `/showcase/`
 against `/`), so ChordBuilder needs a branch to find its sounds. The browser tests drive
