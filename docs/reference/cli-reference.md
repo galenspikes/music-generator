@@ -17,6 +17,11 @@ A setting that can't change anything also says so, and the take is made anyway:
 drum settings with no drums, `--keys` with `--song` (`WARNING: bass_step does
 nothing while the bass style is follow.`).
 
+A setting that can't change anything also says so, and the take is made anyway:
+`--bass-step` while the bass follows the chord, a fill rate with no fills to play,
+drum settings with no drums, `--keys` with `--song` (`WARNING: bass_step does
+nothing while the bass style is follow.`).
+
 Duration codes used by `--chord-length` and throughout the token DSL:
 `w`=whole, `h`=half, `q`=quarter, `e`=eighth, `s`=sixteenth, `t`=thirty-second.
 See [reference/token-grammar.md](token-grammar.md) for the full grammar.
