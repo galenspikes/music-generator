@@ -161,6 +161,13 @@ def test_settings_that_apply_say_nothing(run, caplog, argv):
     assert "does nothing" not in caplog.text
 
 
+# --- a huge length is moved to the limit ------------------------------------------
+
+def test_a_length_past_the_limit_is_moved_to_it(run, caplog):
+    run("--keys", "C", "--seconds", "700")
+    assert "WARNING: seconds: 700 is above the maximum, using 600." in caplog.text
+
+
 # --- a misspelling is one line that suggests the nearest ----------------------------
 
 @pytest.mark.parametrize("argv, message", [

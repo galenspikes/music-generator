@@ -34,7 +34,7 @@ checks that this page names every setting.
 | `description` | text, shown in the library | none |
 | `tempo` | beats per minute, 20–960 | 120 |
 | `soundfont` | path to an `.sf2` or `.sf3` file, or its name in `SoundFonts/`, for `--wav` and `--play` | MuseScore General |
-| `length` | `{ seconds: N }`: loop the whole song until it lasts this long (`seconds`: 1 or more) | play once |
+| `length` | `{ seconds: N }`: loop the whole song until it lasts this long (`seconds`: 1 to 600; past 600 is moved to 600 with a warning) | play once |
 | `defaults` | settings for every section (below) | the ground state |
 | `sections` | list of sections, played in order | |
 | `blocks` | named sections, for `form` to play | |
@@ -52,8 +52,8 @@ wins over the default. `defaults` are laid over the engine's own
 |---|---|---|
 | `name` | text | `section1`, … |
 | `keys` | the chords ([token grammar](token-grammar.md)); every section needs some | |
-| `bars` | length in 4/4 bars, 0.25 (one beat) or more | |
-| `repeat` | times through the chords, if `bars` isn't set; 0.25 or more | 1 |
+| `bars` | length in 4/4 bars, 0.25 (one beat) to 9999; past that is moved to 9999 with a warning | |
+| `repeat` | times through the chords, if `bars` isn't set; 0.25 to 9999 | 1 |
 | `tempo` | beats per minute, 20–960 | the song's |
 | `chord_length` | `w` `h` `q` `e` `s` `t`: whole note to 32nd | `e` |
 | `instrument` | short name (`epiano`), General MIDI name, or program 0–127 | `epiano` |

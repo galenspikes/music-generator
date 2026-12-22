@@ -96,7 +96,6 @@ def test_values_are_coerced_to_the_flags_type(dest, value, expected):
     ({"satb_style": "statik"}, "satb_style: 'statik' isn't one of .* Did you mean 'static'"),
     ({"bpm": "fast"}, "bpm should be a number, not 'fast'"),
     ({"seconds": float("nan")}, "seconds should be a number, not nan"),
-    ({"seconds": float("inf")}, "seconds should be a number, not inf"),  # no limit to stop at
     ({"chords": ["triads", "sevnths"]}, "chords: 'sevnths' isn't one of .* Did you mean 'sevenths'"),
 ])
 def test_a_value_with_no_nearest_one_is_an_error(spec, says):

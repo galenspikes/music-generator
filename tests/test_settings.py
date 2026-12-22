@@ -70,3 +70,10 @@ def test_the_cli_reference_is_up_to_date():
     page = squash(Path("docs/reference/cli-reference.md").read_text(encoding="utf-8"))
     stale = [s.name for s in SETTINGS if s.option not in page or squash(s.help) not in page]
     assert stale == []
+
+
+@pytest.mark.parametrize("seconds, used", [(1e9, 600), (float("inf"), 600), (601, 600), (600, 600)])
+def test_a_length_is_capped_at_the_limit(seconds, used):
+    args = argparse.Namespace(seconds=seconds)
+    clamp_settings(args)
+    assert args.seconds == used
