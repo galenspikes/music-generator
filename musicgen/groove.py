@@ -16,21 +16,21 @@ from musicgen.composition import build_progression, next_mode_picker
 from musicgen.errors import SpecError
 from musicgen.ground import HOME
 from musicgen.notes import DUR_MAP, VOICE_ORDER
-from musicgen.settings import SETTINGS, out_of_range
+from musicgen.settings import MAX_SECONDS, SETTINGS, out_of_range
 from musicgen.song_schema import to_song
 
 
 __all__ = ["groove_spec"]
 
 
-def groove_spec(args, rng=None, max_seconds: float | None = None) -> SongSpec:
+def groove_spec(args, rng=None) -> SongSpec:
     """The groove that ``args`` (a parsed spec) describes, as a one-section piece.
 
     Its chart is ``keys``, or the ground state's home chord when there are none;
     with ``random_roots``, a circle of fifths shuffled afresh. It plays for
     ``seconds``, the chart cycling to fill them, or with ``full_progression`` for
-    one pass of the chart. ``max_seconds`` cuts a longer groove short, with a
-    warning in the spec's ``warnings``.
+    one pass of the chart. A pass longer than ``MAX_SECONDS`` is cut there, with
+    a warning in the spec's ``warnings``.
 
     Draws from ``rng`` (default: the global ``random`` module) to shuffle the
     roots and to choose chords for the bare ones.
@@ -52,9 +52,9 @@ def groove_spec(args, rng=None, max_seconds: float | None = None) -> SongSpec:
     beats = (len(roots) * DUR_MAP[args.chord_len] if args.full_progression
              else args.seconds * args.bpm / 60.0)
     warnings = []
-    if max_seconds is not None and beats * 60.0 / args.bpm > max_seconds:
-        warnings.append(out_of_range("seconds", beats * 60.0 / args.bpm, max_seconds))
-        beats = max_seconds * args.bpm / 60.0
+    if beats * 60.0 / args.bpm > MAX_SECONDS:
+        warnings.append(out_of_range("seconds", beats * 60.0 / args.bpm, MAX_SECONDS))
+        beats = MAX_SECONDS * args.bpm / 60.0
 
     section = to_song({s.name: getattr(args, s.name) for s in SETTINGS if s.song})
     section |= {

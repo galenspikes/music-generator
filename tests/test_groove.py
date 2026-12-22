@@ -62,10 +62,10 @@ def test_the_result_says_how_long_one_pass_is():
     assert (r.duration_seconds, r.mode) == (4.0, "full-progression")
 
 
-def test_a_pass_longer_than_the_web_limit_is_cut_there():
-    spec = groove_spec(args(chord_len="w", bpm=60, full_progression=True), max_seconds=10)
-    assert A.build_events(spec)[1] == 10.0
-    assert spec.warnings == ["seconds: 16 is above the maximum, using 10."]
+def test_a_pass_longer_than_the_limit_is_cut_there():
+    spec = groove_spec(args(keys="C::maj7*200", chord_len="w", bpm=60, full_progression=True))
+    assert A.build_events(spec)[1] == 600.0
+    assert spec.warnings == ["seconds: 800 is above the maximum, using 600."]
 
 
 # --- what it plays ------------------------------------------------------------------
