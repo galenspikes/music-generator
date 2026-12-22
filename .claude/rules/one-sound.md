@@ -4,7 +4,7 @@ What the user hears while we work on it, what the web instrument plays, and what
 as audio are the same sound: the same notes, instruments, balance, stereo, room and note
 lengths. Otherwise approving something by ear means nothing.
 
-- **One synth, one default SoundFont.** Sketch pages, the instrument, ChordBuilder, the home
+- **One synth, one default SoundFont.** Sketch pages, the instrument, the home
   page, the chord reference and `music_generator.py --wav` all use FluidSynth with MuseScore General, at the same settings.
   Someone can pick another SoundFont; then everything in that place uses it.
 - **Never add another way of making sound,** and never approximate one with another. If a

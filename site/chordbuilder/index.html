@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>ChordBuilder is now the instrument's chord editor — Capricorn</title>
+  <meta name="robots" content="noindex" />
+  <link rel="canonical" href="https://galenspikes.github.io/music-generator/app/" />
+  <meta name="theme-color" content="#101215" />
+  <!-- ChordBuilder became the chord editor in the instrument (December 2026). Links and
+       bookmarks to it, and installed copies, come here and go on to it. Keep this page
+       for good: links to it are out in the world. sw.js beside it removes the old app. -->
+  <meta http-equiv="refresh" content="0; url=../app/#chords" />
+  <link rel="stylesheet" href="../style.css" />
+  <script>
+    // Without the old app's service worker the next visit comes straight here,
+    // not to a copy it kept. (sw.js does the same where the browser asks it first.)
+    navigator.serviceWorker?.getRegistrations().then((all) => all
+      .filter((r) => new URL(r.scope).pathname.endsWith("/chordbuilder/"))
+      .forEach((r) => r.unregister()));
+    location.replace("../app/#chords");
+  </script>
+</head>
+<body>
+  <main class="wrap">
+    <h1>ChordBuilder is now the instrument's chord editor.</h1>
+    <p>Its tap cards are in the instrument, and the progressions you saved here are in its
+      Library. <a href="../app/#chords">Open the chord editor</a>.</p>
+  </main>
+</body>
+</html>

@@ -20,9 +20,9 @@ Across the top: **Listen · Library · Editor · Docs.**
 - **Listen** — the player, a piano-roll of what's playing, and quick chord presets.
   This is where you *hear* the current patch.
 - **Library** — **your saved songs and presets**. Clicking one loads it and jumps back to Listen.
-  Progressions you saved in ChordBuilder in the same browser are here too, as presets: the
-  instrument copies each one once, with its chords, tempo and title, and its tags in the
-  description. ChordBuilder keeps its own copies.
+  Progressions you saved in ChordBuilder, when it was an app of its own, are here too, as
+  presets: the instrument copies each one from the same browser once, with its chords, tempo
+  and title, and its tags in the description.
 - **Editor** — every control, grouped into modules (Harmony, Voicing, Bass,
   Percussion, …). This is where you *shape* the sound.
 - **Docs** — this documentation, in-app.
@@ -49,7 +49,9 @@ mobile) for a one-line explanation. The ones worth reaching for first:
   [chord grammar](write-chord-progressions.md) explains the syntax. Or press **build**
   and edit it as cards: tap a root, a quality, an inversion or a bass note, set how many
   times each repeats, gather chords into a repeating group, and press ▸ on a card to
-  hear it with the patch's instrument and voicing.
+  hear it with the patch's instrument and voicing. The dice rerolls a card, a group or
+  every chord once you open its lock. This was ChordBuilder: the home page's **Just chords**
+  opens the instrument here, and so does the old ChordBuilder address.
 - **Voicing › voicing** — *SATB* is clean four-part harmony; **switch to *dense*** and
   every chord tone sounds across the register — instantly lusher and more complex.
 - **Voicing › satb-style** — *block* re-voices a fresh chord on every hit; **switch to
@@ -112,8 +114,8 @@ groove instead.
 ## Run it locally (developers)
 
 From a checkout, with Node and Python 3 installed, `./start-webapp` builds the app and
-serves it at http://localhost:8753/app/ exactly as the public site runs it, with ChordBuilder
-at `/chordbuilder/` and the home page at `/`. `./stop-webapp` stops it. After an edit, run
+serves it at http://localhost:8753/app/ exactly as the public site runs it, with the home
+page at `/`. `./stop-webapp` stops it. After an edit, run
 `./start-webapp` again (it rebuilds what changed, in about 2 seconds) and reload the page.
 
 **How it's wired:** the backend is a thin FastAPI layer over `musicgen/web/generator_api.py` (the

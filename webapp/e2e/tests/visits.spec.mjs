@@ -58,24 +58,6 @@ test.describe("counting visits", () => {
     ]);
   });
 
-  test("ChordBuilder on the public site counts a visit, playing and saving", async ({ page, baseURL }) => {
-    const counts = await watchCounts(page);
-    await servePublicSite(page, baseURL);
-    await bootApp(page, `${PUBLIC}/chordbuilder/`);
-    await page.getByRole("button", { name: "+ Chord" }).click();
-    await page.getByRole("button", { name: /Play/ }).first().click();
-    await expect.poll(() => counts).toContainEqual({ p: "played /chordbuilder/", e: "true" });
-    await page.getByRole("button", { name: /Stop/ }).first().click();
-    await page.getByRole("button", { name: /Save/ }).first().click();
-    await page.getByRole("textbox").first().fill("A private title");
-    await page.getByRole("button", { name: /^save$/i }).last().click();
-    await expect.poll(() => counts).toEqual([
-      { p: "/chordbuilder/" },
-      { p: "played /chordbuilder/", e: "true" },
-      { p: "saved /chordbuilder/", e: "true" },
-    ]);
-  });
-
   test("a copy anywhere else counts nothing", async ({ page }) => {
     const counts = await watchCounts(page);
     await bootApp(page, "/app/");
@@ -89,7 +71,9 @@ test.describe("counting visits", () => {
     const said = [];
     page.on("dialog", (dialog) => { said.push(dialog.message()); return dialog.accept(); });
     await bootApp(page, `${PUBLIC}/app/#dont-count-me`);
-    await bootApp(page, `${PUBLIC}/chordbuilder/`);
+    await page.goto(`${PUBLIC}/`); // another page
+    await page.waitForLoadState("load");
+    await page.waitForTimeout(500); // what it would have sent
     expect(counts).toEqual([]);
     await bootApp(page, `${PUBLIC}/app/#count-me`);
     await expect.poll(() => counts).toEqual([{ p: "/app/" }]);

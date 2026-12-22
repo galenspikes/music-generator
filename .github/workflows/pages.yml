@@ -5,7 +5,7 @@ name: Deploy site + docs to GitHub Pages
 #   /              → the home page and chord reference in `site/`
 #   /docs/         → the MkDocs (Material) docs built from `docs/`
 #   /app/          → the web instrument, engine running in the browser (Pyodide)
-#   /chordbuilder/ → ChordBuilder, same in-browser engine
+#   /chordbuilder/ → site/chordbuilder/: leads to the instrument's chord editor
 # Do not add a second workflow that runs `deploy-pages` — each deployment
 # replaces the whole site, so two publishers race on the `pages` concurrency
 # group and the last one wins. To add another surface, assemble it into this
@@ -61,12 +61,9 @@ jobs:
         with: # the default SoundFont, or the build downloads it (40 MB)
           path: SoundFonts
           key: soundfont-${{ hashFiles('sound.py') }}
-      - name: Build the in-browser apps (web instrument, ChordBuilder)
-        run: |
-          for app in frontend chords-frontend; do
-            (cd webapp/$app && npm ci && npm run build)
-          done
-      - name: Assemble Pages site (home page /, docs /docs/, apps /app/ + /chordbuilder/)
+      - name: Build the web instrument for the browser
+        run: cd webapp/frontend && npm ci && npm run build
+      - name: Assemble Pages site (home page /, docs /docs/, the instrument /app/)
         run: |
           rm -rf _public
           mkdir -p _public
@@ -74,7 +71,6 @@ jobs:
           cp webapp/shared/visits.js _public/
           mkdocs build --strict -d _public/docs
           cp -r webapp/frontend/dist _public/app
-          cp -r webapp/chords-frontend/dist _public/chordbuilder
       - uses: actions/configure-pages@v6
       - uses: actions/upload-pages-artifact@v5
         with:

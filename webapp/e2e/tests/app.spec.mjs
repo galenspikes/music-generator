@@ -1,7 +1,7 @@
 // Music Generator — Copyright (c) 2026 Galen Spikes. MIT License.
 // The web instrument (/app/), running its engine in the browser.
 import { readFile } from "node:fs/promises";
-import { bootApp, bootWith, expect, openFromLibrary, test } from "./fixtures.mjs";
+import { bootApp, bootWith, expect, FONT, openFromLibrary, test } from "./fixtures.mjs";
 
 const status = (page) => page.locator(".statustext");
 const player = (page) => page.locator("song-player").first();
@@ -540,6 +540,22 @@ test.describe("web instrument", () => {
     expect(await code()).toBe("[C::maj7]*2, C::maj7*2, C::maj7");
   });
 
+  test("the chord editor: a tap whose sounds don't load says so, and the next one plays", async ({ page }) => {
+    let serve = false;
+    await page.context().route(FONT, (route) => (serve ? route.continue()
+      : route.fulfill({ status: 203, body: "not a sound" })));
+    const { keys, card } = await buildMode(page, "D::7/C");
+    await expect(card(0).locator(".cc-label")).toHaveText("D7/C");
+    await card(0).getByRole("button", { name: "Play chord" }).click();
+    await expect(keys.getByRole("alert")).toHaveText(/sounds didn't load/);
+
+    serve = true;
+    await card(0).getByRole("button", { name: "Play chord" }).click();
+    await expect(keys.getByRole("alert")).toHaveCount(0);
+    await expect.poll(() => page.locator("song-player[hidden]").last().evaluate((el) => el.playing),
+      { timeout: 60_000 }).toBe(true);
+  });
+
   test("the chord editor: a tapped card plays as the patch voices it", async ({ page }) => {
     const { keys, card } = await buildMode(page, "D::7/C*4, [A, G]*2");
     await page.evaluate(() => {
@@ -773,10 +789,8 @@ test.describe("web instrument", () => {
     ].filter((name) => name.startsWith("tab-"));
 
     const other = await context.newPage();
-    const chordBuilder = await context.newPage();
     await bootApp(page, "/app/");
     await bootApp(other, "/app/");
-    await bootApp(chordBuilder, "/chordbuilder/");
 
     // Saved after the other tabs started, and at the same moment in two.
     await request(page, "/api/songs/tab-song", "POST",
@@ -784,13 +798,11 @@ test.describe("web instrument", () => {
     await Promise.all([savePreset(page, "tab-one"), savePreset(other, "tab-two")]);
     expect((await saved(page)).sort()).toEqual(["tab-one", "tab-song", "tab-two"]);
 
-    // Playing in one tab, or adding a chord in ChordBuilder, loses nothing.
+    // Playing in one tab loses nothing.
     await request(other, "/api/generate", "POST", { spec: { keys: "C::maj7", seconds: 4 } });
-    await chordBuilder.getByRole("button", { name: "+ Chord" }).click();
-    await expect(chordBuilder.locator(".card-chord-label")).not.toHaveText("…");
     // Deleted in one tab is deleted in all of them.
     await request(other, "/api/presets/tab-one", "DELETE");
-    for (const tab of [page, other, chordBuilder]) {
+    for (const tab of [page, other]) {
       expect((await saved(tab)).sort()).toEqual(["tab-song", "tab-two"]);
     }
     await bootApp(page, "/app/"); // and it's all still there later
@@ -872,21 +884,53 @@ test.describe("web instrument", () => {
   });
 });
 
-for (const [path, name] of [["/app/", "Capricorn"], ["/chordbuilder/", "ChordBuilder"]]) {
-  test(`${path} says what it is while the engine loads`, async ({ page }) => {
-    let load;
-    const asked = new Promise((resolve) => { load = resolve; });
-    await page.context().route("**/engine.zip", async (route) => { await asked; await route.continue(); });
-    await page.goto(path);
-    const loading = page.locator("#mg-engine-splash");
-    await expect(loading.getByRole("heading", { name })).toBeVisible();
-    await expect(loading).toContainText("chord progressions");
-    await expect(loading.getByRole("status")).not.toBeEmpty();
-    load();
-    await expect(loading).toHaveCount(0);
-    await expect(page.locator("#intro")).toHaveCount(0);
+test.describe("where ChordBuilder was", () => {
+  test.beforeEach(async ({ page }) => {
+    await page.addInitScript(() => localStorage.setItem("mg_seen_welcome", "1"));
   });
-}
+
+  test("/chordbuilder/ leads to the instrument's chord cards, once", async ({ page }) => {
+    await page.goto("/chordbuilder/");
+    await page.waitForURL(/\/app\//);
+    await page.locator("#mg-engine-splash").waitFor({ state: "detached", timeout: 150_000 });
+    await expect(page.locator(".tabbar .tab.on")).toContainText(/Editor/i);
+    await expect.poll(() => new URL(page.url()).hash).toBe(""); // a reload opens as usual
+    const keys = page.locator(".param", { has: page.getByText("keys", { exact: true }) }).locator("> fieldset");
+    await expect(keys.locator(".hm.on")).toHaveText("build");
+    await expect(keys.getByRole("button", { name: "+ chord", exact: true })).toBeVisible();
+  });
+
+  test("an installed ChordBuilder removes itself and what it kept, and nothing else", async ({ page }) => {
+    await page.goto("/");
+    const left = await page.evaluate(async () => {
+      const scope = new URL("chordbuilder/", location.href).href;
+      for (const name of [`workbox-precache-v2-${scope}`, "chords-catalogue", "soundfonts"]) {
+        await (await caches.open(name)).put("/kept", new Response("kept"));
+      }
+      await navigator.serviceWorker.register("chordbuilder/sw.js", { scope: "chordbuilder/" });
+      // It unregisters itself while it activates.
+      for (let i = 0; i < 100 && (await navigator.serviceWorker.getRegistrations()).length; i++) {
+        await new Promise((resolve) => setTimeout(resolve, 100));
+      }
+      return { registrations: (await navigator.serviceWorker.getRegistrations()).length, caches: await caches.keys() };
+    });
+    expect(left).toEqual({ registrations: 0, caches: ["soundfonts"] });
+  });
+});
+
+test("the instrument says what it is while the engine loads", async ({ page }) => {
+  let load;
+  const asked = new Promise((resolve) => { load = resolve; });
+  await page.context().route("**/engine.zip", async (route) => { await asked; await route.continue(); });
+  await page.goto("/app/");
+  const loading = page.locator("#mg-engine-splash");
+  await expect(loading.getByRole("heading", { name: "Capricorn" })).toBeVisible();
+  await expect(loading).toContainText("chord progressions");
+  await expect(loading.getByRole("status")).not.toBeEmpty();
+  load();
+  await expect(loading).toHaveCount(0);
+  await expect(page.locator("#intro")).toHaveCount(0);
+});
 
 test("the first visit shows the welcome until it's closed, once", async ({ page }) => {
   await page.clock.install();

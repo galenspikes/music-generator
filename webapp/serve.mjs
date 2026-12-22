@@ -3,8 +3,7 @@
 // for ./start-webapp and the browser tests alike:
 //   /              -> site (and webapp/shared/visits.js)
 //   /app/          -> webapp/frontend/dist
-//   /chordbuilder/ -> webapp/chords-frontend/dist
-// Usage: node webapp/serve.mjs [port]   (build both apps with `npm run build` first)
+// Usage: node webapp/serve.mjs [port]   (build the app with `npm run build` first)
 
 import { createReadStream, existsSync, statSync } from "node:fs";
 import { createServer } from "node:http";
@@ -14,7 +13,6 @@ import { fileURLToPath } from "node:url";
 const webapp = path.dirname(fileURLToPath(import.meta.url));
 const MOUNTS = {
   "/app/": path.join(webapp, "frontend", "dist"),
-  "/chordbuilder/": path.join(webapp, "chords-frontend", "dist"),
   "/": path.join(webapp, "..", "site"), // last: it matches everything
 };
 const TYPES = {

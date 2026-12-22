@@ -16,7 +16,6 @@ PAGES = {  # address on the live site -> source
     "": "site/index.html",
     "chords.html": "site/chords.html",
     "app/": "webapp/frontend/index.html",
-    "chordbuilder/": "webapp/chords-frontend/index.html",
 }
 
 

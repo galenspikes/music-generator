@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # Music Generator — Copyright (c) 2026 Galen Spikes. MIT License.
-"""Every check CI runs, in parallel: ruff, the Python tests, both browser
-builds, then the browser tests. From anywhere in the repository:
+"""Every check CI runs, in parallel: ruff, the Python tests, the browser
+build, then the browser tests. From anywhere in the repository:
 
     venv/bin/python .claude/skills/test-everything/run.py [--no-browser]
 
@@ -22,7 +22,7 @@ from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[3]
 E2E = REPO / "webapp" / "e2e"
-APPS = ("frontend", "chords-frontend")
+APPS = ("frontend",)
 PYTEST_GROUPS = 3
 
 

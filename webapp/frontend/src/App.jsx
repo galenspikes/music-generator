@@ -35,7 +35,10 @@ export default function App() {
   // Grooves, drum letters (b → "Bass Drum 1") and instruments, from /api/vocab.
   const [vocab, setVocab] = useState(EMPTY_VOCAB);
   const [bootError, setBootError] = useState("");
-  const [tab, setTab] = useState("listen"); // listen | library | song | editor | docs
+  // "#chords" in the address (the home page's "Just chords", and where
+  // /chordbuilder/ leads) opens the chord editor, in build mode, once.
+  const chordsFirst = useRef(window.location.hash === "#chords");
+  const [tab, setTab] = useState(chordsFirst.current ? "editor" : "listen"); // listen | library | song | editor | docs
   // Generate & Play shows the Listen tab once the take is in, unless another
   // tab was opened meanwhile.
   const listenNext = useRef(false);
@@ -67,6 +70,10 @@ export default function App() {
     onDownload: generation.downloadMidi,
     onToggleHelp: () => setShowHelp((v) => !v),
   });
+
+  useEffect(() => {
+    if (chordsFirst.current) window.history.replaceState(null, "", window.location.pathname + window.location.search);
+  }, []);
 
   // Boot: the schema, vocab and library, then the user's home preset if they
   // have saved one. Otherwise it opens on the home sound.
@@ -164,6 +171,7 @@ export default function App() {
             vocab, preview,
             strike: (keys, count) => audition.play(strikeSpec(shownSpec, keys, count)),
             strikeError: audition.error,
+            buildFirst: () => { const first = chordsFirst.current; chordsFirst.current = false; return first; },
           }} />
       )}
 

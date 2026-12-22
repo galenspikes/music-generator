@@ -1,6 +1,7 @@
 // Music Generator — Copyright (c) 2026 Galen Spikes. MIT License.
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import "@shared/sound/song-player.js";
+import { onFont } from "@shared/sound/sound.js";
 import { postJson } from "@shared/backend.js";
 import { midiObjectUrl } from "../util.js";
 
@@ -15,12 +16,38 @@ export const strikeSpec = (spec, keys, count) => ({
 });
 
 /** Short takes to try something by ear, through a player of their own, leaving
- *  the main player's take alone. The last one asked for is the one that plays;
- *  `error` says why it didn't. */
+ *  the main player's take alone. The last one asked for is the one that plays.
+ *  That player is hidden, so `error` says why one didn't: the engine's error, or
+ *  sounds that didn't load (the next one tries them again). */
 export function useAudition() {
   const [error, setError] = useState("");
   const playerRef = useRef(null);
   const latest = useRef(0);
+  const font = useRef({});
+  const waiting = useRef(false); // asked to play and not started yet
+
+  useEffect(() => onFont((status) => {
+    font.current = status;
+    if (status.state === "failed" && waiting.current) {
+      waiting.current = false;
+      setError("The sounds didn't load. Check your connection and try again.");
+    }
+  }), []);
+
+  function player() {
+    if (!playerRef.current) {
+      const el = document.createElement("song-player");
+      el.hidden = true;
+      el.addEventListener("start", () => { waiting.current = false; });
+      el.addEventListener("error", () => {
+        waiting.current = false;
+        setError("That didn't play. Try again.");
+      });
+      document.body.append(el);
+      playerRef.current = el;
+    }
+    return playerRef.current;
+  }
 
   async function play(spec) {
     const asked = ++latest.current;
@@ -28,15 +55,13 @@ export function useAudition() {
     try {
       const data = await postJson("/api/generate", { spec });
       if (asked !== latest.current) return;
-      if (!playerRef.current) {
-        playerRef.current = document.createElement("song-player");
-        playerRef.current.hidden = true;
-        document.body.append(playerRef.current);
-      }
-      playerRef.current.src = midiObjectUrl(data.midi);
-      playerRef.current.startWhenReady();
+      const el = player();
+      el.src = midiObjectUrl(data.midi);
+      waiting.current = true;
+      el.startWhenReady();
+      if (font.current.state === "failed") el.start(); // asks for the sounds again
     } catch (e) {
-      if (asked === latest.current) setError(e.message);
+      if (asked === latest.current) setError(`That didn't play: ${e.message}`);
     }
   }
 

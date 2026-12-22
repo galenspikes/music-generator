@@ -324,7 +324,6 @@ def render_html(catalog: dict, *, full_document: bool) -> str:
       <ul class="chd-nav-links">
         <li><a href="index.html">Home</a></li>
         <li><a href="chords.html" aria-current="page">Chords</a></li>
-        <li><a href="https://galenspikes.github.io/music-generator/chordbuilder/">ChordBuilder</a></li>
         <li><a href="https://galenspikes.github.io/music-generator/docs/">Docs</a></li>
         <li><a href="https://github.com/galenspikes/music-generator">GitHub</a></li>
         <li><a class="chd-nav-cta" href="https://galenspikes.github.io/music-generator/app/">Player &rarr;</a></li>

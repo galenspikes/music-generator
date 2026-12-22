@@ -10,33 +10,29 @@ chord or percussion token, turn a knob, and hear it instantly.
   Generation happens in memory; the API returns MIDI plus structured stem info.
 - **`frontend/`** — React + Vite. The control surface is generated from the
   engine's own parameter schema, so it always reflects the full feature set.
-  `App.jsx` wires the hooks in `src/hooks/` (state) to one component per tab.
-- **`chords-frontend/`** — **ChordBuilder** (part of Capricorn), a
-  separate, standalone, installable (PWA) instrument focused purely on chord
-  progressions: a tap-driven builder (no typing tokens or numbers —
-  root/quality/inversion/bass are all popups and steppers), each chord
-  programmable with its own Strike/Sustain/Arpeggio/Loop playback behavior,
-  playback through `shared/sound/`, and a searchable, timestamped
-  saved-progression library. Shares the same backend but is its own Vite
-  project, served at `/chordbuilder/`.
+  `App.jsx` wires the hooks in `src/hooks/` (state) to one component per tab. The
+  harmony editor's build mode, chord cards to tap, is in `src/chords/`. It was
+  ChordBuilder, an app of its own until December 2026: its old address,
+  `/chordbuilder/`, is now `site/chordbuilder/`, which leads to it, and the
+  instrument copies the progressions people saved there into its Library
+  (`src/chordbuilderProgressions.js`).
 - **`shared/sound/`** — how every page makes sound: FluidSynth, the synth
   `music_generator.py --wav` renders with, in a Web Worker (`synth-worker.js`). `<song-player>` plays a
-  MIDI file through it. ChordBuilder writes what it plays as short MIDI takes, and the home page
-  imports the player by itself (`player.js`); both load everything from the instrument's
-  `sound/` folder, so build `frontend/` too. `settings.json` is how loud it plays and in what room, for
-  both. `build_sound.py` adds FluidSynth and the default SoundFont, MuseScore General, to a
+  MIDI file through it. The home page and the chord reference import the player by itself
+  (`player.js`), and load everything from the instrument's `sound/` folder, so build
+  `frontend/` too. `settings.json` is how loud it plays and in what room, everywhere. `build_sound.py` adds FluidSynth and the default SoundFont, MuseScore General, to a
   build; it downloads the SoundFont once into `SoundFonts/`, and fixes a fault in FluidSynth's
   browser version that made some instruments too loud.
   A take renders in a few seconds and plays from memory, so **⤓ WAV** is what you hear.
-- **`shared/`** — what both frontends use: `backend.js`, every call to `/api`, and
-  `chordTokens.js`, a chord chart as blocks to edit and back to text.
+- **`shared/`** — `backend.js`, every call to `/api`, and `chordTokens.js`, a chord
+  chart as blocks to edit and back to text.
 
 ## Run it
 
 There is one way to run it, the way the public site does. From the repo root,
-`./start-webapp` builds each app whose source has changed (about 2 seconds each) and
-serves both as GitHub Pages lays them out, on http://localhost:8753: the home page at
-`/`, the instrument at `/app/`, ChordBuilder at `/chordbuilder/`. `./stop-webapp` stops
+`./start-webapp` builds the instrument if its source has changed (about 2 seconds) and
+serves the site as GitHub Pages lays it out, on http://localhost:8753: the home page at
+`/`, the instrument at `/app/`. `./stop-webapp` stops
 it. After an edit, run `./start-webapp` again and reload the page. It needs Node and
 Python 3.
 
@@ -44,10 +40,9 @@ Python 3.
 
 ## The engine in the page
 
-`npm run build` (in either frontend) builds a fully static app into `dist/`: the
+`npm run build` in `frontend/` builds a fully static app into `dist/`: the
 engine runs in the page under [Pyodide](https://pyodide.org). GitHub Pages hosts it at
-`/music-generator/app/` and `/music-generator/chordbuilder/`
-(`.github/workflows/pages.yml`).
+`/music-generator/app/` (`.github/workflows/pages.yml`).
 
 How it works (`shared/browser-engine/`):
 
@@ -64,10 +59,9 @@ How it works (`shared/browser-engine/`):
   visit downloads about 15 MB, cached after that). The console logs how long
   each startup phase took (`[engine] ready …`).
 - User data (presets, saved songs) lives in the browser's IndexedDB, per
-  device, and every open tab of both apps shares it: the worker loads it before
+  device, and every open tab shares it: the worker loads it before
   each request, and stores it after the ones that save
-  (`inproc.saves_user_data`), under a lock the tabs share. ChordBuilder keeps
-  its progression library in local storage.
+  (`inproc.saves_user_data`), under a lock the tabs share.
   Export/Import moves settings between devices.
 - `smoke.mjs` runs the built bundle under Pyodide in Node; CI runs it on every
   PR (`browser-build` job).
@@ -76,8 +70,8 @@ How it works (`shared/browser-engine/`):
 
 The public site counts visits with [GoatCounter](https://www.goatcounter.com), at
 <https://capricorn.goatcounter.com>: the home page, the chord reference, the docs and
-both apps. In the apps it also counts that someone played, saved or downloaded a MIDI
-(ChordBuilder has no download), once each time the page is opened. `shared/visits.js` is
+the instrument. In the instrument it also counts that someone played, saved or downloaded
+a MIDI, once each time the page is opened. `shared/visits.js` is
 everything that's sent: the page, the action and the address of the page that linked here.
 GoatCounter works out the country and the browser from the request. Any other copy sends
 nothing, whatever its address.
@@ -87,31 +81,31 @@ To leave your own browser out, open
 
 ## Browser tests
 
-`e2e/` drives both browser builds in Chromium with
+`e2e/` drives the site and the instrument's build in Chromium with
 [Playwright](https://playwright.dev): the engine boots, a take generates and
 plays, every tab renders, a saved song loads (once), a song greys out the
-controls that don't apply to it, an out-of-range setting shows a warning, presets and
-ChordBuilder progressions survive a reload, and tabs open at the same time keep
+controls that don't apply to it, an out-of-range setting shows a warning, presets
+survive a reload, and tabs open at the same time keep
 each other's presets and songs. An imported settings file plays what's in it, and a
 preset or song opens the same whatever was open before. Edits to a song stay in the
 Song editor, which opens whatever song is loaded, and new takes are of the edited
-song. Saving never takes the place of something else without asking, and neither
-app drops unsaved work without asking, the instrument also when its page is closed or
+song. Saving never takes the place of something else without asking, and the
+instrument doesn't drop unsaved work without asking, also when its page is closed or
 reloaded. An emptied field goes back to its default, and
 a delete that fails says so. The drum grid shows the groove that plays, and a click on
 it changes one hit. On a phone no tab or section is wider than the screen. The
 home page's play buttons play one at a time, load the sounds at the first press, and say so
-if they don't load. All three pages download them once between them. On the public address the apps count the page and the action and
-nothing else, and on any other address nothing. ChordBuilder plays any group, stops when told
-to, and keeps how each chord plays. Any page or console error fails the test. CI
+if they don't load. The home page and the instrument download them once between them. On the public address the instrument counts the page and the action and
+nothing else, and on any other address nothing. The chord cards build groups, inversions
+and repeats, play as the patch voices them, and bring over what was saved in ChordBuilder
+once; `/chordbuilder/` leads to them, and an installed ChordBuilder removes itself. Any page or console error fails the test. CI
 runs it in the `browser-build` job; on failure the report and traces are
 uploaded as the `playwright-report` artifact.
 
 ```bash
 (cd frontend && npm run build)
-(cd chords-frontend && npm run build)
 cd e2e && npm ci && npx playwright install chromium
-npx playwright test          # serves the builds itself (../serve.mjs, port 4173)
+npx playwright test          # serves the build itself (../serve.mjs, port 4173)
 ```
 
 The frontend has no unit tests, so this suite is what guards UI refactors.

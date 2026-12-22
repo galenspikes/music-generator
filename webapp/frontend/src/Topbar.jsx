@@ -20,7 +20,6 @@ export default function Topbar({ bpm, onBpmChange, soundFont, onNewTake, status,
       <nav className="topnav">
         <a href="https://galenspikes.github.io/music-generator/" target="_blank" rel="noreferrer">Home</a>
         <a href="https://galenspikes.github.io/music-generator/chords.html" target="_blank" rel="noreferrer">Chords</a>
-        <a href="https://galenspikes.github.io/music-generator/chordbuilder/" target="_blank" rel="noreferrer">ChordBuilder</a>
         <a href="https://github.com/galenspikes/music-generator" target="_blank" rel="noreferrer">GitHub</a>
       </nav>
       <div className="transport">

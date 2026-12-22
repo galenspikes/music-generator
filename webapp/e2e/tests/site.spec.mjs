@@ -57,7 +57,7 @@ test.describe("home page", () => {
     await expect(page.locator("#sound-problem")).toBeHidden();
   });
 
-  test("the instrument and ChordBuilder don't download the sounds again", async ({ page }) => {
+  test("the instrument doesn't download the sounds again", async ({ page }) => {
     let asked = 0;
     await page.context().route(FONT, (route) => { asked += 1; return route.continue(); });
     await page.goto("/");
@@ -66,11 +66,9 @@ test.describe("home page", () => {
     await expect(first).toHaveAttribute("data-state", "playing", { timeout: 60_000 });
     await expect.poll(() => page.evaluate(async () => (await (await caches.open("soundfonts")).keys()).length)).toBe(1);
     await page.evaluate(() => localStorage.setItem("mg_seen_welcome", "1"));
-    for (const path of ["/app/", "/chordbuilder/"]) {
-      await bootApp(page, path);
-      await expect.poll(() => page.locator("song-player").first().evaluate(
-        (el) => !/loading|didn't/.test(el.querySelector(".say").textContent)), { timeout: 60_000 }).toBe(true);
-    }
+    await bootApp(page, "/app/");
+    await expect.poll(() => page.locator("song-player").first().evaluate(
+      (el) => !/loading|didn't/.test(el.querySelector(".say").textContent)), { timeout: 60_000 }).toBe(true);
     expect(asked).toBe(1);
   });
 });
