@@ -194,8 +194,8 @@ SETTINGS: tuple[Setting, ...] = (
             "instead: a new take every run.",
             Rack("Harmony")),
     Setting("full_progression", Flag(), False,
-            "Play the keys through once and stop, however many seconds that takes "
-            "(with random roots: one shuffled circle of fifths).",
+            "Play the keys through once and stop, however long that takes up to 600 "
+            "seconds (with random roots: one shuffled circle of fifths).",
             Rack("Harmony")),
     Setting("vamp", Text(), None,  # off the rack: shorthand for what it already shows
             "Hold a chord (or a short vamp) literally, e.g. --vamp C::maj7: the home "

@@ -168,6 +168,12 @@ def test_a_length_past_the_limit_is_moved_to_it(run, caplog):
     assert "WARNING: seconds: 700 is above the maximum, using 600." in caplog.text
 
 
+def test_a_full_progression_past_the_limit_is_cut_there(run, caplog):
+    # 200 whole-note chords at 60 bpm: one pass is 800 seconds.
+    run("--keys", "C::maj7*200", "--full-progression", "--chord-len", "w", "--bpm", "60")
+    assert "WARNING: seconds: 800 is above the maximum, using 600." in caplog.text
+
+
 # --- a misspelling is one line that suggests the nearest ----------------------------
 
 @pytest.mark.parametrize("argv, message", [

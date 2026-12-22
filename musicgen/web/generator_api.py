@@ -39,7 +39,7 @@ from musicgen.web.param_schema import namespace_from_spec, song_values
 from musicgen.params import (
     apply_arg_normalization, apply_vamp, song_overrides_from_args)
 from musicgen.percussion.drum_map import load_drum_map_from
-from musicgen.settings import MAX_SECONDS, clamp_settings, idle_settings
+from musicgen.settings import clamp_settings, idle_settings
 from musicgen.song_schema import check_song
 from musicgen.web.storage import StorageError, song_file
 from musicgen.web.results import (
@@ -177,7 +177,7 @@ def _generate_impl(spec: dict) -> GenerationResult:
         mode = "random-roots"
     else:
         mode = "progression"
-    piece = groove_spec(args, rng=rng, max_seconds=MAX_SECONDS)
+    piece = groove_spec(args, rng=rng)
     return _render(piece, mode, warnings, rng, drum_map)
 
 
