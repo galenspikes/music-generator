@@ -197,9 +197,16 @@ def _normalize_key_token(base_token: str) -> str:
 CIRCLE_OF_FIFTHS = ("C", "G", "D", "A", "E", "B", "Gb", "Db", "Ab", "Eb", "Bb", "F")
 
 
+# The most chords one chart takes. A longer one is an error, not an allocation.
+MAX_CHORDS = 9999
+
+
 def _emit_key_token(tok: str, out: list[str]) -> None:
     """Expand one comma token (with optional ``*N``) into normalized keys."""
     base_token, count = parse_repetition_token(tok)
+    if len(out) + count > MAX_CHORDS:
+        raise InvalidRepetitionError(
+            f"'{tok}' takes a chart past {MAX_CHORDS} chords, the most one can have.")
     out.extend([_normalize_key_token(base_token)] * count)
 
 

@@ -182,6 +182,12 @@ def test_key_roots_rejects_bad_keys(keys, error, match):
         key_roots(keys)
 
 
+@pytest.mark.parametrize("keys", ["C*10000000", "[C,G]*6000"])
+def test_a_chart_past_the_most_chords_a_piece_takes_is_an_error(keys):
+    with pytest.raises(InvalidRepetitionError, match="9999 chords"):
+        key_roots(keys)
+
+
 @pytest.mark.parametrize("keys", [None, ""])
 def test_without_keys_the_chart_is_the_circle_of_fifths(keys):
     assert key_roots(keys) == CIRCLE

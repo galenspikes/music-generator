@@ -117,6 +117,8 @@ low tom, and pedal hat. `qc[to0.03]` — a quarter snare laid back slightly.
 
 - **`token*N`** — repeat a token N times: `C::maj*4`, `Am*3`.
 - **`[a,b,c]*N`** — repeat a whole group N times: `[C,G]*2` → `C,G,C,G`.
+- A chart takes at most **9999 chords**: a `*N` (or a chain) that would go past that is an error, not a
+  long wait. `C*10000000` is refused.
   Inner tokens may carry their own `*N`: `[A:1:maj*2,B::min]*3`.
 
 These let you write long charts compactly, e.g. a 32-bar pedal section as

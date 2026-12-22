@@ -18,9 +18,8 @@ below marked *(rebuild X)* are closed by that rebuild, not fixed on their own.
    - The instrument never mentions home: Reset loads it and doesn't say so, and "+ New" has
      drums. Feels, generated hooks, fills between sections and the mix can't be set in it.
    - The docs still look like a different product.
-3. **A huge length takes all the memory.** `--seconds inf` never ends and had used
-   2.6 GB in under a minute; `1e9` fills 1.5 GB in ten seconds. `C::maj7*1000000000`, or `repeat: 1000000000` in a song, does
-   the same, in the web app's engine too. Its 600-second limit doesn't catch them.
+3. *(rebuild A)* **Small, command line:** `--full-progression` isn't cut at 600 seconds there, as it
+   is in the web app (`groove_spec`'s `max_seconds`), so the same chart can be longer from the CLI.
 4. *(rebuild D)* **Small, web app:** the strip of bars above the piano roll has a fixed width, so on a wide
    screen it ends halfway and the music looks shorter than it is. Under the roll, a song's
    lead is called "ch4" (open Leaving Home).

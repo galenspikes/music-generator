@@ -310,12 +310,16 @@ _mix = _group(dict.fromkeys(MIX_CONTROLS, _number(0, 127)))
 # These apply to the whole song, so only its ``defaults`` can set them.
 SONG_WIDE: dict[str, Check] = {"pan_spread": _SHARED.pop("pan_spread")}
 
+# The most bars a section can run, or the most times it repeats. Past it, the
+# engine would build every bar in memory; the number is a safety limit.
+MAX_BARS = 9999
+
 # What a section (or a block, or one form entry's overrides) can set.
 SECTION: dict[str, Check] = {
     "name": _label,
     "keys": _or_none(_text),  # build_spec says which section is missing its chords
-    "bars": _or_none(_number(0.25)),
-    "repeat": _or_none(_number(0.25)),
+    "bars": _or_none(_number(0.25, MAX_BARS)),
+    "repeat": _or_none(_number(0.25, MAX_BARS)),
     **{name: _group(check) if isinstance(check, dict) else check
        for name, check in _SHARED.items()},
     "perc": _or_none(_group(_SHARED["perc"])),

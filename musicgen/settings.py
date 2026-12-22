@@ -174,6 +174,9 @@ def _share_knob(panel: str) -> Rack:
     return Rack(panel, low=0, high=1, step=0.01)
 
 
+# The longest `seconds` anyone can ask for: a longer one is moved here with a warning.
+MAX_SECONDS = 600.0
+
 SETTINGS: tuple[Setting, ...] = (
     Setting("song", Text(), None,
             "Path to a song file (YAML): an arrangement of sections. Flags for "
@@ -349,10 +352,10 @@ SETTINGS: tuple[Setting, ...] = (
             needs=(_CHORD_FILLS,)),
 
     # --- the run ---
-    Setting("seconds", Number(1.0), 60.0,
+    Setting("seconds", Number(1.0, MAX_SECONDS), 60.0,
             "How long the piece runs, in seconds. Songs use their own section "
             "lengths instead.",
-            Rack("Engine", "slider", low=4, high=600, step=2)),
+            Rack("Engine", "slider", low=4, high=MAX_SECONDS, step=2)),
     Setting("out", Text(), "out",
             "Name for the output: files go to output/midi/NAME/, one per take, named "
             "with the time it was made."),

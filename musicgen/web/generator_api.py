@@ -39,7 +39,7 @@ from musicgen.web.param_schema import namespace_from_spec, song_values
 from musicgen.params import (
     apply_arg_normalization, apply_vamp, song_overrides_from_args)
 from musicgen.percussion.drum_map import load_drum_map_from
-from musicgen.settings import clamp_settings, idle_settings
+from musicgen.settings import MAX_SECONDS, clamp_settings, idle_settings
 from musicgen.song_schema import check_song
 from musicgen.web.storage import StorageError, song_file
 from musicgen.web.results import (
@@ -106,11 +106,6 @@ def generate(spec: dict) -> GenerationResult:
     _LOG.info("generation ok spec=%s mode=%s duration=%.2fs",
               _spec_hash(spec), result.mode, result.duration_seconds)
     return result
-
-
-# The longest piece the web app renders (the rack's dial stops here too). The
-# CLI has no limit: it drives the engine directly.
-_MAX_SECONDS = 600.0
 
 
 def _song_text(ref: str) -> str:
@@ -182,7 +177,7 @@ def _generate_impl(spec: dict) -> GenerationResult:
         mode = "random-roots"
     else:
         mode = "progression"
-    piece = groove_spec(args, rng=rng, max_seconds=_MAX_SECONDS)
+    piece = groove_spec(args, rng=rng, max_seconds=MAX_SECONDS)
     return _render(piece, mode, warnings, rng, drum_map)
 
 
