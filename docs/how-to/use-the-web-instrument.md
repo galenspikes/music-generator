@@ -20,6 +20,9 @@ Across the top: **Listen · Library · Editor · Docs.**
 - **Listen** — the player, a piano-roll of what's playing, and quick chord presets.
   This is where you *hear* the current patch.
 - **Library** — **your saved songs and presets**. Clicking one loads it and jumps back to Listen.
+  Progressions you saved in ChordBuilder in the same browser are here too, as presets: the
+  instrument copies each one once, with its chords, tempo and title, and its tags in the
+  description. ChordBuilder keeps its own copies.
 - **Editor** — every control, grouped into modules (Harmony, Voicing, Bass,
   Percussion, …). This is where you *shape* the sound.
 - **Docs** — this documentation, in-app.

@@ -568,6 +568,42 @@ test.describe("web instrument", () => {
     await expect(keys.locator(".harm-err")).toHaveCount(0);
   });
 
+  test("progressions saved in ChordBuilder come into the library once", async ({ page }) => {
+    await bootWith(page, { songs: {}, presets: { mine: { title: "Night Drive", spec: { keys: "E::min7" } } } });
+    await page.evaluate(() => localStorage.setItem("chords_library_v1", JSON.stringify([
+      { name: "night-drive", title: "Night Drive", tags: ["slow", "dark"], keys: "A::min9, F::maj7",
+        modes: ["sustain", "arpeggio"], tempo: 84, saved: "2026-11-02T10:00:00Z" },
+      { name: "vamp", title: "Vamp", tags: [], keys: "D::min7*2, [G::7, C::maj7]*1", modes: [], tempo: null },
+    ])));
+    await bootApp(page, "/app/");
+    await expect(page.getByText("2 progressions saved in ChordBuilder are in your Library now.")).toBeVisible();
+
+    await page.locator(".tabbar .tab", { hasText: "Library" }).click();
+    const row = (title) => page.locator(".lib-row", { has: page.getByText(title, { exact: true }) });
+    await expect(row("Night Drive")).toHaveCount(1); // the preset that had the title first, untouched
+    await expect(row("Night Drive (ChordBuilder)")).toContainText("From ChordBuilder. Tags: slow, dark.");
+    await expect(row("Vamp")).toHaveCount(1);
+
+    // A copy plays its chords at its tempo, and the rest at home.
+    await row("Night Drive (ChordBuilder)").click();
+    const spec = () => page.evaluate(async () => {
+      const presets = (await (await fetch("/api/presets")).json()).presets;
+      const name = presets.find((p) => p.title === "Night Drive (ChordBuilder)").name;
+      return (await (await fetch(`/api/presets/${name}`)).json()).spec;
+    });
+    expect(await spec()).toEqual({ keys: "A::min9, F::maj7", bpm: 84 });
+    await page.locator(".tabbar .tab", { hasText: "Editor" }).click();
+    await expect(page.locator(".param", { has: page.getByText("keys", { exact: true }) }).locator("textarea"))
+      .toHaveValue("A::min9, F::maj7");
+
+    // Once: opening again copies nothing, and ChordBuilder's own list is as it was.
+    await bootApp(page, "/app/");
+    await page.locator(".tabbar .tab", { hasText: "Library" }).click();
+    await expect(row("Vamp")).toHaveCount(1);
+    await expect(page.getByText(/saved in ChordBuilder/)).toHaveCount(0);
+    expect(await page.evaluate(() => JSON.parse(localStorage.getItem("chords_library_v1")).length)).toBe(2);
+  });
+
   test("a delete or a new home that fails says so", async ({ page }) => {
     await bootWith(page, { songs: {}, presets: { mine: { title: "Mine", spec: { keys: "C::maj7" } } } });
     await openTab(page, "Library");
