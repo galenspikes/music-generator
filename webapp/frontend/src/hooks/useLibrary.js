@@ -1,6 +1,6 @@
 // Music Generator — Copyright (c) 2026 Galen Spikes. MIT License.
 import { useState } from "react";
-import { listPresets, listSongs } from "../backend.js";
+import { listPresets, listSongs } from "@shared/backend.js";
 
 /** What the Library tab lists: songs (built-in and the user's) and presets. */
 export function useLibrary() {

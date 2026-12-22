@@ -3,7 +3,7 @@
 // delete. Renaming is saving the open progression under a new title. Loading
 // over unsaved work (`unsaved`) asks first.
 import React, { useEffect, useMemo, useState } from "react";
-import { parseKeys } from "@shared/api.js";
+import { parseKeys } from "@shared/backend.js";
 import { listProgressions, deleteProgression } from "./progressionStore.js";
 import { segmentLabels } from "./segmentLabels.js";
 

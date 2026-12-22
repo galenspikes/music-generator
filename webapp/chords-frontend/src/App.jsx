@@ -9,11 +9,11 @@ import Library from "./Library.jsx";
 import SaveDialog from "./SaveDialog.jsx";
 import Monitor from "./Monitor.jsx";
 import ChartStrip from "./ChartStrip.jsx";
-import { fetchRecipes } from "@shared/api.js";
+import { fetchRecipes } from "@shared/backend.js";
 import { TELL_ME_URL, WHAT_IS_COUNTED, count } from "@shared/visits.js";
 import { saveProgression, listProgressions, nameExists } from "./progressionStore.js";
 import { INSTRUMENTS } from "./audio.js";
-import { blocksToKeys, blocksToModes, toBlocks } from "./tokenFormat.js";
+import { blocksToModes, sentKeys, toBlocks } from "./tokenFormat.js";
 
 const EMPTY_STATUS = {
   playing: false,
@@ -82,7 +82,7 @@ function remember(key, value) {
 // doesn't look like changing it.
 function chordsIn(progression) {
   const blocks = toBlocks(progression.keys, progression.modes);
-  return { keys: blocksToKeys(blocks), modes: blocksToModes(blocks) };
+  return { keys: sentKeys(blocks), modes: blocksToModes(blocks) };
 }
 
 const sameList = (a, b) => JSON.stringify(a) === JSON.stringify(b);

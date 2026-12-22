@@ -16,7 +16,7 @@ import TabBar from "./TabBar.jsx";
 import Topbar from "./Topbar.jsx";
 import { ToastStack, useToasts } from "./Toast.jsx";
 import { SavePresetDialog, ShortcutsDialog, WelcomeDialog } from "./dialogs.jsx";
-import { getJson } from "./backend.js";
+import { fetchVocab, getJson } from "@shared/backend.js";
 import { useAudioUnlock } from "./hooks/useAudioUnlock.js";
 import { useGeneration } from "./hooks/useGeneration.js";
 import { useInstrumentPreview } from "./hooks/useInstrumentPreview.js";
@@ -71,7 +71,7 @@ export default function App() {
   useEffect(() => {
     Promise.all([
       getJson("/api/schema"),
-      getJson("/api/vocab").catch(() => ({})),
+      fetchVocab().catch(() => ({})),
       getJson("/api/songs").catch(() => ({ songs: [] })),
       getJson("/api/presets").catch(() => ({ presets: [] })),
     ])

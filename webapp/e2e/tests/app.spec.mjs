@@ -494,6 +494,19 @@ test.describe("web instrument", () => {
     await expect(keys.locator("textarea")).toHaveValue("C::maj/G, F");
   });
 
+  test("the chord editor: a group stays as its text in build mode", async ({ page }) => {
+    await bootApp(page, "/app/");
+    await page.getByRole("button", { name: "+ New" }).click();
+    const keys = field(page, "keys");
+    await keys.locator("textarea").fill("[A, G]*2, C");
+    await keys.getByRole("button", { name: "build" }).click();
+    const block = (n) => keys.locator(".cblock").nth(n);
+    await expect(block(0).locator("input")).toHaveValue("[A, G]*2");
+    await block(1).locator(".rec").selectOption("maj7");
+    await keys.getByRole("button", { name: "code" }).click();
+    await expect(keys.locator("textarea")).toHaveValue("[A, G]*2, C::maj7");
+  });
+
   test("a delete or a new home that fails says so", async ({ page }) => {
     await bootWith(page, { songs: {}, presets: { mine: { title: "Mine", spec: { keys: "C::maj7" } } } });
     await openTab(page, "Library");

@@ -10,8 +10,7 @@ chord or percussion token, turn a knob, and hear it instantly.
   Generation happens in memory; the API returns MIDI plus structured stem info.
 - **`frontend/`** — React + Vite. The control surface is generated from the
   engine's own parameter schema, so it always reflects the full feature set.
-  `App.jsx` wires the hooks in `src/hooks/` (state) to one component per tab;
-  `backend.js` holds the calls to `/api`.
+  `App.jsx` wires the hooks in `src/hooks/` (state) to one component per tab.
 - **`chords-frontend/`** — **ChordBuilder** (part of Capricorn), a
   separate, standalone, installable (PWA) instrument focused purely on chord
   progressions: a tap-driven builder (no typing tokens or numbers —
@@ -29,9 +28,8 @@ chord or percussion token, turn a knob, and hear it instantly.
   build; it downloads the SoundFont once into `SoundFonts/`, and fixes a fault in FluidSynth's
   browser version that made some instruments too loud.
   A take renders in a few seconds and plays from memory, so **⤓ WAV** is what you hear.
-- **`shared/`** — a few fetch wrappers over the API, used by both frontends
-  (`frontend/` and `chords-frontend/`) so the token/recipe contract lives in
-  one place.
+- **`shared/`** — what both frontends use: `backend.js`, every call to `/api`, and
+  `chordTokens.js`, a chord chart as blocks to edit and back to text.
 
 ## Run it
 

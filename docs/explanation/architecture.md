@@ -146,8 +146,9 @@ Run each from the repository root as a module (`python -m tools.<name>`).
   `useInstrumentPreview` and the shortcut/welcome hooks. Each tab is its own
   component (`ListenDeck`, `LibraryPage`, `EditorRack` → `Param`,
   `SongEditor`, `Docs`), and the token editors are `HarmonyEditor.jsx`,
-  `PercEditor.jsx` and `controls.jsx`. `backend.js` holds the calls to
-  `/api`.
+  `PercEditor.jsx` and `controls.jsx`. Both web apps call `/api` through
+  `webapp/shared/backend.js` and read and write chord charts through
+  `webapp/shared/chordTokens.js`.
 - **`webapp/shared/browser-engine/`** — the engine in the page: a Web Worker runs
   the engine and `app.py` under Pyodide, and the page's `fetch("/api/...")`
   calls are routed to it. There is no server. `engine.zip` holds `musicgen/`, the

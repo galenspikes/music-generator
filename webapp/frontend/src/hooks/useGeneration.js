@@ -1,7 +1,7 @@
 // Music Generator — Copyright (c) 2026 Galen Spikes. MIT License.
 import { useEffect, useRef, useState } from "react";
 import { count } from "@shared/visits.js";
-import { postJson } from "../backend.js";
+import { postJson } from "@shared/backend.js";
 import { downloadAs, friendlyError, midiObjectUrl } from "../util.js";
 
 /** Rendering takes and loading them into the player.

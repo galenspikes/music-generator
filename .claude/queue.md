@@ -5,7 +5,7 @@ its own item and adds what it finds. Everything listed was reproduced unless it 
 
 **Rebuilds come first** (`docs/design-notes/foundations-survey.md`): the command line (done), one
 way to run the web app (done), ChordBuilder on the shared foundations (plan:
-`docs/design-notes/chordbuilder-in-the-instrument-plan.md`, waiting for approval), the instrument's June parts
+`docs/design-notes/chordbuilder-in-the-instrument-plan.md`, approved, part 1 in review), the instrument's June parts
 and one look, then the docs. Each needs its own short plan, approved before code. Items
 below marked *(rebuild X)* are closed by that rebuild, not fixed on their own.
 
@@ -36,6 +36,11 @@ Don't start these, and don't bring them up as the next step.
 - **FastAPI in the page,** kept by rebuild B: it adds 2.3 MB to the first download and
   about 1 s of the 3.3 to 3.9 s before the engine is ready (`one-way-to-run-plan.md`).
   Replace it with a table of functions?
+- **A bare "Am" in an editor becomes a fixed A minor.** The engine reads `Am` as a bare
+  `A` (it drops the `m`, and the chords setting picks the quality), but both editors
+  read it as `A::min`, so opening build mode and touching anything writes `A::min` and
+  the chord stops following the chords setting. Which should `Am` mean? It changes how
+  existing charts sound.
 - Parts that respond to each other, and a model of tonal distance
 - Lead-sheet import, shelved in `beta/leadsheet/`. It needs a plan first; the questions to
   settle are in its README.

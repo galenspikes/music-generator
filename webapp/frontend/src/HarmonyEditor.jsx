@@ -2,66 +2,14 @@
 // https://github.com/galenspikes/music-generator
 import React, { useEffect, useRef, useState } from "react";
 
-import { parseKeys } from "@shared/api.js";
+import { fetchVocab, parseKeys } from "@shared/backend.js";
+import { BARE, ROOTS, blocksToKeys, parseToken, splitTopLevel } from "@shared/chordTokens.js";
 
-const ROOTS = ["C", "Db", "D", "Eb", "E", "F", "Gb", "G", "Ab", "A", "Bb", "B"];
-const BARE = "(bare)";
-
-/* ---- token <-> structured block (client-side, with a raw fallback) ---- */
-
-function splitTopLevel(s) {
-  const out = [];
-  let depth = 0, cur = "";
-  for (const ch of s) {
-    if (ch === "[") { depth++; cur += ch; }
-    else if (ch === "]") { depth--; cur += ch; }
-    else if (ch === "," && depth === 0) { out.push(cur.trim()); cur = ""; }
-    else cur += ch;
-  }
-  if (cur.trim()) out.push(cur.trim());
-  return out;
-}
-
-function parseToken(raw) {
-  let s = raw.trim();
-  if (s.includes("[") || s === "") return { kind: "raw", text: raw };
-  let rep = 1;
-  const star = s.lastIndexOf("*");
-  if (star !== -1) {
-    const n = parseInt(s.slice(star + 1), 10);
-    if (!isNaN(n)) { rep = n; s = s.slice(0, star); }
-  }
-  let bass = null;
-  const slash = s.indexOf("/");
-  if (slash !== -1) { bass = s.slice(slash + 1).trim(); s = s.slice(0, slash); }
-  const seg = s.split(":");
-  const rootRaw = (seg[0] || "").trim();
-  const m = rootRaw.match(/^([A-Ga-g][#b]?)(m|min)?$/);
-  if (!m) return { kind: "raw", text: raw };
-  const root = m[1][0].toUpperCase() + (m[1][1] || "");
-  const inv = (seg[1] || "").trim();
-  const recipe = (seg[2] || "").trim();
-  return {
-    kind: "chord", root,
-    recipe: recipe || (m[2] ? "min" : seg.length > 1 ? "maj" : BARE),
-    inv: inv === "" ? "" : inv,
-    bass: bass || "",
-    rep,
-  };
-}
-
-function serializeToken(b) {
-  if (b.kind === "raw") return b.text;
-  // A bare root can't have an inversion or a bass note: those need the colons,
-  // which make it a chord with a quality, a plain triad.
-  const bare = b.recipe === BARE && b.inv === "" && !b.bass;
-  let s = bare ? b.root : `${b.root}:${b.inv}:${b.recipe === BARE ? "maj" : b.recipe}`;
-  if (b.bass) s += `/${b.bass}`;
-  if (b.rep && b.rep > 1) s += `*${b.rep}`;
-  return s;
-}
-
-const blocksToKeys = (blocks) => blocks.map(serializeToken).join(", ");
+// Build mode edits chords one at a time; a [ ]*N group stays as its text.
+const toBlock = (text) => {
+  const b = parseToken(text);
+  return b.kind === "group" ? { kind: "raw", text: b.text, id: b.id } : b;
+};
 
 const notesTitle = (c) =>
   c.notes && c.notes.length ? `${c.label}: ${c.notes.join(" ")}` : `${c.label} (quality from families)`;
@@ -80,7 +28,7 @@ export default function HarmonyEditor({ value, onChange }) {
   const commitKeys = () => { if (draft !== (value || "")) onChange(draft); };
 
   useEffect(() => {
-    fetch("/api/vocab").then((r) => r.json()).then((d) => setRecipes(d.recipes || [])).catch(() => {});
+    fetchVocab().then((d) => setRecipes(d.recipes || [])).catch(() => {});
   }, []);
 
   // Live parse for the chip strip + inline error (on the uncommitted draft).
@@ -92,7 +40,7 @@ export default function HarmonyEditor({ value, onChange }) {
     return () => clearTimeout(debounce.current);
   }, [draft]);
 
-  const blocks = mode === "build" ? splitTopLevel(value || "").map(parseToken) : [];
+  const blocks = mode === "build" ? splitTopLevel(value || "").map(toBlock) : [];
   const setBlocks = (next) => onChange(blocksToKeys(next));
   const editBlock = (i, patch) =>
     setBlocks(blocks.map((b, j) => (j === i ? { ...b, ...patch } : b)));
