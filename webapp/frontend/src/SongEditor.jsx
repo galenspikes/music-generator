@@ -156,7 +156,7 @@ export default function SongEditor({ draft, source, onOpen, onEdit, instruments,
 
             <label className="song-field">
               <span>chords</span>
-              <textarea className="mono" rows={2} value={sec.keys || ""} placeholder="C::maj7, A::min7, D::min7, G::7"
+              <textarea className="mono" rows={2} value={sec.keys || ""} placeholder="C::maj7, A::min9, D::min7, G::13"
                 onChange={(e) => setSection(i, { keys: e.target.value })} />
             </label>
             <label className="song-field">
