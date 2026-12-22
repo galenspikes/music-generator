@@ -124,6 +124,7 @@ nav:
       - design-notes/index.md
       - Foundations survey: design-notes/foundations-survey.md
       - "Rebuild B: one way to run": design-notes/one-way-to-run-plan.md
+      - "Rebuild C: ChordBuilder in the instrument": design-notes/chordbuilder-in-the-instrument-plan.md
       - Roadmap (Phase 2): design-notes/roadmap-phase2.md
       - Arrangement plan: design-notes/arrangement-plan.md
       - Melody primitive plan: design-notes/melody-primitive-plan.md

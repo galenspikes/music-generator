@@ -12,6 +12,8 @@ plan here as a record.*
   of work; start here.**
 - **[one-way-to-run-plan.md](one-way-to-run-plan.md)**: rebuild B, `./start-webapp` serving
   the browser build and the server mode gone. Done; kept as the record.
+- **[chordbuilder-in-the-instrument-plan.md](chordbuilder-in-the-instrument-plan.md)**: rebuild C,
+  ChordBuilder's tap cards becoming the instrument's chord editor. Waiting for approval.
 - **[ui-ux-roadmap.md](ui-ux-roadmap.md)** — the active UI/UX roadmap for the
   webapp instrument (presets, control-surface presentation, sound/instrument
   switching). **Start here for anything UI-facing.**
