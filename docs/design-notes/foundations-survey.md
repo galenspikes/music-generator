@@ -79,7 +79,10 @@ The rebuild: ChordBuilder becomes the instrument's chord editor. Its tap cards r
 `HarmonyEditor.jsx`, the chords you tap are the instrument's, and its grammar, notes,
 store and look are the instrument's; `/chordbuilder/` leads there.
 
-**D. The instrument's June parts.** The instrument was split into hooks and components on
+**D. The instrument's June parts.** *Planned:
+[instrument-june-parts-plan.md](instrument-june-parts-plan.md), waiting for approval. Since
+this was written, the instrument opens at home (#100) and C replaced `HarmonyEditor.jsx`'s
+parser.* The instrument was split into hooks and components on
 Dec 5; what's left from June is `HarmonyEditor.jsx` (a JavaScript chord parser),
 `PercEditor.jsx`, `controls.jsx` and the stylesheet. `App.jsx` has had 41 commits. The
 first load isn't the home: `usePatch.js` starts on a four-chord groove with drums
