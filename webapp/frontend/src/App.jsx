@@ -19,7 +19,7 @@ import { SavePresetDialog, ShortcutsDialog, WelcomeDialog } from "./dialogs.jsx"
 import { fetchVocab, getJson } from "@shared/backend.js";
 import { useAudioUnlock } from "./hooks/useAudioUnlock.js";
 import { useGeneration } from "./hooks/useGeneration.js";
-import { useInstrumentPreview } from "./hooks/useInstrumentPreview.js";
+import { strikeSpec, useAudition, useInstrumentPreview } from "./hooks/useAudition.js";
 import { useKeyboardShortcuts } from "./hooks/useKeyboardShortcuts.js";
 import { useLibrary } from "./hooks/useLibrary.js";
 import { usePatch } from "./hooks/usePatch.js";
@@ -54,6 +54,7 @@ export default function App() {
   const patch = usePatch({ library, pushToast, showTab: openTab });
   const generation = useGeneration(pushToast);
   const preview = useInstrumentPreview();
+  const audition = useAudition();
   const soundFont = useSoundFont(pushToast);
   const welcome = useWelcome();
   const { spec } = patch;
@@ -146,7 +147,11 @@ export default function App() {
 
       {tab === "editor" && (
         <EditorRack params={params} spec={shownSpec} isSong={isSong} setField={patch.setField}
-          view={rackView} onViewChange={setRackView} ctx={{ vocab, preview }} />
+          view={rackView} onViewChange={setRackView} ctx={{
+            vocab, preview,
+            strike: (keys, count) => audition.play(strikeSpec(shownSpec, keys, count)),
+            strikeError: audition.error,
+          }} />
       )}
 
       {tab === "song" && (

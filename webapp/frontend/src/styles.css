@@ -843,14 +843,6 @@ song-player .say:empty { display: none; }
 .cchip.group .grp-ch + .grp-ch { border-left: 1px solid color-mix(in srgb, var(--accent) 30%, transparent); }
 
 .harm-build { display: flex; flex-direction: column; gap: 6px; }
-.cblock { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; background: var(--slot); border: 1px solid var(--line-hi); border-radius: 8px; padding: 5px 6px; }
-.cblock select, .cblock input { font-family: var(--mono); font-size: 12px; background: #0a0c12; border: 1px solid var(--line); color: var(--text); border-radius: 6px; padding: 5px 6px; min-width: 0; transition: border-color 0.12s, box-shadow 0.12s; }
-.cblock select.rec { flex: 1 1 90px; }
-.cblock .inv { width: 42px; }
-.cblock .bass { width: 62px; }
-.cblock .rep { width: 46px; }
-.cblock.raw input { flex: 1; }
-.cblock select:focus, .cblock input:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 2px rgba(255, 180, 77, 0.15); }
 .cx { border: none; background: transparent; color: var(--muted); cursor: pointer; font-size: 15px; line-height: 1; padding: 0 4px; }
 .cx:hover { color: #ff8f8f; }
 .cadd { align-self: flex-start; font-family: var(--mono); font-size: 12px; color: var(--accent); background: transparent; border: 1px dashed color-mix(in srgb, var(--accent) 45%, var(--line-hi)); border-radius: 8px; padding: 6px 12px; cursor: pointer; }
@@ -1206,26 +1198,16 @@ kbd {
   .perc-legend { gap: 6px 12px; }
   .perc-legend-item { font-size: 12px; }
 
-  /* ---- harmony build mode: vertical chord blocks on mobile ---- */
-  .cblock {
-    flex-direction: column;
-    align-items: stretch;
-    gap: 8px;
-  }
-  .cblock select, .cblock input {
-    width: 100%;
-    font-size: 16px;
-    padding: 10px 8px;
-  }
-  .cblock select.rec { flex: none; }
-  .cblock .inv, .cblock .bass, .cblock .rep { width: 100%; }
-  .cblock.raw input { width: 100%; }
+  /* ---- harmony build mode: bigger targets on touch ---- */
+  .cc-chip, .cc-pill, .cc-mini, .cc-strike { min-height: 36px; }
+  .cc-mini, .cc-strike { min-width: 36px; }
+  .cc-grid { grid-template-columns: repeat(4, 1fr); }
   .tabbar { gap: 5px; }
   .tab { padding: 13px 2px; font-size: 10.5px; }
 
   /* ---- 16px inputs: stops iOS Safari auto-zoom on focus ---- */
   .intfield, .dropdown, .textfield, .textfield.mono, .harm-text, .perc-text,
-  .taglist > input, .cblock input, .cblock select,
+  .taglist > input, .cc-raw input, .cc-search,
   .modal-field input, .modal-field textarea { font-size: 16px; }
 
   /* ---- tap-to-reveal help (hover doesn't exist on touch) ---- */
@@ -1326,10 +1308,54 @@ kbd {
 }
 .song-add:hover { border-color: var(--accent); color: var(--accent); }
 
-/* ---- harmony build-mode: repeat field + hint ---- */
-.cblock .rep-wrap { display: inline-flex; align-items: center; gap: 3px; }
-.cblock .rep-x { color: var(--muted); font-family: var(--mono); font-size: 12px; }
-.cblock .rep { width: 38px; text-align: center; }
+/* ---- harmony build mode: chord cards (webapp/frontend/src/chords/) ---- */
+.cc-card { display: flex; flex-direction: column; gap: 6px; background: var(--slot); border: 1px solid var(--line-hi); border-radius: 8px; padding: 6px 7px; }
+.cc-raw { flex-direction: row; align-items: center; }
+.cc-raw input { flex: 1; min-width: 0; font-family: var(--mono); font-size: 12px; background: #0a0c12; border: 1px solid var(--line); color: var(--text); border-radius: 6px; padding: 5px 6px; }
+.cc-raw input:focus, .cc-search:focus { outline: none; border-color: var(--accent); }
+.cc-group { border-color: color-mix(in srgb, var(--accent) 45%, var(--line-hi)); background: color-mix(in srgb, var(--accent) 6%, var(--slot)); }
+.cc-inner { display: flex; flex-direction: column; gap: 5px; padding-left: 10px; border-left: 2px solid color-mix(in srgb, var(--accent) 35%, transparent); }
+.cc-top { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.cc-label { flex: 1; font-family: var(--mono); font-size: 12.5px; font-weight: 600; color: var(--text); }
+.cc-fields { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; }
+.cc-arrange, .cc-actions { display: inline-flex; align-items: center; gap: 4px; }
+.cc-actions { gap: 6px; flex-wrap: wrap; }
+.cc-strike, .cc-mini, .cc-chip, .cc-pill {
+  font-family: var(--mono); font-size: 11.5px; color: var(--text); cursor: pointer;
+  background: linear-gradient(180deg, var(--metal), var(--metal-lo)); border: 1px solid var(--edge);
+  box-shadow: inset 0 1px 0 var(--bevel); border-radius: 6px; padding: 4px 8px;
+}
+.cc-strike { color: var(--accent); font-size: 13px; padding: 3px 9px; }
+.cc-mini { padding: 3px 7px; }
+.cc-strike:hover:not(:disabled), .cc-mini:hover:not(:disabled), .cc-chip:hover, .cc-pill:hover { border-color: var(--accent); }
+.cc-strike:disabled, .cc-mini:disabled, .cadd:disabled { opacity: 0.4; cursor: default; }
+.cc-remove:hover:not(:disabled) { color: #ff8f8f; }
+.cc-lock[aria-pressed="true"] { border-color: var(--accent); }
+.cc-chip { display: inline-flex; align-items: baseline; gap: 6px; }
+.cc-chip-label { font-family: var(--mono); font-size: 9.5px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--engrave-dim); }
+.cc-chip-value { font-weight: 600; }
+.cc-recipe .cc-chip-value { color: color-mix(in srgb, var(--accent) 80%, #fff); }
+.cc-inv, .cc-stepper { display: inline-flex; align-items: center; gap: 3px; }
+.cc-inv .cc-chip-label, .cc-stepper .cc-chip-label { margin-right: 2px; }
+.cc-pill { padding: 3px 7px; }
+.cc-pill.on, .cc-pick.on, .cc-recipe-btn.on { background: color-mix(in srgb, var(--accent) 24%, var(--metal-lo)); border-color: var(--accent); color: #fff; }
+.cc-stepper-value { min-width: 22px; text-align: center; font-family: var(--mono); font-size: 12px; font-weight: 600; }
+.cc-sheet { max-width: 560px; }
+.cc-sheet-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; }
+.cc-sheet-head h3 { margin: 0; }
+.cc-grid { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; }
+.cc-pick, .cc-recipe-btn {
+  font-family: var(--mono); font-size: 13px; color: var(--text); cursor: pointer; text-align: left;
+  background: var(--slot); border: 1px solid var(--line-hi); border-radius: 7px; padding: 9px 8px;
+}
+.cc-pick { text-align: center; }
+.cc-pick:hover, .cc-recipe-btn:hover { border-color: var(--accent); }
+.cc-search { width: 100%; margin-bottom: 10px; font-family: var(--mono); font-size: 13px; background: var(--slot); border: 1px solid var(--line-hi); color: var(--text); border-radius: 7px; padding: 7px 9px; }
+.cc-category { font-family: var(--mono); font-size: 10px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--engrave-dim); margin: 12px 0 6px; }
+.cc-recipes { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 6px; }
+.cc-recipe-btn { display: flex; flex-direction: column; gap: 3px; }
+.cc-recipe-btn code { font-weight: 600; }
+.cc-recipe-btn span { font-size: 10.5px; color: var(--ink-dim); }
 .harm-hint { color: var(--muted); font-size: 11px; margin-top: 4px; line-height: 1.5; flex-basis: 100%; }
 .harm-hint b { color: var(--text); font-weight: 600; }
 .harm-hint code { font-family: var(--mono); color: color-mix(in srgb, var(--accent) 80%, var(--text)); }

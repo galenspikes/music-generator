@@ -1,6 +1,6 @@
 // Music Generator — Copyright (c) 2026 Galen Spikes. MIT License.
 // What ChordBuilder keeps beside the chord grammar (webapp/shared/chordTokens.js):
-// how each chord plays, and which engine reading belongs to which card.
+// how each chord plays.
 
 import { BARE, blocksToKeys, parseToken, serializeToken, splitTopLevel } from "@shared/chordTokens.js";
 
@@ -26,14 +26,4 @@ export function toBlocks(keys, modes = []) {
     c.mode = modes[i] || "strike";
   });
   return blocks;
-}
-
-// What the engine made of each block and each chord in a group, by block id.
-export function segmentsById(blocks, segments) {
-  return new Map(
-    sent(blocks).flatMap((b, i) => [
-      [b.id, segments[i]],
-      ...(b.kind === "group" ? b.chords.map((c, j) => [c.id, segments[i].chords[j]]) : []),
-    ])
-  );
 }

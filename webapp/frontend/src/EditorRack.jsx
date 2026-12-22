@@ -21,7 +21,7 @@ const GROUP_ACCENT = {
  *  `view` = { collapsed: {group: bool}, module } is kept by the caller, so it
  *  survives switching tabs. While a song is loaded (`isSong`), the parameters
  *  that don't apply to songs are greyed out. `ctx` carries what the special editors need:
- *  { vocab, preview }. */
+ *  { vocab, preview, strike, strikeError }. */
 export default function EditorRack({ params, spec, isSong, setField, view, onViewChange, ctx }) {
   const isPhone = useMediaQuery("(max-width: 640px)");
   const grouped = useMemo(() => {

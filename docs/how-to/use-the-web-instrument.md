@@ -43,7 +43,10 @@ mobile) for a one-line explanation. The ones worth reaching for first:
 - **Harmony › keys** — the chord progression itself, e.g.
   `C::maj7, A::min9, D::min7, G::13`. This is the heart of the piece. The chord
   presets on the Listen tab give you starting points; the
-  [chord grammar](write-chord-progressions.md) explains the syntax.
+  [chord grammar](write-chord-progressions.md) explains the syntax. Or press **build**
+  and edit it as cards: tap a root, a quality, an inversion or a bass note, set how many
+  times each repeats, gather chords into a repeating group, and press ▸ on a card to
+  hear it with the patch's instrument and voicing.
 - **Voicing › voicing** — *SATB* is clean four-part harmony; **switch to *dense*** and
   every chord tone sounds across the register — instantly lusher and more complex.
 - **Voicing › satb-style** — *block* re-voices a fresh chord on every hit; **switch to

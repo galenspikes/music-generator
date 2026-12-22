@@ -10,7 +10,10 @@ import { pretty } from "./util.js";
 // `render(value, onChange, ctx)`; `boxed` ones sit in a .param-control box at
 // normal width, the rest span the panel.
 const EDITORS = {
-  keys: { render: (v, oc) => <HarmonyEditor value={v} onChange={oc} /> },
+  keys: {
+    render: (v, oc, { strike, strikeError }) =>
+      <HarmonyEditor value={v} onChange={oc} strike={strike} strikeError={strikeError} />,
+  },
   perc_main: { render: (v, oc, { vocab }) => <PercField value={v} kind="drums" onChange={oc} drums={vocab.drums} /> },
   perc_interrupters: { render: (v, oc, { vocab }) => <PercList value={v} kind="drums" onChange={oc} drums={vocab.drums} /> },
   chord_interrupters: { render: (v, oc) => <PercList value={v} kind="chord" onChange={oc} /> },
@@ -33,7 +36,7 @@ const EDITORS = {
 
 /** One parameter in a rack panel: its label (with the help tooltip) and its
  *  control. `off` greys it out: it plays no part in what's loaded. `ctx` =
- *  { vocab, preview } for the special editors. */
+ *  { vocab, preview, strike, strikeError } for the special editors. */
 export default function Param({ param, value, onChange, off = false, ctx }) {
   const editor = EDITORS[param.name];
   if (editor && !editor.boxed) {
