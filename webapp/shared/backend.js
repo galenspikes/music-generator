@@ -1,6 +1,6 @@
 // Music Generator — Copyright (c) 2026 Galen Spikes. MIT License.
-// The instrument's calls to the backend (/api/...). In the browser build the
-// same calls are answered in the page by the in-browser engine.
+// Every call either web app makes to the engine (/api/...), answered in the page
+// by the in-browser engine (webapp/shared/browser-engine/).
 
 /** Parse a JSON response, or throw with the engine's error detail. */
 async function json(res) {
@@ -46,3 +46,9 @@ export const openSong = ({ song, song_yaml }) => postJson("/api/song/open", { sp
 export const emitSong = (song) => postJson("/api/song/emit", { song });
 export const listSongs = () => getJson("/api/songs").then((d) => d.songs || []);
 export const listPresets = () => getJson("/api/presets").then((d) => d.presets || []);
+
+/** Grooves, drum letters, instruments and chord recipes. */
+export const fetchVocab = () => getJson("/api/vocab");
+export const fetchRecipes = () => getJson("/api/recipes").then((d) => d.recipes || []);
+/** What the engine makes of a chord chart: each token's chords, or the error. */
+export const parseKeys = (keys) => postJson("/api/parse-keys", { keys: keys || "" });

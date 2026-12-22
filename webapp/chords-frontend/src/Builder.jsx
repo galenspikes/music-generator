@@ -6,10 +6,11 @@
 import React, { useEffect, useRef, useState } from "react";
 import ChordCard, { MODES } from "./ChordCard.jsx";
 import GroupCard from "./GroupCard.jsx";
-import { parseKeys } from "@shared/api.js";
+import { parseKeys } from "@shared/backend.js";
 import { loadingText, onFont } from "@shared/sound/sound.js";
 import { count } from "@shared/visits.js";
-import { ROOTS, blocksToKeys, blocksToModes, makeId, segmentsById, toBlocks } from "./tokenFormat.js";
+import { ROOTS, makeId } from "@shared/chordTokens.js";
+import { blocksToModes, segmentsById, sentKeys, toBlocks } from "./tokenFormat.js";
 import { realizeChord } from "./chordNotes.js";
 import { playChord, playSustain, playArpeggio, playProgression, stopAll, INSTRUMENTS } from "./audio.js";
 import Stepper from "./Stepper.jsx";
@@ -74,7 +75,7 @@ export default function Builder({
   const hudTimer = useRef(null);
   const latest = useRef(null); // what `waiting` is about
 
-  const keys = blocksToKeys(blocks);
+  const keys = sentKeys(blocks);
   const modes = blocksToModes(blocks);
   const modesKey = modes.join();
 

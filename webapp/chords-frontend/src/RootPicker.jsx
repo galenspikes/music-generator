@@ -3,7 +3,7 @@
 // a <select> so mobile users tap instead of opening a native dropdown.
 import React, { useState } from "react";
 import Sheet from "./Sheet.jsx";
-import { ROOTS } from "./tokenFormat.js";
+import { ROOTS } from "@shared/chordTokens.js";
 
 export default function RootPicker({ value, onChange, label = "Root", allowNone = false }) {
   const [open, setOpen] = useState(false);

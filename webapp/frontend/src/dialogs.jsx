@@ -1,7 +1,7 @@
 // Music Generator — Copyright (c) 2026 Galen Spikes. MIT License.
 import React, { useState } from "react";
 import { count } from "@shared/visits.js";
-import { isTitleTaken, savePreset, savePresetAsTitled } from "./backend.js";
+import { isTitleTaken, savePreset, savePresetAsTitled } from "@shared/backend.js";
 import { HOME_PRESET } from "./util.js";
 
 /** An overlay dialog; clicking outside it closes it. */

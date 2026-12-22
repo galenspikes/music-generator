@@ -3,7 +3,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import {
   emitSong, isTitleTaken, loadPresetSpec, loadSongSpec, openSong, saveSong,
-} from "../backend.js";
+} from "@shared/backend.js";
 import { count } from "@shared/visits.js";
 import { downloadAs, friendlyError, isSongSpec, slugify } from "../util.js";
 

@@ -1,7 +1,7 @@
 // Music Generator — Copyright (c) 2026 Galen Spikes. MIT License.
 import { useRef, useState } from "react";
 import "@shared/sound/song-player.js";
-import { postJson } from "../backend.js";
+import { postJson } from "@shared/backend.js";
 import { midiObjectUrl } from "../util.js";
 
 /** Audition an instrument: one short, undecorated snippet, a literal Cmaj7 via

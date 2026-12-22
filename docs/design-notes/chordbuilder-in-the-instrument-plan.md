@@ -1,8 +1,8 @@
 # Rebuild C: ChordBuilder becomes the instrument's chord editor (plan)
 
 Rebuild C of the [foundations survey](foundations-survey.md). Written December 21, 2026,
-waiting for approval. No code until it's approved, and nothing that changes a sound until
-you've heard it.
+and approved the same day with the answers below. Nothing that changes a sound goes in
+until you've heard it.
 
 ## What it's for
 
@@ -91,7 +91,19 @@ covers the rest.
 - **How the engine voices chords:** it plays them as it does today. Voice leading is yours
   to shape.
 
-## Open questions
+## Questions, answered
+
+Answered December 21, 2026:
+
+1. A tapped chord plays **the engine's voicing**. Step 0 still lets you hear it before
+   step 2 goes in.
+2. The per-chord modes and the loop **go**.
+3. Saved progressions are **copied into the library once**, as recommended.
+4. "Just chords" opens the instrument on its chord editor, **as recommended**.
+5. `/chordbuilder/` leads to the instrument **for good**.
+
+As first asked:
+
 
 1. **What a tapped chord plays.** *(Musical, so step 0 lets you hear it first.)* Today
    ChordBuilder plays every chord in close position from middle C, so C major is C–E–G and

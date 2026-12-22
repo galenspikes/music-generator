@@ -1,6 +1,6 @@
 // Music Generator — Copyright (c) 2026 Galen Spikes. MIT License.
 import React from "react";
-import { deletePreset, loadPresetSpec, savePreset } from "./backend.js";
+import { deletePreset, loadPresetSpec, savePreset } from "@shared/backend.js";
 import { HOME_PRESET, matchesFilter } from "./util.js";
 
 /** The Library tab: folders of songs and presets, filtered by one
