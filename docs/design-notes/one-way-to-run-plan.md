@@ -1,7 +1,8 @@
 # Rebuild B: one way to run the web app (plan)
 
-Rebuild B of the [foundations survey](foundations-survey.md). Written December 21, 2026,
-waiting for approval. No code until it's approved.
+Rebuild B of the [foundations survey](foundations-survey.md). Written and approved
+December 21, 2026. **Done** the same day, in #121 (`./start-webapp` serves the browser
+build), #122 (the server mode goes) and #123 (the docs). Kept as the record.
 
 ## What it's for
 

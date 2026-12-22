@@ -8,10 +8,10 @@ percussion → MIDI, optionally rendered to audio via FluidSynth. Two render
 paths: looping ostinato grooves (`--keys …`) and multi-section arrangements (YAML
 song files, `--song`). The fugue/process modes and `cook_song.py` were removed in
 #30 (July 2026). The main surface is the web instrument (`./start-webapp`, React +
-FastAPI in `webapp/`). The public deploy is the **browser build** on GitHub Pages
-(`/app/`, `/chordbuilder/`): the same `app.py` runs under Pyodide in a Web Worker
-(`webapp/shared/browser-engine/`, `webapp/backend/inproc.py`), published by
-`pages.yml` on every push to `main`. Anything the engine imports must stay
+FastAPI in `webapp/`). There is no server: `app.py` runs under Pyodide in a Web Worker
+(`webapp/shared/browser-engine/`, `webapp/backend/inproc.py`), on GitHub Pages
+(`/app/`, `/chordbuilder/`, published by `pages.yml` on every push to `main`) and
+under `./start-webapp` alike. Anything the engine imports must stay
 pure-Python or ship with Pyodide; the CI `browser-build` job checks this.
 
 ## Where things are written down

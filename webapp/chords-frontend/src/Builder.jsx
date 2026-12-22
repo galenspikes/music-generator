@@ -202,7 +202,7 @@ export default function Builder({
   const stepFor = (chord, mode = "strike") => ({ notes: realizeChord(chord), mode, label: chord.label });
 
   // A raw (unparseable-by-the-client) top-level token — best-effort preview
-  // only, using whatever the server made of it; no per-chord mode to honor
+  // only, using whatever the engine made of it; no per-chord mode to honor
   // since there's no card UI for it.
   const triggerRaw = (block) => {
     const segment = byId.get(block.id);
@@ -237,7 +237,7 @@ export default function Builder({
     if (block.kind === "group") return repeat(block.chords.flatMap(stepsOf), block.rep);
     if (block.kind === "chord") return repeat([stepFor(segment, block.mode)], block.rep);
     // No client-side structure for an unparsed token's internals — fall back
-    // to the server's own reps/shape, strike mode only.
+    // to the engine's own reps/shape, strike mode only.
     return repeat((segment.chords || [segment]).map((c) => stepFor(c)), segment.reps);
   };
   const programmedSteps = blocks.flatMap(stepsOf);

@@ -1,7 +1,7 @@
 // Music Generator — Copyright (c) 2026 Galen Spikes. MIT License.
 // The engine in a Web Worker: Pyodide runs the repo's own Python (the
-// FastAPI app in webapp/backend/app.py, via inproc.py) so the browser build
-// answers /api/* exactly like the server does. See ./install.js for the
+// FastAPI app in webapp/backend/app.py, via inproc.py), so the page's /api/*
+// calls get app.py's own answers. See ./install.js for the
 // page side and ./build_engine.py for what engine.zip / engine.json hold.
 
 let py = null;

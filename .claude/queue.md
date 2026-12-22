@@ -4,7 +4,7 @@ Top first, one small PR each. The `fix-to-pr` skill takes items from here; a PR 
 its own item and adds what it finds. Everything listed was reproduced unless it says not.
 
 **Rebuilds come first** (`docs/design-notes/foundations-survey.md`): the command line (done), one
-way to run the web app (plan: `docs/design-notes/one-way-to-run-plan.md`, waiting for approval), ChordBuilder on the shared foundations, the instrument's June parts
+way to run the web app (done), ChordBuilder on the shared foundations, the instrument's June parts
 and one look, then the docs. Each needs its own short plan, approved before code. Items
 below marked *(rebuild X)* are closed by that rebuild, not fixed on their own.
 

@@ -2,11 +2,11 @@
 # https://github.com/galenspikes/music-generator
 """Serve the FastAPI app in-process: no socket, no server, no threads.
 
-This is the transport for the browser build (the engine running under
-Pyodide in a Web Worker, see webapp/shared/browser-engine/). The page's
-``fetch("/api/...")`` calls are forwarded to the worker, which calls
-:func:`handle` — so the browser build runs the *same* ``app.py`` endpoints,
-validation and error envelopes as the server, not a re-implementation.
+This is how the web apps reach the engine (running under Pyodide in a Web
+Worker, see webapp/shared/browser-engine/). The page's ``fetch("/api/...")``
+calls are forwarded to the worker, which calls :func:`handle` — so the apps get
+the *same* ``app.py`` endpoints, validation and error envelopes that
+``tests/test_webapp_api.py`` tests, not a re-implementation.
 
 - :func:`handle` drives one HTTP request through the ASGI app and returns
   ``(status, headers, body)``.

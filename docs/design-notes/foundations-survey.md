@@ -50,8 +50,8 @@ the FX presets, the boosts, the keys presets. Moves: the hear-change skill's
 Closes the queue's items on `play_music`, takes that replace each other, flags that
 don't apply and the small command-line ones.
 
-**B. One way to run the web app.** *Planned: [one-way-to-run-plan.md](one-way-to-run-plan.md),
-waiting for approval.* The public site runs the browser build: the engine in
+**B. One way to run the web app.** *Done, December 21, in #121–#123
+([one-way-to-run-plan.md](one-way-to-run-plan.md)).* The public site runs the browser build: the engine in
 a Web Worker, saves in the browser. `./start-webapp` runs a different setup: a uvicorn
 server, saves on disk, other paths (`/chords/` against `/chordbuilder/`, `/showcase/`
 against `/`), so ChordBuilder needs a branch to find its sounds. The browser tests drive

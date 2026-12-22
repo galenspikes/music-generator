@@ -2,7 +2,7 @@
 // The instrument's calls to the backend (/api/...). In the browser build the
 // same calls are answered in the page by the in-browser engine.
 
-/** Parse a JSON response, or throw with the server's error detail. */
+/** Parse a JSON response, or throw with the engine's error detail. */
 async function json(res) {
   if (!res.ok) {
     const body = await res.json().catch(() => ({}));

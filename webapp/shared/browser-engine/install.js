@@ -1,8 +1,7 @@
 // Music Generator — Copyright (c) 2026 Galen Spikes. MIT License.
-// Page side of the browser build: starts the engine worker and routes the
-// app's same-origin fetch("/api/...") calls to it, so the React code is
-// identical in the server and browser builds. Only built in when Vite runs
-// with --mode browser (see each frontend's main.jsx).
+// Page side of the engine: starts the engine worker and routes the app's
+// same-origin fetch("/api/...") calls to it, so the React code calls the API as
+// if it were on a server. Each frontend's main.jsx installs it before rendering.
 
 const SPLASH_ID = "mg-engine-splash";
 
