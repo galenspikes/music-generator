@@ -10,7 +10,7 @@ song files, `--song`). The fugue/process modes and `cook_song.py` were removed i
 #30 (July 2026). The main surface is the web instrument (`./start-webapp`, React +
 FastAPI in `webapp/`). There is no server: `app.py` runs under Pyodide in a Web Worker
 (`webapp/shared/browser-engine/`, `webapp/backend/inproc.py`), on GitHub Pages
-(`/app/`, `/chordbuilder/`, published by `pages.yml` on every push to `main`) and
+(`/app/`, published by `pages.yml` on every push to `main`) and
 under `./start-webapp` alike. Anything the engine imports must stay
 pure-Python or ship with Pyodide; the CI `browser-build` job checks this.
 
@@ -41,5 +41,5 @@ pure-Python or ship with Pyodide; the CI `browser-build` job checks this.
 - Audio: add `--wav` (a WAV beside the take), `--normalize` or `--play`. It sounds like the
   web instrument; `sound.py` has the shared synth, settings and SoundFont.
 - Web instrument: `./start-webapp` (builds the browser build and serves it on :8753 as GitHub
-  Pages lays it out: `/`, `/app/`, `/chordbuilder/`); `./stop-webapp`.
+  Pages lays it out: `/`, `/app/`); `./stop-webapp`.
 - Output lands in `output/{midi,audio}/<slug>/`, which git ignores.

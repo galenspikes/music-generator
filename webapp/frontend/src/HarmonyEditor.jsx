@@ -10,9 +10,10 @@ const notesTitle = (c) =>
   c.notes && c.notes.length ? `${c.label}: ${c.notes.join(" ")}` : `${c.label} (quality from families)`;
 
 /** The chord chart, as text ("code") or as cards to tap ("build"). `strike(keys,
- *  count)` plays a card as the patch would; `strikeError` says why it didn't. */
-export default function HarmonyEditor({ value, onChange, strike, strikeError }) {
-  const [mode, setMode] = useState("code");
+ *  count)` plays a card as the patch would; `strikeError` says why it didn't.
+ *  It opens on the cards when `buildFirst()` says so. */
+export default function HarmonyEditor({ value, onChange, strike, strikeError, buildFirst }) {
+  const [mode, setMode] = useState(() => (buildFirst?.() ? "build" : "code"));
   const [recipes, setRecipes] = useState([]);
   // The engine's reading of `keys`, the text it read.
   const [parsed, setParsed] = useState({ ok: true, chords: [], keys: "" });
@@ -70,7 +71,7 @@ export default function HarmonyEditor({ value, onChange, strike, strikeError }) 
           parsed={parsed.keys === (value || "") ? parsed : null} />
       )}
 
-      {mode === "build" && strikeError && <div className="harm-err" role="alert">⚠ That didn't play: {strikeError}</div>}
+      {mode === "build" && strikeError && <div className="harm-err" role="alert">⚠ {strikeError}</div>}
       {!parsed.ok && (
         <div className="harm-err">⚠ {parsed.error}</div>
       )}

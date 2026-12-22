@@ -1,8 +1,9 @@
 # Rebuild C: ChordBuilder becomes the instrument's chord editor (plan)
 
 Rebuild C of the [foundations survey](foundations-survey.md). Written December 21, 2026,
-and approved the same day with the answers below. Nothing that changes a sound goes in
-until you've heard it.
+and approved the same day with the answers below. **Done** December 22, in #125 (one
+parser, one client), #126 (the tap cards), #127 (saved progressions come along) and #128
+(ChordBuilder goes, and `/chordbuilder/` leads to the instrument).
 
 ## What it's for
 

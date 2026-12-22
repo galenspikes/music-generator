@@ -83,7 +83,6 @@ nav:
       - Configure instruments and voicing: how-to/configure-instruments-and-voicing.md
       - Render audio: how-to/render-audio.md
       - Use the web instrument: how-to/use-the-web-instrument.md
-      - ChordBuilder quick start: how-to/use-chordbuilder.md
       - Set up for development: how-to/set-up-for-development.md
   - Reference:
       - reference/index.md

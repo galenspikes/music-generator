@@ -63,9 +63,8 @@ the plan: the browser build runs FastAPI, pydantic and Starlette in Pyodide, wit
 thread pool patched out, to answer calls that could be a table of functions; how much
 that adds to the first load hasn't been measured.
 
-**C. ChordBuilder on the shared foundations.** *Planned:
-[chordbuilder-in-the-instrument-plan.md](chordbuilder-in-the-instrument-plan.md), waiting for
-approval.* Built in July as its own app, and it still
+**C. ChordBuilder on the shared foundations.** *Done, December 22, in #125–#128
+([chordbuilder-in-the-instrument-plan.md](chordbuilder-in-the-instrument-plan.md)).* Built in July as its own app, and it still
 has its own copy of most things:
 
 - the chord grammar, in JavaScript (`tokenFormat.js`, ported from the instrument's

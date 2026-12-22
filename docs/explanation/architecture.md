@@ -154,20 +154,15 @@ Run each from the repository root as a module (`python -m tools.<name>`).
   calls are routed to it. There is no server. `engine.zip` holds `musicgen/`, the
   backend and the data they read — not the CLI or the tools. User data (presets,
   saved songs) persists per device in IndexedDB. GitHub Pages serves the build at
-  `/app/` and `/chordbuilder/`, and `./start-webapp` serves it the same way
-  (`webapp/serve.mjs`).
+  `/app/`, and `./start-webapp` serves it the same way (`webapp/serve.mjs`). The
+  harmony editor's build mode (`webapp/frontend/src/chords/`) was ChordBuilder, an
+  app of its own until December 2026; `/chordbuilder/` (`site/chordbuilder/`) now
+  leads to it.
 - **`webapp/shared/sound/`** — how every page makes sound: FluidSynth in a Web Worker,
   with MuseScore General or, in the instrument, a SoundFont the user opens. The files are in
-  the instrument's build; ChordBuilder, the home page and the chord reference use them from
+  the instrument's build; the home page and the chord reference use them from
   there, so they download once. The same synth and settings as `sound.py`;
   a browser test compares the two by their audio.
-- **`webapp/chords-frontend/`** (React + Vite) — **ChordBuilder**, a separate,
-  installable (PWA) instrument focused purely on chord progressions: a
-  tap-driven builder (no typing tokens), per-chord Strike/Sustain/Arpeggio/Loop
-  playback, and a saved-progression library kept on the
-  device (browser local storage).
-  Its own Vite project, sharing `webapp/shared/` and the same backend, mounted
-  at `/chords`. See [how-to/use-chordbuilder.md](../how-to/use-chordbuilder.md).
 
 ## Dependency layering (the rule)
 

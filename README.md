@@ -22,13 +22,12 @@ maps how the modules fit together.
 |---|---|---|
 | **Engine** | The token DSL, harmony/voicing, percussion, and MIDI writer. Everything else builds on this. | [`musicgen/`](musicgen/): `chord_tokens.py`, `voicing.py`, `percussion/`, `composition.py`, `midiout.py` |
 | **CLI** | Scriptable generation from the command line — every engine parameter as a flag. | `music_generator.py`; see the [CLI reference](docs/reference/cli-reference.md) and [how-to guides](docs/how-to/index.md) |
-| **Web instrument** | A browser UI that builds its controls from the engine's own schema — edit chords, voicing, bass, melody, and percussion tokens live and hear the result. | [`webapp/`](webapp/) — see [`webapp/README.md`](webapp/README.md) |
-| **ChordBuilder** | A separate, installable (PWA) instrument focused purely on chord progressions: tap-driven, no typing tokens or numbers, with per-chord Strike/Sustain/Arpeggio/Loop playback. | [`webapp/chords-frontend/`](webapp/chords-frontend/), mounted at `/chords`; see the [how-to guide](docs/how-to/use-chordbuilder.md) |
+| **Web instrument** | A browser UI that builds its controls from the engine's own schema — edit chords (as text or as cards to tap), voicing, bass, melody, and percussion tokens live and hear the result. | [`webapp/`](webapp/) — see [`webapp/README.md`](webapp/README.md) |
 | **Arrangements** | YAML song files that sequence sections into an evolving long-form piece, instead of one looping groove. | `musicgen/arrangement.py`, `songs/*.yml`; see the [how-to guide](docs/how-to/create-an-arrangement.md) |
 
-**Live demo:** [the web instrument](https://galenspikes.github.io/music-generator/app/) and [ChordBuilder](https://galenspikes.github.io/music-generator/chordbuilder/) run
+**Live demo:** [the web instrument](https://galenspikes.github.io/music-generator/app/) runs
 entirely in your browser: the Python engine runs in the page via
-[Pyodide](https://pyodide.org), with no server. GitHub Pages hosts them next to
+[Pyodide](https://pyodide.org), with no server. GitHub Pages hosts it next to
 the [home page](https://galenspikes.github.io/music-generator/) (`site/`) and the
 [docs](https://galenspikes.github.io/music-generator/docs/). See
 [`webapp/README.md`](webapp/README.md#the-engine-in-the-page). `./start-webapp` serves
@@ -116,7 +115,7 @@ music-generator/
     chord_reference.py    #   generates the chord-recipe reference (make chords)
     pcset.py              #   pitch-class set analysis (Forte numbers, prime forms) for it
     render_story.py       #   renders the home page's music (make story)
-  webapp/                 # web instrument (backend, frontend, ChordBuilder)
+  webapp/                 # web instrument (backend, frontend)
   beta/                   # shelved experiments the app doesn't use (lead-sheet import)
   library/                # chord recipes, percussion
   songs/                  # YAML song files: the demo, "Leaving Home"

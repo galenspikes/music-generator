@@ -11,8 +11,8 @@ import { pretty } from "./util.js";
 // normal width, the rest span the panel.
 const EDITORS = {
   keys: {
-    render: (v, oc, { strike, strikeError }) =>
-      <HarmonyEditor value={v} onChange={oc} strike={strike} strikeError={strikeError} />,
+    render: (v, oc, { strike, strikeError, buildFirst }) =>
+      <HarmonyEditor value={v} onChange={oc} strike={strike} strikeError={strikeError} buildFirst={buildFirst} />,
   },
   perc_main: { render: (v, oc, { vocab }) => <PercField value={v} kind="drums" onChange={oc} drums={vocab.drums} /> },
   perc_interrupters: { render: (v, oc, { vocab }) => <PercList value={v} kind="drums" onChange={oc} drums={vocab.drums} /> },
@@ -36,7 +36,7 @@ const EDITORS = {
 
 /** One parameter in a rack panel: its label (with the help tooltip) and its
  *  control. `off` greys it out: it plays no part in what's loaded. `ctx` =
- *  { vocab, preview, strike, strikeError } for the special editors. */
+ *  { vocab, preview, strike, strikeError, buildFirst } for the special editors. */
 export default function Param({ param, value, onChange, off = false, ctx }) {
   const editor = EDITORS[param.name];
   if (editor && !editor.boxed) {
