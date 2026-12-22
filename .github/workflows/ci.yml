@@ -60,13 +60,13 @@ jobs:
       - name: Build the web instrument and ChordBuilder for the browser
         run: |
           for app in frontend chords-frontend; do
-            (cd webapp/$app && npm ci && npm run build:browser)
+            (cd webapp/$app && npm ci && npm run build)
           done
       - name: Smoke-test the engine bundle under Pyodide
         run: |
-          v=$(python -c "import json; print(json.load(open('webapp/frontend/dist-browser/engine.json'))['pyodide'])")
+          v=$(python -c "import json; print(json.load(open('webapp/frontend/dist/engine.json'))['pyodide'])")
           npm install --prefix "$RUNNER_TEMP/pyodide" --no-save "pyodide@$v"
-          node webapp/shared/browser-engine/smoke.mjs webapp/frontend/dist-browser "$RUNNER_TEMP/pyodide/node_modules/pyodide"
+          node webapp/shared/browser-engine/smoke.mjs webapp/frontend/dist "$RUNNER_TEMP/pyodide/node_modules/pyodide"
       # One browser test renders the same song with music_generator.py --wav and compares the
       # audio. Ubuntu's own FluidSynth is too old to sound the same (sound.py).
       - name: Install what music_generator.py --wav needs

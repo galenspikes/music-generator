@@ -2,9 +2,9 @@
 // Serve the public site the way GitHub Pages lays it out (.github/workflows/pages.yml),
 // for ./start-webapp and the browser tests alike:
 //   /              -> site (and webapp/shared/visits.js)
-//   /app/          -> webapp/frontend/dist-browser
-//   /chordbuilder/ -> webapp/chords-frontend/dist-browser
-// Usage: node webapp/serve.mjs [port]   (build both apps with `npm run build:browser` first)
+//   /app/          -> webapp/frontend/dist
+//   /chordbuilder/ -> webapp/chords-frontend/dist
+// Usage: node webapp/serve.mjs [port]   (build both apps with `npm run build` first)
 
 import { createReadStream, existsSync, statSync } from "node:fs";
 import { createServer } from "node:http";
@@ -13,8 +13,8 @@ import { fileURLToPath } from "node:url";
 
 const webapp = path.dirname(fileURLToPath(import.meta.url));
 const MOUNTS = {
-  "/app/": path.join(webapp, "frontend", "dist-browser"),
-  "/chordbuilder/": path.join(webapp, "chords-frontend", "dist-browser"),
+  "/app/": path.join(webapp, "frontend", "dist"),
+  "/chordbuilder/": path.join(webapp, "chords-frontend", "dist"),
   "/": path.join(webapp, "..", "site"), // last: it matches everything
 };
 const TYPES = {
@@ -26,7 +26,7 @@ const TYPES = {
 
 for (const [mount, dir] of Object.entries(MOUNTS)) {
   if (!existsSync(path.join(dir, "index.html"))) {
-    console.error(`${dir} is missing: run "npm run build:browser" in that app first (${mount})`);
+    console.error(`${dir} is missing: run "npm run build" in that app first (${mount})`);
     process.exit(1);
   }
 }

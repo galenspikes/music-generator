@@ -8,15 +8,12 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
 // Standalone ChordBuilder instrument (part of Capricorn) — its own
 // Vite project (separate PWA scope from webapp/frontend) sharing only the
-// backend API and a few trivial fetch wrappers in webapp/shared/. During dev
-// it runs on :5174 and proxies /api (and /showcase) to the FastAPI backend on
-// :8753, same pattern as the main webapp's vite.config.js.
-//
-// `vite build --mode browser` (npm run build:browser) is the serverless build:
-// the engine runs in the page under Pyodide (webapp/shared/browser-engine/)
-// and all URLs are relative, so GitHub Pages can host it under a subpath.
-export default defineConfig(({ mode }) => {
-  const scope = mode === "browser" ? "./" : "/chords/";
+// backend API and a few trivial fetch wrappers in webapp/shared/. The engine
+// runs in the page under Pyodide (webapp/shared/browser-engine/) and all URLs
+// are relative, so it can be served under any path: GitHub Pages and
+// ./start-webapp both serve it at chordbuilder/.
+export default defineConfig(() => {
+  const scope = "./";
   return {
     base: scope,
     plugins: [
@@ -63,16 +60,6 @@ export default defineConfig(({ mode }) => {
         "@shared": path.resolve(__dirname, "../shared"),
       },
     },
-    server: {
-      port: 5174,
-      fs: { allow: [path.resolve(__dirname, "..")] },
-      proxy: {
-        "/api": "http://127.0.0.1:8753",
-        "/showcase": "http://127.0.0.1:8753",
-        "/sound/": "http://127.0.0.1:8753", // from the instrument's last `npm run build`
-      },
-    },
     worker: { format: "es" },
-    build: { outDir: mode === "browser" ? "dist-browser" : "dist" },
   };
 });

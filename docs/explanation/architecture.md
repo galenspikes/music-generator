@@ -148,13 +148,13 @@ Run each from the repository root as a module (`python -m tools.<name>`).
   `SongEditor`, `Docs`), and the token editors are `HarmonyEditor.jsx`,
   `PercEditor.jsx` and `controls.jsx`. `backend.js` holds the calls to
   `/api`.
-- **`webapp/shared/browser-engine/`** — the serverless build: a Web Worker runs
+- **`webapp/shared/browser-engine/`** — the engine in the page: a Web Worker runs
   the engine and `app.py` under Pyodide, and the page's `fetch("/api/...")`
-  calls are routed to it, so the React code and every endpoint are the same as
-  with the server. `engine.zip` holds `musicgen/`, the backend and the data
-  they read — not the CLI or the tools. User data (presets, saved songs)
-  persists per device in IndexedDB. GitHub Pages serves this build at `/app/`
-  and `/chordbuilder/`.
+  calls are routed to it. There is no server. `engine.zip` holds `musicgen/`, the
+  backend and the data they read — not the CLI or the tools. User data (presets,
+  saved songs) persists per device in IndexedDB. GitHub Pages serves the build at
+  `/app/` and `/chordbuilder/`, and `./start-webapp` serves it the same way
+  (`webapp/serve.mjs`).
 - **`webapp/shared/sound/`** — how every page makes sound: FluidSynth in a Web Worker,
   with MuseScore General or, in the instrument, a SoundFont the user opens. The files are in
   the instrument's build; ChordBuilder, the home page and the chord reference use them from

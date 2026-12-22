@@ -22,8 +22,8 @@ const SUSTAIN_SECONDS = 120; // until stopped, or this long
 const ARPEGGIO_NOTE_SECONDS = 0.9; // the last one; the others stop at the next
 const ARPEGGIO_GAP_SECONDS = 0.15;
 
-// The instrument's build has the files.
-soundsAt(import.meta.env.MODE === "browser" ? "../app/sound/" : "../sound/");
+// The instrument's build has the files, beside this app as the site lays them out.
+soundsAt("../app/sound/");
 useFont(DEFAULT_FONT);
 
 const player = document.createElement("song-player");

@@ -1,6 +1,7 @@
 # Music Generator — Copyright (c) 2026 Galen Spikes. MIT License.
 # https://github.com/galenspikes/music-generator
-"""FastAPI backend for the Capricorn web instrument.
+"""FastAPI backend for the Capricorn web instrument. It runs in the page, in the
+browser build's Web Worker (``inproc.py``); there is no server.
 
 Thin HTTP layer over ``musicgen.web.generator_api`` — the in-process seam. The engine is
 driven through a typed call (spec in, structured result out), not a subprocess
@@ -23,18 +24,11 @@ from __future__ import annotations
 
 import base64
 import json
-import mimetypes
 import pathlib
 import sys
 
 from fastapi import FastAPI, HTTPException
-from fastapi.middleware.cors import CORSMiddleware
-from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
-
-# stdlib doesn't know this extension; without it StaticFiles serves the PWA
-# manifest as application/octet-stream, which trips some installability checks.
-mimetypes.add_type("application/manifest+json", ".webmanifest")
 
 REPO_ROOT = pathlib.Path(__file__).resolve().parents[2]
 if str(REPO_ROOT) not in sys.path:
@@ -48,13 +42,6 @@ from musicgen.web import generator_api, param_schema, storage, token_inspect  # 
 from musicgen.web.generation_errors import GenerationError, classified_exc  # noqa: E402
 
 app = FastAPI(title="Capricorn", version="0.2.0")
-
-app.add_middleware(
-    CORSMiddleware,
-    allow_origins=["http://localhost:5173", "http://127.0.0.1:5173"],
-    allow_methods=["*"],
-    allow_headers=["*"],
-)
 
 
 class SpecRequest(BaseModel):
@@ -364,37 +351,3 @@ def get_doc(slug: str) -> dict:
 def recipes() -> dict:
     return {"recipes": recipe_catalog()}
 
-
-# SoundFonts on this computer, for the player. The public site has none.
-_SOUNDFONTS = REPO_ROOT / "SoundFonts"
-if _SOUNDFONTS.is_dir():
-    app.mount("/soundfonts", StaticFiles(directory=str(_SOUNDFONTS)), name="soundfonts")
-
-
-@app.get("/api/soundfonts")
-def soundfonts() -> dict:
-    """The SoundFonts in SoundFonts/, by file name; each is at /soundfonts/<name>."""
-    return {"soundfonts": sorted(p.name for p in _SOUNDFONTS.glob("*.sf[23]"))}
-
-
-# Serve the scholarly landing page (site/) so it's reachable from the webapp
-# without a second server. In dev the Vite proxy forwards /showcase here;
-# mounted before the catch-all "/" below so it wins for /showcase paths.
-_SITE = REPO_ROOT / "site"
-_DIST = pathlib.Path(__file__).resolve().parent.parent / "frontend" / "dist"
-if _DIST.is_dir():  # where the page finds the player on the public site too
-    app.mount("/showcase/app", StaticFiles(directory=str(_DIST), html=True), name="showcase-app")
-if _SITE.is_dir():
-    app.mount("/showcase", StaticFiles(directory=str(_SITE), html=True), name="showcase")
-
-
-# Serve the built standalone Chord Recipes instrument (webapp/chords-frontend),
-# a separate PWA-installable app sharing this same backend.
-_CHORDS_DIST = pathlib.Path(__file__).resolve().parent.parent / "chords-frontend" / "dist"
-if _CHORDS_DIST.is_dir():
-    app.mount("/chords", StaticFiles(directory=str(_CHORDS_DIST), html=True), name="chords")
-
-
-# Serve the built frontend if present (production single-process mode).
-if _DIST.is_dir():
-    app.mount("/", StaticFiles(directory=str(_DIST), html=True), name="frontend")

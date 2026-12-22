@@ -1,7 +1,6 @@
 #!/bin/bash
-# Stop the Capricorn webapp: the single app server on :8753, plus any
-# stray Vite dev server on :5173 left over from frontend development. Safe to
-# run when nothing is up.
+# Stop Capricorn: the server ./start-webapp runs on :8753. Safe to run when
+# nothing is up.
 
 set -uo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")" 2>/dev/null || true
@@ -25,7 +24,6 @@ kill_port() {
 }
 
 kill_port 8753 "the app server"
-kill_port 5173 "a leftover dev server"
 
 [ "$stopped" -eq 0 ] && echo "Capricorn was not running."
 exit 0

@@ -4,16 +4,22 @@
     {
       "name": "site",
       "runtimeExecutable": "python3",
-      "runtimeArgs": ["-m", "http.server", "8790"],
+      "runtimeArgs": [
+        "-m",
+        "http.server",
+        "8790"
+      ],
       "cwd": "site",
       "port": 8790
     },
     {
-      "name": "webapp-frontend",
-      "runtimeExecutable": "npm",
-      "runtimeArgs": ["run", "dev"],
-      "cwd": "webapp/frontend",
-      "port": 5173
+      "name": "capricorn",
+      "runtimeExecutable": "node",
+      "runtimeArgs": [
+        "webapp/serve.mjs",
+        "8753"
+      ],
+      "port": 8753
     }
   ]
 }

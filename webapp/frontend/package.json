@@ -4,10 +4,7 @@
   "version": "0.1.0",
   "type": "module",
   "scripts": {
-    "dev": "vite",
-    "build": "vite build && python3 ../shared/sound/build_sound.py dist",
-    "build:browser": "vite build --mode browser && python3 ../shared/browser-engine/build_engine.py dist-browser && python3 ../shared/sound/build_sound.py dist-browser",
-    "preview": "vite preview"
+    "build": "vite build && python3 ../shared/browser-engine/build_engine.py dist && python3 ../shared/sound/build_sound.py dist"
   },
   "dependencies": {
     "js-synthesizer": "1.13.0",

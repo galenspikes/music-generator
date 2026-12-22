@@ -107,19 +107,8 @@ groove instead.
 
 From a checkout, with Node and Python 3 installed, `./start-webapp` builds the app and
 serves it at http://localhost:8753/app/ exactly as the public site runs it, with ChordBuilder
-at `/chordbuilder/` and the home page at `/`. `./stop-webapp` stops it.
-
-To work on the UI against the server instead, with the project venv:
-
-```bash
-# backend — FastAPI over musicgen/web/generator_api.py (in-process generation)
-PYTHONPATH=$PWD venv/bin/uvicorn app:app --app-dir webapp/backend --port 8753
-
-# frontend — React + Vite
-cd webapp/frontend && npm install && npm run dev
-```
-
-The Vite dev server proxies `/api` to the backend; open the printed localhost URL.
+at `/chordbuilder/` and the home page at `/`. `./stop-webapp` stops it. After an edit, run
+`./start-webapp` again (it rebuilds what changed, in about 2 seconds) and reload the page.
 
 **How it's wired:** the backend is a thin FastAPI layer over `musicgen/web/generator_api.py` (the
 in-process seam — generation happens in memory and returns MIDI plus stem info); the

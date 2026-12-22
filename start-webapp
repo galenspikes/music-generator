@@ -42,8 +42,9 @@ ENGINE_SOURCES="musicgen library songs docs webapp/backend sound.py"
 
 # Rebuild only when something the app's build holds is newer than the build.
 needs_build() {
-    local app="webapp/$1" built="webapp/$1/dist-browser/index.html"
+    local app="webapp/$1" built="webapp/$1/dist/index.html"
     [ -f "$built" ] || return 0
+    [ -f "webapp/$1/dist/engine.json" ] || return 0   # a build from before the engine ran in the page
     # shellcheck disable=SC2086
     [ -n "$(find "$app/src" "$app/index.html" "$app/package.json" "$app/public" \
                  webapp/shared $ENGINE_SOURCES \
@@ -60,7 +61,7 @@ for app in frontend chords-frontend; do
     fi
     if needs_build "$app"; then
         say "Building ${app}…"
-        ( cd "webapp/$app" && npm run -s build:browser ) \
+        ( cd "webapp/$app" && npm run -s build ) \
             || die "the $app build failed: see the output above."
     fi
 done

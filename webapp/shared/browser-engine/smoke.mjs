@@ -4,7 +4,7 @@
 // drive the API through inproc.handle, as the worker does.
 //
 // Usage: node smoke.mjs DIST_DIR PYODIDE_PACKAGE_DIR
-//   DIST_DIR             a dist-browser folder (holds engine.zip, engine.json)
+//   DIST_DIR             a dist folder (holds engine.zip, engine.json)
 //   PYODIDE_PACKAGE_DIR  node_modules/pyodide of the version engine.json pins
 
 import { readFileSync } from "node:fs";
