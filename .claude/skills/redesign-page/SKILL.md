@@ -39,4 +39,4 @@ the apps.
   `site/story.js` waits for it.
 - Playwright looks inside components: `.play` also finds the MIDI player's own button.
 - Opened as a file, a page can't load its sounds ("Failed to fetch"). To try them, run
-  `node webapp/e2e/serve.mjs` (needs both apps built) and use `http://127.0.0.1:4173/`.
+  `./start-webapp` and use `http://localhost:8753/`.

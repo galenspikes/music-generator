@@ -34,6 +34,11 @@ chord or percussion token, turn a knob, and hear it instantly.
 
 ## Run (dev)
 
+`./start-webapp` (from the repo root) builds both apps' browser builds when their
+source has changed and serves them as GitHub Pages lays them out, on
+http://localhost:8753: `/`, `/app/` and `/chordbuilder/`. It's what the browser tests
+drive (`serve.mjs`). To work on the UI against the server instead:
+
 ```bash
 # backend (from repo root, with the project venv)
 PYTHONPATH=$PWD venv/bin/uvicorn app:app --app-dir webapp/backend --port 8753
@@ -119,7 +124,7 @@ uploaded as the `playwright-report` artifact.
 (cd frontend && npm run build:browser)
 (cd chords-frontend && npm run build:browser)
 cd e2e && npm ci && npx playwright install chromium
-npx playwright test          # serves the builds itself (serve.mjs, port 4173)
+npx playwright test          # serves the builds itself (../serve.mjs, port 4173)
 ```
 
 The frontend has no unit tests, so this suite is what guards UI refactors.

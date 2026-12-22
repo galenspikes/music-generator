@@ -33,8 +33,12 @@ same way, and the browser tests drive what you use locally. The server goes.
   2.3 MB to the first download (pydantic's compiled core is 1.3 MB of that). The rest of a
   first load is Pyodide's 9.4 MB wasm, its 2.5 MB standard library, 0.2 MB of YAML and
   packaging, and our 0.35 MB engine, so the FastAPI stack is about 15% of about 15 MB. The
-  files are cached after the first visit. The time it takes to *import* them hasn't been
-  measured: the worker already logs its startup phases, and part 1 reads them.
+  files are cached after the first visit.
+- **The cost of FastAPI at startup** (read in part 1): in headless Chromium the engine is
+  ready 3.9 s after the page starts on a first visit, 3.3 s on a second. Python imports
+  take 1.5 s of that, and timed one by one under Node's Pyodide: FastAPI, pydantic and
+  Starlette 1.0 s, our engine 0.3 s, `app.py` setting up its routes 0.2 s. So FastAPI is
+  about a third of the wait before the first take.
 
 ## Requirements
 

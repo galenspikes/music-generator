@@ -32,6 +32,9 @@ Don't start these, and don't bring them up as the next step.
   Should a line carry on while the chord stays the same? It changes how music sounds.
 - **Audio is very quiet without `--normalize`:** about -26 LUFS, where it aims for -14.
   Should it be on by default?
+- **FastAPI in the page,** kept by rebuild B: it adds 2.3 MB to the first download and
+  about 1 s of the 3.3 to 3.9 s before the engine is ready (`one-way-to-run-plan.md`).
+  Replace it with a table of functions?
 - Parts that respond to each other, and a model of tonal distance
 - Lead-sheet import, shelved in `beta/leadsheet/`. It needs a plan first; the questions to
   settle are in its README.

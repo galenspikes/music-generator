@@ -105,8 +105,11 @@ groove instead.
 
 ## Run it locally (developers)
 
-The hosted Space runs this exact app; to run it yourself from a checkout, with the
-project venv and Node installed:
+From a checkout, with Node and Python 3 installed, `./start-webapp` builds the app and
+serves it at http://localhost:8753/app/ exactly as the public site runs it, with ChordBuilder
+at `/chordbuilder/` and the home page at `/`. `./stop-webapp` stops it.
+
+To work on the UI against the server instead, with the project venv:
 
 ```bash
 # backend — FastAPI over musicgen/web/generator_api.py (in-process generation)
