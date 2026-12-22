@@ -1,8 +1,8 @@
 # Rebuild D: the instrument's June parts (plan)
 
-Rebuild D of the [foundations survey](foundations-survey.md). Written December 22, 2026,
-waiting for approval. No code until it's approved, and nothing that changes a sound until
-you've heard it.
+Rebuild D of the [foundations survey](foundations-survey.md). Written December 22, 2026;
+the questions were answered the same day (below). Nothing that changes a sound goes in
+until you've heard it.
 
 ## What it's for
 
@@ -39,14 +39,16 @@ Measured on `main` after #128:
    `chords_order`, so a new patch's takes have no warning. That doesn't change a note,
    and `hear-change` checks that it's identical.
 3. **The page doesn't copy what the engine knows.** Step lengths and drum names come
-   from `/api/vocab`. The drum field's suggestions come from the percussion library
-   (open question 2).
+   from `/api/vocab`. The drum field's suggestions come from the percussion library.
 4. **One client.** Every call goes through `webapp/shared/backend.js`.
 5. **A control that does nothing is greyed out, with the reason.** Each take says which
    settings did nothing, and why, from the same `needs` that make the warnings today. The
    rack greys those out and shows the reason on hover. Greyed means it plays no part in
-   this take, the way a song's greyed controls do now. You can still change it.
-6. **The instrument says home.** Reset says it went home (open question 4).
+   this take, the way a song's greyed controls do now. You can still change it. Those
+   warnings stop being toasts in the instrument; the command line keeps printing them,
+   and out-of-range values keep their toast.
+6. **The instrument says home.** The Reset button becomes **Home**, and afterwards it says
+   "Back home: one Cmaj7, held."
 7. **The chord cards use the instrument's controls** where one does the same job:
    `Segmented` for the inversion pills.
 8. **The small things:** the bar strip as wide as the roll, the lead called "lead", and
@@ -60,12 +62,12 @@ Measured on `main` after #128:
 
 1. **Where things start, in the engine.** The groove and the blank song in
    `musicgen/ground.py`, sent with the schema; `usePatch.js` reads them. The groove loses
-   `chords_order` (identical, checked with `hear-change`). If question 1 changes the
-   blank song, you hear it first.
+   `chords_order` (identical, checked with `hear-change`). The blank song takes the
+   groove's chart, and you hear it before the PR opens.
 2. **Engine knowledge and calls.** Step lengths, drum names and suggestions from the
    engine; every call through `backend.js`; the "syntax" links.
 3. **Controls that do nothing grey out.** The take says which, and why; the rack shows it.
-4. **Home, and the small things.** Reset's message; `Segmented` in the cards; the bar
+4. **Home, and the small things.** The Home button and its message; `Segmented` in the cards; the bar
    strip, "lead" and the old demo.
 
 ## Out of scope
@@ -76,9 +78,19 @@ Measured on `main` after #128:
 - **Settings the instrument can't reach yet:** feels, generated hooks, fills between
   sections and the mix (the queue's item 2). Each is a feature and needs its own plan.
 - **The docs:** rebuild F, including the docs half of the queue's item 2.
-- **How anything sounds,** apart from question 1, which you hear first.
+- **How anything sounds,** apart from the blank song's chart, which you hear first.
 
-## Open questions
+## Questions, answered
+
+Answered December 22, 2026:
+
+1. The blank song takes **"+ New"'s chart**.
+2. The drum field's suggestions come **from the percussion library**.
+3. The toast for a setting that does nothing **stops** once the control greys out.
+4. Reset becomes **Home**.
+
+As first asked:
+
 
 1. **The blank song.** *(Musical, so you hear it first.)* When you open the Song editor
    with no song loaded, it starts from `C::maj7, A::min7, D::min7, G::7`, twice, arpeggiated,

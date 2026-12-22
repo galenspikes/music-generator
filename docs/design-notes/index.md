@@ -16,7 +16,7 @@ plan here as a record.*
   ChordBuilder's tap cards becoming the instrument's chord editor. Done; kept as the record.
 - **[instrument-june-parts-plan.md](instrument-june-parts-plan.md)**: rebuild D, where the
   instrument starts and what it knows defined once in the engine, and controls that do
-  nothing greyed out. Waiting for approval.
+  nothing greyed out. Approved.
 - **[ui-ux-roadmap.md](ui-ux-roadmap.md)** — the active UI/UX roadmap for the
   webapp instrument (presets, control-surface presentation, sound/instrument
   switching). **Start here for anything UI-facing.**

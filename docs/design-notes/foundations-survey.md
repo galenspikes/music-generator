@@ -80,7 +80,7 @@ The rebuild: ChordBuilder becomes the instrument's chord editor. Its tap cards r
 store and look are the instrument's; `/chordbuilder/` leads there.
 
 **D. The instrument's June parts.** *Planned:
-[instrument-june-parts-plan.md](instrument-june-parts-plan.md), waiting for approval. Since
+[instrument-june-parts-plan.md](instrument-june-parts-plan.md), approved December 22. Since
 this was written, the instrument opens at home (#100) and C replaced `HarmonyEditor.jsx`'s
 parser.* The instrument was split into hooks and components on
 Dec 5; what's left from June is `HarmonyEditor.jsx` (a JavaScript chord parser),
