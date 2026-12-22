@@ -40,5 +40,6 @@ pure-Python or ship with Pyodide; the CI `browser-build` job checks this.
 - Generate MIDI: `venv/bin/python music_generator.py --keys '...' --out NAME`
 - Audio: add `--wav` (a WAV beside the take), `--normalize` or `--play`. It sounds like the
   web instrument; `sound.py` has the shared synth, settings and SoundFont.
-- Web instrument: `./start-webapp` (builds the UI, serves UI + API on :8753); `./stop-webapp`.
+- Web instrument: `./start-webapp` (builds the browser build and serves it on :8753 as GitHub
+  Pages lays it out: `/`, `/app/`, `/chordbuilder/`); `./stop-webapp`.
 - Output lands in `output/{midi,audio}/<slug>/`, which git ignores.

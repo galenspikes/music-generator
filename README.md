@@ -31,8 +31,9 @@ entirely in your browser: the Python engine runs in the page via
 [Pyodide](https://pyodide.org), with no server. GitHub Pages hosts them next to
 the [home page](https://galenspikes.github.io/music-generator/) (`site/`) and the
 [docs](https://galenspikes.github.io/music-generator/docs/). See
-[`webapp/README.md`](webapp/README.md#browser-build-no-server). To self-host the
-server version instead, use [`Dockerfile`](Dockerfile) or `./start-webapp`.
+[`webapp/README.md`](webapp/README.md#browser-build-no-server). `./start-webapp` serves
+the same build locally, laid out the same way. To self-host the server version instead,
+use [`Dockerfile`](Dockerfile).
 
 ## Features
 

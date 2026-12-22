@@ -22,7 +22,7 @@ export default defineConfig({
   },
   projects: [{ name: "chromium", use: { ...devices["Desktop Chrome"], viewport: { width: 1280, height: 900 } } }],
   webServer: {
-    command: `node serve.mjs ${port}`,
+    command: `node ../serve.mjs ${port}`,
     url: `http://127.0.0.1:${port}/app/`,
     reuseExistingServer: !process.env.CI,
   },

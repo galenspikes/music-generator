@@ -1,35 +1,33 @@
 #!/bin/bash
-# Start the Capricorn webapp and open it in Firefox.
+# Start Capricorn as the public site runs it, and open the instrument in Firefox.
 #
-# One server does everything: FastAPI serves the built React app AND the API
-# on a single port (8753), so there's only ever one thing running. It's
-# launched detached, so it outlives this terminal. Safe to run repeatedly —
-# each run rebuilds the UI if the source changed and (re)starts the server on
-# the latest code, so you never stare at a stale page. Stop it with
-# ./stop-webapp.
+# It serves the browser build: the same pages GitHub Pages publishes, laid out the
+# same way (webapp/serve.mjs, which the browser tests use too):
+#   /               the home page and the chord reference (site/)
+#   /app/           the instrument, with the engine running in the page
+#   /chordbuilder/  ChordBuilder
+# Saves stay in this browser, as on the public site. Safe to run repeatedly: each
+# run rebuilds an app whose source changed (about 2 seconds) and restarts the
+# server, so you never look at a stale page. Stop it with ./stop-webapp.
 #
-# We open Firefox rather than Safari on purpose: Safari's HTTPS-Only mode
-# refuses plain http://localhost, and fighting it with a self-signed cert was
-# more trouble than it's worth. Firefox loads http://localhost directly.
+# Firefox rather than Safari on purpose: Safari's HTTPS-Only mode refuses plain
+# http://localhost. Firefox loads it directly.
 
 set -euo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")"
 
 PORT=8753
-URL="http://localhost:$PORT/"
+SITE="http://localhost:$PORT"
+URL="$SITE/app/"
 LOG=/tmp/music-generator.log
 
 say() { printf '%s\n' "$*"; }
 die() { printf 'error: %s\n' "$*" >&2; exit 1; }
 
-# Prefer Firefox (loads http://localhost cleanly); fall back to the default
-# browser if it isn't installed.
 open_url()  { open -a Firefox "$1" 2>/dev/null || open "$1" 2>/dev/null || true; }
 port_pids() { lsof -ti tcp:"$1" -sTCP:LISTEN 2>/dev/null || true; }
 healthy()   { curl -s -o /dev/null -f "$URL" 2>/dev/null; }
 
-# Ready = the app page itself returns 200 (not just the port binding), so the
-# browser never opens onto a dead port.
 wait_until_ready() {
     for _ in $(seq 1 60); do   # up to ~30s
         healthy && return 0
@@ -38,61 +36,36 @@ wait_until_ready() {
     return 1
 }
 
-# Rebuild only when a frontend source is newer than the built page — fast when
-# nothing changed, never stale when it did.
+# What a browser build holds: the app's own source, the shared web code, and the
+# engine it bundles (webapp/shared/browser-engine/build_engine.py says which files).
+ENGINE_SOURCES="musicgen library songs docs webapp/backend sound.py"
+
+# Rebuild only when something the app's build holds is newer than the build.
 needs_build() {
-    [ -f webapp/frontend/dist/index.html ] || return 0
-    [ -n "$(find webapp/frontend/src webapp/frontend/index.html \
-                 webapp/frontend/package.json webapp/shared \
-                 -newer webapp/frontend/dist/index.html 2>/dev/null | head -1)" ]
+    local app="webapp/$1" built="webapp/$1/dist-browser/index.html"
+    [ -f "$built" ] || return 0
+    # shellcheck disable=SC2086
+    [ -n "$(find "$app/src" "$app/index.html" "$app/package.json" "$app/public" \
+                 webapp/shared $ENGINE_SOURCES \
+                 -newer "$built" 2>/dev/null | head -1)" ]
 }
 
-# Same check for the standalone Chord Recipes instrument (webapp/chords-frontend).
-chords_needs_build() {
-    [ -f webapp/chords-frontend/dist/index.html ] || return 0
-    [ -n "$(find webapp/chords-frontend/src webapp/chords-frontend/index.html \
-                 webapp/chords-frontend/package.json webapp/shared \
-                 -newer webapp/chords-frontend/dist/index.html 2>/dev/null | head -1)" ]
-}
+command -v npm >/dev/null 2>&1 || die "npm not found: install Node.js first."
+command -v python3 >/dev/null 2>&1 || die "python3 not found: the build needs it."
 
-# --- First-run setup (skipped once these exist) ---------------------------
-if [ ! -d venv ]; then
-    say "Setting up the Python environment…"
-    python3 -m venv venv
-fi
-# Engine + web backend deps all live in requirements.txt. Reinstall whenever
-# it's newer than the last install, so a pulled dependency change is picked
-# up instead of crashing the server. The marker lives in venv/, so a rebuilt
-# venv reinstalls automatically.
-if [ ! -f venv/.deps-installed ] || [ requirements.txt -nt venv/.deps-installed ]; then
-    say "Installing Python dependencies…"
-    venv/bin/pip install -q -r requirements.txt \
-        || die "pip install failed — see the output above."
-    touch venv/.deps-installed
-fi
-command -v npm >/dev/null 2>&1 || die "npm not found — install Node.js first."
-if [ ! -d webapp/frontend/node_modules/js-synthesizer ]; then
-    say "Installing frontend dependencies…"
-    ( cd webapp/frontend && npm install --silent )
-fi
-if [ ! -d webapp/chords-frontend/node_modules ]; then
-    say "Installing Chord Recipes app dependencies…"
-    ( cd webapp/chords-frontend && npm install --silent )
-fi
+for app in frontend chords-frontend; do
+    if [ ! -d "webapp/$app/node_modules" ]; then
+        say "Installing the ${app} dependencies…"
+        ( cd "webapp/$app" && npm install --silent )
+    fi
+    if needs_build "$app"; then
+        say "Building ${app}…"
+        ( cd "webapp/$app" && npm run -s build:browser ) \
+            || die "the $app build failed: see the output above."
+    fi
+done
 
-# --- Build the UI when the source has changed -----------------------------
-if needs_build; then
-    say "Building the web UI…"
-    ( cd webapp/frontend && npm run build ) \
-        || die "frontend build failed — see the output above."
-fi
-if chords_needs_build; then
-    say "Building the Chord Recipes app…"
-    ( cd webapp/chords-frontend && npm run build ) \
-        || die "Chord Recipes app build failed — see the output above."
-fi
-
-# --- (Re)start the single server on the latest code -----------------------
+# --- (Re)start the server on the latest build -----------------------------
 existing="$(port_pids "$PORT")"
 if [ -n "$existing" ]; then
     say "Restarting the server…"
@@ -105,17 +78,17 @@ if [ -n "$existing" ]; then
     [ -n "$stubborn" ] && kill -9 $stubborn 2>/dev/null || true
 fi
 
-nohup venv/bin/python -m uvicorn webapp.backend.app:app \
-    --host 127.0.0.1 --port "$PORT" > "$LOG" 2>&1 &
+nohup node webapp/serve.mjs "$PORT" > "$LOG" 2>&1 &
 disown
 
 if wait_until_ready; then
     open_url "$URL"
     say ""
     say "Capricorn is running at $URL"
-    say "  Chord Recipes (standalone instrument): ${URL}chords/"
-    say "  stop it with:  ./stop-webapp"
-    say "  logs:          $LOG"
+    say "  ChordBuilder:   $SITE/chordbuilder/"
+    say "  the home page:  $SITE/"
+    say "  stop it with:   ./stop-webapp"
+    say "  logs:           $LOG"
 else
-    die "the app didn't come up in time — see $LOG"
+    die "the app didn't come up in time: see $LOG"
 fi
