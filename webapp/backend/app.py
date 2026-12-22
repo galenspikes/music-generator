@@ -35,6 +35,7 @@ if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 
 from library.chord_recipes import CHORD_RECIPES, recipe_catalog  # noqa: E402
+from musicgen import ground  # noqa: E402
 from musicgen.errors import SpecError  # noqa: E402
 from musicgen.instruments import GM_ALIASES, GM_CATALOG  # noqa: E402
 from musicgen.song_schema import check_song  # noqa: E402
@@ -73,7 +74,9 @@ def vocab() -> dict:
 
 @app.get("/api/schema")
 def schema() -> dict:
-    return {"params": param_schema.parameter_schema()}
+    """The controls, and where "+ New" and a new song start (musicgen/ground.py)."""
+    return {"params": param_schema.parameter_schema(),
+            "starts": {"groove": ground.new_groove(), "song": ground.blank_song()}}
 
 
 @app.post("/api/validate")

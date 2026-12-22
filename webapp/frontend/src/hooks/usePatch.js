@@ -11,30 +11,6 @@ import { downloadAs, friendlyError, isSongSpec, slugify } from "../util.js";
 // one, every render is a new take.
 const FIRST_SEED = 42;
 
-// First-load overrides on top of the schema defaults (the engine's ground state,
-// musicgen/ground.py): a good-sounding start.
-export const SEED_OVERRIDES = {
-  keys: "C::maj7, A::min9, D::min7, G::13",
-  instrument: "epiano",
-  seconds: 16,
-  bpm: 120,
-  chord_len: "q",
-  chords_order: "roundrobin",
-  bass_style: "root",
-  perc_main: "qb, eg, qc, eg",
-  perc_interrupters: ["qk,er,qs,er"],
-  perc_fill_rate: 0.2,
-};
-
-const BLANK_SONG = {
-  title: "Untitled song",
-  tempo: 120,
-  defaults: { key: "C", mode: "major", instrument: "epiano", satb: "arpeggio", chord_length: "h" },
-  sections: [
-    { name: "A", repeat: 2, keys: "C::maj7, A::min7, D::min7, G::7", melody: "" },
-  ],
-};
-
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 
 /** What the user sets in a spec. The song is the draft's business, and a new
@@ -72,6 +48,7 @@ export function usePatch({ library, pushToast, showTab }) {
   // doesn't play this song.
   const [draft, setDraft] = useState(null);
   const defaultsRef = useRef({}); // the engine's own, from the schema
+  const startsRef = useRef({ groove: {}, song: null }); // where "+ New" and a new song start
   const loadsRef = useRef(0); // how many times the patch was replaced
   const asksRef = useRef(0); // and how many times that was asked for
   const cleanRef = useRef(null); // the spec with nothing unsaved in it
@@ -159,7 +136,7 @@ export function usePatch({ library, pushToast, showTab }) {
     const load = loadsRef.current;
     const opened = isSongSpec(spec) ? await openSong(spec) : null;
     if (load !== loadsRef.current) return; // something else was loaded meanwhile
-    const { song, song_spec: songSpec } = opened || { song: BLANK_SONG };
+    const { song, song_spec: songSpec } = opened || { song: startsRef.current.song };
     const isMine = library.songs.some((s) => s.name === currentSong && s.user);
     setDraft((d) => d || { song, saved: song, name: isMine ? currentSong : null,
                            inPatch: opened && { song, spec: songSpec } });
@@ -224,9 +201,11 @@ export function usePatch({ library, pushToast, showTab }) {
     return saved.title;
   };
 
-  /** The first patch, from the schema the app booted with: the home sound. */
-  const initialize = (schema) => {
-    defaultsRef.current = schemaDefaults(schema);
+  /** The first patch, from the schema the app booted with: the home sound.
+   *  The schema also says where "+ New" and a new song start. */
+  const initialize = ({ params, starts }) => {
+    defaultsRef.current = schemaDefaults(params);
+    startsRef.current = starts;
     replacePatch({});
   };
 
@@ -257,16 +236,16 @@ export function usePatch({ library, pushToast, showTab }) {
     }).catch(loadFailed(name));
   };
 
-  // "+ New": a fresh patch seeded to a good-sounding start.
+  // "+ New": the groove the engine starts something new on (musicgen/ground.py).
   const newPatch = () => {
     if (!mayReplace()) return;
-    replacePatch(SEED_OVERRIDES);
+    replacePatch(startsRef.current.groove);
     setDraft(null);
     showTab("editor");
   };
 
   // Reset every control to the engine's own defaults, with a confirm: the
-  // recover-from-a-mess button. Unlike "+ New", no SEED_OVERRIDES on top.
+  // recover-from-a-mess button. Unlike "+ New", no groove on top.
   const resetDefaults = () => {
     const draftStays = keepsDraft(draft, {});
     if (!window.confirm(unsavedQuestion({ draftStays }) || "Reset all controls to their defaults?")) return;

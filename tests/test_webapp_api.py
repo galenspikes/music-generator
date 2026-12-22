@@ -21,6 +21,8 @@ if str(BACKEND) not in sys.path:
     sys.path.insert(0, str(BACKEND))
 from app import app  # noqa: E402
 
+from musicgen import ground  # noqa: E402
+
 client = TestClient(app)
 
 
@@ -36,6 +38,11 @@ def test_schema_endpoint():
     params = r.json()["params"]
     assert len(params) > 30
     assert all({"name", "kind", "control", "group"} <= set(p) for p in params)
+
+
+def test_the_schema_says_where_new_things_start():
+    starts = client.get("/api/schema").json()["starts"]
+    assert starts == {"groove": ground.new_groove(), "song": ground.blank_song()}
 
 
 def test_vocab_endpoint():

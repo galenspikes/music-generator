@@ -5,7 +5,7 @@ its own item and adds what it finds. Everything listed was reproduced unless it 
 
 **Rebuilds come first** (`docs/design-notes/foundations-survey.md`): the command line (done), one
 way to run the web app (done), ChordBuilder on the shared foundations (done), the instrument's June parts (plan:
-`docs/design-notes/instrument-june-parts-plan.md`, approved)
+`docs/design-notes/instrument-june-parts-plan.md`, approved; part 1 in review)
 and one look, then the docs. Each needs its own short plan, approved before code. Items
 below marked *(rebuild X)* are closed by that rebuild, not fixed on their own.
 
@@ -26,6 +26,10 @@ below marked *(rebuild X)* are closed by that rebuild, not fixed on their own.
 4. **A browser test depends on timing:** "Generate & Play works while another take renders,
    and opens on its own take" failed once in a full run (4 at once) on December 21 and
    passed alone and in the next full run. Not reproduced yet.
+5. **A browser test can't see a warning:** the song-editor test in `app.spec.mjs` ends with
+   `expect(toasts).toHaveCount(0)`, which retries until a warning toast fades (8 s) and then
+   passes. Count once instead, as "+ New opens the engine's groove…" now does. Reproduced
+   on that test: with a warning on screen, the retrying form passed.
 
 ## Waiting for the user
 

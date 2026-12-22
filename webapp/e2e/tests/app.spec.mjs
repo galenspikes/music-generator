@@ -33,6 +33,20 @@ test.describe("web instrument", () => {
     expect(apiRequests).toEqual([]);
   });
 
+  test("+ New opens the engine's groove, with drums and without a warning", async ({ page }) => {
+    await bootApp(page, "/app/");
+    await expect(status(page)).toHaveText("ready");
+    await page.getByRole("button", { name: "+ New" }).click();
+    await expect(page.locator(".param", { has: page.getByText("keys", { exact: true }) }).locator("textarea"))
+      .toHaveValue("C::maj7, A::min9, D::min7, G::13");
+    await expect(status(page)).toHaveText("ready");
+    await expect.poll(() => player(page).evaluate((el) => el.notes.some((n) => n.drum))).toBe(true);
+    // The take's warnings come with its notes, and a toast lasts 8 s, so count
+    // once: a retrying assertion would wait for a warning to fade and pass.
+    await page.waitForTimeout(500);
+    expect(await page.locator(".toast-warning").count()).toBe(0);
+  });
+
   test("a new take regenerates, and the player plays it", async ({ page }) => {
     await bootApp(page, "/app/");
     await expect.poll(() => playerNotes(page)).toBeGreaterThan(0);
@@ -199,7 +213,7 @@ test.describe("web instrument", () => {
     await page.getByRole("button", { name: "+ New" }).click(); // a blank song again
     await openTab(page, "Song");
     await expect(title).toHaveValue("Untitled song");
-    await expect(chords).toHaveValue(/^C::maj7/);
+    await expect(chords).toHaveValue("C::maj7, A::min9, D::min7, G::13"); // + New's chart
   });
 
   test("Generate & Play works while another take renders, and opens on its own take", async ({ page }) => {

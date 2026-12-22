@@ -12,7 +12,7 @@ instrument opens here, and its "reset" lands here too.
 
 from dataclasses import dataclass
 
-__all__ = ["GroundState", "HOME"]
+__all__ = ["GroundState", "HOME", "STARTER_CHART", "new_groove", "blank_song"]
 
 
 @dataclass(frozen=True)
@@ -32,3 +32,36 @@ class GroundState:
 
 
 HOME = GroundState()
+
+
+# --- where something new starts ------------------------------------------------------
+# Not the home: the web instrument starts something new already away from it, so there
+# is something to change. Settings a start doesn't name stay at home.
+
+STARTER_CHART = "C::maj7, A::min9, D::min7, G::13"
+
+
+def new_groove() -> dict:
+    """What "+ New" opens: a groove on the starter chart, with drums, in the
+    engine's setting names."""
+    return {
+        "keys": STARTER_CHART,
+        "seconds": 16,
+        "chord_len": "q",
+        "bass_style": "root",
+        "perc_main": "qb, eg, qc, eg",
+        "perc_interrupters": ["qk,er,qs,er"],
+        "perc_fill_rate": 0.2,
+    }
+
+
+def blank_song() -> dict:
+    """What the Song editor starts from with no song loaded: a song document
+    (docs/reference/song-format.md), one section on the starter chart."""
+    return {
+        "title": "Untitled song",
+        "tempo": HOME.bpm,
+        "defaults": {"key": "C", "mode": "major", "instrument": HOME.instrument,
+                     "satb": "arpeggio", "chord_length": "h"},
+        "sections": [{"name": "A", "repeat": 2, "keys": STARTER_CHART, "melody": ""}],
+    }

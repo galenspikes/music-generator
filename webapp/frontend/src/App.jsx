@@ -91,7 +91,7 @@ export default function App() {
           instruments: v.instruments || [], instrumentCatalog: v.instrument_catalog || [],
         });
         library.replace({ songs: songs.songs, presets: presets.presets });
-        patch.initialize(schema.params);
+        patch.initialize(schema);
         const hasHome = (presets.presets || []).some((p) => p.name === HOME_PRESET);
         if (hasHome) patch.loadPreset(HOME_PRESET, { notify: false });
         copyProgressions().then(({ done, error }) => {

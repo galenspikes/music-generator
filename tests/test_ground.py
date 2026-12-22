@@ -14,10 +14,12 @@ import mido
 import pytest
 
 from musicgen.arrangement import BASE_DEFAULTS
-from musicgen.ground import HOME, GroundState
+from musicgen.ground import HOME, STARTER_CHART, GroundState, blank_song, new_groove
 from musicgen.instruments import resolve_instrument
 from musicgen.notes import DRUM_CH
 from musicgen.params import build_parser
+from musicgen.settings import SETTINGS
+from musicgen.song_schema import check_song
 from musicgen.web import generator_api as api
 
 
@@ -100,3 +102,29 @@ def test_the_home_is_frozen():
     with pytest.raises(dataclasses.FrozenInstanceError):
         HOME.bpm = 90
     assert HOME == GroundState()
+
+
+# --- where something new starts ---------------------------------------------------------
+
+def test_a_new_groove_names_only_settings_and_leaves_the_rest_at_home():
+    groove = new_groove()
+    assert set(groove) <= {setting.name for setting in SETTINGS}
+    assert groove["keys"] == STARTER_CHART
+    assert groove is not new_groove()  # a fresh copy each time
+
+
+def test_a_new_groove_sets_nothing_that_does_nothing():
+    """Every take of "+ New" once warned that chords_order does nothing."""
+    assert api.generate({**new_groove(), "seconds": 4}).warnings == []
+
+
+def test_a_new_groove_has_drums_and_left_home():
+    stacks = _stacks(_render({**new_groove(), "seconds": 4}))
+    assert any(ch == DRUM_CH for stack in stacks.values() for ch, _note in stack)
+
+
+def test_the_blank_song_is_a_good_song_on_the_starter_chart():
+    song = blank_song()
+    assert check_song(song) == (song, [])
+    assert [section["keys"] for section in song["sections"]] == [STARTER_CHART]
+    assert song is not blank_song()

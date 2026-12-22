@@ -36,8 +36,9 @@ Measured on `main` after #128:
    `usePatch.js` has no musical defaults of its own. "+ New" keeps opening on the
    four-chord groove (decided December 20).
 2. **A starting point sets nothing that does nothing.** The groove loses
-   `chords_order`, so a new patch's takes have no warning. That doesn't change a note,
-   and `hear-change` checks that it's identical.
+   `chords_order`, so a new patch's takes have no warning. (Expected to change no note;
+   it moves the drum fills, because the setting still drew random numbers. Heard and
+   approved December 22.)
 3. **The page doesn't copy what the engine knows.** Step lengths and drum names come
    from `/api/vocab`. The drum field's suggestions come from the percussion library.
 4. **One client.** Every call goes through `webapp/shared/backend.js`.
@@ -62,8 +63,8 @@ Measured on `main` after #128:
 
 1. **Where things start, in the engine.** The groove and the blank song in
    `musicgen/ground.py`, sent with the schema; `usePatch.js` reads them. The groove loses
-   `chords_order` (identical, checked with `hear-change`). The blank song takes the
-   groove's chart, and you hear it before the PR opens.
+   `chords_order`, which moves the drum fills. The blank song takes the groove's chart.
+   Both heard and approved December 22. *In review.*
 2. **Engine knowledge and calls.** Step lengths, drum names and suggestions from the
    engine; every call through `backend.js`; the "syntax" links.
 3. **Controls that do nothing grey out.** The take says which, and why; the rack shows it.
