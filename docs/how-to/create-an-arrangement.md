@@ -57,7 +57,8 @@ sections:
 
 A misspelled setting or value is an error that says where it is and suggests the
 nearest real name; an out-of-range number plays at the nearest limit, with a
-warning. The [song format](../reference/song-format.md) lists every
+warning. A command-line setting the song decides for itself (`--keys`, `--seconds`)
+is left out, with a warning. The [song format](../reference/song-format.md) lists every
 setting and what it accepts.
 
 ## Add a melody

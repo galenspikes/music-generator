@@ -39,7 +39,7 @@ from musicgen.web.param_schema import namespace_from_spec, song_values
 from musicgen.params import (
     apply_arg_normalization, apply_vamp, song_overrides_from_args)
 from musicgen.percussion.drum_map import load_drum_map_from
-from musicgen.settings import clamp_settings
+from musicgen.settings import clamp_settings, idle_settings
 from musicgen.song_schema import check_song
 from musicgen.web.storage import StorageError, song_file
 from musicgen.web.results import (
@@ -145,7 +145,9 @@ def _generate_impl(spec: dict) -> GenerationResult:
     apply_vamp(args, lambda dest: dest in spec)
 
 
-    warnings = clamp_settings(args)
+    # Songs are left out: the instrument greys out what a song decides itself.
+    song = bool(args.song or song_yaml_text)
+    warnings = clamp_settings(args) + ([] if song else idle_settings(args))
     apply_arg_normalization(args)
     # Per-request context: a private drum map and (when seeded) a private
     # Random. random.Random(seed) yields the same stream random.seed(seed)

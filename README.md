@@ -118,7 +118,7 @@ music-generator/
     render_story.py       #   renders the home page's music (make story)
   webapp/                 # web instrument (backend, frontend, ChordBuilder)
   beta/                   # shelved experiments the app doesn't use (lead-sheet import)
-  library/                # chord recipes, percussion, key presets
+  library/                # chord recipes, percussion
   songs/                  # YAML song files: the demo, "Leaving Home"
   site/                   # the home page and the chord reference (GitHub Pages)
   docs/                   # architecture, grammar, how-to guides, design notes

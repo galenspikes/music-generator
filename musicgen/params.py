@@ -16,7 +16,7 @@ import copy
 import sys
 
 from musicgen.errors import SpecError
-from musicgen.settings import SETTINGS, Choice, Flag, ListOf, Number, Text
+from musicgen.settings import SETTINGS, Choice, Flag, ListOf, Number, Text, split_stems_on
 from musicgen.song_schema import NONE_BY_DEFAULT, from_song, to_song
 
 __all__ = [
@@ -115,15 +115,9 @@ def apply_arg_normalization(args) -> bool:
     (counterpoint forces split stems; dense voicing disables them). Returns
     whether split-stems was force-enabled by the counterpoint style.
     """
-    counterpoint_forced_split = False
-    if args.satb_style in ("counterpoint", "arpeggio") and not args.split_stems:
-        args.split_stems = True
-        counterpoint_forced_split = True
-
-    # Dense voicing sounds every chord tone on one ensemble channel/timbre.
-    if args.voicing == "dense":
-        args.split_stems = False
-    return counterpoint_forced_split
+    forced = not args.split_stems and args.voicing != "dense" and split_stems_on(args)
+    args.split_stems = split_stems_on(args)
+    return forced
 
 
 def song_overrides_from_args(args, include) -> dict:
