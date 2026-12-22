@@ -5,7 +5,7 @@ import { isTitleTaken, savePreset, savePresetAsTitled } from "@shared/backend.js
 import { HOME_PRESET } from "./util.js";
 
 /** An overlay dialog; clicking outside it closes it. */
-function Modal({ className = "", onClose, children }) {
+export function Modal({ className = "", onClose, children }) {
   return (
     <div className="modal-overlay" onClick={onClose}>
       <div className={"modal" + (className ? ` ${className}` : "")} onClick={(e) => e.stopPropagation()}>

@@ -477,34 +477,95 @@ test.describe("web instrument", () => {
     expect(await hits()).toEqual(["Kick step 1", "Kick step 9"]);
   });
 
-  test("the chord editor: a chord with a bass note has a quality", async ({ page }) => {
+  /** The chord editor's build mode on `chart`: its cards, and a way to choose in a card's popup. */
+  async function buildMode(page, chart) {
     await bootApp(page, "/app/");
     await page.getByRole("button", { name: "+ New" }).click();
     const keys = field(page, "keys");
-    await keys.locator("textarea").fill("C, F::min7/Eb");
+    await keys.locator("textarea").fill(chart);
     await keys.getByRole("button", { name: "build" }).click();
-    const block = (n) => keys.locator(".cblock").nth(n);
-    await block(0).locator(".bass").selectOption("G");
-    await expect(block(0).locator(".rec")).toHaveValue("maj");
-    await block(1).locator(".rec").selectOption("(bare)"); // nothing to put a bass under
-    await expect(block(1).locator(".bass")).toHaveValue("");
+    const card = (n) => keys.locator(".cc-card:not(.cc-group)").nth(n);
+    const choose = async (inCard, chip, name) => {
+      await inCard.getByRole("button", { name: new RegExp(`^${chip}`) }).click();
+      const sheet = page.locator(".cc-sheet");
+      await sheet.locator(".cc-pick, .cc-recipe-btn", { has: page.getByText(name, { exact: true }) }).first().click();
+      await expect(sheet).toHaveCount(0);
+    };
+    const code = async () => {
+      await keys.getByRole("button", { name: "code" }).click();
+      const text = await keys.locator("textarea").inputValue();
+      await keys.getByRole("button", { name: "build" }).click();
+      return text;
+    };
+    return { keys, card, choose, code };
+  }
+
+  test("the chord editor: a chord with a bass note has a quality", async ({ page }) => {
+    const { keys, card, choose, code } = await buildMode(page, "C, F::min7/Eb");
+    await choose(card(0), "Bass", "G");
+    await expect(card(0).getByRole("button", { name: /^Quality/ })).toContainText("maj");
+    await choose(card(1), "Quality", "(bare)"); // nothing to put a bass under
+    await expect(card(1).getByRole("button", { name: /^Bass/ })).toContainText("—");
     await expect(keys.locator(".cchip")).toHaveText(["Cmaj/G", "F"]);
+    await expect(card(0).locator(".cc-label")).toHaveText("Cmaj/G");
     await expect(keys.locator(".harm-err")).toHaveCount(0);
-    await keys.getByRole("button", { name: "code" }).click();
-    await expect(keys.locator("textarea")).toHaveValue("C::maj/G, F");
+    expect(await code()).toBe("C::maj/G, F");
   });
 
-  test("the chord editor: a group stays as its text in build mode", async ({ page }) => {
-    await bootApp(page, "/app/");
-    await page.getByRole("button", { name: "+ New" }).click();
-    const keys = field(page, "keys");
-    await keys.locator("textarea").fill("[A, G]*2, C");
-    await keys.getByRole("button", { name: "build" }).click();
-    const block = (n) => keys.locator(".cblock").nth(n);
-    await expect(block(0).locator("input")).toHaveValue("[A, G]*2");
-    await block(1).locator(".rec").selectOption("maj7");
-    await keys.getByRole("button", { name: "code" }).click();
-    await expect(keys.locator("textarea")).toHaveValue("[A, G]*2, C::maj7");
+  test("the chord editor: cards for groups, inversions, repeats and tokens it can't place", async ({ page }) => {
+    const { keys, card, choose, code } = await buildMode(page, "[A, G]*2, C, Xq");
+    const group = keys.locator(".cc-group");
+    await expect(group).toHaveCount(1);
+    await expect(keys.locator(".cc-raw input")).toHaveValue("Xq");
+    await keys.locator(".cc-raw").getByRole("button", { name: "Remove token" }).click();
+
+    await card(0).getByRole("button", { name: "1", exact: true }).click(); // A, first inversion
+    await group.getByRole("button", { name: "More ×" }).first().click();
+    await choose(card(2), "Quality", "maj7");
+    await card(2).getByRole("button", { name: "More ×" }).click();
+    expect(await code()).toBe("[A:1:maj, G]*3, C::maj7*2");
+
+    // A group keeps its count at ×1; emptied, it's gone.
+    await group.getByRole("button", { name: "Fewer ×" }).first().click();
+    await group.getByRole("button", { name: "Fewer ×" }).first().click();
+    await expect(group.getByRole("button", { name: "Fewer ×" }).first()).toBeDisabled();
+    expect(await code()).toBe("[A:1:maj, G]*1, C::maj7*2");
+    await group.getByRole("button", { name: "Remove chord" }).first().click();
+    await group.getByRole("button", { name: "Remove chord" }).first().click();
+    await expect(group).toHaveCount(0);
+
+    await keys.getByRole("button", { name: "+ group" }).click();
+    await keys.getByRole("button", { name: "+ chord", exact: true }).click();
+    await card(0).getByRole("button", { name: "Move chord later" }).click();
+    expect(await code()).toBe("[C::maj7]*2, C::maj7*2, C::maj7");
+  });
+
+  test("the chord editor: a tapped card plays as the patch voices it", async ({ page }) => {
+    const { keys, card } = await buildMode(page, "D::7/C*4, [A, G]*2");
+    await page.evaluate(() => {
+      window.asked = [];
+      const send = window.fetch;
+      window.fetch = (url, init) => {
+        const { spec } = String(url).endsWith("/api/generate") ? JSON.parse(init.body) : {};
+        if (spec && !("perc_main" in spec)) window.asked.push(spec); // not the take itself
+        return send(url, init);
+      };
+    });
+    const asked = () => page.evaluate(() => window.asked);
+
+    await expect(card(0).locator(".cc-label")).toHaveText("D7/C");
+    await card(0).getByRole("button", { name: "Play chord" }).click();
+    await expect.poll(asked).toHaveLength(1);
+    expect((await asked())[0]).toMatchObject(
+      { keys: "D::7/C", chord_len: "h", seconds: 1, bpm: 120, voicing: "satb", instrument: "epiano" });
+    // Its own player has the engine's four voices, once.
+    const struck = () => page.locator("song-player[hidden]").last().evaluate((el) => el.notes.map((n) => n.pitch).sort((a, b) => a - b));
+    await expect.poll(struck).toEqual([48, 54, 60, 69]);
+
+    await keys.locator(".cc-group").getByRole("button", { name: "Play group once" }).click();
+    await expect.poll(asked).toHaveLength(2);
+    expect((await asked())[1]).toMatchObject({ keys: "A, G", seconds: 2 });
+    await expect(keys.locator(".harm-err")).toHaveCount(0);
   });
 
   test("a delete or a new home that fails says so", async ({ page }) => {

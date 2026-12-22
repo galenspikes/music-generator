@@ -5,7 +5,7 @@ its own item and adds what it finds. Everything listed was reproduced unless it 
 
 **Rebuilds come first** (`docs/design-notes/foundations-survey.md`): the command line (done), one
 way to run the web app (done), ChordBuilder on the shared foundations (plan:
-`docs/design-notes/chordbuilder-in-the-instrument-plan.md`, approved, part 1 in review), the instrument's June parts
+`docs/design-notes/chordbuilder-in-the-instrument-plan.md`, approved, part 1 done, part 2 in review), the instrument's June parts
 and one look, then the docs. Each needs its own short plan, approved before code. Items
 below marked *(rebuild X)* are closed by that rebuild, not fixed on their own.
 
@@ -23,6 +23,9 @@ below marked *(rebuild X)* are closed by that rebuild, not fixed on their own.
    screen it ends halfway and the music looks shorter than it is. Under the roll, a song's
    lead is called "ch4" (open Leaving Home).
    `webapp/frontend/public/kiss_opening_demo.mid` is an old demo nothing uses, still published.
+4. **A browser test depends on timing:** "Generate & Play works while another take renders,
+   and opens on its own take" failed once in a full run (4 at once) on December 21 and
+   passed alone and in the next full run. Not reproduced yet.
 
 ## Waiting for the user
 

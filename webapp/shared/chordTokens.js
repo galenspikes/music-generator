@@ -109,3 +109,15 @@ export function serializeToken(b) {
 
 /** Every block as text, in order. */
 export const blocksToKeys = (blocks) => blocks.map(serializeToken).join(", ");
+
+/** What the engine made of each block and of each chord in a group, by block id:
+ *  `segments` from /api/parse-keys, for the chart these blocks write. An emptied
+ *  group writes nothing, so it has no segment. */
+export function segmentsById(blocks, segments) {
+  return new Map(
+    blocks.filter(serializeToken).flatMap((b, i) => [
+      [b.id, segments[i]],
+      ...(b.kind === "group" ? b.chords.map((c, j) => [c.id, segments[i]?.chords?.[j]]) : []),
+    ])
+  );
+}

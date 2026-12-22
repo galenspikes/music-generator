@@ -95,8 +95,9 @@ covers the rest.
 
 Answered December 21, 2026:
 
-1. A tapped chord plays **the engine's voicing**. Step 0 still lets you hear it before
-   step 2 goes in.
+1. A tapped chord plays **the engine's voicing**, as the patch's voicing setting says.
+   Heard and kept the same day (step 0): with SATB a chord of five or more notes loses
+   some, and dense sounds them all.
 2. The per-chord modes and the loop **go**.
 3. Saved progressions are **copied into the library once**, as recommended.
 4. "Just chords" opens the instrument on its chord editor, **as recommended**.
