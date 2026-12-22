@@ -5,7 +5,7 @@ its own item and adds what it finds. Everything listed was reproduced unless it 
 
 **Rebuilds come first** (`docs/design-notes/foundations-survey.md`): the command line (done), one
 way to run the web app (done), ChordBuilder on the shared foundations (plan:
-`docs/design-notes/chordbuilder-in-the-instrument-plan.md`, approved, part 1 done, part 2 in review), the instrument's June parts
+`docs/design-notes/chordbuilder-in-the-instrument-plan.md`, approved, parts 1 and 2 done, part 3 in review), the instrument's June parts
 and one look, then the docs. Each needs its own short plan, approved before code. Items
 below marked *(rebuild X)* are closed by that rebuild, not fixed on their own.
 

@@ -17,6 +17,7 @@ import Topbar from "./Topbar.jsx";
 import { ToastStack, useToasts } from "./Toast.jsx";
 import { SavePresetDialog, ShortcutsDialog, WelcomeDialog } from "./dialogs.jsx";
 import { fetchVocab, getJson } from "@shared/backend.js";
+import { copyProgressions } from "./chordbuilderProgressions.js";
 import { useAudioUnlock } from "./hooks/useAudioUnlock.js";
 import { useGeneration } from "./hooks/useGeneration.js";
 import { strikeSpec, useAudition, useInstrumentPreview } from "./hooks/useAudition.js";
@@ -86,6 +87,18 @@ export default function App() {
         patch.initialize(schema.params);
         const hasHome = (presets.presets || []).some((p) => p.name === HOME_PRESET);
         if (hasHome) patch.loadPreset(HOME_PRESET, { notify: false });
+        copyProgressions().then(({ done, error }) => {
+          const some = (n) => `${n} progression${n === 1 ? "" : "s"}`;
+          if (done) {
+            library.refreshPresets();
+            pushToast({ type: "success", ttl: 10000,
+              message: `${some(done)} saved in ChordBuilder ${done === 1 ? "is" : "are"} in your Library now.` });
+          }
+          if (error) {
+            pushToast({ type: "error",
+              message: `Some progressions saved in ChordBuilder couldn't be copied to your Library: ${error} It tries again next time.` });
+          }
+        });
       })
       .catch((e) => setBootError(String(e)));
     // eslint-disable-next-line react-hooks/exhaustive-deps
