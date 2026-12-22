@@ -31,9 +31,8 @@ entirely in your browser: the Python engine runs in the page via
 [Pyodide](https://pyodide.org), with no server. GitHub Pages hosts them next to
 the [home page](https://galenspikes.github.io/music-generator/) (`site/`) and the
 [docs](https://galenspikes.github.io/music-generator/docs/). See
-[`webapp/README.md`](webapp/README.md#browser-build-no-server). `./start-webapp` serves
-the same build locally, laid out the same way. To self-host the server version instead,
-use [`Dockerfile`](Dockerfile).
+[`webapp/README.md`](webapp/README.md#the-engine-in-the-page). `./start-webapp` serves
+the same build locally, laid out the same way.
 
 ## Features
 
@@ -78,8 +77,8 @@ brew install fluidsynth ffmpeg   # macOS
 From here, pick a way in:
 - **[Tutorial 1: your first groove](docs/tutorials/01-first-groove.md)** —
   the fastest path from a fresh clone to a playing groove.
-- **The web instrument** — `make webapp`, then see
-  [`webapp/README.md`](webapp/README.md) to run the frontend(s) locally.
+- **The web instrument** — `./start-webapp` runs it locally, as the public site
+  does; see [`webapp/README.md`](webapp/README.md).
 - **[docs/how-to/](docs/how-to/index.md)** — task-oriented recipes for chord
   progressions, percussion, melodies, arrangements, instruments/voicing,
   and audio rendering.

@@ -9,7 +9,7 @@ import { bootApp, bootWith, expect, openFromLibrary, test } from "./fixtures.mjs
 
 const RATE = 44100;
 const REPO = fileURLToPath(new URL("../../../", import.meta.url));
-const DEFAULT_FONT = new URL("../../frontend/dist-browser/sound/MuseScore_General.sf3", import.meta.url);
+const DEFAULT_FONT = new URL("../../frontend/dist/sound/MuseScore_General.sf3", import.meta.url);
 
 /** The WAV the instrument gives: { left, right }, samples from -1 to 1. */
 async function heard(page) {

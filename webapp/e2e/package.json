@@ -2,7 +2,7 @@
   "name": "music-generator-e2e",
   "private": true,
   "type": "module",
-  "description": "Browser smoke tests for the in-browser builds (webapp/*/dist-browser).",
+  "description": "Browser smoke tests for the in-browser builds (webapp/*/dist).",
   "scripts": {
     "test": "playwright test"
   },

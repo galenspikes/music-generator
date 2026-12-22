@@ -5,7 +5,8 @@ a "digital music box" that exposes every engine parameter as a tactile control
 (knobs, switches, chips, token fields) in a modular-synth-style rack. Edit a
 chord or percussion token, turn a knob, and hear it instantly.
 
-- **`backend/`** — FastAPI service over `musicgen/web/generator_api.py` (the in-process seam).
+- **`backend/`** — the FastAPI app over `musicgen/web/generator_api.py` (the in-process seam).
+  It runs in the page, not on a server (see [the engine in the page](#the-engine-in-the-page)).
   Generation happens in memory; the API returns MIDI plus structured stem info.
 - **`frontend/`** — React + Vite. The control surface is generated from the
   engine's own parameter schema, so it always reflects the full feature set.
@@ -18,7 +19,7 @@ chord or percussion token, turn a knob, and hear it instantly.
   programmable with its own Strike/Sustain/Arpeggio/Loop playback behavior,
   playback through `shared/sound/`, and a searchable, timestamped
   saved-progression library. Shares the same backend but is its own Vite
-  project, mounted at `/chords`.
+  project, served at `/chordbuilder/`.
 - **`shared/sound/`** — how every page makes sound: FluidSynth, the synth
   `music_generator.py --wav` renders with, in a Web Worker (`synth-worker.js`). `<song-player>` plays a
   MIDI file through it. ChordBuilder writes what it plays as short MIDI takes, and the home page
@@ -32,31 +33,21 @@ chord or percussion token, turn a knob, and hear it instantly.
   (`frontend/` and `chords-frontend/`) so the token/recipe contract lives in
   one place.
 
-## Run (dev)
+## Run it
 
-`./start-webapp` (from the repo root) builds both apps' browser builds when their
-source has changed and serves them as GitHub Pages lays them out, on
-http://localhost:8753: `/`, `/app/` and `/chordbuilder/`. It's what the browser tests
-drive (`serve.mjs`). To work on the UI against the server instead:
+There is one way to run it, the way the public site does. From the repo root,
+`./start-webapp` builds each app whose source has changed (about 2 seconds each) and
+serves both as GitHub Pages lays them out, on http://localhost:8753: the home page at
+`/`, the instrument at `/app/`, ChordBuilder at `/chordbuilder/`. `./stop-webapp` stops
+it. After an edit, run `./start-webapp` again and reload the page. It needs Node and
+Python 3.
 
-```bash
-# backend (from repo root, with the project venv)
-PYTHONPATH=$PWD venv/bin/uvicorn app:app --app-dir webapp/backend --port 8753
+`serve.mjs` is the server, and the browser tests use it too, so they drive what you run.
 
-# main frontend
-cd webapp/frontend && npm install && npm run dev
+## The engine in the page
 
-# standalone ChordBuilder instrument
-cd webapp/chords-frontend && npm install && npm run dev
-```
-
-Each Vite dev server proxies `/api` to the backend; open the printed localhost URL.
-
-## Browser build (no server)
-
-`npm run build:browser` (in either frontend) builds a fully static app into
-`dist-browser/`: the engine runs in the page under
-[Pyodide](https://pyodide.org) instead of on a server. GitHub Pages hosts it at
+`npm run build` (in either frontend) builds a fully static app into `dist/`: the
+engine runs in the page under [Pyodide](https://pyodide.org). GitHub Pages hosts it at
 `/music-generator/app/` and `/music-generator/chordbuilder/`
 (`.github/workflows/pages.yml`).
 
@@ -68,7 +59,8 @@ How it works (`shared/browser-engine/`):
   so startup never touches PyPI.
 - `engine-worker.js` (a Web Worker) loads Pyodide from the jsDelivr CDN, unpacks
   the engine and serves requests through `backend/inproc.py`, which drives the
-  real FastAPI app in-process. Every endpoint and error envelope is the server's.
+  FastAPI app in-process: the same `app.py`, endpoints and error envelopes that
+  `tests/test_webapp_api.py` tests.
 - `install.js` routes the page's same-origin `fetch("/api/...")` calls to the
   worker and shows a loading screen while it starts (about 3–4 s; the first
   visit downloads about 15 MB, cached after that). The console logs how long
@@ -81,9 +73,6 @@ How it works (`shared/browser-engine/`):
   Export/Import moves settings between devices.
 - `smoke.mjs` runs the built bundle under Pyodide in Node; CI runs it on every
   PR (`browser-build` job).
-
-To try it locally, serve a `dist-browser/` folder with any static file server,
-for example `python3 -m http.server -d dist-browser`.
 
 ## Counting visits
 
@@ -121,8 +110,8 @@ runs it in the `browser-build` job; on failure the report and traces are
 uploaded as the `playwright-report` artifact.
 
 ```bash
-(cd frontend && npm run build:browser)
-(cd chords-frontend && npm run build:browser)
+(cd frontend && npm run build)
+(cd chords-frontend && npm run build)
 cd e2e && npm ci && npx playwright install chromium
 npx playwright test          # serves the builds itself (../serve.mjs, port 4173)
 ```

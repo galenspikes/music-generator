@@ -4,10 +4,7 @@
   "version": "0.1.0",
   "type": "module",
   "scripts": {
-    "dev": "vite",
-    "build": "vite build",
-    "build:browser": "vite build --mode browser && python3 ../shared/browser-engine/build_engine.py dist-browser",
-    "preview": "vite preview"
+    "build": "vite build && python3 ../shared/browser-engine/build_engine.py dist"
   },
   "dependencies": {
     "react": "^19.3.1",

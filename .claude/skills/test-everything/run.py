@@ -84,7 +84,7 @@ def main() -> int:
              for i, group in enumerate(pytest_groups())]
     if not args.no_browser:
         warn_untracked_engine_files()
-        jobs += [(f"build-{app}", ["npm", "run", "build:browser"], REPO / "webapp" / app)
+        jobs += [(f"build-{app}", ["npm", "run", "build"], REPO / "webapp" / app)
                  for app in APPS]
     print("Checks and builds:", flush=True)
     with ThreadPoolExecutor(len(jobs)) as pool:
