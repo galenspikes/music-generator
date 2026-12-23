@@ -11,7 +11,7 @@ or a ``sys.argv`` hack. Endpoints:
     GET  /api/vocab     chord recipes, drum letters, step lengths, grooves (editor hints)
     GET  /api/schema    every control on the rack, from the settings table
     POST /api/validate  does this spec parse? (inline editor feedback)
-    POST /api/generate  spec -> { midi (base64), tracks, duration, warnings }
+    POST /api/generate  spec -> { midi (base64), tracks, duration, warnings, idle }
     POST /api/song/open  spec of a song -> its document, for the Song editor
     POST /api/song/emit  an edited document -> the song_yaml of a spec
     GET  /api/docs      the docs/ tree (Diátaxis sections) for the Docs tab

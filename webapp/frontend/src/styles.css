@@ -584,6 +584,10 @@ song-player .say:empty { display: none; }
 /* plays no part in what's loaded; its help stays readable */
 .param.off .param-field { opacity: 0.35; filter: grayscale(1); pointer-events: none; }
 .param.off .param-label > span:first-child { opacity: 0.5; }
+/* Can't change this take (the title says why), but can still be changed. */
+.param.idle .param-field { opacity: 0.4; filter: grayscale(1); transition: opacity .12s; }
+.param.idle:hover .param-field, .param.idle:focus-within .param-field { opacity: 0.75; }
+.param.idle .param-label > span:first-child { opacity: 0.5; }
 .rack-note { margin: 0 0 14px; font-size: 13px; line-height: 1.5; color: var(--muted); }
 .param.wide .param-control { justify-content: stretch; }
 

@@ -1,6 +1,7 @@
 """A setting that can't change anything says so: each case below is measured, so
-the warning appears exactly when the music comes out the same with and without
-the setting."""
+a take calls it idle (and the instrument greys it out) exactly when the music
+comes out the same with and without it. The command line warns about the same
+settings (test_music_generator.py)."""
 
 import pytest
 
@@ -51,12 +52,12 @@ CASES = [
 
 
 @pytest.mark.parametrize("before, added, idle", CASES)
-def test_a_setting_warns_exactly_when_it_changes_nothing(before, added, idle):
+def test_a_take_calls_a_setting_idle_exactly_when_it_changes_nothing(before, added, idle):
     without = api.generate({**BASE, **before})
     with_it = api.generate({**BASE, **before, **added})
     name, = added
-    said = [w for w in with_it.warnings if w.startswith(f"{name} does nothing")]
-    assert (with_it.midi == without.midi, bool(said)) == (idle, idle)
+    assert (with_it.midi == without.midi, name in with_it.idle) == (idle, idle)
+    assert (name in without.idle) == idle  # whatever its value: it can be greyed before it's set
 
 
 def test_the_web_apps_full_spec_warns_about_nothing():
@@ -65,6 +66,18 @@ def test_the_web_apps_full_spec_warns_about_nothing():
     assert api.generate(spec).warnings == []
 
 
-def test_the_warning_says_what_is_missing():
-    warnings = api.generate({**BASE, "bass_step": 0.25}).warnings
-    assert warnings == ["bass_step does nothing while the bass style is follow."]
+def test_an_idle_setting_says_what_is_missing_and_is_no_warning():
+    take = api.generate({**BASE, "bass_step": 0.25})
+    assert take.idle["bass_step"] == "does nothing while the bass style is follow"
+    assert take.warnings == []
+
+
+def test_out_of_range_is_still_a_warning():
+    take = api.generate({**BASE, "swing": 5})
+    assert take.warnings == ["swing: 5 is above the maximum, using 0.75."]
+
+
+def test_a_song_has_no_idle_settings():
+    """The instrument greys out what a song decides from the song itself."""
+    take = api.generate({"song": "leaving-home", "bass_step": 0.25, "seconds": 8})
+    assert take.idle == {}

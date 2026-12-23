@@ -20,9 +20,11 @@ const GROUP_ACCENT = {
  *
  *  `view` = { collapsed: {group: bool}, module } is kept by the caller, so it
  *  survives switching tabs. While a song is loaded (`isSong`), the parameters
- *  that don't apply to songs are greyed out. `ctx` carries what the special editors need:
+ *  that don't apply to songs are greyed out and can't be changed. In a groove,
+ *  `idle` = {name: why} greys out the ones that can't change the last take; they
+ *  can still be changed. `ctx` carries what the special editors need:
  *  { vocab, preview, strike, strikeError, buildFirst }. */
-export default function EditorRack({ params, spec, isSong, setField, view, onViewChange, ctx }) {
+export default function EditorRack({ params, spec, isSong, idle, setField, view, onViewChange, ctx }) {
   const isPhone = useMediaQuery("(max-width: 640px)");
   const grouped = useMemo(() => {
     const by = {};
@@ -48,7 +50,7 @@ export default function EditorRack({ params, spec, isSong, setField, view, onVie
             collapsed={!!view.collapsed[group]} onToggle={() => toggle(group)}>
             {ps.map((p) => (
               <Param key={p.name} param={p} value={spec[p.name]} onChange={setField(p.name)}
-                off={isSong && !p.applies_to_songs} ctx={ctx} />
+                off={isSong && !p.applies_to_songs} idle={idle[p.name]} ctx={ctx} />
             ))}
           </Panel>
         ))}

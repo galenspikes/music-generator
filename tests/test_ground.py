@@ -115,7 +115,9 @@ def test_a_new_groove_names_only_settings_and_leaves_the_rest_at_home():
 
 def test_a_new_groove_sets_nothing_that_does_nothing():
     """Every take of "+ New" once warned that chords_order does nothing."""
-    assert api.generate({**new_groove(), "seconds": 4}).warnings == []
+    take = api.generate({**new_groove(), "seconds": 4})
+    assert take.warnings == []
+    assert not set(new_groove()) & set(take.idle)
 
 
 def test_a_new_groove_has_drums_and_left_home():

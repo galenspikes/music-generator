@@ -931,6 +931,33 @@ test.describe("web instrument", () => {
     await expect.poll(() => player(page).evaluate(
       (el) => Math.round(el.bpm))).toBe(960);
   });
+
+  test("a control that can't change the take is greyed out, says why, and can still be changed", async ({ page }) => {
+    await bootApp(page, "/app/");
+    await page.locator(".song-actions input[type=file]").setInputFiles({
+      name: "follow.json", mimeType: "application/json",
+      buffer: Buffer.from(JSON.stringify({
+        name: "Follow", controls: { keys: "C::maj7, F::maj7", seconds: 4, bass_style: "follow", bass_step: 0.25 },
+      })),
+    });
+    await page.locator(".tabbar .tab", { hasText: "Editor" }).click();
+    const param = (name) => page.locator(".param", { has: page.getByText(name, { exact: true }) });
+    await expect(param("bass step")).toHaveClass(/\bidle\b/);
+    await expect(param("bass step")).toHaveAttribute("title", "Does nothing while the bass style is follow.");
+    await expect(param("chords order")).toHaveAttribute("title", /^Does nothing when every chord is spelled out/);
+    await expect(param("bass style")).not.toHaveClass(/\bidle\b/);
+    // Said by greying out, not by a toast. The take's warnings come with its
+    // notes, and a toast lasts 8 s, so count once.
+    await expect(status(page)).toHaveText("ready");
+    await page.waitForTimeout(500);
+    expect(await page.locator(".toast-warning").count()).toBe(0);
+
+    // It can still be changed, and it wakes up once what it needs is there.
+    await expect(param("bass step").locator("> fieldset")).toBeEnabled();
+    await param("bass style").locator("select").selectOption("walking");
+    await expect(param("bass step")).not.toHaveClass(/\bidle\b/);
+    await expect(param("bass step")).not.toHaveAttribute("title");
+  });
 });
 
 test.describe("where ChordBuilder was", () => {

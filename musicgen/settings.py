@@ -30,7 +30,7 @@ from musicgen.voicing import BASS_STYLES, SATB_STYLES
 
 __all__ = ["Text", "Flag", "Number", "Choice", "ListOf", "Kind", "Rack", "Setting",
            "SETTINGS", "read_value", "clamp", "clamp_text", "out_of_range",
-           "clamp_settings", "Needs", "split_stems_on", "idle_settings"]
+           "clamp_settings", "Needs", "split_stems_on", "idle_reasons", "idle_settings"]
 
 
 # --- the kinds of value --------------------------------------------------------------
@@ -509,28 +509,39 @@ def _changed(setting: Setting, args) -> bool:
     return value not in (None, "", [], ()) and value != setting.default
 
 
+def idle_reasons(args) -> dict[str, str]:
+    """Why each setting of a groove can't change the music, whatever its value:
+    the first thing it :class:`Needs` that's missing, as "does nothing ...".
+    The web instrument greys these out. Read before
+    :func:`params.apply_arg_normalization` settles them.
+
+    >>> from musicgen.params import build_parser
+    >>> idle_reasons(build_parser().parse_args([]))["bass_step"]
+    'does nothing while the bass style is follow'
+    """
+    reasons = {}
+    for setting in SETTINGS:
+        missing = next((need for need in setting.needs if not need.met(args)), None)
+        if missing:
+            reasons[setting.name] = "does nothing " + missing.unless.format(**vars(args))
+    return reasons
+
+
 def idle_settings(args, song: bool = False) -> list[str]:
     """A warning for each setting moved from its default that can't change the
     music, so it isn't silently ignored: on a song, the ones a song file decides
-    for itself; on a groove, the ones missing what they need (:class:`Needs`).
-    Read before :func:`params.apply_arg_normalization` settles them. Shared by
-    the CLI and the web API.
+    for itself; on a groove, the ones missing what they need (:func:`idle_reasons`).
+    Read before :func:`params.apply_arg_normalization` settles them. The command
+    line prints them; the web instrument greys the controls out instead.
 
     >>> from musicgen.params import build_parser
     >>> idle_settings(build_parser().parse_args(["--bass-step", "0.25"]))
     ['bass_step does nothing while the bass style is follow.']
     """
-    warnings = []
-    for setting in SETTINGS:
-        if not _changed(setting, args):
-            continue
-        if song:
-            if setting.rack and not setting.applies_to_songs:
-                warnings.append(f"{setting.name} does nothing with a song: "
-                                "the song file says what to play.")
-            continue
-        missing = next((need for need in setting.needs if not need.met(args)), None)
-        if missing:
-            unless = missing.unless.format(**vars(args))
-            warnings.append(f"{setting.name} does nothing {unless}.")
-    return warnings
+    changed = [setting for setting in SETTINGS if _changed(setting, args)]
+    if song:
+        return [f"{setting.name} does nothing with a song: the song file says what to play."
+                for setting in changed if setting.rack and not setting.applies_to_songs]
+    reasons = idle_reasons(args)
+    return [f"{setting.name} {reasons[setting.name]}."
+            for setting in changed if setting.name in reasons]

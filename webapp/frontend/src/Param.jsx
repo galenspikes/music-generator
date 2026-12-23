@@ -35,13 +35,17 @@ const EDITORS = {
 };
 
 /** One parameter in a rack panel: its label (with the help tooltip) and its
- *  control. `off` greys it out: it plays no part in what's loaded. `ctx` =
+ *  control. `off` greys it out and locks it: a song decides it. `idle`, the
+ *  engine's reason it can't change this take ("does nothing while ..."), greys
+ *  it out and says why on hover; it can still be changed. `ctx` =
  *  { vocab, preview, strike, strikeError, buildFirst } for the special editors. */
-export default function Param({ param, value, onChange, off = false, ctx }) {
+export default function Param({ param, value, onChange, off = false, idle, ctx }) {
   const editor = EDITORS[param.name];
+  const why = !off && idle ? `${idle[0].toUpperCase()}${idle.slice(1)}.` : undefined;
+  const state = (off ? " off" : "") + (why ? " idle" : "");
   if (editor && !editor.boxed) {
     return (
-      <div className={"param wide" + (off ? " off" : "")}>
+      <div className={"param wide" + state} title={why}>
         <ParamLabel param={param} />
         <fieldset className="param-field" disabled={off}>{editor.render(value, onChange, ctx)}</fieldset>
       </div>
@@ -49,7 +53,7 @@ export default function Param({ param, value, onChange, off = false, ctx }) {
   }
   const wide = !editor && (["text", "taglist", "chips"].includes(param.control) || param.multiline);
   return (
-    <div className={"param" + (wide ? " wide" : "") + (off ? " off" : "")}>
+    <div className={"param" + (wide ? " wide" : "") + state} title={why}>
       <ParamLabel param={param} />
       <fieldset className="param-field param-control" disabled={off}>
         {editor ? editor.render(value, onChange, ctx) : <Control param={param} value={value} onChange={onChange} />}
