@@ -104,7 +104,7 @@ export function ShortcutsDialog({ onClose }) {
         <li><span><kbd>?</kbd></span> Show / hide this help</li>
         <li><span><kbd>Esc</kbd></span> Close dialogs</li>
       </ul>
-      <p className="shortcut-note">Reset, Export and Import live in the bar above
+      <p className="shortcut-note">Home, Export and Import live in the bar above
         the player.</p>
       <div className="modal-actions">
         <button onClick={onClose}>Close</button>

@@ -254,7 +254,7 @@ body {
   border-color: var(--accent);
   color: var(--accent);
 }
-/* Reset / Export / Import — quieter than New/Save (they're occasional). */
+/* Home / Export / Import — quieter than New/Save (they're occasional). */
 .btn-ghost { background: transparent; opacity: 0.85; }
 .btn-ghost:hover { opacity: 1; }
 .btn-save {
@@ -430,7 +430,7 @@ song-player .say:empty { display: none; }
   background: var(--slot); border: 1px solid var(--line); border-radius: 10px;
 }
 .waveform-bar {
-  flex: 1; min-width: 1px; max-width: 6px;
+  flex: 1; min-width: 1px;
   background: color-mix(in srgb, var(--accent) 80%, transparent);
   border-radius: 2px 2px 0 0;
 }
@@ -1203,7 +1203,7 @@ kbd {
   .perc-legend-item { font-size: 12px; }
 
   /* ---- harmony build mode: bigger targets on touch ---- */
-  .cc-chip, .cc-pill, .cc-mini, .cc-strike { min-height: 36px; }
+  .cc-chip, .cc-mini, .cc-strike, .cc-inv .seg { min-height: 36px; }
   .cc-mini, .cc-strike { min-width: 36px; }
   .cc-grid { grid-template-columns: repeat(4, 1fr); }
   .tabbar { gap: 5px; }
@@ -1324,14 +1324,14 @@ kbd {
 .cc-fields { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; }
 .cc-arrange, .cc-actions { display: inline-flex; align-items: center; gap: 4px; }
 .cc-actions { gap: 6px; flex-wrap: wrap; }
-.cc-strike, .cc-mini, .cc-chip, .cc-pill {
+.cc-strike, .cc-mini, .cc-chip {
   font-family: var(--mono); font-size: 11.5px; color: var(--text); cursor: pointer;
   background: linear-gradient(180deg, var(--metal), var(--metal-lo)); border: 1px solid var(--edge);
   box-shadow: inset 0 1px 0 var(--bevel); border-radius: 6px; padding: 4px 8px;
 }
 .cc-strike { color: var(--accent); font-size: 13px; padding: 3px 9px; }
 .cc-mini { padding: 3px 7px; }
-.cc-strike:hover:not(:disabled), .cc-mini:hover:not(:disabled), .cc-chip:hover, .cc-pill:hover { border-color: var(--accent); }
+.cc-strike:hover:not(:disabled), .cc-mini:hover:not(:disabled), .cc-chip:hover { border-color: var(--accent); }
 .cc-strike:disabled, .cc-mini:disabled, .cadd:disabled { opacity: 0.4; cursor: default; }
 .cc-remove:hover:not(:disabled) { color: #ff8f8f; }
 .cc-lock[aria-pressed="true"] { border-color: var(--accent); }
@@ -1341,8 +1341,7 @@ kbd {
 .cc-recipe .cc-chip-value { color: color-mix(in srgb, var(--accent) 80%, #fff); }
 .cc-inv, .cc-stepper { display: inline-flex; align-items: center; gap: 3px; }
 .cc-inv .cc-chip-label, .cc-stepper .cc-chip-label { margin-right: 2px; }
-.cc-pill { padding: 3px 7px; }
-.cc-pill.on, .cc-pick.on, .cc-recipe-btn.on { background: color-mix(in srgb, var(--accent) 24%, var(--metal-lo)); border-color: var(--accent); color: #fff; }
+.cc-pick.on, .cc-recipe-btn.on { background: color-mix(in srgb, var(--accent) 24%, var(--metal-lo)); border-color: var(--accent); color: #fff; }
 .cc-stepper-value { min-width: 22px; text-align: center; font-family: var(--mono); font-size: 12px; font-weight: 600; }
 .cc-sheet { max-width: 560px; }
 .cc-sheet-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; }

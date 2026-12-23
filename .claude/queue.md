@@ -4,25 +4,20 @@ Top first, one small PR each. The `fix-to-pr` skill takes items from here; a PR 
 its own item and adds what it finds. Everything listed was reproduced unless it says not.
 
 **Rebuilds come first** (`docs/design-notes/foundations-survey.md`): the command line (done), one
-way to run the web app (done), ChordBuilder on the shared foundations (done), the instrument's June parts (plan:
-`docs/design-notes/instrument-june-parts-plan.md`, approved; parts 1 and 2 done, part 3 in review)
+way to run the web app (done), ChordBuilder on the shared foundations (done), the instrument's June parts (done)
 and one look, then the docs. Each needs its own short plan, approved before code. Items
 below marked *(rebuild X)* are closed by that rebuild, not fixed on their own.
 
 1. **The browser's FluidSynth is 2.4.6,** with one fault fixed while building (`build_sound.py`).
    When js-synthesizer brings 2.6.2 or newer, drop that fix and raise the version.
-2. *(rebuilds D and F)* **The rest of how it explains itself.** The home page now tells the story. Still to do:
+2. *(rebuild F)* **The rest of how it explains itself.** The home page now tells the story. Still to do:
    - A page listing everything it does, one click from the home page (38 features; plan first).
    - "Explanation" in the docs doesn't list the page on home and stasis, and the docs' front
      page opens with "a token DSL".
    - The app's Docs tab lists every page, old plans and an empty template included.
-   - The instrument never mentions home: Reset loads it and doesn't say so, and "+ New" has
-     drums. Feels, generated hooks, fills between sections and the mix can't be set in it.
    - The docs still look like a different product.
-3. *(rebuild D)* **Small, web app:** the strip of bars above the piano roll has a fixed width, so on a wide
-   screen it ends halfway and the music looks shorter than it is. Under the roll, a song's
-   lead is called "ch4" (open Leaving Home).
-   `webapp/frontend/public/kiss_opening_demo.mid` is an old demo nothing uses, still published.
+3. **Feels, generated hooks, fills between sections and the mix can't be set in the
+   instrument.** The engine and song files have them. Each is a feature and needs its own plan.
 4. **A browser test depends on timing:** "Generate & Play works while another take renders,
    and opens on its own take" failed once in a full run (4 at once) on December 21 and
    passed alone and in the next full run. Not reproduced yet.

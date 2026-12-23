@@ -155,7 +155,7 @@ export default function App() {
       <TabBar tab={tab} onTab={openTab} />
 
       <SongBar title={patch.title} onNew={patch.newPatch} onSave={() => setShowSave(true)}
-        onReset={patch.resetDefaults} onExport={patch.exportSettings}
+        onHome={patch.goHome} onExport={patch.exportSettings}
         onImport={patch.importSettings} />
 
       <ListenDeck hidden={tab !== "listen"} generation={generation} isSong={isSong} onChart={patch.setField("keys")} />

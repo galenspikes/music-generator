@@ -4,6 +4,7 @@
 // a dice that a lock keeps from rerolling by accident.
 import React, { useMemo, useState } from "react";
 import { BARE, ROOTS } from "@shared/chordTokens.js";
+import { Segmented } from "../controls.jsx";
 import { Modal } from "../dialogs.jsx";
 
 /** A popup to choose from; a choice or a tap outside closes it. */
@@ -111,21 +112,16 @@ export function RecipePicker({ value, recipes, onChange }) {
 /** Root position, or which chord tone is in the bass. Inversion 0 is root
  *  position too, so it isn't offered. */
 export function InversionPicker({ value, maxInversion, onChange }) {
-  const current = value === "" || value == null || Number(value) === 0 ? null : Number(value);
+  const current = value === "" || value == null || Number(value) === 0 ? "" : String(Number(value));
   const ordinal = (n) => `${n}${["th", "st", "nd", "rd"][n] || "th"} inversion`;
+  const options = [
+    { value: "", label: "root", title: "Root position: the root is in the bass" },
+    ...Array.from({ length: maxInversion }, (_, i) => ({ value: String(i + 1), label: i + 1, title: ordinal(i + 1) })),
+  ];
   return (
-    <div className="cc-inv" role="group" aria-label="Inversion">
+    <div className="cc-inv">
       <span className="cc-chip-label">Inv</span>
-      <button className={"cc-pill" + (current === null ? " on" : "")} onClick={() => onChange("")}
-        title="Root position: the root is in the bass">
-        root
-      </button>
-      {Array.from({ length: maxInversion }, (_, i) => i + 1).map((n) => (
-        <button key={n} className={"cc-pill" + (current === n ? " on" : "")} onClick={() => onChange(String(n))}
-          title={ordinal(n)}>
-          {n}
-        </button>
-      ))}
+      <Segmented value={current} options={options} onChange={onChange} label="Inversion" />
     </div>
   );
 }
