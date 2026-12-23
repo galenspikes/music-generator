@@ -92,7 +92,9 @@ and its small web-app items. The rack greys out only what a song decides; a cont
 waiting on another (a bass step while the bass follows) could grey out too, from the same
 `needs` in `musicgen/settings.py` that the warnings come from.
 
-**E. One look.** `webapp/shared/theme.css` has the colors; ChordBuilder imports it, and the home
+**E. One look.** *Planned: [one-look-plan.md](one-look-plan.md), waiting for answers.
+Since this was written, ChordBuilder is gone, so nothing reads `theme.css`.*
+`webapp/shared/theme.css` has the colors; ChordBuilder imports it, and the home
 page copies them. The instrument's stylesheet (1,362 lines) doesn't import it and has 41 colors of
 its own; the chord reference has 46; the docs look like another product. The rebuild:
 every page reads the one theme. Best done with C and D.

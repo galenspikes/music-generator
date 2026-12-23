@@ -5,7 +5,7 @@ its own item and adds what it finds. Everything listed was reproduced unless it 
 
 **Rebuilds come first** (`docs/design-notes/foundations-survey.md`): the command line (done), one
 way to run the web app (done), ChordBuilder on the shared foundations (done), the instrument's June parts (done)
-and one look, then the docs. Each needs its own short plan, approved before code. Items
+and one look (plan: `docs/design-notes/one-look-plan.md`, waiting for answers), then the docs. Each needs its own short plan, approved before code. Items
 below marked *(rebuild X)* are closed by that rebuild, not fixed on their own.
 
 1. **The browser's FluidSynth is 2.4.6,** with one fault fixed while building (`build_sound.py`).
@@ -15,7 +15,6 @@ below marked *(rebuild X)* are closed by that rebuild, not fixed on their own.
    - "Explanation" in the docs doesn't list the page on home and stasis, and the docs' front
      page opens with "a token DSL".
    - The app's Docs tab lists every page, old plans and an empty template included.
-   - The docs still look like a different product.
 3. **Feels, generated hooks, fills between sections and the mix can't be set in the
    instrument.** The engine and song files have them. Each is a feature and needs its own plan.
 4. **A browser test depends on timing:** "Generate & Play works while another take renders,
