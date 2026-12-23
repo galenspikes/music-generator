@@ -83,7 +83,7 @@ to move it and listen.
 
 The instrument opens at home: one held Cmaj7 and nothing else (see
 [Stasis and function](../explanation/stasis-and-function.md)). **+ New** starts from a
-groove instead.
+groove instead, and **⌂ Home** brings every control back home.
 
 1. Change the **keys** to your own progression.
 2. Move one thing at a time away from home: the **voicing**, the **percussion**, the

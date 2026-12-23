@@ -91,6 +91,35 @@ test.describe("web instrument", () => {
     await expect(player(page)).toBeVisible();
   });
 
+  test("Home goes back home, and says so", async ({ page }) => {
+    await bootApp(page, "/app/");
+    await page.getByRole("button", { name: "+ New" }).click();
+    await expect.poll(() => player(page).evaluate((el) => el.notes.some((n) => n.drum))).toBe(true);
+    page.once("dialog", (d) => d.accept());
+    await page.getByRole("button", { name: /Home/ }).click();
+    await expect(page.locator(".toast-info")).toContainText("Back home: one Cmaj7, held.");
+    await expect.poll(() => player(page).evaluate((el) => ({
+      pitches: [...new Set(el.notes.map((n) => n.pitch % 12))].sort((a, b) => a - b),
+      drums: el.notes.some((n) => n.drum),
+    }))).toEqual({ pitches: [0, 4, 7, 11], drums: false });
+  });
+
+  test("the strip of bars is as wide as the piano roll, and a song's lead is called lead", async ({ page }) => {
+    await page.setViewportSize({ width: 1600, height: 900 });
+    await bootApp(page, "/app/");
+    await openFromLibrary(page, "Leaving Home");
+    await page.locator(".tabbar .tab", { hasText: "Listen" }).click();
+    await expect(status(page)).toHaveText("ready");
+    await expect(page.locator(".stem", { hasText: /^lead/ })).toHaveCount(1);
+    await expect(page.locator(".stem", { hasText: /^ch\d/ })).toHaveCount(0);
+
+    const right = (sel) => page.locator(sel).evaluate((el) => el.getBoundingClientRect().right);
+    const roll = await right(".piano-roll");
+    const lastBar = await page.locator(".waveform-bar").last()
+      .evaluate((el) => el.getBoundingClientRect().right);
+    expect(roll - lastBar).toBeLessThan(12); // the strip's own padding and border
+  });
+
   test("loading a song from the library generates it", async ({ page }) => {
     await bootWith(page);
     await openFromLibrary(page, "First Tune");

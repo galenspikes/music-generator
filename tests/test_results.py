@@ -58,7 +58,7 @@ class TestTrackInfos:
             ["ensemble", "drums"]
 
     @pytest.mark.parametrize("channel, name", [
-        (None, None), (9, "drums"), (0, "soprano"), (3, "bass"), (12, "ch12")])
+        (None, None), (9, "drums"), (0, "soprano"), (3, "bass"), (4, "lead"), (12, "ch12")])
     def test_channel_names(self, channel, name):
         assert ResultSerializer.channel_name(channel) == name
 
@@ -109,3 +109,11 @@ class TestResults:
         assert ValidationResult(ok=False, error="bad", suggestion="fix",
                                 error_type="invalid_chord").as_dict() == {
             "ok": False, "error": "bad", "suggestion": "fix", "error_type": "invalid_chord"}
+
+
+def test_a_songs_lead_is_called_lead():
+    """Leaving Home has a lead; the Listen tab once listed it as "ch4"."""
+    from musicgen.web import generator_api
+    take = generator_api.generate({"song": "leaving-home"})
+    assert "lead" in [t.name for t in take.tracks]
+    assert not any(t.name.startswith("ch") for t in take.tracks)

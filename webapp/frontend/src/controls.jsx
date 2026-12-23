@@ -145,18 +145,25 @@ export function IntField({ value, min, max, onChange }) {
   );
 }
 
-export function Segmented({ value, options, onChange }) {
+/** One of a few choices, as hardware buttons. An option is its value, or
+ *  { value, label, title } when it shows as something else. */
+export function Segmented({ value, options, onChange, label }) {
   return (
-    <div className="segmented">
-      {options.map((o) => (
-        <button
-          key={o}
-          className={"seg" + (String(value) === String(o) ? " on" : "")}
-          onClick={() => onChange(o)}
-        >
-          {o}
-        </button>
-      ))}
+    <div className="segmented" role={label ? "group" : undefined} aria-label={label}>
+      {options.map((o) => {
+        const { value: v, label: shown = v, title } = typeof o === "object" ? o : { value: o };
+        return (
+          <button
+            key={v}
+            type="button"
+            className={"seg" + (String(value) === String(v) ? " on" : "")}
+            title={title}
+            onClick={() => onChange(v)}
+          >
+            {shown}
+          </button>
+        );
+      })}
     </div>
   );
 }

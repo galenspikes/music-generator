@@ -12,7 +12,7 @@ from dataclasses import dataclass, field
 
 import mido
 
-from musicgen.notes import DRUM_CH, VOICE_ORDER
+from musicgen.notes import DRUM_CH, LEAD_CH, VOICE_ORDER
 
 
 @dataclass
@@ -81,6 +81,8 @@ class ResultSerializer:
             return None
         if channel == DRUM_CH:
             return "drums"
+        if channel == LEAD_CH:
+            return "lead"
         order = VOICE_ORDER
         if 0 <= channel < len(order):
             return order[channel]

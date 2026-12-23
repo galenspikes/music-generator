@@ -2,7 +2,7 @@
 import React, { useRef } from "react";
 
 /** The bar above the deck: what's loaded, and the patch actions. */
-export default function SongBar({ title, onNew, onSave, onReset, onExport, onImport }) {
+export default function SongBar({ title, onNew, onSave, onHome, onExport, onImport }) {
   const fileRef = useRef(null); // hidden <input type=file> behind Import
   return (
     <div className="songbar">
@@ -10,8 +10,8 @@ export default function SongBar({ title, onNew, onSave, onReset, onExport, onImp
       <div className="song-actions">
         <button className="btn-new" onClick={onNew}>+ New</button>
         <button className="btn-save" onClick={onSave}>Save</button>
-        <button className="btn-ghost" title="Reset all controls to defaults"
-          onClick={onReset}>⟲ Reset</button>
+        <button className="btn-ghost" title="Back home: one Cmaj7, held, every control where it starts"
+          onClick={onHome}>⌂ Home</button>
         <button className="btn-ghost" title="Export these settings as a JSON file"
           onClick={onExport}>⤓ Export</button>
         <button className="btn-ghost" title="Import settings from a JSON file"

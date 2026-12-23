@@ -1,8 +1,9 @@
 # Rebuild D: the instrument's June parts (plan)
 
 Rebuild D of the [foundations survey](foundations-survey.md). Written December 22, 2026;
-the questions were answered the same day (below). Nothing that changes a sound goes in
-until you've heard it.
+the questions were answered the same day (below). **Done** December 22, in #130 (where
+things start), #131 (engine knowledge and calls), #132 (controls that do nothing grey
+out) and #133 (Home, and the small things).
 
 ## What it's for
 
@@ -74,9 +75,9 @@ Measured on `main` after #128:
 3. **Controls that do nothing grey out.** The take says which, and why; the rack shows it. *In review.*
    Each take sends `idle`, every setting that can't change it and why
    (`settings.idle_reasons`), whatever its value, so a control is greyed before it's
-   touched. Out-of-range values stay a toast; the command line still warns.
+   touched. Out-of-range values stay a toast; the command line still warns. *Done (#132).*
 4. **Home, and the small things.** The Home button and its message; `Segmented` in the cards; the bar
-   strip, "lead" and the old demo.
+   strip, "lead" and the old demo. *Done (#133).*
 
 ## Out of scope
 

@@ -244,13 +244,13 @@ export function usePatch({ library, pushToast, showTab }) {
     showTab("editor");
   };
 
-  // Reset every control to the engine's own defaults, with a confirm: the
-  // recover-from-a-mess button. Unlike "+ New", no groove on top.
-  const resetDefaults = () => {
+  // Back home: every control at the engine's own default, which is the home
+  // sound (musicgen/ground.py), with a confirm. Unlike "+ New", no groove on top.
+  const goHome = () => {
     const draftStays = keepsDraft(draft, {});
-    if (!window.confirm(unsavedQuestion({ draftStays }) || "Reset all controls to their defaults?")) return;
+    if (!window.confirm(unsavedQuestion({ draftStays }) || "Go back home? Every control goes back to where it starts.")) return;
     replacePatch({});
-    pushToast({ type: "info", message: "Controls reset to defaults." });
+    pushToast({ type: "info", message: "Back home: one Cmaj7, held." });
   };
 
   // Export/import the controls as a portable JSON file, reusable across
@@ -294,6 +294,6 @@ export function usePatch({ library, pushToast, showTab }) {
     spec, setField, currentSong, title,
     markSaved, draft, openDraft, editDraft, playDraft, saveDraft,
     initialize, loadSong, loadPreset,
-    newPatch, resetDefaults, exportSettings, importSettings,
+    newPatch, goHome, exportSettings, importSettings,
   };
 }
