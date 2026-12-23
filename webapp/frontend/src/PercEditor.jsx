@@ -1,25 +1,26 @@
 // Music Generator — Copyright (c) 2026 Galen Spikes. MIT License.
 // https://github.com/galenspikes/music-generator
 import React, { useEffect, useId, useRef, useState } from "react";
-import {
-  fitsGrid, patternBeats, readPattern, stepBeats, toggleHit, withLength, writePattern,
-} from "./percPattern.js";
+import { parsePerc } from "@shared/backend.js";
+import { fitsGrid, patternBeats, readPattern, toggleHit, withLength, writePattern } from "./percPattern.js";
 
-// A few ready-to-tweak drum patterns offered as autocomplete on the code
-// field (plan 4.1). Kept short and idiomatic — a starting point, not a preset
-// library. Letters match the actual drum map (b=kick, c=snare, g=hi-hat, …).
-const COMMON_DRUM_PATTERNS = [
-  "qb, eg, qc, eg",          // four-on-the-floor backbeat
-  "qb, qc, qb, qc",          // plain kick/snare
-  "sb, sg, sc, sg",          // sixteenth groove
-  "eb, eg, ec, eg, eb, eg, ec, eg", // busy eighths
-  "qb, er, sc, sc",          // syncopated
-];
-const COMMON_CHORD_PATTERNS = ["ec, er, sc, qr", "qc, qc, qc, qc", "hc, hr"];
+// The engine's percussion grammar, on the docs site.
+const SYNTAX = "https://galenspikes.github.io/music-generator/docs/reference/token-grammar/#2-percussion-tokens-perc-main-perc-interrupters-chord-interrupters";
 
-// letter → friendly label from the drum map (values may be a bare string or a
-// {label, note} object, depending on how vocab is served).
-const drumLabel = (v) => (v && typeof v === "object" ? v.label : v) || "";
+// Rhythms for a chord interrupter (c = the chord, r = a rest). The percussion
+// library has drum grooves only.
+const CHORD_RHYTHMS = ["ec, er, sc, qr", "qc, qc, qc, qc", "hc, hr"];
+
+/** The drum field's suggestions: the percussion library's patterns, `part`
+ *  being "main" or "interrupters", each labelled with its groove. */
+const libraryPatterns = (grooves, part) => {
+  const seen = new Map();
+  for (const g of grooves || []) for (const p of g[part] || []) if (!seen.has(p)) seen.set(p, g.name);
+  return [...seen].map(([value, label]) => ({ value, label }));
+};
+
+// A drum letter's name in the engine's drum map: {note, label}.
+const drumLabel = (v) => v?.label || "";
 
 // A collapsible "what does each letter mean" crib, driven by the live drum map
 // (never a hard-coded guess). Toggled by the ? button next to the field.
@@ -40,43 +41,37 @@ function DrumLegend({ drums }) {
 }
 
 /* ---- the step grid ---- */
-const SEQ_ROWS = [
-  { letter: "b", name: "Kick" },
-  { letter: "c", name: "Snare" },
-  { letter: "g", name: "Hat" },
-  { letter: "i", name: "Open Hat" },
-  { letter: "f", name: "Clap" },
-  { letter: "k", name: "Ride" },
-  { letter: "s", name: "Tom" },
-  { letter: "x", name: "Cowbell" },
-];
+// The drums that always have a row (kick, snare, closed and open hat, clap,
+// ride, low tom, cowbell); any other drum in the pattern gets one too. Their
+// names come from the drum map.
+const SEQ_ROWS = ["b", "c", "g", "i", "f", "k", "s", "x"];
 const SEQ_SIZES = [8, 16, 32];
 const SEQ_LENGTHS = [["e", "8th"], ["s", "16th"], ["t", "32nd"]];
 
-function PercSequencer({ value, onChange, drums }) {
+function PercSequencer({ value, onChange, drums, lengths }) {
   const [chosen, setChosen] = useState("s");
   const others = useRef(new Set()); // drums in the pattern that aren't in SEQ_ROWS
-  const pattern = readPattern(value);
+  const pattern = readPattern(value, lengths);
   if (!pattern) {
     return <div className="seq-note">⚠ there's a mistake in this pattern — fix it in code</div>;
   }
 
   // The grid is as long as the pattern, and as fine as it needs.
-  const fits = (length) => fitsGrid(pattern, stepBeats(length));
+  const fits = (length) => fitsGrid(pattern, lengths[length]);
   const length = [chosen, "s", "t"].find(fits);
-  const beats = stepBeats(length);
+  const beats = lengths[length];
   const steps = patternBeats(pattern) / beats || 16;
   const full = withLength(pattern, steps * beats); // an empty one is a rest
 
-  const write = (p) => onChange(writePattern(p));
+  const write = (p) => onChange(writePattern(p, lengths));
   const hitAt = (letter, i) =>
     full.find((step) => step.at === i * beats)?.hits.find((h) => h.letter === letter);
 
   pattern.flatMap((step) => step.hits).forEach(({ letter }) => {
-    if (!SEQ_ROWS.some((r) => r.letter === letter)) others.current.add(letter);
+    if (!SEQ_ROWS.includes(letter)) others.current.add(letter);
   });
-  const rows = [...SEQ_ROWS, ...[...others.current].sort().map(
-    (letter) => ({ letter, name: drumLabel(drums?.[letter]) || letter }))];
+  const rows = [...SEQ_ROWS, ...[...others.current].sort()].map(
+    (letter) => ({ letter, name: drumLabel(drums?.[letter]) || letter }));
 
   return (
     <div className="seq">
@@ -121,8 +116,10 @@ function PercSequencer({ value, onChange, drums }) {
 }
 
 /* A single percussion / interrupter motif. kind = "drums" | "chord".
-   Drums get a code/grid mode toggle (the step sequencer). */
-export function PercField({ value, onChange, kind = "drums", placeholder, drums }) {
+   Drums get a code/grid mode toggle (the step sequencer). `vocab` is the
+   engine's: drum names, step lengths, and the library grooves whose `part`
+   ("main" or "interrupters") the field suggests. */
+export function PercField({ value, onChange, kind = "drums", placeholder, vocab, part = "main" }) {
   const [parsed, setParsed] = useState({ ok: true, tokens: [] });
   const [mode, setMode] = useState("code");
   const [showLegend, setShowLegend] = useState(false);
@@ -139,14 +136,9 @@ export function PercField({ value, onChange, kind = "drums", placeholder, drums 
     clearTimeout(debounce.current);
     if (!draft || !draft.trim()) { setParsed({ ok: true, tokens: [] }); return; }
     debounce.current = setTimeout(() => {
-      fetch("/api/parse-perc", {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({ pattern: draft, kind }),
-      })
-        .then((r) => r.json())
+      parsePerc(draft, kind)
         .then(setParsed)
-        .catch(() => {});
+        .catch((err) => setParsed({ ok: false, error: `Couldn't read it: ${err.message}`, tokens: [] }));
     }, 220);
     return () => clearTimeout(debounce.current);
   }, [draft, kind]);
@@ -160,15 +152,15 @@ export function PercField({ value, onChange, kind = "drums", placeholder, drums 
           <button className={"hm perc-legend-btn" + (showLegend ? " on" : "")}
             aria-expanded={showLegend} title="Show what each drum letter means"
             onClick={() => setShowLegend((s) => !s)}>? letters</button>
-          <a className="tok-help" href="https://github.com/galenspikes/music-generator/blob/main/docs/reference/token-grammar.md#percussion"
+          <a className="tok-help" href={SYNTAX}
             target="_blank" rel="noreferrer" title="Percussion token syntax reference">syntax ↗</a>
         </div>
       )}
 
-      {kind === "drums" && showLegend && <DrumLegend drums={drums} />}
+      {kind === "drums" && showLegend && <DrumLegend drums={vocab.drums} />}
 
       {mode === "grid" && kind === "drums" ? (
-        <PercSequencer value={value} onChange={onChange} drums={drums} />
+        <PercSequencer value={value} onChange={onChange} drums={vocab.drums} lengths={vocab.lengths} />
       ) : (
         <>
         <input
@@ -182,17 +174,16 @@ export function PercField({ value, onChange, kind = "drums", placeholder, drums 
           placeholder={placeholder || (kind === "chord" ? "ec, er, sc, qr" : "qb, eg, qc, eg")}
         />
         <datalist id={listId}>
-          {(kind === "chord" ? COMMON_CHORD_PATTERNS : COMMON_DRUM_PATTERNS).map((p) => (
-            <option value={p} key={p} />
-          ))}
+          {kind === "chord"
+            ? CHORD_RHYTHMS.map((p) => <option value={p} key={p} />)
+            : libraryPatterns(vocab.grooves, part).map((p) => <option value={p.value} label={p.label} key={p.value} />)}
         </datalist>
         <div className="tok-hint">
           {kind === "chord"
             ? <>Tokens like <code>ec, er, sc</code> (duration + c/r).</>
             : <>Tokens like <code>qb, eg, qc</code> (duration + drum letter) — or use <b>grid</b>.</>}
           {kind === "chord" && (
-            <> <a className="tok-help" href="https://github.com/galenspikes/music-generator/blob/main/docs/reference/token-grammar.md#percussion"
-              target="_blank" rel="noreferrer">syntax ↗</a></>
+            <> <a className="tok-help" href={SYNTAX} target="_blank" rel="noreferrer">syntax ↗</a></>
           )}
         </div>
         </>
@@ -253,7 +244,7 @@ export function GrooveMulti({ value = [], grooves = [], onChange }) {
 }
 
 /* A list of motifs (perc_interrupters / chord_interrupters). */
-export function PercList({ value = [], onChange, kind = "drums", drums }) {
+export function PercList({ value = [], onChange, kind = "drums", vocab }) {
   const list = value || [];
   const update = (i, v) => onChange(list.map((x, j) => (j === i ? v : x)));
   const remove = (i) => onChange(list.filter((_, j) => j !== i));
@@ -264,7 +255,7 @@ export function PercList({ value = [], onChange, kind = "drums", drums }) {
         <div className="perc-row" key={i}>
           <span className="perc-idx">{i + 1}</span>
           <div className="perc-row-body">
-            <PercField value={motif} kind={kind} drums={drums} onChange={(v) => update(i, v)} />
+            <PercField value={motif} kind={kind} vocab={vocab} part="interrupters" onChange={(v) => update(i, v)} />
           </div>
           <button className="cx" onClick={() => remove(i)}>×</button>
         </div>

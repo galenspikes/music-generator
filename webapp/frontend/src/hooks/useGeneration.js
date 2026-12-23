@@ -1,12 +1,12 @@
 // Music Generator — Copyright (c) 2026 Galen Spikes. MIT License.
 import { useEffect, useRef, useState } from "react";
 import { count } from "@shared/visits.js";
-import { postJson } from "@shared/backend.js";
+import { generate } from "@shared/backend.js";
 import { downloadAs, friendlyError, midiObjectUrl } from "../util.js";
 
 /** Rendering takes and loading them into the player.
  *
- *  `render(url, payload)` posts a generate-style request, loads the MIDI into
+ *  `render(spec)` asks the engine for a take of `spec`, loads the MIDI into
  *  the (always mounted) player, and resolves to the response,
  *  to null when it failed, or to undefined when a newer request overtook it.
  *  Failures are reported through `pushToast`. `status` is idle | generating | ready |
@@ -60,13 +60,13 @@ export function useGeneration(pushToast) {
     }
   };
 
-  async function render(url, payload) {
+  async function render(spec) {
     const id = ++requestRef.current;
     startedRef.current = Date.now();
     setElapsed(0);
     setStatus("generating");
     try {
-      const data = await postJson(url, payload);
+      const data = await generate(spec);
       if (id !== requestRef.current) return undefined;
       load(data);
       warn(data.warnings || []);

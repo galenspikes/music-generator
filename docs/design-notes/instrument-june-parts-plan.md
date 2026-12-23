@@ -64,9 +64,13 @@ Measured on `main` after #128:
 1. **Where things start, in the engine.** The groove and the blank song in
    `musicgen/ground.py`, sent with the schema; `usePatch.js` reads them. The groove loses
    `chords_order`, which moves the drum fills. The blank song takes the groove's chart.
-   Both heard and approved December 22. *In review.*
+   Both heard and approved December 22. *Done (#130).*
 2. **Engine knowledge and calls.** Step lengths, drum names and suggestions from the
-   engine; every call through `backend.js`; the "syntax" links.
+   engine; every call through `backend.js`; the "syntax" links. *In review.* The grid's rows
+   take the drum map's names ("Bass Drum 1", not "Kick"), the ones the letter legend
+   already showed, and the name column widens to fit them. The chord interrupter's three
+   rhythms stay in the page: the library has none. Found on the way: the library's
+   grooves are written in other letters than its drum map (queued, for you).
 3. **Controls that do nothing grey out.** The take says which, and why; the rack shows it.
 4. **Home, and the small things.** The Home button and its message; `Segmented` in the cards; the bar
    strip, "lead" and the old demo.

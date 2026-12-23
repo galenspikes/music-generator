@@ -16,7 +16,7 @@ import TabBar from "./TabBar.jsx";
 import Topbar from "./Topbar.jsx";
 import { ToastStack, useToasts } from "./Toast.jsx";
 import { SavePresetDialog, ShortcutsDialog, WelcomeDialog } from "./dialogs.jsx";
-import { fetchVocab, getJson } from "@shared/backend.js";
+import { fetchSchema, fetchVocab, listPresets, listSongs } from "@shared/backend.js";
 import { copyProgressions } from "./chordbuilderProgressions.js";
 import { useAudioUnlock } from "./hooks/useAudioUnlock.js";
 import { useGeneration } from "./hooks/useGeneration.js";
@@ -28,11 +28,12 @@ import { useSoundFont } from "./hooks/useSoundFont.js";
 import { useWelcome } from "./hooks/useWelcome.js";
 import { HOME_PRESET, isSongSpec } from "./util.js";
 
-const EMPTY_VOCAB = { grooves: [], drums: {}, instruments: [], instrumentCatalog: [] };
+const EMPTY_VOCAB = { grooves: [], drums: {}, lengths: {}, instruments: [], instrumentCatalog: [] };
 
 export default function App() {
   const [params, setParams] = useState(null);
-  // Grooves, drum letters (b → "Bass Drum 1") and instruments, from /api/vocab.
+  // Grooves, drum letters (b → "Bass Drum 1"), step lengths and instruments,
+  // from /api/vocab.
   const [vocab, setVocab] = useState(EMPTY_VOCAB);
   const [bootError, setBootError] = useState("");
   // "#chords" in the address (the home page's "Just chords", and where
@@ -79,20 +80,20 @@ export default function App() {
   // have saved one. Otherwise it opens on the home sound.
   useEffect(() => {
     Promise.all([
-      getJson("/api/schema"),
-      fetchVocab().catch(() => ({})),
-      getJson("/api/songs").catch(() => ({ songs: [] })),
-      getJson("/api/presets").catch(() => ({ presets: [] })),
+      fetchSchema(),
+      fetchVocab(),
+      listSongs().catch(() => []),
+      listPresets().catch(() => []),
     ])
       .then(([schema, v, songs, presets]) => {
         setParams(schema.params);
         setVocab({
-          grooves: v.grooves || [], drums: v.drums || {},
-          instruments: v.instruments || [], instrumentCatalog: v.instrument_catalog || [],
+          grooves: v.grooves, drums: v.drums, lengths: v.lengths,
+          instruments: v.instruments, instrumentCatalog: v.instrument_catalog,
         });
-        library.replace({ songs: songs.songs, presets: presets.presets });
+        library.replace({ songs, presets });
         patch.initialize(schema);
-        const hasHome = (presets.presets || []).some((p) => p.name === HOME_PRESET);
+        const hasHome = presets.some((p) => p.name === HOME_PRESET);
         if (hasHome) patch.loadPreset(HOME_PRESET, { notify: false });
         copyProgressions().then(({ done, error }) => {
           const some = (n) => `${n} progression${n === 1 ? "" : "s"}`;
@@ -117,7 +118,7 @@ export default function App() {
     if (!spec) return;
     let current = true; // until the spec changes again
     const id = setTimeout(async () => {
-      const data = await generation.render("/api/generate", { spec });
+      const data = await generation.render(spec);
       if (!current) return;
       if (data) {
         setTakeSeconds(Math.round(data.duration_seconds));

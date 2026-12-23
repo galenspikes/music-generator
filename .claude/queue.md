@@ -5,7 +5,7 @@ its own item and adds what it finds. Everything listed was reproduced unless it 
 
 **Rebuilds come first** (`docs/design-notes/foundations-survey.md`): the command line (done), one
 way to run the web app (done), ChordBuilder on the shared foundations (done), the instrument's June parts (plan:
-`docs/design-notes/instrument-june-parts-plan.md`, approved; part 1 in review)
+`docs/design-notes/instrument-june-parts-plan.md`, approved; part 1 done, part 2 in review)
 and one look, then the docs. Each needs its own short plan, approved before code. Items
 below marked *(rebuild X)* are closed by that rebuild, not fixed on their own.
 
@@ -48,6 +48,12 @@ Don't start these, and don't bring them up as the next step.
   read it as `A::min`, so opening build mode and touching anything writes `A::min` and
   the chord stops following the chords setting. Which should `Am` mean? It changes how
   existing charts sound.
+- **The percussion library's grooves use the wrong letters.** Every groove in
+  `library/percussion_library.json` is written as if `k` were the kick, `s` the snare and
+  `h` the hi-hat (rock: `ekh, eh, esh, eh`), and the accents as if `o` were an open hat,
+  `w` a cowbell and `p` a clap. The drum map in the same file plays them as ride cymbal,
+  low tom, pedal hi-hat, splash, tambourine and Chinese cymbal. Since #5 (June). Rewrite
+  the grooves in the map's letters? It changes how every library groove sounds.
 - Parts that respond to each other, and a model of tonal distance
 - Lead-sheet import, shelved in `beta/leadsheet/`. It needs a plan first; the questions to
   settle are in its README.

@@ -1,6 +1,7 @@
 // Music Generator — Copyright (c) 2026 Galen Spikes. MIT License.
-// Every call either web app makes to the engine (/api/...), answered in the page
-// by the in-browser engine (webapp/shared/browser-engine/).
+// Every call the instrument makes to the engine (/api/...), answered in the page
+// by the in-browser engine (webapp/shared/browser-engine/). Nothing else names
+// an /api/ address.
 
 /** Parse a JSON response, or throw with the engine's error detail. */
 async function json(res) {
@@ -17,7 +18,7 @@ async function json(res) {
   return res.json();
 }
 
-export const getJson = (url) => fetch(url).then(json);
+const getJson = (url) => fetch(url).then(json);
 
 const send = (method, url, payload) => fetch(url, {
   method,
@@ -25,7 +26,7 @@ const send = (method, url, payload) => fetch(url, {
   body: payload === undefined ? undefined : JSON.stringify(payload),
 }).then(json);
 
-export const postJson = (url, payload) => send("POST", url, payload);
+const postJson = (url, payload) => send("POST", url, payload);
 
 const presetUrl = (name) => `/api/presets/${encodeURIComponent(name)}`;
 
@@ -47,8 +48,18 @@ export const emitSong = (song) => postJson("/api/song/emit", { song });
 export const listSongs = () => getJson("/api/songs").then((d) => d.songs || []);
 export const listPresets = () => getJson("/api/presets").then((d) => d.presets || []);
 
-/** Grooves, drum letters, instruments and chord recipes. */
+/** The rack's controls, and where "+ New" and a new song start. */
+export const fetchSchema = () => getJson("/api/schema");
+/** A take: { midi (base64), tracks, duration, warnings, ... }. */
+export const generate = (spec) => postJson("/api/generate", { spec });
+/** Grooves, drum letters, step lengths, instruments and chord recipes. */
 export const fetchVocab = () => getJson("/api/vocab");
 export const fetchRecipes = () => getJson("/api/recipes").then((d) => d.recipes || []);
 /** What the engine makes of a chord chart: each token's chords, or the error. */
 export const parseKeys = (keys) => postJson("/api/parse-keys", { keys: keys || "" });
+/** What the engine makes of a drum (or chord-rhythm) pattern, token by token. */
+export const parsePerc = (pattern, kind) => postJson("/api/parse-perc", { pattern, kind });
+/** The docs/ tree, by section, for the Docs tab. */
+export const fetchDocs = () => getJson("/api/docs").then((d) => d.sections || []);
+/** One doc's markdown. */
+export const fetchDoc = (slug) => getJson(`/api/docs/${slug}`).then((d) => d.content || "");
