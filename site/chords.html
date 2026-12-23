@@ -17,26 +17,66 @@
   <meta property="og:image:alt" content="Capricorn: make chord progressions and grooves in your browser" />
   <meta name="twitter:card" content="summary_large_image" />
   <meta name="theme-color" content="#101215" />
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Serif:wght@500;600&display=swap" rel="stylesheet" />
-  <style>/* Chord-recipe reference — a modular-synth instrument skin (u-he Bazille vibe):
+  <style>/* Music Generator — Copyright (c) 2026 Galen Spikes. MIT License.
+   The one palette and the fonts, for every page: the instrument imports it, the home
+   page links it (/theme.css), and the chord reference has it written in by
+   tools/chord_reference.py. A page's own stylesheet may give a color a role
+   (--accent: var(--amber)) but defines none (docs/design-notes/one-look-plan.md). */
+
+@font-face { font-family: "IBM Plex Sans"; font-style: normal; font-weight: 400; font-display: swap; src: url("fonts/ibm-plex-sans-latin-400-normal.woff2") format("woff2"); }
+@font-face { font-family: "IBM Plex Sans"; font-style: normal; font-weight: 500; font-display: swap; src: url("fonts/ibm-plex-sans-latin-500-normal.woff2") format("woff2"); }
+@font-face { font-family: "IBM Plex Sans"; font-style: normal; font-weight: 600; font-display: swap; src: url("fonts/ibm-plex-sans-latin-600-normal.woff2") format("woff2"); }
+@font-face { font-family: "IBM Plex Sans"; font-style: normal; font-weight: 700; font-display: swap; src: url("fonts/ibm-plex-sans-latin-700-normal.woff2") format("woff2"); }
+@font-face { font-family: "IBM Plex Mono"; font-style: normal; font-weight: 400; font-display: swap; src: url("fonts/ibm-plex-mono-latin-400-normal.woff2") format("woff2"); }
+@font-face { font-family: "IBM Plex Mono"; font-style: normal; font-weight: 500; font-display: swap; src: url("fonts/ibm-plex-mono-latin-500-normal.woff2") format("woff2"); }
+@font-face { font-family: "IBM Plex Mono"; font-style: normal; font-weight: 600; font-display: swap; src: url("fonts/ibm-plex-mono-latin-600-normal.woff2") format("woff2"); }
+@font-face { font-family: "IBM Plex Mono"; font-style: normal; font-weight: 700; font-display: swap; src: url("fonts/ibm-plex-mono-latin-700-normal.woff2") format("woff2"); }
+@font-face { font-family: "IBM Plex Serif"; font-style: normal; font-weight: 500; font-display: swap; src: url("fonts/ibm-plex-serif-latin-500-normal.woff2") format("woff2"); }
+@font-face { font-family: "IBM Plex Serif"; font-style: normal; font-weight: 600; font-display: swap; src: url("fonts/ibm-plex-serif-latin-600-normal.woff2") format("woff2"); }
+
+:root {
+  /* The rack, its panels and fields */
+  --rack: #101215;
+  --rack2: #15181c;
+  --panel: #161a23;
+  --panel-hi: #1c212c;
+  --slot: #0c0e14;
+  --screen: #0b0e0c;
+  --screen-edge: #04120a;
+
+  /* Brushed metal, edges and bevels */
+  --metal-hi: #3b4149;
+  --metal: #2b3037;
+  --metal-lo: #20242a;
+  --edge: #0a0b0d;
+  --bevel: rgba(255, 255, 255, 0.07);
+  --line: #262c38;
+  --line-hi: #333b4a;
+
+  /* Text, brightest first, and engraved labels */
+  --ink: #d6dbe2;
+  --ink-2: #b9c0ca;
+  --ink-dim: #9aa1ab;
+  --muted: #8089a0;
+  --engrave: #aeb4be;
+  --engrave-dim: #79808b;
+
+  /* Lamps */
+  --amber: #ffb44d;
+  --amber-dim: #c07d2c;
+  --green: #5fe08a;
+  --red: #ff6a4d;
+  --blue: #4aa3e0;
+
+  --sans: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+  --serif: "IBM Plex Serif", Georgia, "Times New Roman", serif;
+}
+/* Chord-recipe reference — a modular-synth instrument skin (u-he Bazille vibe):
    dark brushed-metal rack, screwed panels, a rotary root knob, LED read-outs,
    illuminated hardware buttons, a segmented consonance meter, and glowing keys.
-   Self-contained (no external assets) so it works as a page and as an Artifact. */
-:root{
-  --rack:#101215; --rack2:#15181c;
-  --metal-hi:#3b4149; --metal:#2b3037; --metal-lo:#20242a;
-  --edge:#0a0b0d; --bevel:rgba(255,255,255,0.07);
-  --screen:#0b0e0c; --screen-edge:#04120a;
-  --engrave:#aeb4be; --engrave-dim:#79808b;
-  --amber:#ffb44d; --amber-dim:#c07d2c;
-  --green:#5fe08a; --red:#ff6a4d; --blue:#4aa3e0;
-  --ink:#d6dbe2; --ink-dim:#9aa1ab;
-  --serif:"IBM Plex Serif",Georgia,serif;
-  --sans:"IBM Plex Sans",system-ui,-apple-system,Segoe UI,Roboto,sans-serif;
-  --mono:"IBM Plex Mono",ui-monospace,SFMono-Regular,Menlo,monospace;
-}
+   tools/chord_reference.py writes it into the page after webapp/shared/theme.css,
+   the palette and fonts. */
 *{box-sizing:border-box;}
 body{
   margin:0;color:var(--ink);font-family:var(--sans);font-size:16px;line-height:1.6;

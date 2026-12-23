@@ -1,21 +1,5 @@
-/* The home page. The same look as the instrument: its colors
-   are webapp/shared/theme.css's. */
-:root {
-  --rack: #101215;
-  --metal-hi: #3b4149;
-  --metal: #2b3037;
-  --metal-lo: #20242a;
-  --edge: #0a0b0d;
-  --line: #2a2f36;
-  --screen: #0b0e0c;
-  --amber: #ffb44d;
-  --red: #ff6a4d;
-  --ink: #d6dbe2;
-  --ink-2: #b9c0ca;
-  --ink-dim: #9aa1ab;
-  --sans: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-  --mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
-}
+/* The home page. Its palette and fonts are webapp/shared/theme.css's,
+   published beside it as theme.css. */
 
 * { box-sizing: border-box; }
 html { scroll-behavior: smooth; background: var(--rack); }

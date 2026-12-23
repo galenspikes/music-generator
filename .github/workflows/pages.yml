@@ -69,6 +69,8 @@ jobs:
           mkdir -p _public
           cp -r site/. _public/
           cp webapp/shared/visits.js _public/
+          cp webapp/shared/theme.css _public/
+          cp -r webapp/shared/fonts _public/fonts
           mkdocs build --strict -d _public/docs
           cp -r webapp/frontend/dist _public/app
       - uses: actions/configure-pages@v6

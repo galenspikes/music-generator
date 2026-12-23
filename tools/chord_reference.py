@@ -411,9 +411,6 @@ def render_html(catalog: dict, *, full_document: bool) -> str:
   <meta property="og:image:alt" content="Capricorn: make chord progressions and grooves in your browser" />
   <meta name="twitter:card" content="summary_large_image" />
   <meta name="theme-color" content="#101215" />
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Serif:wght@500;600&display=swap" rel="stylesheet" />
   <style>{_PAGE_CSS}</style>
 </head>
 <body>
@@ -487,9 +484,11 @@ def main() -> int:
 
 
 # CSS + JS are maintained as separate partials (site/_chords.*) and
-# inlined at build time so the generated pages stay self-contained.
+# inlined at build time so the generated pages stay self-contained, the one
+# palette (webapp/shared/theme.css) first. Its fonts load from fonts/ beside the page.
 _ASSETS = REPO / "site"
-_PAGE_CSS = (_ASSETS / "_chords.css").read_text(encoding="utf-8")
+_PAGE_CSS = ((REPO / "webapp" / "shared" / "theme.css").read_text(encoding="utf-8")
+             + (_ASSETS / "_chords.css").read_text(encoding="utf-8"))
 _PAGE_JS = (_ASSETS / "_chords.js").read_text(encoding="utf-8")
 
 if __name__ == "__main__":
