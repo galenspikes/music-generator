@@ -14,9 +14,9 @@ const EDITORS = {
     render: (v, oc, { strike, strikeError, buildFirst }) =>
       <HarmonyEditor value={v} onChange={oc} strike={strike} strikeError={strikeError} buildFirst={buildFirst} />,
   },
-  perc_main: { render: (v, oc, { vocab }) => <PercField value={v} kind="drums" onChange={oc} drums={vocab.drums} /> },
-  perc_interrupters: { render: (v, oc, { vocab }) => <PercList value={v} kind="drums" onChange={oc} drums={vocab.drums} /> },
-  chord_interrupters: { render: (v, oc) => <PercList value={v} kind="chord" onChange={oc} /> },
+  perc_main: { render: (v, oc, { vocab }) => <PercField value={v} kind="drums" onChange={oc} vocab={vocab} /> },
+  perc_interrupters: { render: (v, oc, { vocab }) => <PercList value={v} kind="drums" onChange={oc} vocab={vocab} /> },
+  chord_interrupters: { render: (v, oc, { vocab }) => <PercList value={v} kind="chord" onChange={oc} vocab={vocab} /> },
   // Preset grooves: discoverable dropdowns/chips instead of blank text fields.
   perc_main_key: { boxed: true, render: (v, oc, { vocab }) => <GrooveSelect value={v} grooves={vocab.grooves} onChange={oc} /> },
   perc_intr_keys: { render: (v, oc, { vocab }) => <GrooveMulti value={v} grooves={vocab.grooves} onChange={oc} /> },

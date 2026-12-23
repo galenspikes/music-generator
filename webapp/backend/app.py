@@ -8,7 +8,7 @@ driven through a typed call (spec in, structured result out), not a subprocess
 or a ``sys.argv`` hack. Endpoints:
 
     GET  /api/health
-    GET  /api/vocab     chord recipes + drum letters (editor hints)
+    GET  /api/vocab     chord recipes, drum letters, step lengths, grooves (editor hints)
     GET  /api/schema    every control on the rack, from the settings table
     POST /api/validate  does this spec parse? (inline editor feedback)
     POST /api/generate  spec -> { midi (base64), tracks, duration, warnings }
@@ -38,6 +38,7 @@ from library.chord_recipes import CHORD_RECIPES, recipe_catalog  # noqa: E402
 from musicgen import ground  # noqa: E402
 from musicgen.errors import SpecError  # noqa: E402
 from musicgen.instruments import GM_ALIASES, GM_CATALOG  # noqa: E402
+from musicgen.notes import DUR_MAP  # noqa: E402
 from musicgen.song_schema import check_song  # noqa: E402
 from musicgen.web import generator_api, param_schema, storage, token_inspect  # noqa: E402
 from musicgen.web.generation_errors import GenerationError, classified_exc  # noqa: E402
@@ -63,11 +64,13 @@ def vocab() -> dict:
         lib = json.loads(lib_path.read_text())
         drums = lib.get("drum_map", {})
         for name, g in (lib.get("groups") or {}).items():
-            grooves.append({"name": name, "bpm": g.get("bpm_hint")})
+            grooves.append({"name": name, "bpm": g.get("bpm_hint"),
+                            "main": g.get("main", []), "interrupters": g.get("interrupters", [])})
     except Exception:
         pass
     return {"recipes": recipes, "drums": drums,
             "grooves": grooves,
+            "lengths": DUR_MAP,  # a step's letter -> its length in beats
             "instruments": sorted(GM_ALIASES),
             "instrument_catalog": list(GM_CATALOG)}
 

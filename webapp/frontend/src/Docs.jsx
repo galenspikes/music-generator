@@ -2,6 +2,7 @@
 // https://github.com/galenspikes/music-generator
 import React, { useEffect, useMemo, useState } from "react";
 import { marked } from "marked";
+import { fetchDoc, fetchDocs, fetchRecipes } from "@shared/backend.js";
 
 // The full docs/ Diátaxis tree rendered in-app (grouped sidebar: Tutorials,
 // How-to, Reference, Explanation, …), plus the chord-recipe catalog as an
@@ -13,18 +14,19 @@ export default function Docs({ spec, isSong, setField, setTab }) {
   const [content, setContent] = useState("");
   const [recipes, setRecipes] = useState([]);
   const [search, setSearch] = useState("");
+  const [failed, setFailed] = useState(""); // the docs list or the recipes didn't load
 
   useEffect(() => {
-    fetch("/api/docs").then((r) => r.json()).then((d) => setSections(d.sections || [])).catch(() => {});
-    fetch("/api/recipes").then((r) => r.json()).then((d) => setRecipes(d.recipes || [])).catch(() => {});
+    const fail = (what) => (err) => setFailed((f) => f || `Couldn't load ${what}: ${err.message}`);
+    fetchDocs().then(setSections).catch(fail("the docs"));
+    fetchRecipes().then(setRecipes).catch(fail("the chord recipes"));
   }, []);
 
   useEffect(() => {
     if (slug === "recipes") return;
-    fetch(`/api/docs/${slug}`)
-      .then((r) => r.json())
-      .then((d) => setContent(d.content || ""))
-      .catch(() => setContent("*failed to load*"));
+    fetchDoc(slug)
+      .then(setContent)
+      .catch((err) => setContent(`*Couldn't load this page: ${err.message}*`));
   }, [slug]);
 
   const html = useMemo(
@@ -98,6 +100,7 @@ export default function Docs({ spec, isSong, setField, setTab }) {
         ))}
       </nav>
       <div className="docs-body">
+        {failed && <div className="docs-failed" role="alert">⚠ {failed}</div>}
         {slug === "recipes" ? (
           <div className="recipes-browser">
             <input

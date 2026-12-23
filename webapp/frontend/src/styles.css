@@ -857,7 +857,7 @@ song-player .say:empty { display: none; }
 }
 .perc-text:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 14%, transparent); }
 .perc-text.err { border-color: #ff6b6b; box-shadow: 0 0 0 3px rgba(255,107,107,0.12); }
-.perc-err { font-family: var(--mono); font-size: 11px; color: #ff8f8f; }
+.perc-err, .docs-failed { font-family: var(--mono); font-size: 11px; color: #ff8f8f; }
 .perc-legend {
   display: flex; flex-wrap: wrap; gap: 4px 10px;
   padding: 8px 10px; margin-top: 2px;
@@ -917,7 +917,7 @@ song-player .say:empty { display: none; }
 
 .seq-grid { display: flex; flex-direction: column; gap: 3px; }
 .seq-row { display: flex; align-items: center; gap: 8px; }
-.seq-name { width: 64px; flex-shrink: 0; font-family: var(--mono); font-size: 10.5px; color: var(--muted); text-align: right; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.seq-name { width: 96px; flex-shrink: 0; font-family: var(--mono); font-size: 10.5px; color: var(--muted); text-align: right; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .seq-cells { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 3px; flex: 1; }
 .seq-cell {
   height: 22px; border: 1px solid var(--line); border-radius: 4px;
@@ -1189,7 +1189,7 @@ kbd {
   .seq-grid { overflow-x: auto; scroll-padding-left: 68px; padding-bottom: 6px; }
   .seq-row { gap: 0; width: max-content; min-width: 100%; }
   .seq-name {
-    position: sticky; left: 0; z-index: 1; width: 60px; padding-right: 8px;
+    position: sticky; left: 0; z-index: 1; width: 92px; padding-right: 8px;
     line-height: 40px; background: var(--metal);
     box-shadow: 0 2px 0 1px var(--metal); /* over the gap below, where hits glow */
   }

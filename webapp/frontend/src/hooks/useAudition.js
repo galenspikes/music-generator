@@ -2,7 +2,7 @@
 import { useEffect, useRef, useState } from "react";
 import "@shared/sound/song-player.js";
 import { onFont } from "@shared/sound/sound.js";
-import { postJson } from "@shared/backend.js";
+import { generate } from "@shared/backend.js";
 import { midiObjectUrl } from "../util.js";
 
 /** A chord or a few (`keys`, `count` of them), as the patch `spec` voices them:
@@ -53,7 +53,7 @@ export function useAudition() {
     const asked = ++latest.current;
     setError("");
     try {
-      const data = await postJson("/api/generate", { spec });
+      const data = await generate(spec);
       if (asked !== latest.current) return;
       const el = player();
       el.src = midiObjectUrl(data.midi);

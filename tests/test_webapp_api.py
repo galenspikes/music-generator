@@ -54,6 +54,18 @@ def test_vocab_endpoint():
     assert len(body["instruments"]) > 0
 
 
+def test_vocab_sends_what_the_drum_editor_would_otherwise_copy():
+    # The step grid's lengths and the drum field's suggestions come from the
+    # engine, not from copies in the page.
+    from musicgen.notes import DUR_MAP
+    from musicgen.percussion.drum_map import DEFAULT_PERC_LIB, read_library
+    body = client.get("/api/vocab").json()
+    assert body["lengths"] == DUR_MAP
+    groups = read_library(DEFAULT_PERC_LIB)["groups"]
+    assert {g["name"]: (g["main"], g["interrupters"]) for g in body["grooves"]} == {
+        name: (g["main"], g["interrupters"]) for name, g in groups.items()}
+
+
 def test_vocab_endpoint_instrument_catalog():
     # Thread D: the full, family-grouped GM catalog for the instrument picker,
     # alongside (not replacing) the short curated alias list.

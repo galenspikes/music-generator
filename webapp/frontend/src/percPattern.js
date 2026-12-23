@@ -6,8 +6,9 @@
 // A pattern is a list of steps that follow on from each other,
 // { at, beats, hits: [{ letter, mods }] }, with times in beats (binary
 // fractions, so they compare exactly). A step without hits is a rest.
-
-const BEATS = { w: 4, h: 2, q: 1, e: 0.5, s: 0.25, t: 0.125 }; // musicgen/notes.py DUR_MAP
+//
+// `lengths` is the engine's step lengths, a letter to beats (`lengths` from
+// /api/vocab, musicgen/notes.py DUR_MAP).
 
 /** Split on commas, except inside [vel+1,prob0.5]. */
 const splitTokens = (text) =>
@@ -16,10 +17,10 @@ const splitTokens = (text) =>
 const endOf = (pattern) => (pattern.length ? pattern.at(-1).at + pattern.at(-1).beats : 0);
 
 /** A pattern's steps, or null if its tokens have a mistake in them. */
-export function readPattern(text) {
+export function readPattern(text, lengths) {
   const pattern = [];
   for (const token of splitTokens(text || "")) {
-    const beats = BEATS[token[0].toLowerCase()];
+    const beats = lengths[token[0].toLowerCase()];
     const drums = token.slice(1);
     const rest = /^r$/i.test(drums);
     if (!beats || !(rest || /^\s*(?:[a-qs-z](?:\[[^\]]*\])?\s*)+$/i.test(drums))) return null;
@@ -32,10 +33,11 @@ export function readPattern(text) {
 
 /** The tokens for `beats` of time that starts with `hits`: one for the hits, as
  *  long as fits, then rests. */
-function tokensFor({ beats, hits }) {
+function tokensFor({ beats, hits }, lengths) {
   const tokens = [];
   let left = beats;
-  for (const [letter, length] of Object.entries(BEATS)) {
+  const longestFirst = Object.entries(lengths).sort(([, a], [, b]) => b - a);
+  for (const [letter, length] of longestFirst) {
     for (; left >= length; left -= length) {
       const drums = tokens.length ? "" : hits.map((h) => h.letter + h.mods).join("");
       tokens.push(letter + (drums || "r"));
@@ -44,7 +46,8 @@ function tokensFor({ beats, hits }) {
   return tokens;
 }
 
-export const writePattern = (pattern) => pattern.flatMap(tokensFor).join(", ");
+export const writePattern = (pattern, lengths) =>
+  pattern.flatMap((step) => tokensFor(step, lengths)).join(", ");
 
 /** Whether every hit, and the end, falls on a step of `beats`. */
 export const fitsGrid = (pattern, beats) =>
@@ -74,4 +77,3 @@ export function toggleHit(pattern, letter, at) {
 }
 
 export const patternBeats = endOf;
-export const stepBeats = (length) => BEATS[length];

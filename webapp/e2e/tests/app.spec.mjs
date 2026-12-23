@@ -422,10 +422,10 @@ test.describe("web instrument", () => {
       const drums = field(page, "perc main");
       await drums.getByRole("button", { name: "grid" }).click();
       await drums.locator(".seq-opt", { hasText: /^16$/ }).click();
-      await drums.getByRole("button", { name: "Kick step 16", exact: true }).click();
+      await drums.getByRole("button", { name: "Bass Drum 1 step 16", exact: true }).click();
       expect(await pageWidth()).toBe(width);
-      await expect(drums.locator(".seq-name", { hasText: "Kick" })).toBeInViewport({ ratio: 1 });
-      await drums.getByRole("button", { name: "Kick step 1", exact: true }).click();
+      await expect(drums.locator(".seq-name", { hasText: "Bass Drum 1" })).toBeInViewport({ ratio: 1 });
+      await drums.getByRole("button", { name: "Bass Drum 1 step 1", exact: true }).click();
       await drums.getByRole("button", { name: "code" }).click();
       await expect(drums.locator("input.perc-text")).toHaveValue("qr, eg, qc, eg, er, sr, sb");
     });
@@ -453,11 +453,11 @@ test.describe("web instrument", () => {
 
     // The starting groove, quarters and eighths: three beats, at their times.
     await grid();
-    const groove = ["Kick step 1", "Snare step 7", "Hat step 5", "Hat step 11"];
+    const groove = ["Bass Drum 1 step 1", "Acoustic Snare step 7", "Closed Hi-Hat step 5", "Closed Hi-Hat step 11"];
     expect(await hits()).toEqual(groove);
     await expect(size("12")).toHaveClass(/on/);
     await size("8th").click(); // another view of the same groove
-    expect(await hits()).toEqual(["Kick step 1", "Snare step 4", "Hat step 3", "Hat step 6"]);
+    expect(await hits()).toEqual(["Bass Drum 1 step 1", "Acoustic Snare step 4", "Closed Hi-Hat step 3", "Closed Hi-Hat step 6"]);
     expect(await code()).toBe("qb, eg, qc, eg");
     await grid();
     await cell("Cowbell step 3").click();
@@ -468,10 +468,10 @@ test.describe("web instrument", () => {
     await grid("eb, er, ec[vel+10,prob0.5]z, eg");
     await expect(size("8th")).toBeEnabled();
     await expect(cell("Maracas step 5")).toHaveClass(/on/);
-    await cell("Hat step 1").click();
+    await cell("Closed Hi-Hat step 1").click();
     expect(await code()).toBe("ebg, er, ec[vel+10,prob0.5]z, eg");
     await grid();
-    await cell("Snare step 5").click(); // off
+    await cell("Acoustic Snare step 5").click(); // off
     expect(await code()).toBe("ebg, er, ez, eg");
 
     // Too fine for eighths; longer and shorter; nothing it can't read is touched.
@@ -486,9 +486,44 @@ test.describe("web instrument", () => {
 
     // From nothing.
     await grid(" ");
-    await cell("Kick step 1").click();
-    await cell("Kick step 9").click();
-    expect(await hits()).toEqual(["Kick step 1", "Kick step 9"]);
+    await cell("Bass Drum 1 step 1").click();
+    await cell("Bass Drum 1 step 9").click();
+    expect(await hits()).toEqual(["Bass Drum 1 step 1", "Bass Drum 1 step 9"]);
+  });
+
+  test("the drum fields suggest the percussion library, and name drums as the drum map does", async ({ page }) => {
+    await bootApp(page, "/app/");
+    await page.getByRole("button", { name: "+ New" }).click();
+    const options = (f) => f.locator("datalist option").evaluateAll(
+      (els) => els.map((el) => [el.value, el.label]));
+
+    // The library's own patterns: a groove's main loops for the main field, its
+    // interrupters for an interrupter.
+    const main = await options(field(page, "perc main"));
+    expect(main).toContainEqual(["ekh,eh,esh,eh,ekh,eh,esh,eh", "rock:4/4:med"]);
+    expect(main.map(([v]) => v)).not.toContain("qb, qc, qb, qc"); // the old list's
+    const motif = await options(field(page, "perc interrupters"));
+    expect(motif).toContainEqual(["sh,sh,skh,sh,ssh,sh,sh,sh", "rock:4/4:med"]);
+
+    const drums = field(page, "perc main");
+    await drums.getByRole("button", { name: "grid" }).click();
+    await expect(drums.locator(".seq-name")).toHaveText([
+      "Bass Drum 1", "Acoustic Snare", "Closed Hi-Hat", "Open Hi-Hat",
+      "Hand Clap", "Ride Cymbal 1", "Low Tom", "Cowbell"]);
+    // A name fits its column.
+    for (const name of await drums.locator(".seq-name").all()) {
+      expect(await name.evaluate((el) => el.scrollWidth <= el.clientWidth), await name.textContent()).toBe(true);
+    }
+  });
+
+  test("the syntax links open the grammar on the docs site", async ({ page }) => {
+    await bootApp(page, "/app/");
+    await page.getByRole("button", { name: "+ New" }).click();
+    const grammar = "https://galenspikes.github.io/music-generator/docs/reference/token-grammar/";
+    await expect(field(page, "keys").getByRole("link", { name: /syntax/ }))
+      .toHaveAttribute("href", `${grammar}#1-chord-tokens-keys`);
+    await expect(field(page, "perc main").getByRole("link", { name: /syntax/ }))
+      .toHaveAttribute("href", `${grammar}#2-percussion-tokens-perc-main-perc-interrupters-chord-interrupters`);
   });
 
   /** The chord editor's build mode on `chart`: its cards, and a way to choose in a card's popup. */

@@ -50,7 +50,7 @@ export default function HarmonyEditor({ value, onChange, strike, strikeError, bu
       <div className="harm-modes">
         <button className={"hm" + (mode === "code" ? " on" : "")} onClick={() => setMode("code")} title="Edit chord tokens directly">code</button>
         <button className={"hm" + (mode === "build" ? " on" : "")} onClick={() => { commitKeys(); setMode("build"); }} title="Build chords by tapping cards">build</button>
-        <a className="tok-help" href="https://github.com/galenspikes/music-generator/blob/main/docs/reference/token-grammar.md"
+        <a className="tok-help" href="https://galenspikes.github.io/music-generator/docs/reference/token-grammar/#1-chord-tokens-keys"
           target="_blank" rel="noreferrer" title="Chord token syntax reference">syntax ↗</a>
       </div>
 
