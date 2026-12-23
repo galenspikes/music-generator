@@ -66,12 +66,15 @@ Measured on `main` after #128:
    `chords_order`, which moves the drum fills. The blank song takes the groove's chart.
    Both heard and approved December 22. *Done (#130).*
 2. **Engine knowledge and calls.** Step lengths, drum names and suggestions from the
-   engine; every call through `backend.js`; the "syntax" links. *In review.* The grid's rows
+   engine; every call through `backend.js`; the "syntax" links. *Done (#131).* The grid's rows
    take the drum map's names ("Bass Drum 1", not "Kick"), the ones the letter legend
    already showed, and the name column widens to fit them. The chord interrupter's three
    rhythms stay in the page: the library has none. Found on the way: the library's
    grooves are written in other letters than its drum map (queued, for you).
-3. **Controls that do nothing grey out.** The take says which, and why; the rack shows it.
+3. **Controls that do nothing grey out.** The take says which, and why; the rack shows it. *In review.*
+   Each take sends `idle`, every setting that can't change it and why
+   (`settings.idle_reasons`), whatever its value, so a control is greyed before it's
+   touched. Out-of-range values stay a toast; the command line still warns.
 4. **Home, and the small things.** The Home button and its message; `Segmented` in the cards; the bar
    strip, "lead" and the old demo.
 

@@ -39,7 +39,7 @@ from musicgen.web.param_schema import namespace_from_spec, song_values
 from musicgen.params import (
     apply_arg_normalization, apply_vamp, song_overrides_from_args)
 from musicgen.percussion.drum_map import load_drum_map_from
-from musicgen.settings import clamp_settings, idle_settings
+from musicgen.settings import clamp_settings, idle_reasons
 from musicgen.song_schema import check_song
 from musicgen.web.storage import StorageError, song_file
 from musicgen.web.results import (
@@ -140,9 +140,12 @@ def _generate_impl(spec: dict) -> GenerationResult:
     apply_vamp(args, lambda dest: dest in spec)
 
 
-    # Songs are left out: the instrument greys out what a song decides itself.
+    # Settings that can't change a groove are greyed out in the instrument, not
+    # warned about. A song's are left out: the instrument greys out what a song
+    # decides itself.
     song = bool(args.song or song_yaml_text)
-    warnings = clamp_settings(args) + ([] if song else idle_settings(args))
+    warnings = clamp_settings(args)
+    idle = {} if song else idle_reasons(args)
     apply_arg_normalization(args)
     # Per-request context: a private drum map and (when seeded) a private
     # Random. random.Random(seed) yields the same stream random.seed(seed)
@@ -168,7 +171,7 @@ def _generate_impl(spec: dict) -> GenerationResult:
             overrides=song_overrides_from_args(args, changed),
             no_perc=args.no_perc,
             library=args.perc_lib)
-        return _render(piece, "song", warnings, rng, drum_map)
+        return _render(piece, "song", warnings, rng, drum_map, idle)
 
     # ----- a groove -----
     if args.full_progression:
@@ -178,14 +181,15 @@ def _generate_impl(spec: dict) -> GenerationResult:
     else:
         mode = "progression"
     piece = groove_spec(args, rng=rng)
-    return _render(piece, mode, warnings, rng, drum_map)
+    return _render(piece, mode, warnings, rng, drum_map, idle)
 
 
 def _render(piece: arrangement.SongSpec, mode: str, warnings: list[str],
-            rng, drum_map: dict[str, int]) -> GenerationResult:
+            rng, drum_map: dict[str, int], idle: dict[str, str]) -> GenerationResult:
     midi = arrangement.build_midi(piece, rng=rng, drum_map=drum_map)
     result = result_from_bytes(midi.to_bytes(), mode)
     result.warnings.extend(piece.warnings + warnings)
+    result.idle = idle
     return result
 
 
@@ -217,7 +221,7 @@ def generate_song(raw: dict) -> GenerationResult:
     try:
         piece = arrangement.build_spec(
             raw, vel_mode_chords="human", vel_mode_drums="human")
-        return _render(piece, "song", [], None, load_drum_map_from(None))
+        return _render(piece, "song", [], None, load_drum_map_from(None), {})
     except GenerationError:
         raise
     except (errors.TokenSyntaxError, SpecError) as exc:

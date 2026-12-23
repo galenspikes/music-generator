@@ -97,16 +97,16 @@ groove instead.
   click). Then check: is **Percussion › perc-main** empty *and* the harmony muted?
   Is **bass-style** set to *none* with no other voice? If you opened a **SoundFont** of
   your own, does it have the instrument you chose?
-- **A control did nothing.** Some only apply in context — e.g. *counterpoint-step*
-  only matters when *satb-style* is *counterpoint* or *arpeggio*; *bass-step* is
-  ignored when *bass-style* is *follow*. A warning says which control and what it
-  is waiting for, and the **?** tooltip notes these.
 - **An error popped up.** The toast tells you what's wrong (e.g. an unrecognized
   chord); click **Details** for the raw message. Fix the flagged field and it
   re-plays.
-- **A control is greyed out.** A song is loaded. It brings its own chords and section
-  lengths, so controls like *keys*, *seconds* and *random-roots* don't apply to it. Press
-  **+ New** to start a groove, where they all do.
+- **A control is greyed out.** It can't change what's playing. Some only apply in
+  context: *counterpoint-step* only matters when *satb-style* is *counterpoint* or
+  *arpeggio*, and *bass-step* is ignored when *bass-style* is *follow*. Hold the pointer
+  over it to see what it's waiting for. You can still change it, ready for when it applies.
+- **A control is greyed out and won't move.** A song is loaded. It brings its own chords
+  and section lengths, so controls like *keys*, *seconds* and *random-roots* don't apply
+  to it. Press **+ New** to start a groove, where they all do.
 - **A control changed only part of a song.** Your change replaces the song's overall
   setting. A section that states its own (its own bass style, say) keeps it. *No perc*
   is the exception: it silences every section.

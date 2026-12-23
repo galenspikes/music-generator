@@ -38,6 +38,9 @@ class GenerationResult:
     mode: str
     warnings: list[str] = field(default_factory=list)
     envelope: list[float] = field(default_factory=list)
+    # Settings that can't change this take, and why (settings.idle_reasons):
+    # the instrument greys them out rather than warning.
+    idle: dict[str, str] = field(default_factory=dict)
 
     def as_dict(self) -> dict:
         return {
@@ -46,6 +49,7 @@ class GenerationResult:
             "mode": self.mode,
             "warnings": self.warnings,
             "envelope": self.envelope,
+            "idle": self.idle,
         }
 
 

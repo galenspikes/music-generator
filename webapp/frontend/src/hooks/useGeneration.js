@@ -16,6 +16,8 @@ export function useGeneration(pushToast) {
   const [elapsed, setElapsed] = useState(0);
   const [tracks, setTracks] = useState([]);
   const [envelope, setEnvelope] = useState([]);
+  // The settings that can't change the last take, and why: the rack greys them out.
+  const [idle, setIdle] = useState({});
   const [downloadUrl, setDownloadUrl] = useState("");
   const playerRef = useRef(null);
   const startedRef = useRef(0);
@@ -28,10 +30,11 @@ export function useGeneration(pushToast) {
     setDownloadUrl((old) => { if (old) URL.revokeObjectURL(old); return url; });
     setTracks(data.tracks || []);
     setEnvelope(data.envelope || []);
+    setIdle(data.idle || {});
   };
 
-  // What the engine had to change to play the take (an out-of-range value),
-  // or a setting that can't change anything.
+  // What the engine had to change to play the take (an out-of-range value).
+  // A setting that can't change anything isn't one: the rack greys it out.
   // The patch renders on every edit, so say it once, not on every take.
   const warn = (warnings) => {
     const text = warnings.join("\n");
@@ -96,6 +99,6 @@ export function useGeneration(pushToast) {
     count("downloaded");
   };
 
-  return { status, elapsed, tracks, envelope, downloadUrl, playerRef,
+  return { status, elapsed, tracks, envelope, idle, downloadUrl, playerRef,
            render, togglePlay, downloadMidi };
 }

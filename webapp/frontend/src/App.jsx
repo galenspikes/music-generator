@@ -167,7 +167,7 @@ export default function App() {
       )}
 
       {tab === "editor" && (
-        <EditorRack params={params} spec={shownSpec} isSong={isSong} setField={patch.setField}
+        <EditorRack params={params} spec={shownSpec} isSong={isSong} idle={isSong ? {} : generation.idle} setField={patch.setField}
           view={rackView} onViewChange={setRackView} ctx={{
             vocab, preview,
             strike: (keys, count) => audition.play(strikeSpec(shownSpec, keys, count)),
