@@ -19,7 +19,7 @@ def published() -> dict[str, str]:
     for source, target in re.findall(r"^\s*cp (?:-r )?(\S+) (_public/\S*)$", workflow, re.M):
         source = source.removesuffix("/.")
         url = "/" + target.removeprefix("_public/")
-        if not source.endswith(".js"):            # a folder: everything under the URL
+        if not Path(source).suffix:               # a folder: everything under the URL
             url = url.rstrip("/") + "/"
         else:                                     # one file, copied into the folder
             url = url + Path(source).name
@@ -28,12 +28,11 @@ def published() -> dict[str, str]:
 
 
 def served() -> dict[str, str]:
-    """URL path -> repository path, from serve.mjs's mounts and its one single file."""
+    """URL path -> repository path, from serve.mjs's mounts and single files."""
     script = (REPO / "webapp/serve.mjs").read_text(encoding="utf-8")
-    mounts = re.findall(r'^\s*"(/[^"]*)": path\.join\(webapp, ([^)]*)\)', script, re.M)
-    single = re.findall(r'pathname === "(/[^"]+)" \? path\.join\(webapp, ([^)]*)\)', script)
+    entries = re.findall(r'^\s*"(/[^"]*)": path\.join\(webapp, ([^)]*)\)', script, re.M)
     return {url: posixpath.normpath(posixpath.join("webapp", *re.findall(r'"([^"]+)"', parts)))
-            for url, parts in mounts + single}
+            for url, parts in entries}
 
 
 def test_the_local_site_is_laid_out_as_pages_publishes_it():
@@ -42,4 +41,4 @@ def test_the_local_site_is_laid_out_as_pages_publishes_it():
 
 def test_the_layout_is_read_from_both_files():
     # Guards the parsing above: a pattern that stopped matching would compare {} == {}.
-    assert set(published()) == {"/", "/visits.js", "/app/"}
+    assert set(published()) == {"/", "/visits.js", "/theme.css", "/fonts/", "/app/"}

@@ -2,7 +2,7 @@
 import React, { useEffect, useRef } from "react";
 
 const WINDOW = 16; // seconds in view
-const COLORS = ["--accent", "--accent-ok", "--accent-alt", "--accent-warn"]; // soprano, alto, tenor, bass
+const COLORS = ["--amber", "--green", "--blue", "--red"]; // soprano, alto, tenor, bass
 
 /** The notes around where the player is, a page at a time. */
 export default function PianoRoll({ playerRef }) {

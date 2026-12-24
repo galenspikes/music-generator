@@ -5,7 +5,7 @@ its own item and adds what it finds. Everything listed was reproduced unless it 
 
 **Rebuilds come first** (`docs/design-notes/foundations-survey.md`): the command line (done), one
 way to run the web app (done), ChordBuilder on the shared foundations (done), the instrument's June parts (done)
-and one look (plan: `docs/design-notes/one-look-plan.md`, waiting for answers), then the docs. Each needs its own short plan, approved before code. Items
+and one look (plan: `docs/design-notes/one-look-plan.md`, approved; part 1 in review), then the docs. Each needs its own short plan, approved before code. Items
 below marked *(rebuild X)* are closed by that rebuild, not fixed on their own.
 
 1. **The browser's FluidSynth is 2.4.6,** with one fault fixed while building (`build_sound.py`).

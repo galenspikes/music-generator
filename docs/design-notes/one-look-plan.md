@@ -1,7 +1,7 @@
 # Rebuild E: one look (plan)
 
-Rebuild E of the [foundations survey](foundations-survey.md). Written December 22, 2026.
-Waiting for answers to the questions at the end.
+Rebuild E of the [foundations survey](foundations-survey.md). Written December 22, 2026,
+and approved the same day with the answers below.
 
 ## What it's for
 
@@ -58,6 +58,8 @@ the class name), and they stay.
    The instrument, the home page, the redirect and the chord reference read it and drop
    their copies. The fonts load the same way everywhere. Nothing else should move: you
    see the screenshots first.
+   *In review.* The fonts are ten Latin woff2 files (204 KB in all); a page downloads
+   only the ones it uses.
 2. **Colors become names.** Every color written in place in the instrument, the home
    page and the chord reference, and the module colors in `EditorRack.jsx`, become theme
    names. Near-copies fold into their theme color, shown side by side first. Then the
@@ -76,7 +78,16 @@ the class name), and they stay.
 - **A light version of the instrument or the site.**
 - **The player and the SoundFont:** sound, not look.
 
-## Questions
+## Questions, answered
+
+Answered December 22, 2026:
+
+1. Where the copies disagree, **the instrument's values win**.
+2. The fonts are **a copy of IBM Plex in the repository**.
+3. The docs are **dark only**.
+4. Near-copies **fold into the theme color** they're close to.
+
+As first asked:
 
 1. **Where the copies disagree, which value wins?** Only the line color differs: the
    instrument's `#262c38` (slightly blue) against the home page's `#2a2f36` (grey). The

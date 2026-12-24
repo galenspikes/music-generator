@@ -24,6 +24,9 @@ chord or percussion token, turn a knob, and hear it instantly.
   build; it downloads the SoundFont once into `SoundFonts/`, and fixes a fault in FluidSynth's
   browser version that made some instruments too loud.
   A take renders in a few seconds and plays from memory, so **⤓ WAV** is what you hear.
+- **`shared/theme.css`** — the one palette and the fonts (a copy of IBM Plex in
+  `shared/fonts/`, under the Open Font License), for every page: the instrument imports
+  it, the home page links it, and `make chords` writes it into the chord reference.
 - **`shared/`** — `backend.js`, every call to `/api`, and `chordTokens.js`, a chord
   chart as blocks to edit and back to text.
 
