@@ -1,8 +1,5 @@
-"""Pins library.chord_recipes.recipe_catalog(), which parses this module's own
-source comments for the webapp's chord-recipe browser. A fragile regex parser
-over hand-written comments — this guards against silent drift if the source
-comments are ever restructured.
-"""
+"""Pins library.chord_recipes.recipe_catalog(): every recipe with its family, notes and
+description, as the instrument's chord picker and the chord reference show them."""
 
 from library.chord_recipes import CHORD_RECIPES, recipe_catalog
 
@@ -32,3 +29,17 @@ def test_recipe_catalog_known_entries():
     assert catalog["maj"]["category"] == "Triads"
     assert catalog["maj"]["notes"] == ["C", "E", "G"]
     assert catalog["min7"]["description"] == "Minor 7"
+
+
+def test_the_instrument_and_the_chord_reference_name_the_same_families():
+    """The chord cards' quality picker once showed a code comment, "Keep prior special
+    mode name for compatibility", as a family, and named every family differently from
+    the chord reference."""
+    from tools.chord_reference import build_catalog
+
+    reference = build_catalog()
+    picker = {r["name"]: r["category"] for r in recipe_catalog()}
+    assert picker == {name: r["category"] for name, r in reference["recipes"].items()}
+    families = list(dict.fromkeys(r["category"] for r in recipe_catalog()))
+    assert families == [c["title"] for c in reference["categories"]]
+    assert picker["lyd-dom"] == "Colours & utilities"
