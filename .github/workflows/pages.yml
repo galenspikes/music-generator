@@ -1,4 +1,4 @@
-name: Deploy site + docs to GitHub Pages
+name: Nightly build of the site
 
 # This is the SINGLE authoritative publisher of the GitHub Pages site. It
 # assembles one artifact and deploys it once:
@@ -10,37 +10,67 @@ name: Deploy site + docs to GitHub Pages
 # replaces the whole site, so two publishers race on the `pages` concurrency
 # group and the last one wins. To add another surface, assemble it into this
 # artifact under a subpath too. See docs/design-notes/ecosystem-navigation-plan.md.
+#
+# The public site is a nightly build of `main`. Merging a pull request doesn't publish
+# it: each night this checks whether `main` has changed since the build that's live (the
+# commit in its build.json), runs the CI checks on it (ci.yml), and publishes only if
+# they pass. A failed night leaves yesterday's site up, and GitHub emails the failure.
+# "Run workflow" on the Actions tab publishes `main` now, changed or not, still after the
+# checks. Development happens locally: ./start-webapp serves the same layout and says
+# "Development build" where the site says which nightly it is (webapp/shared/build.js).
+# GitHub pauses scheduled workflows in a repository with no activity for 60 days; the
+# Actions tab turns it back on.
 
 on:
-  push:
-    branches: [main]
-    paths:
-      - "site/**"
-      - "docs/**"
-      - "mkdocs.yml"
-      - "requirements-docs.txt"
-      - ".github/workflows/pages.yml"
-      # the in-browser apps bundle the engine, so engine changes redeploy them
-      - "webapp/**"
-      - "musicgen/**"
-      - "sound.py"
-      - "library/**"
-      - "songs/**"
-      - "presets/**"
+  schedule:
+    - cron: "17 9 * * *" # 09:17 UTC: 1:17 a.m. Pacific in winter, 2:17 in summer
   workflow_dispatch:
 
 permissions:
   contents: read
-  pages: write
-  id-token: write
 
-# Allow one concurrent deployment; cancel in-progress runs.
+# One publish at a time; a newer one cancels an older one still running.
 concurrency:
   group: pages
   cancel-in-progress: true
 
 jobs:
+  changed:
+    name: anything new to publish?
+    runs-on: ubuntu-latest
+    outputs:
+      publish: ${{ steps.check.outputs.publish }}
+    steps:
+      - id: check
+        env:
+          LIVE: https://galenspikes.github.io/music-generator/build.json
+          EVENT: ${{ github.event_name }}
+        run: |
+          if [ "$GITHUB_REF" != refs/heads/main ]; then
+            echo "Only main is published, not $GITHUB_REF."
+            echo publish=false >> "$GITHUB_OUTPUT"; exit 0
+          fi
+          live=$(curl -fsS "$LIVE" | python3 -c 'import json, sys; print(json.load(sys.stdin)["commit"])' 2>/dev/null || true)
+          echo "live: ${live:-unknown}; main: $GITHUB_SHA"
+          if [ "$EVENT" = workflow_dispatch ] || [ "$live" != "$GITHUB_SHA" ]; then
+            echo publish=true >> "$GITHUB_OUTPUT"
+          else
+            echo "main hasn't changed since the last publish: nothing to do tonight."
+            echo publish=false >> "$GITHUB_OUTPUT"
+          fi
+
+  checks:
+    needs: changed
+    if: needs.changed.outputs.publish == 'true'
+    uses: ./.github/workflows/ci.yml
+
   deploy:
+    needs: [changed, checks]
+    if: needs.changed.outputs.publish == 'true'
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
@@ -69,10 +99,13 @@ jobs:
           mkdir -p _public
           cp -r site/. _public/
           cp webapp/shared/visits.js _public/
+          cp webapp/shared/build.js _public/
           cp webapp/shared/theme.css _public/
           cp -r webapp/shared/fonts _public/fonts
           mkdocs build --strict -d _public/docs
           cp -r webapp/frontend/dist _public/app
+          printf '{"channel": "nightly", "date": "%s", "commit": "%s"}\n' \
+            "$(date -u +%F)" "$GITHUB_SHA" > _public/build.json
       - uses: actions/configure-pages@v6
       - uses: actions/upload-pages-artifact@v5
         with:

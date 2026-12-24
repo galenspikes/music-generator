@@ -36,7 +36,20 @@ The web apps have their own browser tests (Playwright, in `webapp/e2e/`); see
 [webapp/README.md](https://github.com/galenspikes/music-generator/blob/main/webapp/README.md#browser-tests)
 for how to run them. Run them after any frontend change.
 
-## 3. Conventions worth knowing
+## 3. How a change reaches the public site
+
+Development happens locally. `./start-webapp` builds the instrument and serves it with
+the home page, laid out as the public site is; its footers say **Development build**.
+
+The public site is a **nightly build** of `main`. Merging a pull request does not publish
+it. Each night `.github/workflows/pages.yml` checks whether `main` has changed since the
+build that is live, runs the full CI suite on it, and publishes only if every check passes.
+A failed night leaves the previous build in place. The footers of the public site name the
+build they come from, for example *Nightly build · 24 Dec 2026 · 16ebbe1*. To publish `main`
+sooner, run the workflow by hand from the repository's Actions tab; the checks still run
+first.
+
+## 4. Conventions worth knowing
 
 - **Parser changes require test verification.** Never change a parser without running the
   token tests (`tests/test_chord_tokens.py`, `tests/test_percussion_tokens.py`,
@@ -51,7 +64,7 @@ for how to run them. Run them after any frontend change.
   end-to-end; keep it green through refactors.
 - **Commit hygiene.** One logical change per commit; commit/push only when asked.
 
-## 4. Linting notes
+## 5. Linting notes
 
 Ruff is configured for high-signal rules (pyflakes + the pycodestyle error
 classes) in `pyproject.toml`. Line length (`E501`) is intentionally not enforced.
