@@ -52,14 +52,15 @@ def test_everything_it_does_has_every_tab_and_every_control():
 
 
 def test_the_guides_name_controls_as_the_instrument_shows_them():
-    """`**Group › name**` in a how-to guide is a control in that group, spelled as its
-    label reads."""
+    """`**Group › name**` in a how-to guide, where Group is one of the Editor's, is a
+    control in that group, spelled as its label reads. (`**Library › Songs**` is a folder.)"""
     from musicgen.web.param_schema import parameter_schema
 
     controls = {(p["group"], p["name"].replace("_", " ")) for p in parameter_schema()}
+    groups = {group for group, _ in controls}
     named = {page.name: re.findall(r"\*\*(\w+) › ([^*]+)\*\*", page.read_text(encoding="utf-8"))
              for page in sorted((ROOT / "docs/how-to").glob("*.md"))}
     assert len(named[GUIDE.name]) >= 5  # guards the pattern
     wrong = [f"{page}: {g} › {n}" for page, found in named.items() for g, n in found
-             if (g, n) not in controls]
+             if g in groups and (g, n) not in controls]
     assert wrong == []

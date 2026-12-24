@@ -1,10 +1,110 @@
 # How to create an arrangement
 
-*Goal: sequence multiple sections into one evolving piece with a YAML song file.
-When `--song` is set, section-based rendering is used and most other flags are
-ignored.*
+*Goal: a piece in sections played in order, each with its own chords, melody and groove,
+so it can leave home and come back. In the instrument's **Song** tab first; a
+[song file](#in-a-song-file) can do more, and that comes after.*
 
-## Render a song
+## In the Song tab
+
+![The Song tab: a song called Away and back, in three sections, home, away and home again](pictures/song-tab.png)
+
+### Start a song
+
+Press **Song**. With no song open it starts a new one: **Untitled song**, at 120, with one
+section, **A**, playing the chords `C::maj7, A::min9, D::min7, G::13` twice. To take a
+finished song apart instead, open **Leaving Home** from **Library › Songs**.
+
+### The song
+
+Across the top are the song's title and its tempo (**♩=**). Below them, **Defaults** apply
+to every section:
+
+- **key** and **mode**, which a melody's scale degrees are counted in. Left empty, they come
+  from the chords.
+- **instrument**, the sound, as in **Voicing › instrument**.
+- **voicing**, how the voices move: `block`, `static`, `counterpoint` or `arpeggio`, as in
+  **Voicing › satb style**.
+- **chord len**, how long each chord lasts, as in **Engine › chord len**.
+
+An empty box plays what it shows in grey.
+
+### The sections
+
+Each section has a name, **×** for how many times it plays, and **♩** for a tempo of its
+own (empty: the song's). **↑ ↓** move it, **⧉** copies it just below, and **✕** deletes it
+(a song keeps at least one). **+ Add section** adds one at the end.
+
+- **chords** are written as in **Harmony › keys**
+  ([Write chord progressions](write-chord-progressions.md)).
+- **melody** is a tune in scale degrees: `q1 e2 e3 h5` is a quarter on the first degree,
+  two eighths on the second and third, and a half on the fifth. It takes the place of the
+  top voice for that section, and repeats to fill it. The
+  [melody grammar](../reference/token-grammar.md) has accidentals, octaves and rests.
+- **groove** opens the section's drums: **perc pattern**, written as in
+  **Percussion › perc main** ([Build percussion patterns](build-percussion-patterns.md)),
+  and **fill rate**, from 0 to 1.
+
+### Hear it and keep it
+
+**▸ Generate & Play** makes a take of the whole song and plays it, on the **Listen** tab.
+**Save** keeps the song in **Library › My Songs** under its title, and asks before
+replacing a song with the same title.
+
+The **Editor** shapes the whole song's sound: a control changed there replaces the song's
+own setting, except in a section that sets its own (**Percussion › no perc** silences
+every section). **keys**, **random roots**,
+**full progression**, **seconds** and **split stems** are greyed out while a song is open,
+because the song decides them.
+
+### A song that leaves home and comes back
+
+From home, press **Song**, and:
+
+1. Type **Away and back** as the title, and rename section A **home**.
+2. Press **⧉** on **home**. Rename the copy **away**, give it the chords
+   `E::min7, A::7, D::min7, G::7`, and under **groove** the perc pattern
+   `eb,eg,ec,eg,ebg,eg,ec,eg`.
+3. Press **⧉** on **home** again, and **↓** on the new copy to move it to the end. Rename it
+   **home again**, set its **×** to 1, and give it the melody `h3 h2 w1`.
+4. Press **▸ Generate & Play**, then come back to **Song** and press **Save**.
+
+This is the song file it saves:
+
+```yaml
+title: Away and back
+tempo: 120
+defaults:
+  key: C
+  mode: major
+  instrument: epiano
+  satb: arpeggio
+  chord_length: h
+sections:
+- name: home
+  repeat: 2
+  keys: C::maj7, A::min9, D::min7, G::13
+  melody: ''
+- name: away
+  repeat: 2
+  keys: E::min7, A::7, D::min7, G::7
+  melody: ''
+  perc:
+    main: eb,eg,ec,eg,ebg,eg,ec,eg
+- name: home again
+  repeat: 1
+  keys: C::maj7, A::min9, D::min7, G::13
+  melody: h3 h2 w1
+```
+
+### What only a song file can do
+
+A song file can say more than the Song tab shows: a generated lead, fills and crashes
+between sections, a loudness arc, a target length, the mix, feels, and each section's own
+bass, voices and drum fills. The Song tab keeps all of it when you edit a song that has it.
+
+## In a song file
+
+### Render a song
 
 ```bash
 venv/bin/python music_generator.py --song songs/my_song.yml --out my_song
@@ -19,7 +119,7 @@ its own standalone MIDI file alongside the main one — `my_song_soprano.mid`,
 mixing/mastering. Works for both the song path and the flat `--keys` path;
 needs split stems (the default — `--no-split-stems` disables it).
 
-## The song file
+### The song file
 
 A *song* is global settings + `defaults` + an ordered list of `sections`. Each
 section overrides the defaults and supplies its own `keys`:
@@ -61,7 +161,7 @@ warning. A command-line setting the song decides for itself (`--keys`, `--second
 is left out, with a warning. The [song format](../reference/song-format.md) lists every
 setting and what it accepts.
 
-## Add a melody
+### Add a melody
 
 A section can carry a real tune on top of the harmony. Set `melody` to a line in
 the [scale-degree grammar](../reference/token-grammar.md) (`q1 e2 e3 q5 …`); it
@@ -90,7 +190,7 @@ for why the grammar uses degrees, and
 [token grammar §4](../reference/token-grammar.md) for the full syntax
 (accidentals, octave marks, rests).
 
-## Add a lead (the hook)
+### Add a lead (the hook)
 
 Where `melody` plays a literal tune on the soprano channel, `lead` is a
 *generator*: it states a short motif and develops it across the section —
@@ -121,7 +221,7 @@ sections:
 - Per-section like everything else — put `lead` only on the chorus/solo, and
   target it in `mix` (`mix: { lead: {reverb: 60, vol: 110} }`) like any voice.
 
-## Write each section once: `blocks` + `form`
+### Write each section once: `blocks` + `form`
 
 Instead of writing out every repeat of a verse/chorus by hand, define each
 section once under `blocks` and sequence them by name under `form`:
@@ -149,7 +249,7 @@ form: [verse, chorus, verse, {chorus: {tempo: 130, perc: {fill_rate: 0.2}}}]
 reads better for a given song (a linear chart is often clearer as plain
 `sections`, a repeating song form is clearer as `blocks` + `form`).
 
-## Transitions between sections
+### Transitions between sections
 
 By default sections hard-cut into each other. A section can opt into a
 `transition` to smooth the boundary:
@@ -171,7 +271,7 @@ Voice leading also carries across the cut automatically: the soprano line and
 bass register continue from the end of one section into the start of the
 next, instead of every section re-centering its voicing from scratch.
 
-## Dynamics arc
+### Dynamics arc
 
 Give a section a `dynamics.intensity` to shape the piece's loudness/density
 over time — a quiet verse building into a loud chorus, say:
@@ -195,7 +295,7 @@ Below 1.0 softens both; above 1.0 pushes both harder. It scales:
   fill motif vs. the main pattern), scaled down for a sparser feel or up for
   a busier one.
 
-## Targeting a length
+### Targeting a length
 
 Rather than sizing each section's `bars`/`repeat` by hand, give the song a
 target duration and let it loop the whole form to fit:
@@ -220,7 +320,7 @@ trimmed (its length re-expressed in `bars`) to land exactly on target rather
 than overshooting by a whole extra pass. Combine with `form`/`blocks` to keep
 a repeating song structure readable at any length.
 
-## Mix / FX per section
+### Mix / FX per section
 
 Set volume (CC7), pan (CC10), reverb send (CC91), and chorus send (CC93) per
 voice — or the whole drum kit — to push a section forward or back in the mix,
@@ -246,7 +346,7 @@ A section without `mix` sends nothing (whatever came before — the
 soundfont's defaults, or the song-global `pan_spread` — carries through
 unchanged).
 
-## Groove: bass locked to the kick, and ghost notes
+### Groove: bass locked to the kick, and ghost notes
 
 Two knobs make a section feel more like a real rhythm section:
 
@@ -281,7 +381,7 @@ All three are also available on the flat `--keys` CLI path:
 `--bass-lock-kick`, `--perc-ghost-rate`, `--perc-ghost-note`,
 `--perc-pocket "c:0.03"`.
 
-## Library grooves, drum stages, broken-up chords, dense chords
+### Library grooves, drum stages, broken-up chords, dense chords
 
 Everything a groove can do with its drums and chords, a section can too:
 
@@ -319,7 +419,7 @@ sections:
 A section that chooses its own groove, in any of these ways or with `main`,
 replaces the one from `defaults`.
 
-## Feel presets
+### Feel presets
 
 Instead of tuning swing/ghosts/pocket/bass-lock individually, name a *feel*
 — at song level (in `defaults`) or per section:
@@ -345,7 +445,7 @@ section's `feel` goes over the song's `defaults`.
 `swing` on its own works the same way: for the whole song under `defaults`, or
 in one section, where `swing: 0` plays straight in a swung song.
 
-## The pattern
+### The pattern
 
 The arrangement layer is where the *evolution* lives: keep `keys` similar across
 sections but **change the texture** — instrument, `satb` style, `bass` style, and

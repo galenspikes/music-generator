@@ -13,13 +13,15 @@ nothing you make leaves your device. New to it? Start with the tutorial
 - The player shows each part (soprano, alto, tenor, bass, drums) and what's playing.
 - **⤓ WAV** downloads exactly what you hear. **⤓ MIDI** downloads the notes and the mix,
   which whatever opens it plays with its own sounds.
-  ([Save and export](../how-to/use-the-web-instrument.md#save-and-export-your-creation))
+  ([Save and export](../how-to/save-and-export.md))
 - Starting points for the chords, one click each.
 - **BPM**, in the bar at the top, sets the tempo.
 - **Open a SoundFont…** plays everything with sounds from your computer; it stays until you
   remove it. MuseScore General is the default.
 
 ## Library
+
+([Save and export](../how-to/save-and-export.md))
 
 - **Leaving Home**, a song to hear and take apart.
 - Your saved presets and songs. Click one to open it; it sounds the same whatever was open
@@ -32,7 +34,7 @@ nothing you make leaves your device. New to it? Start with the tutorial
 
 ## Song
 
-A piece in sections, played in order. ([Use the web instrument](../how-to/use-the-web-instrument.md#the-five-tabs))
+A piece in sections, played in order. ([Create an arrangement](../how-to/create-an-arrangement.md))
 
 - A title, a tempo, and defaults for every section: key, mode, instrument, voicing and chord
   length.
@@ -64,7 +66,7 @@ With a song open, the controls that don't apply to songs are greyed out.
 - **chord interrupters** and **chord fill rate**: rhythm motifs that break up the chords,
   and how often. ([Why interrupters](../explanation/stasis-and-function.md))
 
-**Voicing.** ([Configure instruments and voicing](../how-to/configure-instruments-and-voicing.md))
+**Voicing.** ([Shape the voices and bass](../how-to/configure-instruments-and-voicing.md))
 
 - **instrument**: any General MIDI sound, found by name or family, with a preview.
   **voice instrument** gives soprano, alto, tenor or bass its own.
@@ -127,6 +129,6 @@ The same engine, from a text file or a terminal, with more to reach for.
 - **The command line** makes MIDI and audio files without a browser, plays them, evens out
   their loudness, and holds chords exactly as written.
   ([Your first groove, on the command line](../tutorials/command-line-1-first-groove.md),
-  [Render audio](../how-to/render-audio.md), [CLI reference](cli-reference.md))
+  [Save and export](../how-to/save-and-export.md#on-the-command-line), [CLI reference](cli-reference.md))
 - **The notation** under all of it: chords, drums and melodies as short text.
   ([Token grammar](token-grammar.md))

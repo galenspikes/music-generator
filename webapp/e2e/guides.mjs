@@ -68,3 +68,42 @@ export const DRUM_GRID = {
     return text;
   },
 };
+
+/** docs/how-to/create-an-arrangement.md: a song in three sections, in the Song tab, saved.
+ *  `made` is the song file it saved, as the engine writes it. */
+export const SONG_TAB = {
+  page: "docs/how-to/create-an-arrangement.md",
+  async do(page) {
+    await tab(page, "Song");
+    const editor = page.locator(".song-editor");
+    const section = (i) => editor.locator(".song-section").nth(i);
+    const field = (i, name) => section(i).locator(".song-field", { hasText: name }).locator("input, textarea");
+    await editor.locator(".song-title-input").fill("Away and back");
+    await section(0).locator(".song-section-name").fill("home");
+    await section(0).getByTitle("duplicate").click();
+    await section(1).locator(".song-section-name").fill("away");
+    await field(1, "chords").fill("E::min7, A::7, D::min7, G::7");
+    await section(1).locator("summary", { hasText: "groove" }).click();
+    await field(1, "perc pattern").fill("eb,eg,ec,eg,ebg,eg,ec,eg");
+    await section(0).getByTitle("duplicate").click();
+    await section(1).getByTitle("move down").click();
+    await section(2).locator(".song-section-name").fill("home again");
+    await section(2).locator(".song-inline-num", { hasText: "×" }).locator("input").fill("1");
+    await field(2, "melody").fill("h3 h2 w1");
+    await editor.getByRole("button", { name: "▸ Generate & Play" }).click();
+    await page.locator(".statustext").getByText("ready").waitFor();
+    await tab(page, "Song");
+    await editor.getByRole("button", { name: "Save", exact: true }).click();
+    await editor.locator(".song-savemsg").getByText("saved as “Away and back”").waitFor();
+  },
+  async made(page) {
+    return page.evaluate(async () => {
+      const { songs } = await (await fetch("/api/songs")).json();
+      const mine = songs.find((s) => s.user && s.title === "Away and back");
+      const { song } = await (await fetch(`/api/songs/${mine.name}/raw`)).json();
+      const emitted = await fetch("/api/song/emit", {
+        method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ song }) });
+      return (await emitted.json()).song_yaml;
+    });
+  },
+};

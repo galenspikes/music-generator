@@ -1,9 +1,44 @@
-# How to render audio
+# How to save and export your music
 
-*Goal: hear a take, or keep it as a WAV that sounds like the web instrument. The
-generator writes MIDI; `--wav` also writes the audio, and `--play` plays it.*
+*Goal: keep what you've made, take it to another device, and get it out as audio or as
+MIDI for a DAW. In the instrument first; the [command line](#on-the-command-line), which
+writes MIDI and audio files, is at the end.*
 
-## Prerequisites
+## In the instrument
+
+### Save it
+
+- **Save**, at the top, keeps the controls as a preset. Give it a name and, if you like, a
+  description. Tick **Also use as my home preset** and the instrument opens on it from then on.
+- On the **Song** tab, the song's own **Save** keeps the song under its title.
+
+Saving under a name you've already used asks before replacing what's there, and opening
+something else asks first if you have changes that aren't saved.
+
+### Find it again
+
+The **Library** tab lists **My Songs**, the **Songs** that come with the instrument and your
+**Presets**; the box at the top filters them. Click one to open it. On a preset, **⌂** makes
+it the home preset and **×** deletes it, after asking.
+
+What you save stays in this browser, on this device. **⤓ Export** writes the current
+settings, with the song if one is open, to a file; **⤒ Import** reads one back, on another
+device or in another browser.
+
+### Get it out
+
+Under the player on the **Listen** tab:
+
+- **⤓ WAV** is what you hear, as an audio file.
+- **⤓ MIDI** is the notes and the mix, to finish in a DAW (Logic, Ableton, GarageBand,
+  MuseScore). Whatever opens it plays it with its own sounds, so it won't sound quite the
+  same.
+
+## On the command line
+
+The generator writes MIDI; `--wav` also writes the audio, and `--play` plays it.
+
+### Prerequisites
 
 ```bash
 brew install fluidsynth ffmpeg     # ffmpeg only for --normalize
@@ -12,7 +47,7 @@ brew install fluidsynth ffmpeg     # ffmpeg only for --normalize
 FluidSynth has to be 2.6.2 or newer. The SoundFont, MuseScore General (40 MB), downloads
 the first time you render.
 
-## It sounds like the web instrument
+### It sounds like the web instrument
 
 A render has the same sound as the web instrument: FluidSynth with MuseScore General, at the
 settings in
@@ -21,14 +56,14 @@ which both read. To hear another SoundFont, put the `.sf2` or `.sf3` file in `So
 (git ignores it) and name it: `--sf2 arachno`. A name that isn't there is an error that
 lists the ones that are.
 
-## Keep a WAV
+### Keep a WAV
 
 ```bash
 venv/bin/python music_generator.py --wav \
   --keys "C::maj9, A::min11" --seconds 60 --out my_take
 ```
 
-## The flags
+### The flags
 
 | Flag | Effect |
 |---|---|
@@ -38,7 +73,7 @@ venv/bin/python music_generator.py --wav \
 | `--sf2 NAME` | the SoundFont: a path, or a name in `SoundFonts/`; without it, the song file's own `soundfont`, then MuseScore General |
 | `--stems` | also write each voice and the drums as its own MIDI file, and with `--wav` its own WAV |
 
-## Where output lands
+### Where output lands
 
 Each take is named after `--out` and the time it was made, in UTC:
 `output/midi/my_take/my_take_2026-12-20_141503.mid`, and with `--wav`
@@ -51,7 +86,7 @@ made with, and the audio files, SoundFont and volume change if there are any. Wi
 `--seed` every take is different; to play one again, run the same command with the
 seed from its record (it is also printed when the take is made).
 
-## Stems for external mixing
+### Stems for external mixing
 
 The engine splits stems by default (`--split-stems`), putting each voice on its own
 MIDI channel. Add `--stems` to write each one to its own file too, ready for a DAW:
@@ -66,4 +101,4 @@ Beside the mix (`my_take_<time>.wav`) this writes `my_take_<time>_soprano.wav`, 
 change, so they keep the balance they have in it. Works with `--song` arrangements too.
 
 ## See also
-[CLI reference](../reference/cli-reference.md) · [architecture](../explanation/architecture.md)
+[CLI reference](../reference/cli-reference.md) · [Use the web instrument](use-the-web-instrument.md)
