@@ -25,6 +25,10 @@ to every section:
 - **voicing**, how the voices move: `block`, `static`, `counterpoint` or `arpeggio`, as in
   **Voicing › satb style**.
 - **chord len**, how long each chord lasts, as in **Engine › chord len**.
+- **feel**, where the groove sits: `tight`, `laidback`, `swing` or `funk`. Each is a set of
+  values for **Dynamics › swing**, the ghost notes and pocket under **Percussion**, and
+  whether the bass locks to the kick ([Feel presets](#feel-presets)). Left empty, the song
+  has none.
 
 An empty box plays what it shows in grey.
 
@@ -43,7 +47,8 @@ own (empty: the song's). **↑ ↓** move it, **⧉** copies it just below, and 
   [melody grammar](../reference/token-grammar.md) has accidentals, octaves and rests.
 - **groove** opens the section's drums: **perc pattern**, written as in
   **Percussion › perc main** ([Build percussion patterns](build-percussion-patterns.md)),
-  and **fill rate**, from 0 to 1.
+  **fill rate**, from 0 to 1, and a **feel** of its own. Left empty, the section has the
+  song's feel, which the box shows in grey.
 
 ### Hear it and keep it
 
@@ -98,7 +103,7 @@ sections:
 ### What only a song file can do
 
 A song file can say more than the Song tab shows: a generated lead, fills and crashes
-between sections, a loudness arc, a target length, the mix, feels, and each section's own
+between sections, a loudness arc, a target length, the mix, and each section's own
 bass, voices and drum fills. The Song tab keeps all of it when you edit a song that has it.
 
 ## In a song file

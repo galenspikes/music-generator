@@ -66,6 +66,14 @@ def test_vocab_sends_what_the_drum_editor_would_otherwise_copy():
         name: (g["main"], g["interrupters"]) for name, g in groups.items()}
 
 
+
+def test_vocab_sends_the_feels_as_the_engine_has_them():
+    # The Song tab offers these, and the rack sets what they set: one definition.
+    from musicgen.feel import FEEL_PRESETS
+    feels = client.get("/api/vocab").json()["feels"]
+    assert feels == FEEL_PRESETS
+    assert list(feels) == ["tight", "laidback", "swing", "funk"]  # in the order they're written
+
 def test_vocab_endpoint_instrument_catalog():
     # Thread D: the full, family-grouped GM catalog for the instrument picker,
     # alongside (not replacing) the short curated alias list.

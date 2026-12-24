@@ -17,7 +17,7 @@ const numberOf = (e) => (e.target.value === "" ? undefined : Number(e.target.val
 
 const MODES = ["major", "minor", "dorian", "phrygian", "lydian", "mixolydian", "locrian"];
 
-export default function SongEditor({ draft, source, onOpen, onEdit, instruments, params, onPlay, onSave }) {
+export default function SongEditor({ draft, source, onOpen, onEdit, instruments, feels, params, onPlay, onSave }) {
   const [openError, setOpenError] = useState("");
   const [saveMsg, setSaveMsg] = useState("");
   const song = draft?.song;
@@ -126,6 +126,7 @@ export default function SongEditor({ draft, source, onOpen, onEdit, instruments,
         <Field label="instrument" value={defaults.instrument} placeholder={paramOf("instrument").default} onChange={(v) => setDefault("instrument", v)} list={instrOptions} listId="instrs" />
         <Field label="voicing" value={defaults.satb} placeholder={paramOf("satb_style").default} onChange={(v) => setDefault("satb", v)} list={paramOf("satb_style").choices} listId="satb" />
         <Field label="chord len" value={defaults.chord_length} placeholder={paramOf("chord_len").default} onChange={(v) => setDefault("chord_length", v)} list={paramOf("chord_len").choices} listId="clen" />
+        <Field label="feel" value={defaults.feel} placeholder="none" onChange={(v) => setDefault("feel", v)} list={feels} listId="feels" />
       </div>
 
       <div className="song-sections">
@@ -168,6 +169,11 @@ export default function SongEditor({ draft, source, onOpen, onEdit, instruments,
 
             <details className="song-advanced">
               <summary>groove</summary>
+              <label className="song-field">
+                <span>feel</span>
+                <input className="mono" value={sec.feel || ""} list="feels" placeholder={defaults.feel || "none"}
+                  onChange={(e) => setSection(i, { feel: textOf(e) })} />
+              </label>
               <label className="song-field">
                 <span>perc pattern</span>
                 <input className="mono" value={sec.perc?.main || ""}

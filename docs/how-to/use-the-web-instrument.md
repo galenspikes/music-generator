@@ -24,7 +24,7 @@ Across the top: **Listen · Library · Song · Editor · Docs.**
   This is where you *hear* the current patch.
 - **Library** — **your saved songs and presets**. Clicking one loads it and jumps back to Listen.
 - **Song** — the piece as a song: a title, a tempo, defaults (key, mode, instrument,
-  voicing, chord length) and a list of sections, each with its own chords, melody and
+  voicing, chord length, feel) and a list of sections, each with its own chords, melody and
   groove. **+ Add section** adds one. **▸ Generate & Play** makes a take of the song and
   plays it; **Save** keeps it in the Library. With no song loaded, it starts a new one: a
   single section on a starter chart. [Create an arrangement](create-an-arrangement.md) shows how.

@@ -36,10 +36,10 @@ nothing you make leaves your device. New to it? Start with the tutorial
 
 A piece in sections, played in order. ([Create an arrangement](../how-to/create-an-arrangement.md))
 
-- A title, a tempo, and defaults for every section: key, mode, instrument, voicing and chord
-  length.
-- Each section has its own chords, a melody in scale degrees, and a groove (a drum pattern
-  and how often fills break in). It can repeat, and change the tempo.
+- A title, a tempo, and defaults for every section: key, mode, instrument, voicing, chord
+  length and feel (`tight`, `laidback`, `swing` or `funk`).
+- Each section has its own chords, a melody in scale degrees, and a groove (a drum pattern,
+  how often fills break in, and a feel). It can repeat, and change the tempo.
 - Move, copy and delete sections; **+ Add section** adds one.
 - **▸ Generate & Play** makes a take of the whole song; **Save** keeps it in the Library.
 
@@ -120,10 +120,9 @@ These pages, inside the instrument. The chord recipes open as a list you can sea
 
 The same engine, from a text file or a terminal, with more to reach for.
 
-- **Song files** add, beyond what the Song tab edits: a feel (tight, laid back, swing,
-  funk), a generated lead line, transitions between sections (a drum fill, a crash), the mix
-  of each voice, dynamics, any setting changed for one section, and sections written once
-  and played by name. The instrument plays such songs; Leaving Home is one.
+- **Song files** add, beyond what the Song tab edits: a generated lead line, transitions
+  between sections (a drum fill, a crash), the mix of each voice, dynamics, any setting
+  changed for one section, and sections written once and played by name. The instrument plays such songs; Leaving Home is one.
   ([Create an arrangement](../how-to/create-an-arrangement.md),
   [Song format](song-format.md))
 - **The command line** makes MIDI and audio files without a browser, plays them, evens out

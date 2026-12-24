@@ -28,11 +28,11 @@ import { useSoundFont } from "./hooks/useSoundFont.js";
 import { useWelcome } from "./hooks/useWelcome.js";
 import { HOME_PRESET, isSongSpec } from "./util.js";
 
-const EMPTY_VOCAB = { grooves: [], drums: {}, lengths: {}, instruments: [], instrumentCatalog: [] };
+const EMPTY_VOCAB = { grooves: [], drums: {}, lengths: {}, instruments: [], instrumentCatalog: [], feels: {} };
 
 export default function App() {
   const [params, setParams] = useState(null);
-  // Grooves, drum letters (b → "Bass Drum 1"), step lengths and instruments,
+  // Grooves, drum letters (b → "Bass Drum 1"), step lengths, instruments and feels,
   // from /api/vocab.
   const [vocab, setVocab] = useState(EMPTY_VOCAB);
   const [bootError, setBootError] = useState("");
@@ -89,7 +89,7 @@ export default function App() {
         setParams(schema.params);
         setVocab({
           grooves: v.grooves, drums: v.drums, lengths: v.lengths,
-          instruments: v.instruments, instrumentCatalog: v.instrument_catalog,
+          instruments: v.instruments, instrumentCatalog: v.instrument_catalog, feels: v.feels,
         });
         library.replace({ songs, presets });
         patch.initialize(schema);
@@ -183,6 +183,7 @@ export default function App() {
           onOpen={patch.openDraft}
           onEdit={patch.editDraft}
           instruments={vocab.instruments}
+          feels={Object.keys(vocab.feels)}
           params={params}
           onPlay={playSong}
           onSave={patch.saveDraft}

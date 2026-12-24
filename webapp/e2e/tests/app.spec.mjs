@@ -188,6 +188,20 @@ test.describe("web instrument", () => {
   });
 
   const openTab = (page, name) => page.locator(".tabbar .tab", { hasText: name }).click();
+  // A song saved in this browser, as its file has it.
+  const saved = (page, title) => page.evaluate(async (want) => {
+    const { songs } = await (await fetch("/api/songs")).json();
+    const { name } = songs.find((s) => s.user && s.title === want);
+    return (await (await fetch(`/api/songs/${name}/raw`)).json()).song;
+  }, title);
+  // Open a song file, as the Song tab's "open" does.
+  const openSong = async (page, title, song) => {
+    await page.locator(".song-actions input[type=file]").setInputFiles({
+      name: "settings.json", mimeType: "application/json",
+      buffer: Buffer.from(JSON.stringify({ name: title, controls: { song_yaml: song } })),
+    });
+    await expect(page.locator(".song-current")).toHaveText(title);
+  };
   const tempo = (page) => player(page).evaluate(
     (el) => Math.round(el.bpm));
   const exported = async (page) => {
@@ -444,11 +458,6 @@ test.describe("web instrument", () => {
     // is another line; and an emptied box was saved as melody: '', which silences a melody
     // the song's defaults give every section.
     await bootApp(page, "/app/");
-    const saved = (title) => page.evaluate(async (want) => {
-      const { songs } = await (await fetch("/api/songs")).json();
-      const { name } = songs.find((s) => s.user && s.title === want);
-      return (await (await fetch(`/api/songs/${name}/raw`)).json()).song;
-    }, title);
     const melody = (i) => page.locator(".song-section").nth(i).locator(".song-field", { hasText: "melody" })
       .locator("textarea");
 
@@ -463,7 +472,7 @@ test.describe("web instrument", () => {
     await page.locator(".song-title-input").fill("No Tune");
     await page.locator(".song-toolbar").getByRole("button", { name: "Save", exact: true }).click();
     await expect(page.locator(".song-savemsg")).toHaveText("saved as “No Tune”");
-    expect((await saved("No Tune")).sections.map((s) => "melody" in s)).toEqual([false, false]);
+    expect((await saved(page, "No Tune")).sections.map((s) => "melody" in s)).toEqual([false, false]);
 
     // A song whose defaults have a melody: an empty box plays it, and shows it.
     const song = `
@@ -483,7 +492,64 @@ test.describe("web instrument", () => {
     await expect(melody(1)).toHaveAttribute("placeholder", "q5 h1'");
     await page.locator(".song-toolbar").getByRole("button", { name: "Save", exact: true }).click();
     await expect(page.locator(".song-savemsg")).toHaveText("saved as “Shared Tune”");
-    expect((await saved("Shared Tune")).sections.map((s) => "melody" in s)).toEqual([false, false]);
+    expect((await saved(page, "Shared Tune")).sections.map((s) => "melody" in s)).toEqual([false, false]);
+  });
+
+  test("a feel is set in the Song tab as in a song file: for the song, or for one section", async ({ page }) => {
+    await bootApp(page, "/app/");
+    const songFeel = page.locator(".song-deffield", { hasText: "feel" }).locator("input");
+    const feel = (i) => page.locator(".song-section").nth(i).locator(".song-field", { hasText: "feel" })
+      .locator("input");
+    const save = async (title) => {
+      await page.locator(".song-toolbar").getByRole("button", { name: "Save", exact: true }).click();
+      await expect(page.locator(".song-savemsg")).toHaveText(`saved as “${title}”`);
+      return saved(page, title);
+    };
+
+    // A song file's feels show, and an edit keeps them.
+    await openSong(page, "Felt", `
+      title: Felt
+      defaults: {feel: swing}
+      sections: [{name: A, keys: "C::maj7*4"}, {name: B, keys: "F::maj7*4", feel: funk}]`);
+    await openTab(page, "Song");
+    await expect(songFeel).toHaveValue("swing");
+    await expect(feel(0)).toHaveValue("");
+    await expect(feel(0)).toHaveAttribute("placeholder", "swing"); // the song's
+    await expect(feel(1)).toHaveValue("funk");
+    await page.locator(".song-section").nth(0).locator("input[type=number]").first().fill("2");
+    let song = await save("Felt");
+    expect([song.defaults.feel, song.sections.map((s) => s.feel)]).toEqual(["swing", [undefined, "funk"]]);
+
+    // The engine's feels are the choices; an emptied box is no feel.
+    expect(await page.locator("datalist#feels option").evaluateAll((os) => os.map((o) => o.value)))
+      .toEqual(["tight", "laidback", "swing", "funk"]);
+    await songFeel.fill("");
+    await expect(feel(0)).toHaveAttribute("placeholder", "none");
+    await page.locator(".song-section").nth(1).locator("summary").click();
+    await feel(1).fill("");
+    song = await save("Felt");
+    expect(["feel" in song.defaults, song.sections.map((s) => "feel" in s)]).toEqual([false, [false, false]]);
+
+    // And it plays: at 120 a straight eighth hat is every 0.25 s; swing moves the
+    // off-beats later.
+    await openSong(page, "Hats", `
+      title: Hats
+      tempo: 120
+      defaults: {perc: {main: "eg"}}
+      sections: [{name: A, keys: "C::maj7*2"}]`);
+    await openTab(page, "Song");
+    const offGrid = async () => {
+      const before = await player(page).evaluate((el) => el.src);
+      await page.getByRole("button", { name: /Generate & Play/ }).click();
+      await page.waitForFunction((old) => document.querySelector("song-player").src !== old, before);
+      await openTab(page, "Song");
+      return player(page).evaluate((el) => el.notes.filter((n) => n.drum)
+        .filter((n) => Math.abs(n.start / 0.25 - Math.round(n.start / 0.25)) > 0.01).length);
+    };
+    expect(await offGrid()).toBe(0);
+    await songFeel.fill("swing");
+    expect(await offGrid()).toBeGreaterThan(0);
+    await noWarning(page);
   });
 
   for (const width of [320, 390]) {
