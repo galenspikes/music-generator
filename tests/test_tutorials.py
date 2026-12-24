@@ -51,3 +51,11 @@ def test_its_pictures_are_the_ones_the_script_takes():
     shown = set(re.findall(r"\]\(pictures/([^)]+)\)", PAGE.read_text(encoding="utf-8")))
     on_disk = {p.name for p in (ROOT / "docs/tutorials/pictures").glob("*.png")}
     assert taken == shown == on_disk
+
+
+def test_every_picture_is_of_a_settled_screen():
+    # A picture taken mid-fade, mid-hover or before the take is in comes out different
+    # on every retake: each goes through picture(), which settles the screen first.
+    script = (ROOT / "webapp/e2e/pictures.mjs").read_text(encoding="utf-8")
+    assert script.count(".screenshot(") == 1
+    assert 'screenshot({ path, animations: "disabled" })' in script

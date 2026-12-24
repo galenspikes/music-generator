@@ -16,6 +16,17 @@ const server = spawn("node", [new URL("../serve.mjs", import.meta.url).pathname,
 const panel = (page, name) => page.locator(".panel", { has: page.locator(".panel-name", { hasText: name }) });
 // A change makes a new take a moment later: wait until the player has it.
 const src = (page) => page.locator("song-player").first().evaluate((el) => el.src);
+// A picture of a settled screen: the pointer out of the way and no fade or hover half
+// done, so a retake changes only what changed.
+async function picture(locator, path) {
+  await locator.page().mouse.move(0, 0);
+  await locator.screenshot({ path, animations: "disabled" });
+}
+// The take is in: the player has it and the engine is idle.
+async function takeIsIn(page) {
+  await page.waitForFunction(() => document.querySelector("song-player")?.src);
+  await page.locator(".statustext").getByText("ready").waitFor();
+}
 async function step(page, s) {
   const before = await src(page);
   await s.do(page);
@@ -31,10 +42,11 @@ try {
   for (let i = 0; i < 40; i++) {
     try { await page.goto(`http://127.0.0.1:${PORT}/app/`); break; } catch { await page.waitForTimeout(250); }
   }
-  const shot = (locator, name) => locator.screenshot({ path: `${OUT}leave-home-${name}.png` });
+  const shot = (locator, name) => picture(locator, `${OUT}leave-home-${name}.png`);
   const [home, chords, drums, interrupters, voices] = STEPS;
 
   await page.getByRole("button", { name: /Start at home/ }).waitFor({ timeout: 150_000 });
+  await takeIsIn(page); // the first take is made behind the welcome, which shows at its corners
   await shot(page.locator(".modal"), "1-welcome");
   await step(page, home);
   await shot(panel(page, "Engine"), "2-engine");
@@ -48,25 +60,27 @@ try {
   await page.locator(".tabbar .tab", { hasText: "Listen" }).click();
   await shot(page.locator(".deck"), "5-player");
 
-  // The guides' pictures, each from home, on a first visit.
+  // The guides' pictures, each from home, on a first visit, once its take is in: the
+  // take says which controls can't change it, and those are greyed out.
   const fromHome = async () => {
     const fresh = await browser.newPage({ viewport: { width: 1280, height: 900 } });
     await fresh.goto(`http://127.0.0.1:${PORT}/app/`);
     await fresh.getByRole("button", { name: /Start at home/ }).click({ timeout: 150_000 });
+    await takeIsIn(fresh);
     return fresh;
   };
   for (const [recipe, name] of [[CHORD_CARDS, "chord-cards"], [DRUM_GRID, "drum-grid"]]) {
     const fresh = await fromHome();
     await recipe.do(fresh);
     await fresh.waitForTimeout(500); // the strip of what plays comes from the engine
-    await param(fresh, recipe.field).screenshot({ path: `${GUIDES}${name}.png` });
+    await picture(param(fresh, recipe.field), `${GUIDES}${name}.png`);
   }
   const voicing = await fromHome();
   await voicing.locator(".tabbar .tab", { hasText: "Editor" }).click();
-  await panel(voicing, "Voicing").screenshot({ path: `${GUIDES}voicing.png` });
+  await picture(panel(voicing, "Voicing"), `${GUIDES}voicing.png`);
   const song = await fromHome();
   await SONG_TAB.do(song);
-  await song.locator(".song-editor").screenshot({ path: `${GUIDES}song-tab.png` });
+  await picture(song.locator(".song-editor"), `${GUIDES}song-tab.png`);
   await browser.close();
 } finally {
   server.kill();
