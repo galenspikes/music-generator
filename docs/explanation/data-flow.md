@@ -76,7 +76,7 @@ engine's actual product — everything after is optional audio.
 ### 7. Render (optional)
 With `--wav`, [sound.py](https://github.com/galenspikes/music-generator/blob/main/sound.py) runs the MIDI through
 FluidSynth (→ WAV), and with `--normalize` ffmpeg brings it to −14 LUFS, landing audio
-under `output/audio/<slug>/`. See [how to render audio](../how-to/render-audio.md).
+under `output/audio/<slug>/`. See [how to save and export](../how-to/save-and-export.md#on-the-command-line).
 
 ## Why this shape
 

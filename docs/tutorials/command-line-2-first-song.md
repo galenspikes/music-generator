@@ -64,4 +64,4 @@ settling outro — is the arrangement doing the developmental work that a single
 can't. Keep harmony familiar; vary the texture.
 
 **Next:** shape your own sections with [Create an arrangement](../how-to/create-an-arrangement.md),
-and make finished audio with [Render audio](../how-to/render-audio.md).
+and make finished audio with [Save and export](../how-to/save-and-export.md#on-the-command-line).

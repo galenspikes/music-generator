@@ -80,8 +80,8 @@ nav:
       - Write chord progressions: how-to/write-chord-progressions.md
       - Build percussion patterns: how-to/build-percussion-patterns.md
       - Create an arrangement: how-to/create-an-arrangement.md
-      - Configure instruments and voicing: how-to/configure-instruments-and-voicing.md
-      - Render audio: how-to/render-audio.md
+      - Shape the voices and bass: how-to/configure-instruments-and-voicing.md
+      - Save and export: how-to/save-and-export.md
       - Use the web instrument: how-to/use-the-web-instrument.md
       - Set up for development: how-to/set-up-for-development.md
   - Reference:

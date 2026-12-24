@@ -9,12 +9,12 @@ knows the basics. Recipes, not lessons.*
   in the instrument: qualities, inversions, bass notes, repeats; then `--keys`.
 - **[Build percussion patterns](build-percussion-patterns.md)** — a groove on the step
   grid or as text, library grooves, fills and feel; then `--perc-main`.
-- **[Create an arrangement](create-an-arrangement.md)** — YAML song files,
-  sections, and melody overlays (scale degrees, anchoring).
-- **[Configure instruments and voicing](configure-instruments-and-voicing.md)** —
-  per-voice patches, bass lines, velocity modes, SATB styles, dense voicing.
-- **[Render audio](render-audio.md)** — hear a take, or keep it as a WAV that
-  sounds like the web instrument (`--wav`, `--play`).
+- **[Create an arrangement](create-an-arrangement.md)** — a song in sections in the Song
+  tab; then song files, which add leads, transitions, the mix and more.
+- **[Shape the voices and bass](configure-instruments-and-voicing.md)** — instruments, how
+  the four voices move, bass lines and dynamics; then the flags.
+- **[Save and export](save-and-export.md)** — presets, songs and the Library, WAV and MIDI;
+  then audio files from the command line (`--wav`, `--play`).
 - **[Use the web instrument](use-the-web-instrument.md)** — a tour of the instrument:
   the tabs, where to start, saving and exporting, troubleshooting.
 - **[Set up for development](set-up-for-development.md)** — venv, `make` targets,

@@ -27,7 +27,7 @@ Across the top: **Listen · Library · Song · Editor · Docs.**
   voicing, chord length) and a list of sections, each with its own chords, melody and
   groove. **+ Add section** adds one. **▸ Generate & Play** makes a take of the song and
   plays it; **Save** keeps it in the Library. With no song loaded, it starts a new one: a
-  single section on a starter chart.
+  single section on a starter chart. [Create an arrangement](create-an-arrangement.md) shows how.
 - **Editor** — every control, grouped into modules (Harmony, Voicing, Bass,
   Percussion, …). This is where you *shape* the sound.
 - **Docs** — this documentation, in-app.
@@ -71,15 +71,10 @@ way to learn a control is to move it and listen.
 
 ## Save and export your creation
 
-- **Save** (top of the page) stores the current settings as a named **preset** — it
-  shows up under *Library › Presets*. Tick **Also use as my home preset** and the app
-  will boot straight into it next time.
-- **⤓ MIDI** (under the player on the Listen tab) downloads the current piece as a
-  standard `.mid` file — drop it into any DAW (Logic, Ableton, GarageBand,
-  MuseScore…) to keep composing with real instruments.
-- Saving under a name you've already used asks before replacing what's there, and
-  loading something else asks first if you have changes that aren't saved.
-- Presets live in this browser; MIDI is the portable, shareable artifact.
+**Save**, at the top, keeps your settings as a preset in the **Library**; the Song tab's own
+**Save** keeps a song. **⤓ WAV** and **⤓ MIDI**, under the player, give you the audio and the
+notes. [Save and export](save-and-export.md) has the rest: the home preset, the Library,
+and moving your work to another device.
 
 ## From exploring to composing
 

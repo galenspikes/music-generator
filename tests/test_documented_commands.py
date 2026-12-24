@@ -44,7 +44,7 @@ COMMANDS = list(documented_commands())
 def test_the_docs_have_commands_to_check():
     # Guards the parsing: the guides that teach with commands still yield them.
     pages = {command.id.rsplit("-", 1)[0] for command in COMMANDS}
-    assert {"command-line-1-first-groove.md", "write-chord-progressions.md", "render-audio.md"} <= pages
+    assert {"command-line-1-first-groove.md", "write-chord-progressions.md", "save-and-export.md"} <= pages
 
 
 @pytest.mark.parametrize("program, args", COMMANDS)

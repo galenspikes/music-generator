@@ -5,7 +5,7 @@
 import { spawn } from "node:child_process";
 import { mkdir } from "node:fs/promises";
 import { chromium } from "@playwright/test";
-import { CHORD_CARDS, DRUM_GRID } from "./guides.mjs";
+import { CHORD_CARDS, DRUM_GRID, SONG_TAB } from "./guides.mjs";
 import { param, STEPS } from "./tutorial-1.mjs";
 
 const PORT = 4174;
@@ -48,15 +48,25 @@ try {
   await page.locator(".tabbar .tab", { hasText: "Listen" }).click();
   await shot(page.locator(".deck"), "5-player");
 
-  // The guides' recipes, each from home.
-  for (const [recipe, name] of [[CHORD_CARDS, "chord-cards"], [DRUM_GRID, "drum-grid"]]) {
-    const fresh = await browser.newPage({ viewport: { width: 1280, height: 900 } }); // a first visit
+  // The guides' pictures, each from home, on a first visit.
+  const fromHome = async () => {
+    const fresh = await browser.newPage({ viewport: { width: 1280, height: 900 } });
     await fresh.goto(`http://127.0.0.1:${PORT}/app/`);
     await fresh.getByRole("button", { name: /Start at home/ }).click({ timeout: 150_000 });
+    return fresh;
+  };
+  for (const [recipe, name] of [[CHORD_CARDS, "chord-cards"], [DRUM_GRID, "drum-grid"]]) {
+    const fresh = await fromHome();
     await recipe.do(fresh);
     await fresh.waitForTimeout(500); // the strip of what plays comes from the engine
     await param(fresh, recipe.field).screenshot({ path: `${GUIDES}${name}.png` });
   }
+  const voicing = await fromHome();
+  await voicing.locator(".tabbar .tab", { hasText: "Editor" }).click();
+  await panel(voicing, "Voicing").screenshot({ path: `${GUIDES}voicing.png` });
+  const song = await fromHome();
+  await SONG_TAB.do(song);
+  await song.locator(".song-editor").screenshot({ path: `${GUIDES}song-tab.png` });
   await browser.close();
 } finally {
   server.kill();

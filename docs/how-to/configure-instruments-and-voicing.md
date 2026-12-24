@@ -1,77 +1,94 @@
-# How to configure instruments and voicing
+# How to shape the voices and bass
 
-*Goal: pick timbres and shape how chords are voiced across the SATB voices —
-per-voice patches, an independent bass line, velocity behaviour, and the
-block/counterpoint/arpeggio/dense voicing styles.*
+*Goal: choose the sounds, and how the four voices and the bass move under the chords. Home
+holds one voicing, still, with the bass on the root; everything here is a way to set it
+moving. In the instrument first; the [command line](#on-the-command-line) is at the end.*
 
-## Instruments
+## In the instrument
+
+The controls are on the **Editor** tab, in the **Voicing**, **Bass** and **Dynamics**
+groups. A control that can't change what plays is greyed out; hold the pointer over it to
+see what it's waiting for.
+
+![The Voicing group: the instrument, an instrument for each voice, the SATB style, the voicing and the counterpoint knobs](pictures/voicing.png)
+
+### The sound
+
+- **Voicing › instrument** is the sound of the harmony. Type a short name (`epiano`,
+  `strings`, `piano`) or a General MIDI number from 0 to 127, or press **browse ▾** for all
+  128 General MIDI instruments by family, with a filter. **▶** lets you hear it.
+- **Voicing › voice instrument** gives a voice a sound of its own: type one in the
+  **Soprano**, **Alto**, **Tenor** or **Bass** box. An empty box uses the main instrument.
+
+### How the voices move
+
+**Voicing › satb style** is the heart of it:
+
+- `static`, home's: the chord is voiced once and held while it stays the same.
+- `block`: the chord is voiced afresh on every strike, so the inner voices shift.
+- `counterpoint`: each voice moves as its own line.
+- `arpeggio`: the voices break the chord into flowing lines, as an arpeggio.
+
+With `counterpoint` or `arpeggio`, **Voicing › counterpoint step** sets how fast the lines
+move, in beats per note: lower is busier. With `counterpoint`,
+**Voicing › counterpoint suspension prob** is the chance a voice holds its note into the
+next chord, and **Voicing › counterpoint anticipation prob** the chance it moves to the next
+chord early.
+
+**Voicing › voicing** is `satb`, four voices, or `dense`, which sounds every note of the
+chord across the register on the main instrument. Large chords (elevenths, thirteenths,
+clusters) ring out whole in `dense`, which has no SATB style.
+
+### The bass
+
+- **Bass › bass style**: `follow`, home's, is the voicing's own lowest voice. `root`,
+  `octaves`, `fifths`, `walking` and `arp` are bass lines of their own, built from the
+  chords' roots and bass notes; `none` leaves the bass out.
+- **Bass › bass step** is how fast that line moves, in beats: 0.5 is eighths, 1 is quarters.
+- **Bass › bass lock kick** times the bass line to the kick drum instead, when there are
+  drums.
+
+The home page's last stop sets **Voicing › satb style** to `counterpoint` and
+**Bass › bass style** to `walking`; [Leave home](../tutorials/instrument-1-leave-home.md)
+walks through it.
+
+### Dynamics
+
+- **Dynamics › velocity mode chords** strikes the chords evenly (`uniform`), at random, or
+  with a player's small variations (`human`).
+- **Dynamics › swing** delays every off-beat: 0 is straight, 0.5 a triplet swing.
+- **Dynamics › pan spread** spreads the voices from the centre (0) across the stereo field
+  (1).
+
+The voice instruments, the bass lines and pan spread need each voice on its own channel:
+**Render › split stems**, which is on unless you turn it off.
+
+## On the command line
+
+Each control here is a flag of the same name: `--instrument`, `--satb-style`, `--bass-style` and
+so on ([The instrument's controls](../reference/instrument-controls.md) gives each one).
 
 ```bash
---instrument piano
 --instrument strings
---instrument jazzguitar
---instrument 73        # any GM program (0-127); 73 is flute
-```
+--instrument 73        # any General MIDI program (0-127); 73 is flute
 
-By default all four SATB voices share one patch (`--instrument`).
-
-## Per-voice instruments
-
-With split stems (on by default) each voice is on its own channel, so any
-voice can take its own instrument — most usefully a dedicated bass patch:
-
-```bash
+# a voice's own instrument; voices: soprano, alto, tenor, bass
 --instrument epiano --voice-instrument bass=33
 --instrument strings --voice-instrument bass=bass --voice-instrument soprano=saw
+
+# bass lines
+--bass-style octaves --bass-step 0.5   # root and octave, in eighths
+--bass-style walking --bass-step 1.0   # a walking line in quarters
+
+# how the voices move
+--satb-style block
+--satb-style counterpoint --counterpoint-step 0.25
+--satb-style arpeggio --counterpoint-step 0.125
+
+--velocity-mode-chords human
 ```
 
-Voices: `soprano`, `alto`, `tenor`, `bass`. Names accept aliases or GM
-numbers. Voices not set fall back to `--instrument`. Requires split stems
-(disabled by `--no-split-stems`).
-
-## Bass lines
-
-By default the bass voice tracks the SATB voicing (`--bass-style follow`).
-Switch it to an independent line generated from the chord roots:
-
-```bash
---bass-style octaves --bass-step 0.5   # root/octave bounce in eighths
---bass-style walking --bass-step 1.0   # quarter-note walking line with approach tones
-```
-
-Styles: `follow`, `none`, `root`, `octaves`, `fifths`, `walking`, `arp`.
-`--bass-step` is the subdivision in beats. Honors slash and pedal basses, and
-pairs well with a dedicated bass patch (`--voice-instrument bass=33`).
-Requires split stems.
-
-## Velocity modes
-
-```bash
---velocity-mode-chords human --velocity-mode-drums human   # humanized
---velocity-mode-chords random                              # random dynamics
---velocity-mode-chords uniform                              # uniform (default)
-```
-
-## SATB styles
-
-```bash
---satb-style static                                 # voice-leads, holds the voicing on a repeated chord (default)
---satb-style block                                  # also re-voices a repeated chord each hit (the wobble)
---satb-style counterpoint --counterpoint-step 0.25  # counterpoint lines
---satb-style arpeggio --counterpoint-step 0.125     # arpeggiated patterns
-```
-
-`counterpoint`/`arpeggio` also take `--counterpoint-suspension-prob` and
-`--counterpoint-anticipation-prob` (0–1) to add suspensions/anticipations per
-voice at chord changes.
-
-## Dense voicing
-
-SATB voicing uses four voices and discards tones from large chords.
-`--voicing dense` instead sounds every chord tone, spread across the
-register, so full elevenths and thirteenths, quartal stacks, clusters, and
-exotic sets (`mystic`, `messiaen_*`, `petrushka`, `whole_tone`) ring out
-complete.
+`--voicing dense` with large chords lets every note sound:
 
 ```bash
 venv/bin/python music_generator.py \
@@ -79,11 +96,7 @@ venv/bin/python music_generator.py \
   --voicing dense --instrument strings --chord-length w --out colors
 ```
 
-Dense voicing uses a single timbre (`--instrument`); pair it with the chord
-vocabulary in `library/chord_recipes.py` (see the
-[chord recipe reference](../reference/chord-recipes.md)).
-
 ## See also
-
-- [Write chord progressions](write-chord-progressions.md)
-- [CLI reference](../reference/cli-reference.md)
+[Write chord progressions](write-chord-progressions.md) ·
+[The instrument's controls](../reference/instrument-controls.md) ·
+[How harmony works](../explanation/how-harmony-works.md)
