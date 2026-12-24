@@ -1,6 +1,6 @@
 # Capricorn
 
-A Python music-generation system built around a compact **token DSL** for
+A Python music-generation system built around a compact written notation for
 chords, percussion, and melody. The engine parses those tokens into harmony,
 voice-led SATB parts, and drum hits; assembles them into a MIDI timeline; and
 optionally renders audio through FluidSynth. On top of that core sit several
@@ -11,7 +11,7 @@ The name is a working title, after Capricorn, the house in Mount Kisco, New York
 that the composers Samuel Barber and Gian Carlo Menotti shared. The repository and the
 site's address keep the original name, `music-generator`.
 
-The token DSL is the core of the project; the
+The notation is the core of the project; the
 [token grammar reference](docs/reference/token-grammar.md) documents it in
 full, and [docs/explanation/architecture.md](docs/explanation/architecture.md)
 maps how the modules fit together.

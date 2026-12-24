@@ -37,3 +37,28 @@ def test_the_docs_dont_describe_what_was_removed():
              if page.name != "README.md" or page.parent == ROOT
              for hit in GONE.finditer(" ".join(page.read_text(encoding="utf-8").split()))]
     assert found == []
+
+
+# Notes to ourselves that once sat on public pages: plans, instructions to whoever edits the
+# file next, and the engine's internals in a footer. How the generated pages are made is in
+# "Set up for development"; a generated page says so in an HTML comment, which no one sees.
+NOTES_TO_SELF = re.compile(r"stretch goal|\(planned\)|the docs plan|do not hand-edit"
+                           r"|regenerate when|in-process seam ·|<b>make chords</b>", re.I)
+SEEN = [*PAGES, ROOT / "site/chords.html", ROOT / "webapp/frontend/src/Footer.jsx"]
+
+
+def test_public_pages_hold_no_notes_to_ourselves():
+    found = [f"{page.relative_to(ROOT)}: {hit.group(0)}" for page in SEEN
+             for hit in NOTES_TO_SELF.finditer(" ".join(page.read_text(encoding="utf-8").split()))]
+    assert found == []
+
+
+def test_the_front_pages_open_in_plain_words():
+    # "Token DSL" is for the reference pages (.claude/rules/public-pages.md).
+    docs_home = (ROOT / "docs/index.md").read_text(encoding="utf-8")
+    readme_opening = (ROOT / "README.md").read_text(encoding="utf-8").split("\n\n")[1]
+    assert "token DSL" not in docs_home and "token DSL" not in readme_opening
+
+
+def test_the_adr_template_is_not_a_decision():
+    assert not list((ROOT / "docs/explanation/decisions").glob("0000-*"))

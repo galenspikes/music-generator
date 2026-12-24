@@ -1,7 +1,7 @@
 # Capricorn documentation
 
-A token DSL for chords, percussion, and melody → harmony + voices + percussion →
-MIDI, optionally rendered to audio. This is the documentation home.
+Capricorn turns short written charts of chords, drums and melody into voiced, moving
+music. It plays them in the browser, and renders MIDI and audio from the command line.
 
 The docs follow the **[Diátaxis](https://diataxis.fr/)** framework — four modes,
 kept deliberately separate so each page does exactly one job:

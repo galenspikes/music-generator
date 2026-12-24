@@ -18,15 +18,7 @@ below marked *(rebuild X)* are closed by that rebuild, not fixed on their own.
       the song editor). Someone who presses Docs on the home page lands in a terminal. New
       writing, so a short plan first. With it, a page listing everything it does, one click
       from the home page (38 features).
-   2. **Notes to ourselves on public pages.** The docs' front page opens "A token DSL for
-      chords, percussion, and melody → harmony + voices + percussion → MIDI", and the README's
-      first line says "token DSL". The Reference index has "Planned: API reference *(stretch
-      goal)*" and "do not hand-edit" instructions (they belong in *Set up for development*);
-      About says Contributing is "*(planned)*"; the Explanation index ends "(See the docs plan.)" and leaves out *Stasis and
-      function* and the control-surface companion; the empty ADR template is on the docs site
-      and in the Docs tab. The chord reference's footer says "**make chords** rebuilds it",
-      and the instrument's footer says "in-process seam · 37 parameters".
-   3. **Small:** the heading "DRY song structure" in *Create an arrangement* (a programmer's
+   2. **Small:** the heading "DRY song structure" in *Create an arrangement* (a programmer's
       acronym), and `webapp/README.md`'s "Browser tests" paragraph, every test in one block.
 3. **Two melody transforms nothing uses:** `retrograde` and `augment` in `musicgen/melody.py`
    are called only by their tests, since the fugue generator went in July (the lead uses

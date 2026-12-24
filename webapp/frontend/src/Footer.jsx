@@ -3,7 +3,7 @@ import React, { useEffect, useState } from "react";
 import { buildLabel } from "@shared/build.js";
 import { TELL_ME_URL, WHAT_IS_COUNTED } from "@shared/visits.js";
 
-export default function Footer({ paramCount }) {
+export default function Footer() {
   const [build, setBuild] = useState("");
   useEffect(() => { buildLabel("../build.json").then(setBuild); }, []);
   return (
@@ -17,7 +17,7 @@ export default function Footer({ paramCount }) {
         <a href={TELL_ME_URL} target="_blank" rel="noreferrer">tell me what you made</a>
       </div>
       <div className="credit-sub">
-        in-process seam · {paramCount} parameters · sounds:{" "}
+        Sounds:{" "}
         <a href="sound/LICENSE.MuseScore_General.md" target="_blank" rel="noreferrer">MuseScore General</a>, played by{" "}
         <a href="sound/LICENSE.fluidsynth.txt" target="_blank" rel="noreferrer">FluidSynth</a>
       </div>

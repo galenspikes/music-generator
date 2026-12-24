@@ -1,8 +1,7 @@
 # CLI reference
 
 *Reference — the command-line flags of `music_generator.py`, which makes MIDI and,
-with `--wav`, audio. Captured from `--help`; regenerate when flags change. Every
-flag is defined in `musicgen/settings.py`.*
+with `--wav`, audio. Every flag is defined in `musicgen/settings.py`.*
 
 A number past a setting's limit doesn't stop the render: the nearest limit is
 used and a warning says so (`WARNING: swing: 5 is above the maximum, using
