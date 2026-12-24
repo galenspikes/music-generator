@@ -111,5 +111,4 @@ nav:
           - ADR-0006 · Interrupters: explanation/decisions/0006-interrupters.md
           - ADR-0007 · No progression generation: explanation/decisions/0007-no-progression-generation.md
           - ADR-0008 · Sets as substrate, names as surface: explanation/decisions/0008-sets-as-substrate-names-as-surface.md
-          - ADR template: explanation/decisions/0000-template.md
   - About: about/index.md

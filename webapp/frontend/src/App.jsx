@@ -205,7 +205,7 @@ export default function App() {
 
       {showHelp && <ShortcutsDialog onClose={() => setShowHelp(false)} />}
 
-      <Footer paramCount={params.length} />
+      <Footer />
     </div>
   );
 }

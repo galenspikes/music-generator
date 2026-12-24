@@ -4,13 +4,10 @@
 **Context → Decision → Rationale → Consequences → Status.** ADRs are immutable once
 accepted — to change a decision, write a new ADR that supersedes the old one.*
 
-Use **[0000-template.md](0000-template.md)** as the starting point.
-
 ## Index
 
 | # | Decision | Status |
 |---|---|---|
-| [0000](0000-template.md) | *Template* | — |
 | [0001](0001-colon-chord-tokens.md) | Colon-delimited chord tokens (`root:inv:recipe/bass`) | Accepted |
 | [0002](0002-named-chord-recipes.md) | Named chord recipes (vs. fixed quality families) | Accepted |
 | [0003](0003-probability-in-the-token.md) | Probability inside the percussion token (`[prob]`) | Accepted |

@@ -1,8 +1,8 @@
 # Percussion letter map
 
 *Reference — the drum-letter alphabet used in percussion tokens (e.g. `qb`, `ebg`,
-`qk[vel+10]`). Each letter maps to a General MIDI percussion note. Generated from
-`library/percussion_library.json`; do not hand-edit.*
+`qk[vel+10]`). Each letter maps to a General MIDI percussion note, as
+`library/percussion_library.json` defines it.*
 
 A percussion token is `<duration><letters>[modifiers]`; stacked letters sound
 together. `r` = rest. See [token-grammar.md](token-grammar.md) for durations and

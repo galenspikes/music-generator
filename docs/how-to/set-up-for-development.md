@@ -64,7 +64,21 @@ first.
   end-to-end; keep it green through refactors.
 - **Commit hygiene.** One logical change per commit; commit/push only when asked.
 
-## 5. Linting notes
+## 5. Pages made from the code
+
+- **Chord recipes.** `library/chord_recipes.py` is the one catalogue. `make chords`
+  (`tools/chord_reference.py`) writes the [chord recipe reference](../reference/chord-recipes.md)
+  and `site/chords.html` from it; the instrument reads it live. Change the catalogue or
+  the tool and run `make chords`; never edit the generated files.
+- **CLI flags.** The [CLI reference](../reference/cli-reference.md) is copied from
+  `music_generator.py --help`. Update it when a setting changes; `tests/test_settings.py`
+  fails while it is out of date.
+- **Percussion letters.** The [letter map](../reference/percussion-letters.md) is written
+  by hand from `library/percussion_library.json`. Update it when the drum map changes.
+- **Design decisions.** A new [ADR](../explanation/decisions/index.md) follows the
+  sections of the ones already there, and takes the next number.
+
+## 6. Linting notes
 
 Ruff is configured for high-signal rules (pyflakes + the pycodestyle error
 classes) in `pyproject.toml`. Line length (`E501`) is intentionally not enforced.
