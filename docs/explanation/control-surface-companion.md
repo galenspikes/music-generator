@@ -81,13 +81,9 @@ None of these is new. The only thing the project adds is the **combination**: ap
 *controllability* (reach every state), *least-astonishment faithfulness* (output =
 input), and a *unity/identity neutral* to a **generative music engine** — so the
 rest-state is not silence or an init patch but a literal, musical **home** you then
-deviate from. This companion turned into a punch-list is the
-[controllability audit](../design-notes/controllability-audit.md) (gaps I1–I4 of the
-[gap analysis](../design-notes/gap-analysis.md)).
+deviate from.
 
 ## See also
 
 [Music-theory companion](music-theory-companion.md) ·
-[Stasis and function](stasis-and-function.md) ·
-[Controllability audit](../design-notes/controllability-audit.md) ·
-[Gap analysis](../design-notes/gap-analysis.md)
+[Stasis and function](stasis-and-function.md)

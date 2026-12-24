@@ -1,7 +1,7 @@
 """Tests for the static/literal SATB voicing option (build_chord_timeline's
 `static=` flag) — the fix for the "wobble" documented in
-docs/design-notes/literal-mode-workflow-audit.md and
-docs/design-notes/controllability-audit.md: repeating an unchanged chord used
+notes/design-notes/literal-mode-workflow-audit.md and
+notes/design-notes/controllability-audit.md: repeating an unchanged chord used
 to reshuffle the soprano between two chord tones on every hit.
 """
 

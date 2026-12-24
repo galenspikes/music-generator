@@ -120,7 +120,7 @@ music-generator/
   library/                # chord recipes, percussion
   songs/                  # YAML song files: the demo, "Leaving Home"
   site/                   # the home page and the chord reference (GitHub Pages)
-  docs/                   # architecture, grammar, how-to guides, design notes
+  docs/                   # tutorials, how-to guides, reference, explanation
   tests/                  # pytest suite, one file per module
   output/                 # generated MIDI, audio, and metadata (gitignored)
 ```
@@ -164,8 +164,6 @@ Explanation).
   the web instrument, and development setup.
 - [docs/explanation/](docs/explanation/): how harmony and percussion work, and the
   design decisions behind the notation.
-- [docs/design-notes/](docs/design-notes/): forward-looking plans (refactor,
-  roadmap, arrangement, melody).
 
 ## License
 

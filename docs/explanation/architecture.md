@@ -262,5 +262,3 @@ these flags decide *which chord roots feed it*:
 - [The token system](token-system-report.md) — what the notation is and where it
   came from.
 - [Design decisions (ADRs)](decisions/index.md) — *why* the notation is shaped this way.
-- [Refactor plan](../design-notes/refactor-plan.md) — the code-health plan; the
-  monolith break-up (Tier 3) that produced the layered modules above is complete.

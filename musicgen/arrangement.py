@@ -16,7 +16,7 @@ leading (soprano line, bass register) carries across the cut so the harmony
 doesn't reset each section. A section's `dynamics.intensity` scales its
 velocity and percussion density, for a dynamics arc across the piece.
 
-See docs/design-notes/arrangement-plan.md for the design.
+See notes/design-notes/arrangement-plan.md for the design.
 """
 
 from __future__ import annotations

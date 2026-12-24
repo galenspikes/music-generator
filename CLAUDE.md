@@ -29,8 +29,9 @@ pure-Python or ship with Pyodide; the CI `browser-build` job checks this.
   - `docs/reference/token-grammar.md`: the chord, percussion and melody mini-languages,
     the project's core asset. Read before touching a parser.
   - `docs/reference/song-format.md`: song files. `songs/leaving-home.yml` is the only demo.
-  - `docs/design-notes/`: plans and audits, many finished. `refactor-plan.md` is complete;
-    `roadmap-phase2.md` is ideas, not the queue.
+- **`notes/`**: plans, audits and working essays, kept out of the docs site and the
+  instrument's Docs tab. Many are finished. `design-notes/refactor-plan.md` is complete;
+  `design-notes/roadmap-phase2.md` is ideas, not the queue. New plans go in `notes/design-notes/`.
 
 ## Commands
 - Set up: `python3 -m venv venv && venv/bin/pip install -r requirements.txt -r requirements-dev.txt`.

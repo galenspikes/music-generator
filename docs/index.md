@@ -13,12 +13,7 @@ kept deliberately separate so each page does exactly one job:
 | **Look something up** | **[Reference](reference/index.md)** | Dry, complete facts: the [token grammar](reference/token-grammar.md), every CLI flag, the chord-recipe catalog. |
 | **Understand *why*** | **[Explanation](explanation/index.md)** | The reasoning: [architecture](explanation/architecture.md), how harmony and percussion work, and the [design decisions](explanation/decisions/index.md) behind the notation. |
 
-## Two more sections
-
-- **[Design notes](design-notes/index.md)** — forward-looking *plans* (roadmap, arrangement,
-  melody, refactor). These describe what is *intended*, not
-  necessarily what exists today. Kept separate from the truth docs above on purpose.
-- **[About](about/index.md)** — provenance, contributing, and project history.
+**[About](about/index.md)** has where the project comes from and how to contribute.
 
 ## Start here
 
@@ -27,8 +22,3 @@ kept deliberately separate so each page does exactly one job:
 - **New here?** → [Tutorial 1: Your first groove](tutorials/01-first-groove.md)
 - **Want the big picture?** → [Architecture](explanation/architecture.md)
 - **Writing tokens?** → [Token grammar reference](reference/token-grammar.md)
-
----
-
-*Never change a parser without running the token tests; update
-[reference/token-grammar.md](reference/token-grammar.md) if the grammar changes.*

@@ -128,5 +128,4 @@ same tokens documented in the [token grammar](../reference/token-grammar.md).
 [Write chord progressions](write-chord-progressions.md) ·
 [Build percussion patterns](build-percussion-patterns.md) ·
 [webapp/README.md](https://github.com/galenspikes/music-generator/blob/main/webapp/README.md) ·
-[webapp UI design note](../design-notes/webapp-ui-design.md) ·
 [architecture — web instrument](../explanation/architecture.md)

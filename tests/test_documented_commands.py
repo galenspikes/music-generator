@@ -13,12 +13,11 @@ import music_generator
 import sound
 
 ROOT = Path(__file__).resolve().parents[1]
-# Plans and sources record what was once true; their commands are not instructions.
+# Notes (notes/, docs/sources/) record what was once true; their commands are not instructions.
 PAGES = [ROOT / "README.md", ROOT / "CLAUDE.md", ROOT / "webapp" / "README.md",
-         *(p for p in sorted((ROOT / "docs").rglob("*.md"))
-           if not {"design-notes", "sources"} & set(p.parts))]
+         *(p for p in sorted((ROOT / "docs").rglob("*.md")) if "sources" not in p.parts)]
 # Song files a page has the reader write; one of ours stands in for each.
-READERS_OWN = dict.fromkeys(("songs/my_song.yml", "songs/my_first_song.yml", "songs/track_01.yml"),
+READERS_OWN = dict.fromkeys(("songs/my_song.yml", "songs/my_first_song.yml"),
                             "tests/songs/tune.yml")
 
 BLOCK = re.compile(r"```(?:bash|sh|shell|console)?\n(.*?)```", re.S)
