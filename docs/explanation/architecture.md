@@ -157,9 +157,7 @@ Run each from the repository root as a module (`python -m tools.<name>`).
   backend and the data they read — not the CLI or the tools. User data (presets,
   saved songs) persists per device in IndexedDB. GitHub Pages serves the build at
   `/app/`, and `./start-webapp` serves it the same way (`webapp/serve.mjs`). The
-  harmony editor's build mode (`webapp/frontend/src/chords/`) was ChordBuilder, an
-  app of its own until December 2026; `/chordbuilder/` (`site/chordbuilder/`) now
-  leads to it.
+  harmony editor's build mode is in `webapp/frontend/src/chords/`.
 - **`webapp/shared/sound/`** — how every page makes sound: FluidSynth in a Web Worker,
   with MuseScore General or, in the instrument, a SoundFont the user opens. The files are in
   the instrument's build; the home page and the chord reference use them from

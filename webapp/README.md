@@ -11,11 +11,9 @@ chord or percussion token, turn a knob, and press ▶ to hear the new take.
 - **`frontend/`** — React + Vite. The control surface is generated from the
   engine's own parameter schema, so it always reflects the full feature set.
   `App.jsx` wires the hooks in `src/hooks/` (state) to one component per tab. The
-  harmony editor's build mode, chord cards to tap, is in `src/chords/`. It was
-  ChordBuilder, an app of its own until December 2026: its old address,
-  `/chordbuilder/`, is now `site/chordbuilder/`, which leads to it, and the
-  instrument copies the progressions people saved there into its Library
-  (`src/chordbuilderProgressions.js`).
+  harmony editor's build mode, chord cards to tap, is in `src/chords/`.
+  `site/chordbuilder/` sends the old chord builder's address there, and
+  `src/chordbuilderProgressions.js` copies progressions saved under it into the Library.
 - **`shared/sound/`** — how every page makes sound: FluidSynth, the synth
   `music_generator.py --wav` renders with, in a Web Worker (`synth-worker.js`). `<song-player>` plays a
   MIDI file through it. The home page and the chord reference import the player by itself

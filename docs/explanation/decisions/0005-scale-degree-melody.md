@@ -51,4 +51,6 @@ standard idea, and the documented reasoning is its real value.
 
 ## Status / follow-ups
 
-Accepted. Shared foundation for the melody, lead/hook, and fugue generators.
+Accepted. Degrees are how a section's `melody` is written, and how the generated `lead`
+states its motif again, shifted along the scale or inverted. The fugue generator
+this was first chosen for was removed in July 2026.

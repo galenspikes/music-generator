@@ -18,12 +18,7 @@ below marked *(rebuild X)* are closed by that rebuild, not fixed on their own.
       the song editor). Someone who presses Docs on the home page lands in a terminal. New
       writing, so a short plan first. With it, a page listing everything it does, one click
       from the home page (38 features).
-   2. **References to things that are gone.** ADR-0005's
-      "fugue generators" (removed in July); the token-system report's "scale degrees with
-      fugal transforms" (no transform can be written in a melody; only the lead generator
-      uses them); the README's "a progression-only PWA"; ChordBuilder's history in
-      `architecture.md`, `use-the-web-instrument.md` and `webapp/README.md`.
-   3. **Notes to ourselves on public pages.** The docs' front page opens "A token DSL for
+   2. **Notes to ourselves on public pages.** The docs' front page opens "A token DSL for
       chords, percussion, and melody → harmony + voices + percussion → MIDI", and the README's
       first line says "token DSL". The Reference index has "Planned: API reference *(stretch
       goal)*" and "do not hand-edit" instructions (they belong in *Set up for development*);
@@ -31,14 +26,19 @@ below marked *(rebuild X)* are closed by that rebuild, not fixed on their own.
       function* and the control-surface companion; the empty ADR template is on the docs site
       and in the Docs tab. The chord reference's footer says "**make chords** rebuilds it",
       and the instrument's footer says "in-process seam · 37 parameters".
-   4. **Small:** the heading "DRY song structure" in *Create an arrangement* (a programmer's
+   3. **Small:** the heading "DRY song structure" in *Create an arrangement* (a programmer's
       acronym), and `webapp/README.md`'s "Browser tests" paragraph, every test in one block.
-3. **Feels, generated hooks, fills between sections and the mix can't be set in the
+3. **Two melody transforms nothing uses:** `retrograde` and `augment` in `musicgen/melody.py`
+   are called only by their tests, since the fugue generator went in July (the lead uses
+   `transpose_diatonic` and `invert`). Remove them, or give them a use. Found reading the code.
+4. **Feels, generated hooks, fills between sections and the mix can't be set in the
    instrument.** The engine and song files have them. Each is a feature and needs its own plan.
-4. **A browser test depends on timing:** "Generate & Play works while another take renders,
+5. **A browser test depends on timing:** "Generate & Play works while another take renders,
    and opens on its own take" failed once in a full run (4 at once) on December 21 and
-   passed alone and in the next full run. Not reproduced yet.
-5. **A browser test can't see a warning:** the song-editor test in `app.spec.mjs` ends with
+   passed alone and in the next full run. Not reproduced yet. On December 24 "progressions
+   saved in ChordBuilder come into the library once" did the same: in a full run it never saw
+   the "2 progressions … are in your Library now." toast, and passed alone.
+6. **A browser test can't see a warning:** the song-editor test in `app.spec.mjs` ends with
    `expect(toasts).toHaveCount(0)`, which retries until a warning toast fades (8 s) and then
    passes. Count once instead, as "+ New opens the engine's groove…" now does. Reproduced
    on that test: with a warning on screen, the retrying form passed.

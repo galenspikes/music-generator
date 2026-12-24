@@ -32,7 +32,7 @@ Three sub-languages over one shared spine:
   ([ADR-0001](decisions/0001-colon-chord-tokens.md), [ADR-0002](decisions/0002-named-chord-recipes.md))
 - **Percussion** — `<duration><letters>[modifiers]`, with `prob`/`flam`/`vel` riding
   on the individual hit. ([ADR-0003](decisions/0003-probability-in-the-token.md))
-- **Melody** — scale degrees with fugal transforms.
+- **Melody** — scale degrees, read in the section's key or from each chord's root.
   ([ADR-0005](decisions/0005-scale-degree-melody.md))
 - **Shared spine** — the `*N` / `[...]*N` operator algebra, applied identically
   across all three. This is what makes it *one language* rather than three parsers.

@@ -20,9 +20,6 @@ Across the top: **Listen · Library · Song · Editor · Docs.**
 - **Listen** — the player, a piano-roll of what's playing, and quick chord presets.
   This is where you *hear* the current patch.
 - **Library** — **your saved songs and presets**. Clicking one loads it and jumps back to Listen.
-  Progressions you saved in ChordBuilder, when it was an app of its own, are here too, as
-  presets: the instrument copies each one from the same browser once, with its chords, tempo
-  and title, and its tags in the description.
 - **Song** — the piece as a song: a title, a tempo, defaults (key, mode, instrument,
   voicing, chord length) and a list of sections, each with its own chords, melody and
   groove. **+ Add section** adds one. **▸ Generate & Play** makes a take of the song and
@@ -55,8 +52,8 @@ mobile) for a one-line explanation. The ones worth reaching for first:
   and edit it as cards: tap a root, a quality, an inversion or a bass note, set how many
   times each repeats, gather chords into a repeating group, and press ▸ on a card to
   hear it with the patch's instrument and voicing. The dice rerolls a card, a group or
-  every chord once you open its lock. This was ChordBuilder: the home page's **Just chords**
-  opens the instrument here, and so does the old ChordBuilder address.
+  every chord once you open its lock. The home page's **Just chords** opens the instrument
+  here.
 - **Voicing › voicing** — *SATB* is clean four-part harmony; **switch to *dense*** and
   every chord tone sounds across the register — instantly lusher and more complex.
 - **Voicing › satb-style** — *block* re-voices a fresh chord on every hit; **switch to
