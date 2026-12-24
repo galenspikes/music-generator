@@ -26,3 +26,26 @@ def test_nothing_promises_that_a_change_plays_by_itself():
     said = [f"{page.relative_to(ROOT)}: {found.group(0)}" for page in pages
             for found in promise.finditer(" ".join(page.read_text(encoding="utf-8").split()))]
     assert said == []
+
+
+EVERYTHING = ROOT / "docs/reference/everything-it-does.md"
+
+
+def test_everything_it_does_has_every_tab_and_every_control():
+    import sys
+    sys.path.insert(0, str(ROOT / "webapp" / "backend"))
+    from fastapi.testclient import TestClient
+
+    import app
+
+    page = EVERYTHING.read_text(encoding="utf-8")
+    source = (ROOT / "webapp/frontend/src/TabBar.jsx").read_text(encoding="utf-8")
+    tabs = [re.sub(r"^\W+", "", label) for label in re.findall(r'\["\w+", "([^"]+)"\]', source)]
+    assert [tab for tab in tabs if f"\n## {tab}\n" not in page] == []
+    params = TestClient(app.app).get("/api/schema").json()["params"]
+    assert len(params) > 30  # guards the request
+    flat = " ".join(page.split())
+    groups = {p["group"] for p in params}
+    assert [g for g in sorted(groups) if f"**{g}.**" not in flat] == []
+    named = [p["name"] for p in params if f"**{p['name'].replace('_', ' ')}**" not in flat]
+    assert named == []
