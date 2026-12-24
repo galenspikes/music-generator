@@ -83,25 +83,24 @@ To leave your own browser out, open
 ## Browser tests
 
 `e2e/` drives the site and the instrument's build in Chromium with
-[Playwright](https://playwright.dev): the engine boots, a take generates and
-plays, every tab renders, a saved song loads (once), a song greys out the
-controls that don't apply to it, an out-of-range setting shows a warning, presets
-survive a reload, and tabs open at the same time keep
-each other's presets and songs. An imported settings file plays what's in it, and a
-preset or song opens the same whatever was open before. Edits to a song stay in the
-Song editor, which opens whatever song is loaded, and new takes are of the edited
-song. Saving never takes the place of something else without asking, and the
-instrument doesn't drop unsaved work without asking, also when its page is closed or
-reloaded. An emptied field goes back to its default, and
-a delete that fails says so. The drum grid shows the groove that plays, and a click on
-it changes one hit. On a phone no tab or section is wider than the screen. The
-home page's play buttons play one at a time, load the sounds at the first press, and say so
-if they don't load. The home page and the instrument download them once between them. On the public address the instrument counts the page and the action and
-nothing else, and on any other address nothing. The chord cards build groups, inversions
-and repeats, play as the patch voices them, and bring over what was saved in ChordBuilder
-once; `/chordbuilder/` leads to them, and an installed ChordBuilder removes itself. Any page or console error fails the test. CI
-runs it in the `browser-build` job; on failure the report and traces are
-uploaded as the `playwright-report` artifact.
+[Playwright](https://playwright.dev), one file for each part:
+
+- **`app.spec.mjs`**, the instrument: the engine boots, a take generates and plays, and
+  every tab renders. Saved songs and presets load once, survive a reload, open the same
+  whatever was open before, and are shared between open tabs. Saving never replaces
+  something without asking, and unsaved work is never dropped without asking. The Song
+  editor, the drum grid and the chord cards edit what plays. Warnings show on screen, and
+  nothing is wider than a phone.
+- **`sound.spec.mjs`**, what it plays: volume, pan and note lengths are heard, a render
+  sounds like the instrument, and a SoundFont from your computer plays.
+- **`site.spec.mjs`**, the home page and the chord reference: the buttons play one at a
+  time, the sounds load at the first press and download once, and the footer names the build.
+- **`visits.spec.mjs`**, counting visits: only on the public address, and only the page
+  and the action.
+
+Any page or console error fails a test (`fixtures.mjs`). The test names say the rest. CI
+runs the suite in the `browser-build` job; on failure the report and traces are uploaded
+as the `playwright-report` artifact.
 
 ```bash
 (cd frontend && npm run build)
