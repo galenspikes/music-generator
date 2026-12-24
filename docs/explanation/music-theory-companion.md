@@ -1,7 +1,7 @@
 # Music-theory companion
 
 *Explanation — where this project's ideas sit in the wider field, and what to read.
-This is the honest "related work" map: for each area, the prior art, and what the
+This is the "related work" map: for each area, the prior art, and what the
 engine takes from it. Nothing here is claimed as novel; the value is in the
 synthesis. See the [ADRs](decisions/index.md) for per-decision prior-art notes.*
 
@@ -10,8 +10,8 @@ synthesis. See the [ADRs](decisions/index.md) for per-decision prior-art notes.*
 The colon chord token (`C::maj7`, `G::maj/C`) is **nearly identical to Harte
 notation** — the de facto academic standard for text chord annotation (Harte,
 Sandler, Abdallah, Gómez, *Symbolic Representation of Musical Chords*, ISMIR 2005),
-which uses `root:shorthand(degrees)/bass`. The honest framing: this was arrived at
-independently but is **not novel** as syntax. The defensible distinction is
+which uses `root:shorthand(degrees)/bass`. It was arrived at independently but is
+**not novel** as syntax. The defensible distinction is
 *purpose* — Harte's notation is **descriptive** (labeling chords in existing audio
 for analysis); ours is **generative** (an instruction to synthesize a voiced
 chord). → [PDF](http://ismir2005.ismir.net/proceedings/1080.pdf). See

@@ -102,7 +102,7 @@ Both tiers produce **non-repetition** — they keep the groove from being mechan
 identical. They do **not** produce **development**: there's no built-in sense of a
 groove *building* or *arcing* over several minutes beyond the (limited) fill-curve
 staging. That long-form narrative is the genuine open problem of the ostinato vision
-(noted honestly in [ADR-0006](decisions/0006-interrupters.md) and the roadmap).
+(see [ADR-0006](decisions/0006-interrupters.md)).
 
 ## Where this sits in the field
 

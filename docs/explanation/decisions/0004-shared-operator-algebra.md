@@ -1,7 +1,7 @@
 # ADR-0004: One shared operator algebra across the sub-languages
 
 - **Status:** Accepted
-- **Date:** 2025-10 *(exact date unrecorded; see provenance note)*
+- **Date:** 2025-10
 
 ## Context
 
@@ -40,16 +40,6 @@ Repetition operators are common — TidalCycles uses `*` for repetition/speed
 (`"bd*4"`), regex has `{N}`, music has repeat signs. The operators themselves are
 **not novel**. The only interesting (and weak) angle is the cross-language
 uniformity; even that is a tasteful design choice, not an invention.
-
-## Provenance note (honesty)
-
-As with [ADR-0003](0003-probability-in-the-token.md), **no contemporaneous design
-record survives** — the operators are absent from the September 2025 conversations
-(where repetition was done by hand, e.g. "repeat each root 16×") and present by the
-first commit (2025-10-11). They were authored directly. This is significant: the
-*unification* layer — the very thing that turns three parsers into one notation —
-carries no AI-assistance fingerprints and was the author's own work. Rationale here
-is reconstructed from structure.
 
 ## Consequences
 

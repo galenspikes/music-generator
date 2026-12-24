@@ -1,7 +1,7 @@
 # ADR-0003: Probability and articulation inside the percussion token
 
 - **Status:** Accepted
-- **Date:** 2025-10 *(exact date unrecorded; see provenance note)*
+- **Date:** 2025-10
 
 ## Context
 
@@ -45,15 +45,6 @@ TidalCycles expresses probability with `?` and has per-event controls; drum
 machines have had probabilistic fills for decades. Flams/grace notes are ordinary
 notation. This is an independent re-derivation, **not novel**; the only design
 choice that is "ours" is the specific in-token packaging.
-
-## Provenance note (honesty)
-
-Unlike [ADR-0001](0001-colon-chord-tokens.md)/[ADR-0002](0002-named-chord-recipes.md),
-**no contemporaneous design discussion survives for this decision.** The feature is
-absent from the September 2025 design conversations and present by the first commit
-(2025-10-11); it was authored directly, outside any recorded design session. The
-rationale above is therefore *reconstructed from the design's structure*, not quoted
-from a dated source — treat it as such.
 
 ## Consequences
 

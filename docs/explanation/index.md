@@ -13,8 +13,8 @@ and the *why* of design choices. Read these to understand, not to do a task.*
   tones, the `pick_soprano` scorer, and a worked voicing example.
 - **[How percussion works](how-percussion-works.md)** — interrupters, per-hit
   `prob`/`flam`, the two-tier randomness model, and a worked parse example.
-- **[The token system](token-system-report.md)** — the synthesis claim and the
-  provenance narrative.
+- **[The token system](token-system-report.md)** — what the notation is, as a whole,
+  and where it came from.
 - **[Music-theory companion](music-theory-companion.md)** — where the ideas sit in
   the field, with the reading list.
 - **[Design decisions (ADRs)](decisions/index.md)** — one record per major choice (the *why*).

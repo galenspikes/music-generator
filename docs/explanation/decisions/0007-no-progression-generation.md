@@ -27,8 +27,7 @@ engine.
 
 ## Rationale
 
-Dated, first-person (2026-07-08 review session, paraphrased — not a verbatim
-quote): the author's stated intent is that the user either chooses chords
+The intent is that whoever writes the chart either chooses the chords
 deliberately or wants genuinely randomized progressions; generating
 conventional cadential sequences was explicitly rejected as producing bland
 output, and voice leading was named as the tool's central intelligence.

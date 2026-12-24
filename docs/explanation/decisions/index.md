@@ -20,19 +20,9 @@ Use **[0000-template.md](0000-template.md)** as the starting point.
 | [0007](0007-no-progression-generation.md) | No progression generation — voice leading is the engine's intelligence | Accepted |
 | [0008](0008-sets-as-substrate-names-as-surface.md) | Pitch-class sets as substrate, named recipes as surface | Accepted |
 
-## A note on evidence
+## How to read them
 
-Each ADR separates **what the artifacts show** from **what is reconstructed**:
-
-- **0001, 0002, 0006** draw on *dated, first-person* design reasoning (Sept 2025).
-- **0005** has the project's *best-documented* rationale (a contemporaneous design
-  memo weighing three options).
-- **0003, 0004** have **no surviving design record** — the rationale is explicitly
-  reconstructed from the design's structure, and each says so.
-- **0007, 0008** draw on *dated, first-person* design direction from the
-  2026-07-08 external review session, recorded as paraphrase (no verbatim
-  quotes); 0008's composability argument is reconstructed and says so.
-
-Every ADR also states the **prior art** honestly (Harte for 0001, the live-coding
-lineage for 0003/0006, etc.). Do not cite an ADR's reconstructed rationale as if it
-were primary evidence.
+Each record gives the context, the decision, the alternatives that were set aside, what
+the decision costs, and the prior art: Harte notation for 0001, the live-coding lineage
+for 0003 and 0006, and so on. None of the individual ideas is new; the combination is
+the point, as [The token system](../token-system-report.md) explains.

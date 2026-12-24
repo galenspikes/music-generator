@@ -42,7 +42,7 @@ principles fall out:
 `fill_rate` is the knob with the clearest musical meaning: ~0.05 is hypnotic and
 locked, ~0.4 is busy and restless.
 
-## Prior art (be honest)
+## Prior art
 
 This is **probabilistic substitution from a fixed vocabulary** — a well-established
 technique, **not novel**. Direct prior art: stochastic drum-machine fills, and
@@ -61,9 +61,9 @@ presented as being in that lineage, not as an invention.
   pair in any explanation.
 - **Limitation:** substitution gives *non-repetition*, not *musical development* —
   it avoids exact loops but does not create an arc. Long-form narrative remains an
-  open problem (see roadmap).
+  open problem.
 
 ## Status / follow-ups
 
-Accepted. The honest framing — "stochastic fills, in the live-coding lineage,
-integrated into the notation" — is what to use externally.
+Accepted. In short: stochastic fills, in the live-coding lineage, integrated into the
+notation.

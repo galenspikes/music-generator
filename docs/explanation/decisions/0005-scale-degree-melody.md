@@ -20,8 +20,7 @@ chord's root.
 
 ## Rationale
 
-This is the project's **best-documented design decision**: a design memo written at the
-time (2026-06-07) weighs three options explicitly:
+A design memo written at the time (2026-06-07) weighs three options:
 
 - **Absolute notes** (`C4 E4 G4`): simple but key-dependent; diatonic transposition
   (the fugal answer) and inversion are awkward.

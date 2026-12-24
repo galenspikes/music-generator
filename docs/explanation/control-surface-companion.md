@@ -1,7 +1,7 @@
 # Control-surface companion
 
 *Explanation — where this project's **control / interaction** ideas come from: the
-honest counterpart to the [music-theory companion](music-theory-companion.md). The
+counterpart to the [music-theory companion](music-theory-companion.md). The
 project has two intellectual halves — the musical one (that doc) and the one that says
 how a player *controls* the music (this one). As there, **nothing here is novel**; the
 value is in the synthesis — applying these ideas to a *generative* engine whose neutral
@@ -11,7 +11,7 @@ The framing used in this project's controllability work — a control surface is
 when it is **complete** (every dimension reaches its full range, including *off*) and
 **faithful** (the output is exactly the controls, nothing unbidden), and its neutral
 rest-state is the **home** — is a recombination of four older ideas. Each is older
-than software; the honest claim is the combination, not the parts.
+than software; what is claimed is the combination, not the parts.
 
 ## "Control surface" — the term
 
@@ -70,7 +70,7 @@ There is a long tradition where the machine is *meant* to surprise you — **Bri
 generative music**, and the wider algorithmic-composition field (surveyed in Nierhaus;
 see the [music companion](music-theory-companion.md)). Choosing **controllable +
 faithful + deterministic** places this project deliberately at the *instrument* pole,
-not the *autonomous-generator* pole. That is a stance, not a discovery — and the honest
+not the *autonomous-generator* pole. That is a stance, not a discovery — and its
 corollary is that the engine's *generative* parts (the chord-family pickers, the
 voice-leading that re-voices a held chord) are exactly what currently pull it toward the
 other pole, against the instrument we want.

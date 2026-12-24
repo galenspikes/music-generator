@@ -18,31 +18,20 @@ below marked *(rebuild X)* are closed by that rebuild, not fixed on their own.
       the song editor). Someone who presses Docs on the home page lands in a terminal. New
       writing, so a short plan first. With it, a page listing everything it does, one click
       from the home page (38 features).
-   2. **The origin story reads as a forensic record.** `explanation/token-system-report.md`
-      names a private monorepo ("spatelier"), says the record is "kept privately outside the
-      repo", that a layer "carries no AI-assistance fingerprints", cites *Kiss On My List*,
-      quotes the EP goal, and ends with an "Honesty rule" addressed to whoever writes next.
-      The ADRs carry "Provenance note (honesty)", "review session, paraphrased", "authored
-      directly", and ADR-0006 "is what to use externally". "Honest", "honestly" and
-      "(be honest)" appear about 25 times across Explanation, several as headings that are
-      instructions to the writer. Keep the synthesis claim, the dated decisions and the prior
-      art; cut the process. How much of the origin to tell is under "Waiting for the user".
-   3. **References to things that are gone.** "(see roadmap)" in ADR-0006 and "and the
-      roadmap" in `how-percussion-works.md` (the roadmap is a private note now); ADR-0005's
+   2. **References to things that are gone.** ADR-0005's
       "fugue generators" (removed in July); the token-system report's "scale degrees with
       fugal transforms" (no transform can be written in a melody; only the lead generator
       uses them); the README's "a progression-only PWA"; ChordBuilder's history in
       `architecture.md`, `use-the-web-instrument.md` and `webapp/README.md`.
-   4. **Notes to ourselves on public pages.** The docs' front page opens "A token DSL for
+   3. **Notes to ourselves on public pages.** The docs' front page opens "A token DSL for
       chords, percussion, and melody → harmony + voices + percussion → MIDI", and the README's
       first line says "token DSL". The Reference index has "Planned: API reference *(stretch
       goal)*" and "do not hand-edit" instructions (they belong in *Set up for development*);
-      About says Contributing is "*(planned)*" and that a record is "kept privately outside the
-      repo"; the Explanation index ends "(See the docs plan.)" and leaves out *Stasis and
+      About says Contributing is "*(planned)*"; the Explanation index ends "(See the docs plan.)" and leaves out *Stasis and
       function* and the control-surface companion; the empty ADR template is on the docs site
       and in the Docs tab. The chord reference's footer says "**make chords** rebuilds it",
       and the instrument's footer says "in-process seam · 37 parameters".
-   5. **Small:** the heading "DRY song structure" in *Create an arrangement* (a programmer's
+   4. **Small:** the heading "DRY song structure" in *Create an arrangement* (a programmer's
       acronym), and `webapp/README.md`'s "Browser tests" paragraph, every test in one block.
 3. **Feels, generated hooks, fills between sections and the mix can't be set in the
    instrument.** The engine and song files have them. Each is a feature and needs its own plan.
@@ -83,9 +72,7 @@ Don't start these, and don't bring them up as the next step.
   one line speaks to you ("When you say the Cmaj7 vamp is what the app *is*"); it ends on a
   model of tonal distance as the next step, which is parked as yours. The control-surface
   companion has the same voice ("against the instrument we want"). Rewrite it yourself, or
-  have edits proposed for you to approve?
-- **How much of the origin story to tell in public** (audit item 2): the dated design
-  sessions of September 2025, the first commit, the songs it was first built to remake.
+  have edits proposed for you to approve? `tests/test_public_docs.py` leaves it out until then.
 - Parts that respond to each other, and a model of tonal distance
 - Lead-sheet import, shelved in `beta/leadsheet/`. It needs a plan first; the questions to
   settle are in its README.
