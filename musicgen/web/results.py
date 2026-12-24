@@ -120,8 +120,7 @@ class ResultSerializer:
     def envelope_from_bytes(data: bytes, duration: float,
                             buckets: int = 60) -> list[float]:
         """A coarse, time-bucketed note-density envelope (0..1 per bucket) for
-        a lightweight "waveform" visual in the webapp (webapp-ui-design.md's
-        waveform display, still missing as of ui-ux-roadmap.md Thread C).
+        a lightweight "waveform" visual in the webapp.
 
         Computed here via ``mido``'s tempo-aware absolute timing (iterating a
         ``MidiFile`` merges tracks and converts tick deltas to seconds using

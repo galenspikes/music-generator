@@ -15,8 +15,6 @@ boundaries. Sections default to a hard cut; a section can opt into a
 leading (soprano line, bass register) carries across the cut so the harmony
 doesn't reset each section. A section's `dynamics.intensity` scales its
 velocity and percussion density, for a dynamics arc across the piece.
-
-See notes/design-notes/arrangement-plan.md for the design.
 """
 
 from __future__ import annotations
@@ -82,7 +80,7 @@ BASE_DEFAULTS: dict = _deep_merge(to_song({s.name: s.default for s in SETTINGS})
     # A real tune on top (scale-degree grammar). When set on a section it plays
     # on the soprano channel and replaces the SATB soprano for that section.
     "melody": None,
-    # Lead/hook generator (roadmap Thread 2): a motif-based line on its own
+    # Lead/hook generator: a motif-based line on its own
     # 5th channel, with full SATB still playing underneath. Dict of
     # {instrument, motif, density, rests, register}; None = no lead.
     "lead": None,

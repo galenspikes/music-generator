@@ -209,9 +209,7 @@ tools/        chord_reference ──► pcset        render_story
    the web backend imports `generator_api`.
 4. **The web layer sits above the engine.** Only `musicgen.web` and the
    backend import `musicgen.web`.
-5. **Tools stay tools, and betas stay out.** Nothing outside `tools/` imports
-   them, and nothing outside `beta/` imports an experiment there, such as the
-   shelved [lead-sheet import](https://github.com/galenspikes/music-generator/blob/main/beta/leadsheet/README.md).
+5. **Tools stay tools.** Nothing outside `tools/` imports them.
 6. **An import inside a function needs a stated reason**, in
    `tests/test_architecture.py`. Otherwise imports go at the top, where the
    dependency is visible.

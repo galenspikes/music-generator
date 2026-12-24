@@ -3,13 +3,13 @@
 
 The docs once carried a forensic record of the project's origins (a private record, "AI
 fingerprints", paraphrased sessions) and instructions to whoever wrote next. Plans and
-working notes live in notes/, which the docs site doesn't read."""
+working notes are kept out of the repository."""
 
 import re
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-# "Stasis and function" is the author's essay, waiting for their rewrite (.claude/queue.md):
+# "Stasis and function" is the author's essay, waiting for their rewrite:
 # take it out of this list when that's done.
 WAITING = {"stasis-and-function.md"}
 PAGES = [ROOT / "README.md", ROOT / "webapp/README.md",
@@ -54,7 +54,7 @@ def test_public_pages_hold_no_notes_to_ourselves():
 
 
 def test_the_front_pages_open_in_plain_words():
-    # "Token DSL" is for the reference pages (.claude/rules/public-pages.md).
+    # "Token DSL" is for the reference pages.
     docs_home = (ROOT / "docs/index.md").read_text(encoding="utf-8")
     readme_opening = (ROOT / "README.md").read_text(encoding="utf-8").split("\n\n")[1]
     assert "token DSL" not in docs_home and "token DSL" not in readme_opening
@@ -69,4 +69,27 @@ def test_headings_use_a_musicians_words():
     found = [f"{page.relative_to(ROOT)}: {line}" for page in PAGES
              for line in page.read_text(encoding="utf-8").splitlines()
              if line.startswith("#") and re.search(r"\bDRY\b", line)]
+    assert found == []
+
+
+# Plans, notes, the work queue and the agent's rules and skills live in a private repository
+# cloned as .claude/, which this one ignores. Nothing public is kept there, or points there.
+PRIVATE = re.compile(r"design-notes|\.claude/\w|beta/leadsheet|CLAUDE\.md|roadmap|queue\.md")
+
+
+def test_nothing_public_points_into_the_private_workshop():
+    import subprocess
+    tracked = subprocess.run(["git", "ls-files"], cwd=ROOT, capture_output=True, text=True,
+                             check=True).stdout.splitlines()
+    assert not [f for f in tracked if f.startswith((".claude/", "notes/", "beta/")) or f == "CLAUDE.md"]
+    found = []
+    for name in tracked:
+        path = ROOT / name
+        if name in ("tests/test_public_docs.py", ".gitignore") or not path.is_file():
+            continue
+        try:
+            text = path.read_text(encoding="utf-8")
+        except UnicodeDecodeError:
+            continue
+        found += [f"{name}: {hit.group(0)}" for hit in PRIVATE.finditer(text)]
     assert found == []

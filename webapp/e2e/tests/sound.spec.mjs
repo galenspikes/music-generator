@@ -1,5 +1,5 @@
 // Music Generator — Copyright (c) 2026 Galen Spikes. MIT License.
-// What the instrument plays, measured on the audio itself (.claude/rules/one-sound.md).
+// What the instrument plays, measured on the audio itself: it sounds the same everywhere.
 import { execFile } from "node:child_process";
 import { existsSync } from "node:fs";
 import { mkdir, readFile, rm, writeFile } from "node:fs/promises";

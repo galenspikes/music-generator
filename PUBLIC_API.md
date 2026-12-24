@@ -95,5 +95,4 @@ CLI only and re-exports nothing.
 - Module-global state (the active-drum-map cache, the recipe cache): use
   `set_active_drum_map` / `get_drum_map` rather than the cache variables —
   or better, inject context explicitly: the builders accept `drum_map=` and
-  `rng=` parameters for hermetic, concurrency-safe generation (see
-  `docs/design-notes/refactor-plan.md` Tier 5).
+  `rng=` parameters for hermetic, concurrency-safe generation.

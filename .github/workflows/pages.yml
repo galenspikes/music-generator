@@ -9,7 +9,7 @@ name: Nightly build of the site
 # Do not add a second workflow that runs `deploy-pages` — each deployment
 # replaces the whole site, so two publishers race on the `pages` concurrency
 # group and the last one wins. To add another surface, assemble it into this
-# artifact under a subpath too. See notes/design-notes/ecosystem-navigation-plan.md.
+# artifact under a subpath too.
 #
 # The public site is a nightly build of `main`. Merging a pull request doesn't publish
 # it: each night this checks whether `main` has changed since the build that's live (the

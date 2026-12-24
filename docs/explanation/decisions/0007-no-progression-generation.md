@@ -61,9 +61,7 @@ chords for the user. The refusal is not novel; *stating it* is the point.
 - **Cost:** users who want "give me a nice progression" get a shuffle, not a
   composer. That is the product.
 - Progression-*adjacent* helpers that don't choose chords (e.g. chart import,
-  which maps intent someone else wrote — see
-  the shelved [lead-sheet import](https://github.com/galenspikes/music-generator/blob/main/beta/leadsheet/README.md)) remain
-  in scope.
+  which maps intent someone else wrote) remain in scope.
 
 ## Status / follow-ups
 

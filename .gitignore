@@ -30,8 +30,9 @@ htmlcov/
 *.swp
 log/
 
-# Local Claude Code settings (personal)
-.claude/settings.local.json
+# Claude Code's folder: a private repository of its own (notes, plans, the work queue,
+# rules and skills), cloned here
+.claude/
 
 # Lead-sheet source PDFs (inputs; often large/copyrighted/cloud-synced)
 songs/*.pdf
