@@ -40,7 +40,7 @@ venv/bin/python music_generator.py --wav \
   --seconds 30 --out first_groove
 ```
 
-A WAV lands under `output/audio/first_groove/` and plays.
+A WAV lands under `output/audio/first_groove/`. Add `--play` to hear it as soon as it's made.
 
 ## 4. Make it breathe
 
