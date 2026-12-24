@@ -46,6 +46,10 @@ story: ## Render the home page's music to MIDI (site/assets/midi)
 chords: ## Regenerate the chord-recipe reference (site/chords.html + docs table)
 	$(PY) -m tools.chord_reference
 
+.PHONY: controls
+controls: ## Rewrite the instrument's controls page from the engine's settings (docs/reference)
+	$(PY) -m tools.instrument_reference
+
 
 .PHONY: pictures
 pictures: ## Retake the tutorial's pictures from the instrument's build (docs/tutorials/pictures)

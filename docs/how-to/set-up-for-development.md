@@ -70,6 +70,10 @@ first.
   (`tools/chord_reference.py`) writes the [chord recipe reference](../reference/chord-recipes.md)
   and `site/chords.html` from it; the instrument reads it live. Change the catalogue or
   the tool and run `make chords`; never edit the generated files.
+- **Instrument controls.** `make controls` (`tools/instrument_reference.py`) writes
+  [The instrument's controls](../reference/instrument-controls.md) from the engine's settings
+  (`musicgen/settings.py`). Run it when a setting changes; `tests/test_instrument_reference.py`
+  fails while the page is out of date.
 - **CLI flags.** The [CLI reference](../reference/cli-reference.md) is copied from
   `music_generator.py --help`. Update it when a setting changes; `tests/test_settings.py`
   fails while it is out of date.
