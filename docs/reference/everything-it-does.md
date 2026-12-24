@@ -43,7 +43,8 @@ A piece in sections, played in order. ([Use the web instrument](../how-to/use-th
 
 ## Editor
 
-Every control, grouped as the instrument shows them. Each has a **?** that says what it does.
+Every control, grouped as the instrument shows them. Each has a **?** that says what it does;
+[The instrument's controls](instrument-controls.md) gives each one's range, where it starts and its flag.
 With a song open, the controls that don't apply to songs are greyed out.
 
 **Engine.** **bpm** (tempo); **chord len**, how long each chord rings, from a whole note to a

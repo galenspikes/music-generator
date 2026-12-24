@@ -49,3 +49,13 @@ def test_everything_it_does_has_every_tab_and_every_control():
     assert [g for g in sorted(groups) if f"**{g}.**" not in flat] == []
     named = [p["name"] for p in params if f"**{p['name'].replace('_', ' ')}**" not in flat]
     assert named == []
+
+
+def test_the_guide_names_controls_as_the_instrument_shows_them():
+    """`**Group › name**` is a control in that group, spelled as its label reads."""
+    from musicgen.web.param_schema import parameter_schema
+
+    controls = {(p["group"], p["name"].replace("_", " ")) for p in parameter_schema()}
+    named = re.findall(r"\*\*(\w+) › ([^*]+)\*\*", GUIDE.read_text(encoding="utf-8"))
+    assert len(named) >= 5  # guards the pattern
+    assert [f"{g} › {n}" for g, n in named if (g, n) not in controls] == []

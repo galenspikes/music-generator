@@ -43,39 +43,36 @@ Across the top: **Listen · Library · Song · Editor · Docs.**
   a fresh variation of the same idea. Great for "almost — give me another."
 - The little lamp shows status: **generating** (with a live timer) → **ready**.
 
-## What each knob does (and what to listen for)
+## Where to start in the Editor
 
-You don't need to know them all. Every control has a **?** bubble — hover (or tap on
-mobile) for a one-line explanation. The ones worth reaching for first:
+You don't need to know every control. Each has a **?**: hold the pointer over it, or tap
+it on a phone, for what it does. [The instrument's controls](../reference/instrument-controls.md)
+lists them all, with what each takes and where it starts. The ones worth reaching for first:
 
-- **Harmony › keys** — the chord progression itself, e.g.
-  `C::maj7, A::min9, D::min7, G::13`. This is the heart of the piece. The chord
-  presets on the Listen tab give you starting points; the
-  [chord grammar](write-chord-progressions.md) explains the syntax. Or press **build**
-  and edit it as cards: tap a root, a quality, an inversion or a bass note, set how many
-  times each repeats, gather chords into a repeating group, and press ▸ on a card to
-  hear it with the patch's instrument and voicing. The dice rerolls a card, a group or
-  every chord once you open its lock. The home page's **Just chords** opens the instrument
-  here.
-- **Voicing › voicing** — *SATB* is clean four-part harmony; **switch to *dense*** and
-  every chord tone sounds across the register — instantly lusher and more complex.
-- **Voicing › satb-style** — *block* re-voices a fresh chord on every hit; **switch to
-  *counterpoint*** and the voices break into flowing, independent lines.
-- **Voicing › counterpoint-step** — with counterpoint on, **lower this** (e.g. 0.25)
-  for faster, busier lines; raise it for calmer motion.
-- **Percussion › perc fill rate** — **0 is a locked, repeating groove;** turn it up and
-  the drums keep swapping in fills. At 1 they never sit still.
-- **Bass › bass-style** — *follow* hugs the harmony; try *walking* for a jazz feel, or
-  set it to *none* to hear the harmony bare.
-- **Dynamics › swing** — nudge off 0 for a swung, human feel.
+- **Harmony › keys**: the chord progression itself, e.g.
+  `C::maj7, A::min9, D::min7, G::13`. This is the heart of the piece. The chord presets
+  on the Listen tab give you starting points, and
+  [Write chord progressions](write-chord-progressions.md) explains how to write one. Or
+  press **build** and put it together as cards: tap a root, a quality, an inversion or a
+  bass note, set how many times each repeats, gather chords into a repeating group, and
+  press **▸** on a card to hear it. The home page's **Just chords** opens the instrument here.
+- **Voicing › voicing**: *satb* is clean four-part harmony. Switch to *dense* and every
+  chord tone sounds across the register.
+- **Voicing › satb style**: *block* voices each chord afresh on every hit. Switch to
+  *counterpoint* and the voices move as independent lines; **Voicing › counterpoint step**
+  sets how fast they move.
+- **Percussion › perc fill rate**: at 0 the groove repeats exactly; turn it up and the
+  drums break into fills more often.
+- **Bass › bass style**: *follow* stays with the harmony; try *walking*, or *none* to
+  hear the harmony bare.
 
 Change anything and a new take is ready in a moment; press **▶** to hear it. The fastest
-way to learn a knob is to move it and listen.
+way to learn a control is to move it and listen.
 
 ## Save and export your creation
 
 - **Save** (top of the page) stores the current settings as a named **preset** — it
-  shows up under *Library › Presets*. Tick **"use as my home preset"** and the app
+  shows up under *Library › Presets*. Tick **Also use as my home preset** and the app
   will boot straight into it next time.
 - **⤓ MIDI** (under the player on the Listen tab) downloads the current piece as a
   standard `.mid` file — drop it into any DAW (Logic, Ableton, GarageBand,
@@ -104,32 +101,19 @@ groove instead, and **⌂ Home** brings every control back home.
 - **An error popped up.** The toast tells you what's wrong (e.g. an unrecognized
   chord); click **Details** for the raw message. Fix the flagged field, then press **▶**.
 - **A control is greyed out.** It can't change what's playing. Some only apply in
-  context: *counterpoint-step* only matters when *satb-style* is *counterpoint* or
-  *arpeggio*, and *bass-step* is ignored when *bass-style* is *follow*. Hold the pointer
+  context: *counterpoint step* only matters when *satb style* is *counterpoint* or
+  *arpeggio*, and *bass step* is ignored when *bass style* is *follow*. Hold the pointer
   over it to see what it's waiting for. You can still change it, ready for when it applies.
 - **A control is greyed out and won't move.** A song is loaded. It brings its own chords
-  and section lengths, so controls like *keys*, *seconds* and *random-roots* don't apply
+  and section lengths, so controls like *keys*, *seconds* and *random roots* don't apply
   to it. Press **+ New** to start a groove, where they all do.
 - **A control changed only part of a song.** Your change replaces the song's overall
   setting. A section that states its own (its own bass style, say) keeps it. *No perc*
   is the exception: it silences every section.
 
-## Run it locally (developers)
-
-From a checkout, with Node and Python 3 installed, `./start-webapp` builds the app and
-serves it at http://localhost:8753/app/ exactly as the public site runs it, with the home
-page at `/`. `./stop-webapp` stops it. After an edit, run
-`./start-webapp` again (it rebuilds what changed, in about 2 seconds) and reload the page.
-
-**How it's wired:** the backend is a thin FastAPI layer over `musicgen/web/generator_api.py` (the
-in-process seam — generation happens in memory and returns MIDI plus stem info); the
-frontend's control surface is generated from the engine's own parameter schema, so it
-always reflects the full feature set. The chord and percussion token editors write the
-same tokens documented in the [token grammar](../reference/token-grammar.md).
-
 ## See also
 [Leave home](../tutorials/instrument-1-leave-home.md) ·
 [Write chord progressions](write-chord-progressions.md) ·
 [Build percussion patterns](build-percussion-patterns.md) ·
-[webapp/README.md](https://github.com/galenspikes/music-generator/blob/main/webapp/README.md) ·
-[architecture — web instrument](../explanation/architecture.md)
+[The instrument's controls](../reference/instrument-controls.md) ·
+[Set up for development](set-up-for-development.md)
