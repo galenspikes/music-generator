@@ -63,5 +63,5 @@ def blank_song() -> dict:
         "tempo": HOME.bpm,
         "defaults": {"key": "C", "mode": "major", "instrument": HOME.instrument,
                      "satb": "arpeggio", "chord_length": "h"},
-        "sections": [{"name": "A", "repeat": 2, "keys": STARTER_CHART, "melody": ""}],
+        "sections": [{"name": "A", "repeat": 2, "keys": STARTER_CHART}],
     }

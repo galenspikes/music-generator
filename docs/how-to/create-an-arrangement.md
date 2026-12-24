@@ -38,7 +38,8 @@ own (empty: the song's). **↑ ↓** move it, **⧉** copies it just below, and 
   ([Write chord progressions](write-chord-progressions.md)).
 - **melody** is a tune in scale degrees: `q1 e2 e3 h5` is a quarter on the first degree,
   two eighths on the second and third, and a half on the fifth. It takes the place of the
-  top voice for that section, and repeats to fill it. The
+  top voice for that section, and repeats to fill it. Left empty, the section has no melody,
+  unless the song file gives every section one: then the box shows it in grey. The
   [melody grammar](../reference/token-grammar.md) has accidentals, octaves and rests.
 - **groove** opens the section's drums: **perc pattern**, written as in
   **Percussion › perc main** ([Build percussion patterns](build-percussion-patterns.md)),
@@ -83,11 +84,9 @@ sections:
 - name: home
   repeat: 2
   keys: C::maj7, A::min9, D::min7, G::13
-  melody: ''
 - name: away
   repeat: 2
   keys: E::min7, A::7, D::min7, G::7
-  melody: ''
   perc:
     main: eb,eg,ec,eg,ebg,eg,ec,eg
 - name: home again
