@@ -62,7 +62,7 @@ export default function Param({ param, value, onChange, off = false, idle, ctx }
   );
 }
 
-function ParamLabel({ param }) {
+export function ParamLabel({ param }) {
   return (
     <div className="param-label">
       <span>{pretty(param.name)}</span>

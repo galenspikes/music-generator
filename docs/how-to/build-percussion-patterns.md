@@ -72,6 +72,10 @@ A groove that never changes is hypnotic; fills are how it takes a breath.
   snare.
 - **Dynamics › velocity mode drums** strikes the drums evenly (`uniform`), at random, or
   with a drummer's small variations (`human`). **Dynamics › swing** delays the off-beats.
+- **Dynamics › feel** sets the ghost rate, the pocket, swing and whether the bass locks to
+  the kick in one press: `tight`, `laidback`, `swing` or `funk`. Turn any of them
+  afterwards; the feel they match stays lit
+  ([the controls](../reference/instrument-controls.md#feel)).
 
 ### A groove that changes as it goes
 

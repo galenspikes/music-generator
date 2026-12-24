@@ -10,11 +10,12 @@ from __future__ import annotations
 import argparse
 
 from musicgen.arrangement import resolve_defaults
+from musicgen.feel import FEEL_PRESETS
 from musicgen.params import args_from_song_defaults, build_parser
 from musicgen.settings import (
-    SETTINGS, Choice, Flag, ListOf, Number, Setting, clamp_settings, read_value)
+    SETTINGS, Choice, Flag, ListOf, Number, Setting, clamp_settings, feel_settings, read_value)
 
-__all__ = ["namespace_from_spec", "parameter_schema", "song_values"]
+__all__ = ["feel_controls", "namespace_from_spec", "parameter_schema", "song_values"]
 
 
 def namespace_from_spec(spec: dict | None) -> argparse.Namespace:
@@ -36,6 +37,19 @@ def song_values(song: dict) -> dict:
     values = argparse.Namespace(**args_from_song_defaults(resolve_defaults(song)))
     clamp_settings(values)
     return vars(values)
+
+
+def feel_controls() -> dict[str, dict]:
+    """Each feel (:mod:`musicgen.feel`) as values for the rack's controls: every
+    control any feel names, at this feel's value, or where a song without a feel
+    has it. Pressing a feel on the rack sets these, so ``tight`` after ``funk``
+    stops the bass locking to the kick, as ``tight`` in a song file would."""
+    controls = [setting.name for setting in feel_settings()]
+    feels = {}
+    for name in FEEL_PRESETS:
+        values = song_values({"defaults": {"feel": name}})
+        feels[name] = {control: values[control] for control in controls}
+    return feels
 
 
 def _kind_and_control(setting: Setting) -> tuple[str, str]:

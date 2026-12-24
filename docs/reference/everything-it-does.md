@@ -94,6 +94,7 @@ With a song open, the controls that don't apply to songs are greyed out.
   lays chosen drums back behind the beat.
 
 **Dynamics.** **velocity mode chords** and **velocity mode drums** (even, random or human);
+**feel**, which sets swing, the ghost rate, the pocket and the bass lock in one press;
 **swing**; **pan spread**, the voices across the stereo field.
 
 **Render.** **split stems** puts each voice on its own track, for its own instrument and

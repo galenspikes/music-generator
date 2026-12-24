@@ -37,7 +37,6 @@ if str(REPO_ROOT) not in sys.path:
 from library.chord_recipes import CHORD_RECIPES, recipe_catalog  # noqa: E402
 from musicgen import ground  # noqa: E402
 from musicgen.errors import SpecError  # noqa: E402
-from musicgen.feel import FEEL_PRESETS  # noqa: E402
 from musicgen.instruments import GM_ALIASES, GM_CATALOG  # noqa: E402
 from musicgen.notes import DUR_MAP  # noqa: E402
 from musicgen.song_schema import check_song  # noqa: E402
@@ -73,7 +72,7 @@ def vocab() -> dict:
             "grooves": grooves,
             "lengths": DUR_MAP,  # a step's letter -> its length in beats
             "instruments": sorted(GM_ALIASES),
-            "feels": FEEL_PRESETS,  # a feel's name -> the settings it sets
+            "feels": param_schema.feel_controls(),  # a feel -> the controls it sets
             "instrument_catalog": list(GM_CATALOG)}
 
 

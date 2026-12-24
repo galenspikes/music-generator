@@ -23,6 +23,7 @@ from typing import Callable, Union
 from musicgen.chord_tokens import key_roots
 from musicgen.composition import CHORD_FAMILIES, CHORD_ORDERS
 from musicgen.errors import SpecError
+from musicgen.feel import FEEL_PRESETS
 from musicgen.ground import HOME
 from musicgen.notes import DUR_MAP
 from musicgen.suggest import not_one_of
@@ -30,7 +31,8 @@ from musicgen.voicing import BASS_STYLES, SATB_STYLES
 
 __all__ = ["Text", "Flag", "Number", "Choice", "ListOf", "Kind", "Rack", "Setting",
            "SETTINGS", "read_value", "clamp", "clamp_text", "out_of_range",
-           "clamp_settings", "Needs", "split_stems_on", "idle_reasons", "idle_settings"]
+           "clamp_settings", "Needs", "split_stems_on", "idle_reasons", "idle_settings",
+           "feel_settings"]
 
 
 # --- the kinds of value --------------------------------------------------------------
@@ -545,3 +547,26 @@ def idle_settings(args, song: bool = False) -> list[str]:
     reasons = idle_reasons(args)
     return [f"{setting.name} {reasons[setting.name]}."
             for setting in changed if setting.name in reasons]
+
+
+# --- feels ---------------------------------------------------------------------------
+
+def feel_settings() -> list[Setting]:
+    """The settings the feels (:mod:`musicgen.feel`) set, in the order they name them:
+    every one any feel names, so pressing one feel on the rack undoes another.
+
+    >>> [setting.name for setting in feel_settings()]
+    ['swing', 'perc_ghost_rate', 'perc_pocket', 'bass_lock_kick']
+    """
+    at = {setting.song: setting for setting in SETTINGS if setting.song}
+
+    def named(fragment: dict, prefix: str = ""):
+        for key, value in fragment.items():
+            path = prefix + key
+            if path in at:
+                yield at[path]
+            elif isinstance(value, dict):
+                yield from named(value, path + ".")
+
+    found = [setting for fragment in FEEL_PRESETS.values() for setting in named(fragment)]
+    return list(dict.fromkeys(found))

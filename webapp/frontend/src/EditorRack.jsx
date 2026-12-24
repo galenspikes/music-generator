@@ -1,6 +1,7 @@
 // Music Generator — Copyright (c) 2026 Galen Spikes. MIT License.
 import React, { useMemo } from "react";
-import Param from "./Param.jsx";
+import { Segmented } from "./controls.jsx";
+import Param, { ParamLabel } from "./Param.jsx";
 import { useMediaQuery } from "./hooks/useMediaQuery.js";
 
 const GROUP_ORDER = [
@@ -49,8 +50,11 @@ export default function EditorRack({ params, spec, isSong, idle, setField, view,
           <Panel key={group} group={group} accent={GROUP_ACCENT[group] || "#9aa4b8"}
             collapsed={!!view.collapsed[group]} onToggle={() => toggle(group)}>
             {ps.map((p) => (
-              <Param key={p.name} param={p} value={spec[p.name]} onChange={setField(p.name)}
-                off={isSong && !p.applies_to_songs} idle={idle[p.name]} ctx={ctx} />
+              <React.Fragment key={p.name}>
+                {p.name === "swing" && <FeelRow feels={ctx.vocab.feels} spec={spec} setField={setField} />}
+                <Param param={p} value={spec[p.name]} onChange={setField(p.name)}
+                  off={isSong && !p.applies_to_songs} idle={idle[p.name]} ctx={ctx} />
+              </React.Fragment>
             ))}
           </Panel>
         ))}
@@ -73,6 +77,36 @@ export default function EditorRack({ params, spec, isSong, idle, setField, view,
         </div>
       )}
     </>
+  );
+}
+
+const FEEL = {
+  name: "feel",
+  help: "Sets swing, the ghost rate, the pocket and whether the bass locks to the kick to "
+    + "one feel's values. The feel they match is lit; turn one and it goes out.",
+};
+// Two values of a control are the same: both empty, or equal (numbers to a hair).
+const same = (a, b) => {
+  if ((a ?? "") === "" || (b ?? "") === "") return (a ?? "") === (b ?? "");
+  if (typeof a === "number" && typeof b === "number") return Math.abs(a - b) < 1e-9;
+  return String(a) === String(b);
+};
+
+/** The feels (tight, laidback, swing, funk), each the values of the controls it sets,
+ *  from the engine (/api/vocab). Pressing one sets them; nothing else is kept. */
+function FeelRow({ feels, spec, setField }) {
+  const names = Object.keys(feels);
+  const lit = names.find((name) => Object.entries(feels[name]).every(([k, v]) => same(spec[k], v)));
+  const press = (name) => {
+    for (const [control, value] of Object.entries(feels[name])) setField(control)(value);
+  };
+  return (
+    <div className="param">
+      <ParamLabel param={FEEL} />
+      <fieldset className="param-field param-control">
+        <Segmented value={lit} options={names} onChange={press} label="feel" />
+      </fieldset>
+    </div>
   );
 }
 

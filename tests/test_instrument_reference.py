@@ -40,4 +40,10 @@ def test_the_page_has_every_control_the_instrument_shows():
 def test_every_control_has_its_own_heading():
     page = instrument_reference.PAGE.read_text(encoding="utf-8")
     headings = re.findall(r"^### (.+)$", page, re.M)
-    assert sorted(headings) == sorted(instrument_reference.label(s) for s in instrument_reference.controls())
+    assert sorted(headings) == sorted(
+        ["feel"] + [instrument_reference.label(s) for s in instrument_reference.controls()])
+
+
+def test_the_feel_buttons_are_where_the_page_says():
+    rack = (ROOT / "webapp/frontend/src/EditorRack.jsx").read_text(encoding="utf-8")
+    assert f'p.name === "{instrument_reference.FEEL_BEFORE}" && <FeelRow' in rack

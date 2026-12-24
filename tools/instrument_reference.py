@@ -12,7 +12,8 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from musicgen.settings import SETTINGS, Choice, Flag, ListOf, Number, Setting
+from musicgen.feel import FEEL_PRESETS
+from musicgen.settings import SETTINGS, Choice, Flag, ListOf, Number, Setting, feel_settings
 
 PAGE = Path(__file__).resolve().parents[1] / "docs" / "reference" / "instrument-controls.md"
 
@@ -24,6 +25,9 @@ GROUPS = ["Engine", "Harmony", "Voicing", "Bass", "Melody", "Percussion", "Dynam
 # at a time is heard against the same take (FIRST_SEED in webapp/frontend/src/hooks/
 # usePatch.js; a test keeps the two the same).
 INSTRUMENT_STARTS = {"seed": 42}
+# The feel buttons sit just before this control (FeelRow in EditorRack.jsx; a test
+# keeps the two the same). They're a shortcut, not a setting.
+FEEL_BEFORE = "swing"
 
 
 def controls() -> list[Setting]:
@@ -71,6 +75,20 @@ def _starts(setting: Setting) -> str:
     return _number(value)
 
 
+def _feel() -> list[str]:
+    names = [f"`{name}`" for name in FEEL_PRESETS]
+    sets = [f"**{label(setting)}**" for setting in feel_settings()]
+    return [
+        "", "### feel", "",
+        f"Sets {', '.join(sets[:-1])} and {sets[-1]} to one feel's values. The feel they "
+        "match is lit; turn one of them and it goes out.",
+        "",
+        f"**Takes:** {', '.join(names[:-1])} or {names[-1]}. A shortcut, not a setting: a "
+        "saved groove keeps the values it set, and the command line has no feel. A song file "
+        "names one with `feel:` ([Song format](song-format.md#section-settings)).",
+    ]
+
+
 def render() -> str:
     params = controls()
     unknown = sorted({p.rack.panel for p in params} - set(GROUPS))
@@ -97,6 +115,8 @@ def render() -> str:
             continue
         out += ["", f"## {group}"]
         for param in members:
+            if param.name == FEEL_BEFORE:
+                out += _feel()
             takes = _takes(param)
             facts = [f"**Takes:** {takes}."] if takes else []
             facts.append(f"**Starts at:** {_starts(param)}.")

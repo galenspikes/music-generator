@@ -20,7 +20,7 @@ import yaml
 from musicgen import arrangement
 from musicgen.events import render_events
 from musicgen.midiout import MidiOut
-from musicgen.web.param_schema import parameter_schema, song_values
+from musicgen.web.param_schema import feel_controls, parameter_schema, song_values
 from musicgen.web import generator_api as api
 from musicgen.web import storage
 import music_generator as mg
@@ -164,6 +164,18 @@ class TestGenerateSong:
         r = api.generate({"song": TUNE})
         assert (r.midi[:4], r.mode) == (b"MThd", "song")
         assert r.duration_seconds > 0 and len(r.envelope) == 60
+
+    @pytest.mark.parametrize("feel", ["tight", "laidback", "swing", "funk"])
+    def test_a_feel_pressed_on_the_rack_plays_as_the_song_file_naming_it(self, feel):
+        # The rack's feel buttons set what feel_controls() gives: over a song with
+        # no feel, that has to play as the same song with `feel:` in its file.
+        plain = ("title: Felt\ntempo: 100\ndefaults: {perc: {main: 'eb,eg,ec,eg'}}\n"
+                 "sections:\n  - {name: A, keys: 'C::maj7, F::maj7', bars: 2}\n")
+        named = plain.replace("defaults: {", f"defaults: {{feel: {feel}, ")
+        pressed = api.generate({"song_yaml": plain, "seed": 3, **feel_controls()[feel]})
+        assert pressed.midi == api.generate({"song_yaml": named, "seed": 3}).midi
+        if feel != "tight":
+            assert pressed.midi != api.generate({"song_yaml": plain, "seed": 3}).midi
 
     def test_inline_song_yaml_needs_no_file(self):
         # The Song editor's path: raw song.yml text, never written anywhere durable.

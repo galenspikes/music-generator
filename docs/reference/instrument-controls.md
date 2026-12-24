@@ -228,6 +228,12 @@ How hard drums are struck: uniform (even), random, or human (subtle natural vari
 
 **Takes:** `uniform`, `random`, `human`. **Starts at:** `uniform`. **Command line:** `--velocity-mode-drums`.
 
+### feel
+
+Sets **swing**, **perc ghost rate**, **perc pocket** and **bass lock kick** to one feel's values. The feel they match is lit; turn one of them and it goes out.
+
+**Takes:** `tight`, `laidback`, `swing` or `funk`. A shortcut, not a setting: a saved groove keeps the values it set, and the command line has no feel. A song file names one with `feel:` ([Song format](song-format.md#section-settings)).
+
 ### swing
 
 Delays each off-beat for a swung feel. 0 = straight eighths, 0.5 = triplet swing, 0.75 at most.

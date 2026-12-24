@@ -4,7 +4,7 @@
 // pictures.mjs takes the tutorial's pictures along the way.
 
 export const param = (page, name) =>
-  page.locator(".param", { has: page.getByText(name, { exact: true }) });
+  page.locator(".param", { has: page.locator(".param-label").getByText(name, { exact: true }) });
 const tab = (page, name) => page.locator(".tabbar .tab", { hasText: name }).click();
 // A text field takes its value when you leave it.
 const type = async (field, text) => { await field.fill(text); await field.press("Tab"); };

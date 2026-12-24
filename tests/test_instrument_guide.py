@@ -57,6 +57,7 @@ def test_the_guides_name_controls_as_the_instrument_shows_them():
     from musicgen.web.param_schema import parameter_schema
 
     controls = {(p["group"], p["name"].replace("_", " ")) for p in parameter_schema()}
+    controls.add(("Dynamics", "feel"))  # the feel buttons: a shortcut, not a setting
     groups = {group for group, _ in controls}
     named = {page.name: re.findall(r"\*\*(\w+) › ([^*]+)\*\*", page.read_text(encoding="utf-8"))
              for page in sorted((ROOT / "docs/how-to").glob("*.md"))}
