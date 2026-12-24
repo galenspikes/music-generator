@@ -1,8 +1,11 @@
 // Music Generator — Copyright (c) 2026 Galen Spikes. MIT License.
-import React from "react";
+import React, { useEffect, useState } from "react";
+import { buildLabel } from "@shared/build.js";
 import { TELL_ME_URL, WHAT_IS_COUNTED } from "@shared/visits.js";
 
 export default function Footer({ paramCount }) {
+  const [build, setBuild] = useState("");
+  useEffect(() => { buildLabel("../build.json").then(setBuild); }, []);
   return (
     <footer className="footer">
       <div className="credit">
@@ -19,6 +22,7 @@ export default function Footer({ paramCount }) {
         <a href="sound/LICENSE.fluidsynth.txt" target="_blank" rel="noreferrer">FluidSynth</a>
       </div>
       <div className="counted">{WHAT_IS_COUNTED}</div>
+      {build && <div className="build">{build}</div>}
     </footer>
   );
 }

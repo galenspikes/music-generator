@@ -5,8 +5,10 @@
   making what exists work, and keeping the code clean and easy to extend, over new features.
 - **One item, one small PR**, on its own branch from an up-to-date `main`.
 - **Once the user has approved an item, carry it through without asking again:** build it,
-  test it, commit, push, open the PR. **Never merge.** The user merges, because a merge to
-  `main` publishes the live site.
+  test it, commit, push, open the PR. **Never merge.** The user merges: whatever is on
+  `main` goes out in that night's build of the public site (`pages.yml`, only if CI passes).
+- **Development is local.** Work on the user's Mac and listen through `./start-webapp`,
+  which says "Development build" in its footers. The public site names its nightly there.
 - **New features need a short written plan first, approved before any code:** what it's
   for, requirements, what's out of scope, open questions. Fixes and cleanup don't.
 - **Reproduce a bug before fixing it,** and leave a test that fails without the fix.

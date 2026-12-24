@@ -45,7 +45,7 @@ Python 3.
 
 `npm run build` in `frontend/` builds a fully static app into `dist/`: the
 engine runs in the page under [Pyodide](https://pyodide.org). GitHub Pages hosts it at
-`/music-generator/app/` (`.github/workflows/pages.yml`).
+`/music-generator/app/`, rebuilt from `main` each night (`.github/workflows/pages.yml`).
 
 How it works (`shared/browser-engine/`):
 

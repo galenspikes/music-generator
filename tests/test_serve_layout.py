@@ -41,4 +41,4 @@ def test_the_local_site_is_laid_out_as_pages_publishes_it():
 
 def test_the_layout_is_read_from_both_files():
     # Guards the parsing above: a pattern that stopped matching would compare {} == {}.
-    assert set(published()) == {"/", "/visits.js", "/theme.css", "/fonts/", "/app/"}
+    assert set(published()) == {"/", "/visits.js", "/build.js", "/theme.css", "/fonts/", "/app/"}

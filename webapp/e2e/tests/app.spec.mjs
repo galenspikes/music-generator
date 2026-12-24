@@ -31,6 +31,8 @@ test.describe("web instrument", () => {
     await page.getByRole("button", { name: /new take/i }).click();
     await expect(status(page)).toHaveText("ready");
     expect(apiRequests).toEqual([]);
+    // Served locally, it says it's the development build (the public site names its nightly).
+    await expect(page.locator(".footer .build")).toHaveText("Development build");
   });
 
   test("+ New opens the engine's groove, with drums and without a warning", async ({ page }) => {

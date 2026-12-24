@@ -3,6 +3,8 @@
 // for ./start-webapp and the browser tests alike:
 //   /              -> site, with webapp/shared's visits.js, theme.css and fonts/
 //   /app/          -> webapp/frontend/dist
+//   /build.json    -> says this is the development build, where the public site's says
+//                     which nightly it is (pages.yml writes that one; webapp/shared/build.js)
 // Usage: node webapp/serve.mjs [port]   (build the app with `npm run build` first)
 
 import { createReadStream, existsSync, statSync } from "node:fs";
@@ -20,7 +22,9 @@ const MOUNTS = {
 const FILES = {
   "/visits.js": path.join(webapp, "shared", "visits.js"),
   "/theme.css": path.join(webapp, "shared", "theme.css"),
+  "/build.js": path.join(webapp, "shared", "build.js"),
 };
+const BUILD = JSON.stringify({ channel: "development" });
 const TYPES = {
   ".html": "text/html; charset=utf-8", ".js": "text/javascript", ".mjs": "text/javascript",
   ".css": "text/css", ".json": "application/json", ".webmanifest": "application/manifest+json",
@@ -39,6 +43,10 @@ for (const mount of ["/app/", "/"]) {
 const port = Number(process.argv[2] || 4173);
 createServer((req, res) => {
   const { pathname } = new URL(req.url, "http://localhost");
+  if (pathname === "/build.json") {
+    res.writeHead(200, { "content-type": TYPES[".json"], "cache-control": "no-store" });
+    return res.end(BUILD);
+  }
   if (`${pathname}/` in MOUNTS) {
     res.writeHead(301, { location: `${pathname}/` });
     return res.end();

@@ -4,6 +4,9 @@ on:
   push:
     branches: [main]
   pull_request:
+  # The nightly publish (pages.yml) runs these same checks first and publishes only if
+  # they pass.
+  workflow_call:
 
 jobs:
   test:

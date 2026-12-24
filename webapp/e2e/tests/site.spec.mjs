@@ -71,6 +71,11 @@ test.describe("home page", () => {
       (el) => !/loading|didn't/.test(el.querySelector(".say").textContent)), { timeout: 60_000 }).toBe(true);
     expect(asked).toBe(1);
   });
+
+  test("says it's the development build, where the public site says which nightly", async ({ page }) => {
+    await page.goto("/");
+    await expect(page.locator("footer .build")).toHaveText("Development build");
+  });
 });
 
 test.describe("chord reference", () => {

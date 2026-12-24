@@ -27,7 +27,7 @@ maps how the modules fit together.
 
 **Live demo:** [the web instrument](https://galenspikes.github.io/music-generator/app/) runs
 entirely in your browser: the Python engine runs in the page via
-[Pyodide](https://pyodide.org), with no server. GitHub Pages hosts it next to
+[Pyodide](https://pyodide.org), with no server. GitHub Pages hosts a nightly build of it next to
 the [home page](https://galenspikes.github.io/music-generator/) (`site/`) and the
 [docs](https://galenspikes.github.io/music-generator/docs/). See
 [`webapp/README.md`](webapp/README.md#the-engine-in-the-page). `./start-webapp` serves

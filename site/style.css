@@ -38,6 +38,7 @@ details[open] summary { margin-bottom: 10px; }
 
 footer { margin-top: 64px; border-top: 1px solid var(--line); padding: 26px 0 44px; }
 footer p { max-width: none; margin: 0 0 8px; font: 12.5px/1.7 var(--mono); color: var(--ink-dim); }
+footer .build:empty { display: none; }
 .footer-links { display: flex; flex-wrap: wrap; gap: 2px 20px; }
 
 .hero { padding: 48px 0 30px; }
