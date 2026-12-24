@@ -121,7 +121,7 @@ sections:
 - Per-section like everything else — put `lead` only on the chorus/solo, and
   target it in `mix` (`mix: { lead: {reverb: 60, vol: 110} }`) like any voice.
 
-## DRY song structure: `blocks` + `form`
+## Write each section once: `blocks` + `form`
 
 Instead of writing out every repeat of a verse/chorus by hand, define each
 section once under `blocks` and sequence them by name under `form`:

@@ -18,8 +18,6 @@ below marked *(rebuild X)* are closed by that rebuild, not fixed on their own.
       the song editor). Someone who presses Docs on the home page lands in a terminal. New
       writing, so a short plan first. With it, a page listing everything it does, one click
       from the home page (38 features).
-   2. **Small:** the heading "DRY song structure" in *Create an arrangement* (a programmer's
-      acronym), and `webapp/README.md`'s "Browser tests" paragraph, every test in one block.
 3. **Two melody transforms nothing uses:** `retrograde` and `augment` in `musicgen/melody.py`
    are called only by their tests, since the fugue generator went in July (the lead uses
    `transpose_diatonic` and `invert`). Remove them, or give them a use. Found reading the code.

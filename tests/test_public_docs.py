@@ -62,3 +62,11 @@ def test_the_front_pages_open_in_plain_words():
 
 def test_the_adr_template_is_not_a_decision():
     assert not list((ROOT / "docs/explanation/decisions").glob("0000-*"))
+
+
+def test_headings_use_a_musicians_words():
+    # "DRY" once titled a section of the arrangement guide; "Dry, complete facts" is fine.
+    found = [f"{page.relative_to(ROOT)}: {line}" for page in PAGES
+             for line in page.read_text(encoding="utf-8").splitlines()
+             if line.startswith("#") and re.search(r"\bDRY\b", line)]
+    assert found == []
