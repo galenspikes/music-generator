@@ -85,6 +85,7 @@ nav:
       - Set up for development: how-to/set-up-for-development.md
   - Reference:
       - reference/index.md
+      - Everything it does: reference/everything-it-does.md
       - Token grammar: reference/token-grammar.md
       - Song format: reference/song-format.md
       - CLI reference: reference/cli-reference.md
