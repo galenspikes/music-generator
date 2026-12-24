@@ -60,10 +60,12 @@ def test_page_links_to_and_plays_files_that_exist(page):
     html = (ROOT / "site" / page).read_text(encoding="utf-8")
     # chords.html#maj7 and the like are the page's own business; visits.js, build.js and
     # theme.css are put there by pages.yml (test_serve_layout.py)
-    local = {ref.split("#")[0] for ref in re.findall(r'(?:href|src|data-midi)="(?!https?:|#)([^"{]+)"', html)}
+    # app/ and docs/ are built beside it (pages.yml); the docs are checked below
+    local = {ref.split("#")[0] for ref in re.findall(r'(?:href|src|data-midi)="(?!https?:|#|app/|docs/)([^"{]+)"', html)}
     beside = {"visits.js", "build.js", "theme.css"}
     assert [ref for ref in sorted(local - beside) if not (ROOT / "site" / ref).is_file()] == []
-    docs = set(re.findall(rf'href="{BASE}docs/([^"#]*)', html))
+    docs = set(re.findall(r'href="docs/([^"#]*)', html))
+    assert BASE + "docs/" not in html and BASE + "app/" not in html  # the local site opens its own
     missing = [d for d in sorted(docs) if d and not any(
         (ROOT / "docs" / source).is_file() for source in (f"{d.rstrip('/')}.md", f"{d}index.md"))]
     assert missing == []

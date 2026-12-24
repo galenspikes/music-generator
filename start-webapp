@@ -5,10 +5,11 @@
 # same way (webapp/serve.mjs, which the browser tests use too):
 #   /               the home page and the chord reference (site/)
 #   /app/           the instrument, with the engine running in the page
+#   /docs/          the docs site, built by MkDocs from docs/ (into _site_docs/)
 #   /chordbuilder/  where ChordBuilder was: it leads to the instrument's chord editor
 # Saves stay in this browser, as on the public site. Safe to run repeatedly: each
-# run rebuilds the instrument if its source changed (about 2 seconds) and restarts the
-# server, so you never look at a stale page. Stop it with ./stop-webapp.
+# run rebuilds the instrument and the docs if their source changed (a few seconds) and
+# restarts the server, so you never look at a stale page. Stop it with ./stop-webapp.
 #
 # Firefox rather than Safari on purpose: Safari's HTTPS-Only mode refuses plain
 # http://localhost. Firefox loads it directly.
@@ -52,6 +53,14 @@ needs_build() {
                  -newer "$built" 2>/dev/null | head -1)" ]
 }
 
+# The docs site, built as pages.yml builds it (strictly: a warning fails the nightly too).
+DOCS_BUILT=_site_docs/index.html
+MKDOCS=venv/bin/mkdocs
+docs_need_build() {
+    [ -f "$DOCS_BUILT" ] || return 0
+    [ -n "$(find docs mkdocs.yml -newer "$DOCS_BUILT" 2>/dev/null | head -1)" ]
+}
+
 command -v npm >/dev/null 2>&1 || die "npm not found: install Node.js first."
 command -v python3 >/dev/null 2>&1 || die "python3 not found: the build needs it."
 
@@ -62,6 +71,14 @@ fi
 if needs_build; then
     say "Building the instrument…"
     ( cd "$APP" && npm run -s build ) || die "the build failed: see the output above."
+fi
+
+if [ ! -x "$MKDOCS" ]; then
+    say "Not building the docs: $MKDOCS is missing (venv/bin/pip install -r requirements-docs.txt)."
+elif docs_need_build; then
+    say "Building the docs…"
+    NO_MKDOCS_2_WARNING=1 "$MKDOCS" build --strict -q \
+        || say "The docs didn't build (and the nightly won't either): see the output above."
 fi
 
 # --- (Re)start the server on the latest build -----------------------------
@@ -85,6 +102,7 @@ if wait_until_ready; then
     say ""
     say "Capricorn is running at $URL"
     say "  the home page:  $SITE/"
+    say "  the docs:       $SITE/docs/"
     say "  stop it with:   ./stop-webapp"
     say "  logs:           $LOG"
 else

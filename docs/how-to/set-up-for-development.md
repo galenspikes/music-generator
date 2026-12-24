@@ -19,7 +19,9 @@ venv/bin/pip install -r requirements.txt -r requirements-dev.txt
 
 Audio rendering additionally needs FluidSynth and ffmpeg (`brew install
 fluidsynth ffmpeg` on macOS). They aren't required for generating MIDI or
-running the tests.
+running the tests. The docs site needs MkDocs
+(`venv/bin/pip install -r requirements-docs.txt`); without it `./start-webapp` serves
+everything but the docs.
 
 ## 2. The dev loop
 
@@ -38,8 +40,10 @@ for how to run them. Run them after any frontend change.
 
 ## 3. How a change reaches the public site
 
-Development happens locally. `./start-webapp` builds the instrument and serves it with
-the home page, laid out as the public site is; its footers say **Development build**.
+Development happens locally. `./start-webapp` builds the instrument and these docs and
+serves them with the home page, laid out as the public site is: the home page at
+http://localhost:8753/, the instrument at `/app/`, the docs at `/docs/`. Its footers say
+**Development build**. Run it again after an edit; it rebuilds whatever changed.
 
 The public site is a **nightly build** of `main`. Merging a pull request does not publish
 it. Each night `.github/workflows/pages.yml` checks whether `main` has changed since the

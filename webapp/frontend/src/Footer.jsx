@@ -10,9 +10,9 @@ export default function Footer() {
     <footer className="footer">
       <div className="credit">
         Capricorn — © 2026 <strong>Galen Spikes</strong> · MIT licensed ·{" "}
-        <a href="https://galenspikes.github.io/music-generator/" target="_blank" rel="noreferrer">home</a> ·{" "}
-        <a href="https://galenspikes.github.io/music-generator/chords.html" target="_blank" rel="noreferrer">chords</a> ·{" "}
-        <a href="https://galenspikes.github.io/music-generator/docs/" target="_blank" rel="noreferrer">docs</a> ·{" "}
+        <a href="../" target="_blank" rel="noreferrer">home</a> ·{" "}
+        <a href="../chords.html" target="_blank" rel="noreferrer">chords</a> ·{" "}
+        <a href="../docs/" target="_blank" rel="noreferrer">docs</a> ·{" "}
         <a href="https://github.com/galenspikes/music-generator" target="_blank" rel="noreferrer">github</a> ·{" "}
         <a href={TELL_ME_URL} target="_blank" rel="noreferrer">tell me what you made</a>
       </div>

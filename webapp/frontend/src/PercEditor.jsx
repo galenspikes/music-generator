@@ -5,7 +5,7 @@ import { parsePerc } from "@shared/backend.js";
 import { fitsGrid, patternBeats, readPattern, toggleHit, withLength, writePattern } from "./percPattern.js";
 
 // The engine's percussion grammar, on the docs site.
-const SYNTAX = "https://galenspikes.github.io/music-generator/docs/reference/token-grammar/#2-percussion-tokens-perc-main-perc-interrupters-chord-interrupters";
+const SYNTAX = "../docs/reference/token-grammar/#2-percussion-tokens-perc-main-perc-interrupters-chord-interrupters";
 
 // Rhythms for a chord interrupter (c = the chord, r = a rest). The percussion
 // library has drum grooves only.

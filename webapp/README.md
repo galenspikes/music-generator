@@ -31,9 +31,9 @@ chord or percussion token, turn a knob, and press ▶ to hear the new take.
 ## Run it
 
 There is one way to run it, the way the public site does. From the repo root,
-`./start-webapp` builds the instrument if its source has changed (about 2 seconds) and
-serves the site as GitHub Pages lays it out, on http://localhost:8753: the home page at
-`/`, the instrument at `/app/`. `./stop-webapp` stops
+`./start-webapp` builds the instrument and the docs site if their source has changed (a
+few seconds) and serves the site as GitHub Pages lays it out, on http://localhost:8753: the
+home page at `/`, the instrument at `/app/`, the docs at `/docs/`. `./stop-webapp` stops
 it. After an edit, run `./start-webapp` again and reload the page. It needs Node and
 Python 3.
 

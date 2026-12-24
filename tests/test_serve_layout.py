@@ -1,10 +1,9 @@
 """./start-webapp and the browser tests serve the site the way GitHub Pages lays it out.
 
 Both run webapp/serve.mjs. Its mounts have to match what .github/workflows/pages.yml
-copies where, or what you try locally isn't what gets published. The docs (/docs/,
-built by MkDocs) are the one difference, on purpose: the app's Docs tab reads the same
-pages from inside the engine. Only their pictures are served at /docs/, where the docs
-site publishes them, for the Docs tab."""
+copies and builds where, or what you try locally isn't what gets published. The docs
+site is MkDocs's build: pages.yml builds it into _public/docs, ./start-webapp into
+mkdocs.yml's site_dir, which serve.mjs serves at /docs/."""
 
 import posixpath
 import re
@@ -14,7 +13,7 @@ REPO = Path(__file__).resolve().parent.parent
 
 
 def published() -> dict[str, str]:
-    """URL path -> repository path, from the cp lines that assemble _public/."""
+    """URL path -> repository path, from the lines that assemble _public/."""
     workflow = (REPO / ".github/workflows/pages.yml").read_text(encoding="utf-8")
     layout = {}
     for source, target in re.findall(r"^\s*cp (?:-r )?(\S+) (_public/\S*)$", workflow, re.M):
@@ -25,6 +24,9 @@ def published() -> dict[str, str]:
         else:                                     # one file, copied into the folder
             url = url + Path(source).name
         layout[url] = source
+    assert re.search(r"^\s*mkdocs build --strict -d _public/docs$", workflow, re.M)
+    config = (REPO / "mkdocs.yml").read_text(encoding="utf-8")
+    layout["/docs/"] = re.search(r"^site_dir: (\S+)$", config, re.M)[1]
     return layout
 
 
@@ -42,4 +44,5 @@ def test_the_local_site_is_laid_out_as_pages_publishes_it():
 
 def test_the_layout_is_read_from_both_files():
     # Guards the parsing above: a pattern that stopped matching would compare {} == {}.
-    assert set(published()) == {"/", "/visits.js", "/build.js", "/theme.css", "/fonts/", "/app/"}
+    assert set(published()) == {"/", "/visits.js", "/build.js", "/theme.css", "/fonts/", "/app/",
+                                "/docs/"}

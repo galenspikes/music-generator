@@ -597,14 +597,15 @@ test.describe("web instrument", () => {
     }
   });
 
-  test("the syntax links open the grammar on the docs site", async ({ page }) => {
+  test("the syntax links open the grammar on this site's docs", async ({ page }) => {
     await bootApp(page, "/app/");
     await page.getByRole("button", { name: "+ New" }).click();
-    const grammar = "https://galenspikes.github.io/music-generator/docs/reference/token-grammar/";
-    await expect(field(page, "keys").getByRole("link", { name: /syntax/ }))
-      .toHaveAttribute("href", `${grammar}#1-chord-tokens-keys`);
-    await expect(field(page, "perc main").getByRole("link", { name: /syntax/ }))
-      .toHaveAttribute("href", `${grammar}#2-percussion-tokens-perc-main-perc-interrupters-chord-interrupters`);
+    const grammar = new URL("/docs/reference/token-grammar/", page.url()).href;
+    const lands = (link) => link.evaluate((a) => a.href);
+    expect(await lands(field(page, "keys").getByRole("link", { name: /syntax/ })))
+      .toBe(`${grammar}#1-chord-tokens-keys`);
+    expect(await lands(field(page, "perc main").getByRole("link", { name: /syntax/ })))
+      .toBe(`${grammar}#2-percussion-tokens-perc-main-perc-interrupters-chord-interrupters`);
   });
 
   /** The chord editor's build mode on `chart`: its cards, and a way to choose in a card's popup. */

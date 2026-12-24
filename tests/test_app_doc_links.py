@@ -1,7 +1,9 @@
 """The instrument's links into the docs site land on a page, and a heading,
 that exist.
 
-The docs site is MkDocs; a heading's id is Python-Markdown's slug of its text.
+The instrument is published at /app/ and the docs site at /docs/, so it links them as
+../docs/: the public site's own docs there, the local docs under ./start-webapp. The docs
+site is MkDocs; a heading's id is Python-Markdown's slug of its text.
 """
 import re
 import unicodedata
@@ -9,8 +11,8 @@ from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[1]
 SRC = REPO / "webapp" / "frontend" / "src"
-DOCS_SITE = "https://galenspikes.github.io/music-generator/docs/"
-LINK = re.compile(re.escape(DOCS_SITE) + r"([\w/-]*?)/?(?:#([\w-]+))?\"")
+DOCS_SITE = "../docs/"
+LINK = re.compile(r'"' + re.escape(DOCS_SITE) + r"([\w/-]*?)/?(?:#([\w-]+))?\"")
 
 
 def slug(heading: str) -> str:
@@ -31,7 +33,9 @@ def test_the_syntax_links_go_to_the_docs_site():
     pages = {page for _, page, _ in app_links()}
     assert "reference/token-grammar" in pages
     for path in sorted(SRC.rglob("*.js*")):
-        assert "blob/main/docs/" not in path.read_text(), f"{path.name} links docs on GitHub"
+        text = path.read_text()
+        assert "blob/main/docs/" not in text, f"{path.name} links docs on GitHub"
+        assert "github.io/music-generator" not in text, f"{path.name} links the public site, not its own"
 
 
 def test_every_docs_link_lands_on_a_heading():
