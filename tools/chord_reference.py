@@ -2,8 +2,8 @@
 # https://github.com/galenspikes/music-generator
 """Generate the chord-recipe reference: an interactive explorer and a docs table.
 
-Reads ``library/chord_recipes.py`` (names, offsets, category groupings, per-entry
-glosses), analyses every recipe with :mod:`tools.pcset`, attaches curated notes with
+Reads ``library/chord_recipes.py`` (names, offsets, the families the instrument shows
+too, per-entry glosses), analyses every recipe with :mod:`tools.pcset`, attaches curated notes with
 citations for the iconic sonorities, and writes:
 
   * ``site/chords.html``            — self-contained interactive explorer
@@ -22,7 +22,7 @@ import json
 import re
 from pathlib import Path
 
-from library.chord_recipes import CHORD_RECIPES
+from library.chord_recipes import CHORD_RECIPES, FAMILIES, recipe_catalog
 from tools import pcset
 
 REPO = Path(__file__).resolve().parents[1]
@@ -151,37 +151,6 @@ CURATED: dict[str, str] = {
 }
 
 
-# Presentational grouping (curated names + order). Every recipe must appear in
-# exactly one group; build_catalog() raises otherwise so a new recipe can't be
-# silently dropped. Glosses still come from the source's per-entry comments.
-CATEGORIES: list[tuple[str, list[str]]] = [
-    ("Triads", ["maj", "min", "dim", "aug"]),
-    ("Seventh chords",
-     ["7", "maj7", "min7", "mmaj7", "hdim7", "m7b5", "wdim7", "dim7"]),
-    ("Suspended", ["sus2", "sus4", "sus2add7", "sus4add7"]),
-    ("Added-tone (major)",
-     ["majadd6", "majadd9", "majaddb9", "majadd#9", "majadd11", "majadd#11",
-      "majaddb13", "majadd13", "maj7add9"]),
-    ("Added-tone (minor)", ["minadd6", "minadd9", "minadd11"]),
-    ("Extended", ["9", "maj9", "min9", "11", "13", "min11", "min13"]),
-    ("Altered dominants",
-     ["7b5", "7#5", "7b9", "7#9", "7b11", "7#11", "7b13", "7#13", "7alt"]),
-    ("Split third", ["split3", "maj7split3", "7split3"]),
-    ("Power chords", ["5", "5add8", "5add9"]),
-    ("Augmented sixths & Neapolitan", ["it6", "fr6", "ger6", "n6"]),
-    ("Quartal & modern",
-     ["quartal", "quartal7", "quintal", "so_what", "lydian_stack"]),
-    ("Famous & iconic", ["tristan", "mystic", "whole_tone", "petrushka", "augurs"]),
-    ("Messiaen-inspired",
-     ["messiaen_resonance", "messiaen_resonance_pc", "messiaen_dom"]),
-    ("Clusters & symmetry",
-     ["tone_cluster_3", "tone_cluster_4", "tone_cluster_5", "chromatic_cluster",
-      "diatonic_cluster", "bartok", "octatonic_tet", "wholetone_tet"]),
-    ("Colours & utilities",
-     ["add4", "sus2add6", "maj7#11", "min7#11", "min7add9", "lyd-dom"]),
-]
-
-
 _TENSIONS = ("♭9", "♯9", "♯11", "♭5", "♯5", "♭13")
 
 
@@ -244,19 +213,8 @@ def build_catalog() -> dict:
     category, and the hand-written gloss parsed from chord_recipes.py."""
 
     glosses = parse_glosses()
-    cats = CATEGORIES
-    cat_of = {name: title for title, names in cats for name in names}
-
-    # completeness: every recipe filed exactly once; no phantom names
-    known = set(CHORD_RECIPES)
-    listed = [n for _, names in cats for n in names]
-    missing = known - set(listed)
-    phantom = [n for n in listed if n not in known]
-    dupes = [n for n in listed if listed.count(n) > 1]
-    if missing or phantom or dupes:
-        raise SystemExit(
-            f"category map out of sync — missing={sorted(missing)} "
-            f"phantom={phantom} duplicated={sorted(set(dupes))}")
+    # The instrument's families: recipe_catalog() checks every recipe is in one.
+    cat_of = {r["name"]: r["category"] for r in recipe_catalog()}
 
     # alias groups: recipes with identical offsets
     by_offsets: dict[tuple[int, ...], list[str]] = {}
@@ -286,7 +244,7 @@ def build_catalog() -> dict:
             "description": auto + (" " + curated if curated else ""),
             "aliases": aliases,
         }
-    order = [{"title": t, "names": ns} for t, ns in cats]
+    order = [{"title": t, "names": ns} for t, ns in FAMILIES]
     return {"recipes": recipes, "categories": order,
             "huron_ref": REF_NUM["huron"]}
 

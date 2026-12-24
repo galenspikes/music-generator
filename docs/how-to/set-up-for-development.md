@@ -66,7 +66,8 @@ first.
 
 ## 5. Pages made from the code
 
-- **Chord recipes.** `library/chord_recipes.py` is the one catalogue. `make chords`
+- **Chord recipes.** `library/chord_recipes.py` is the one catalogue, with the families
+  it is shown in (`FAMILIES`). `make chords`
   (`tools/chord_reference.py`) writes the [chord recipe reference](../reference/chord-recipes.md)
   and `site/chords.html` from it; the instrument reads it live. Change the catalogue or
   the tool and run `make chords`; never edit the generated files.
