@@ -3,7 +3,7 @@
 A schema-driven web UI for [Capricorn](https://github.com/galenspikes/music-generator):
 a "digital music box" that exposes every engine parameter as a tactile control
 (knobs, switches, chips, token fields) in a modular-synth-style rack. Edit a
-chord or percussion token, turn a knob, and hear it instantly.
+chord or percussion token, turn a knob, and press ▶ to hear the new take.
 
 - **`backend/`** — the FastAPI app over `musicgen/web/generator_api.py` (the in-process seam).
   It runs in the page, not on a server (see [the engine in the page](#the-engine-in-the-page)).

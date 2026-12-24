@@ -1,7 +1,7 @@
 # How to use the web instrument
 
 *Goal: make music in the browser — no install, no music theory required. Turn a
-knob or edit a chord and it regenerates and plays instantly.*
+knob or edit a chord, press ▶, and hear what you changed.*
 
 Open the hosted instrument: **<https://galenspikes.github.io/music-generator/app/>**
 (the landing page at <https://galenspikes.github.io/music-generator/> links to it too).
@@ -13,9 +13,9 @@ press **▶** on the player and you're off.
 Presets and songs you save are kept in this browser, on this device. To move
 your settings to another device, use **Export** and **Import**.
 
-## The four tabs
+## The five tabs
 
-Across the top: **Listen · Library · Editor · Docs.**
+Across the top: **Listen · Library · Song · Editor · Docs.**
 
 - **Listen** — the player, a piano-roll of what's playing, and quick chord presets.
   This is where you *hear* the current patch.
@@ -23,6 +23,11 @@ Across the top: **Listen · Library · Editor · Docs.**
   Progressions you saved in ChordBuilder, when it was an app of its own, are here too, as
   presets: the instrument copies each one from the same browser once, with its chords, tempo
   and title, and its tags in the description.
+- **Song** — the piece as a song: a title, a tempo, defaults (key, mode, instrument,
+  voicing, chord length) and a list of sections, each with its own chords, melody and
+  groove. **+ Add section** adds one. **▸ Generate & Play** makes a take of the song and
+  plays it; **Save** keeps it in the Library. With no song loaded, it starts a new one: a
+  single section on a starter chart.
 - **Editor** — every control, grouped into modules (Harmony, Voicing, Bass,
   Percussion, …). This is where you *shape* the sound.
 - **Docs** — this documentation, in-app.
@@ -64,13 +69,13 @@ mobile) for a one-line explanation. The ones worth reaching for first:
   set it to *none* to hear the harmony bare.
 - **Dynamics › swing** — nudge off 0 for a swung, human feel.
 
-Change anything and it re-plays automatically — so the fastest way to learn a knob is
-to move it and listen.
+Change anything and a new take is ready in a moment; press **▶** to hear it. The fastest
+way to learn a knob is to move it and listen.
 
 ## Save and export your creation
 
 - **Save** (top of the page) stores the current settings as a named **preset** — it
-  shows up under *Library › My Presets*. Tick **"use as my home preset"** and the app
+  shows up under *Library › Presets*. Tick **"use as my home preset"** and the app
   will boot straight into it next time.
 - **⤓ MIDI** (under the player on the Listen tab) downloads the current piece as a
   standard `.mid` file — drop it into any DAW (Logic, Ableton, GarageBand,
@@ -93,13 +98,11 @@ groove instead, and **⌂ Home** brings every control back home.
 
 ## Troubleshooting
 
-- **It's silent.** Press **▶** on the player first (browsers block audio until you
-  click). Then check: is **Percussion › perc-main** empty *and* the harmony muted?
-  Is **bass-style** set to *none* with no other voice? If you opened a **SoundFont** of
-  your own, does it have the instrument you chose?
+- **It's silent.** Press **▶** on the player: nothing plays until you do, and after a
+  change the new take waits for **▶** too. If you opened a **SoundFont** of your own,
+  does it have the instrument you chose?
 - **An error popped up.** The toast tells you what's wrong (e.g. an unrecognized
-  chord); click **Details** for the raw message. Fix the flagged field and it
-  re-plays.
+  chord); click **Details** for the raw message. Fix the flagged field, then press **▶**.
 - **A control is greyed out.** It can't change what's playing. Some only apply in
   context: *counterpoint-step* only matters when *satb-style* is *counterpoint* or
   *arpeggio*, and *bass-step* is ignored when *bass-style* is *follow*. Hold the pointer
