@@ -130,3 +130,8 @@ def test_the_blank_song_is_a_good_song_on_the_starter_chart():
     assert check_song(song) == (song, [])
     assert [section["keys"] for section in song["sections"]] == [STARTER_CHART]
     assert song is not blank_song()
+
+
+def test_the_blank_song_sets_no_melody():
+    """An empty `melody` isn't the same as none: it silences a melody from the defaults."""
+    assert ["melody" in section for section in blank_song()["sections"]] == [False]

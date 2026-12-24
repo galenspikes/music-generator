@@ -65,7 +65,7 @@ export default function SongEditor({ draft, source, onOpen, onEdit, instruments,
   const addSection = () =>
     onEdit((s) => ({
       ...s,
-      sections: [...(s.sections || []), { name: `Section ${(s.sections || []).length + 1}`, repeat: 1, keys: "", melody: "" }],
+      sections: [...(s.sections || []), { name: `Section ${(s.sections || []).length + 1}`, repeat: 1, keys: "" }],
     }));
   const removeSection = (i) => onEdit((s) => ({ ...s, sections: s.sections.filter((_, j) => j !== i) }));
   const dupSection = (i) =>
@@ -161,8 +161,9 @@ export default function SongEditor({ draft, source, onOpen, onEdit, instruments,
             </label>
             <label className="song-field">
               <span>melody</span>
-              <textarea className="mono" rows={2} value={sec.melody || ""} placeholder="scale degrees, e.g. q1 q2 q3 h5  (blank = no lead)"
-                onChange={(e) => setSection(i, { melody: e.target.value })} />
+              <textarea className="mono" rows={2} value={sec.melody || ""}
+                placeholder={defaults.melody || "scale degrees, e.g. q1 q2 q3 h5  (blank = no melody)"}
+                onChange={(e) => setSection(i, { melody: textOf(e) })} />
             </label>
 
             <details className="song-advanced">

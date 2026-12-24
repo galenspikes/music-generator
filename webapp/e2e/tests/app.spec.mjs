@@ -432,6 +432,53 @@ test.describe("web instrument", () => {
     await expect(ghost).toHaveValue("c");
   });
 
+  test("an empty melody box says what plays: the song's melody, or none", async ({ page }) => {
+    // It once said "(blank = no lead)", but a melody takes the soprano's place and the lead
+    // is another line; and an emptied box was saved as melody: '', which silences a melody
+    // the song's defaults give every section.
+    await bootApp(page, "/app/");
+    const saved = (title) => page.evaluate(async (want) => {
+      const { songs } = await (await fetch("/api/songs")).json();
+      const { name } = songs.find((s) => s.user && s.title === want);
+      return (await (await fetch(`/api/songs/${name}/raw`)).json()).song;
+    }, title);
+    const melody = (i) => page.locator(".song-section").nth(i).locator(".song-field", { hasText: "melody" })
+      .locator("textarea");
+
+    // A new song has no melody, and its boxes say so.
+    await openTab(page, "Song");
+    await expect(melody(0)).toHaveValue("");
+    await expect(melody(0)).toHaveAttribute("placeholder", /blank = no melody/);
+    await expect(melody(0)).not.toHaveAttribute("placeholder", /lead/);
+    await page.getByRole("button", { name: "+ Add section" }).click();
+    await melody(1).fill("q1 q2");
+    await melody(1).fill("");
+    await page.locator(".song-title-input").fill("No Tune");
+    await page.locator(".song-toolbar").getByRole("button", { name: "Save", exact: true }).click();
+    await expect(page.locator(".song-savemsg")).toHaveText("saved as “No Tune”");
+    expect((await saved("No Tune")).sections.map((s) => "melody" in s)).toEqual([false, false]);
+
+    // A song whose defaults have a melody: an empty box plays it, and shows it.
+    const song = `
+      title: Shared Tune
+      defaults: {melody: "q5 h1'"}
+      sections: [{name: A, keys: "C::maj7*4"}, {name: B, keys: "F::maj7*4", melody: "q1 q2"}]`;
+    page.once("dialog", (d) => d.accept());
+    await page.locator(".song-actions input[type=file]").setInputFiles({
+      name: "settings.json", mimeType: "application/json",
+      buffer: Buffer.from(JSON.stringify({ name: "Shared Tune", controls: { song_yaml: song } })),
+    });
+    await expect(page.locator(".song-current")).toHaveText("Shared Tune");
+    await openTab(page, "Song");
+    await expect(melody(0)).toHaveValue("");
+    await expect(melody(0)).toHaveAttribute("placeholder", "q5 h1'");
+    await melody(1).fill("");
+    await expect(melody(1)).toHaveAttribute("placeholder", "q5 h1'");
+    await page.locator(".song-toolbar").getByRole("button", { name: "Save", exact: true }).click();
+    await expect(page.locator(".song-savemsg")).toHaveText("saved as “Shared Tune”");
+    expect((await saved("Shared Tune")).sections.map((s) => "melody" in s)).toEqual([false, false]);
+  });
+
   for (const width of [320, 390]) {
     test(`on a phone ${width} wide nothing slides the page sideways, the drum grid included`, async ({ page }) => {
       await page.setViewportSize({ width, height: 800 });
