@@ -74,7 +74,9 @@ brew install fluidsynth ffmpeg   # macOS
 ```
 
 From here, pick a way in:
-- **[Tutorial 1: your first groove](docs/tutorials/01-first-groove.md)** —
+- **[Leave home](docs/tutorials/instrument-1-leave-home.md)** — a tutorial in the web
+  instrument, nothing to install: make the home page's music yourself, step by step.
+- **[Your first groove, on the command line](docs/tutorials/command-line-1-first-groove.md)** —
   the fastest path from a fresh clone to a playing groove.
 - **The web instrument** — `./start-webapp` runs it locally, as the public site
   does; see [`webapp/README.md`](webapp/README.md).

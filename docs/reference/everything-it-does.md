@@ -2,7 +2,8 @@
 
 *Every part of Capricorn, as the [instrument](https://galenspikes.github.io/music-generator/app/)
 lays it out, with where each is explained. It runs in your browser: nothing to install, and
-nothing you make leaves your device.*
+nothing you make leaves your device. New to it? Start with the tutorial
+[Leave home](../tutorials/instrument-1-leave-home.md).*
 
 ## Listen
 
@@ -124,7 +125,7 @@ The same engine, from a text file or a terminal, with more to reach for.
   [Song format](song-format.md))
 - **The command line** makes MIDI and audio files without a browser, plays them, evens out
   their loudness, and holds chords exactly as written.
-  ([Tutorial: your first groove](../tutorials/01-first-groove.md),
+  ([Your first groove, on the command line](../tutorials/command-line-1-first-groove.md),
   [Render audio](../how-to/render-audio.md), [CLI reference](cli-reference.md))
 - **The notation** under all of it: chords, drums and melodies as short text.
   ([Token grammar](token-grammar.md))

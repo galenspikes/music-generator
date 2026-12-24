@@ -3,7 +3,8 @@
 Both run webapp/serve.mjs. Its mounts have to match what .github/workflows/pages.yml
 copies where, or what you try locally isn't what gets published. The docs (/docs/,
 built by MkDocs) are the one difference, on purpose: the app's Docs tab reads the same
-pages from inside the engine."""
+pages from inside the engine. Only their pictures are served at /docs/, where the docs
+site publishes them, for the Docs tab."""
 
 import posixpath
 import re

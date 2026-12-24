@@ -147,7 +147,7 @@ def test_docs_lists_diataxis_sections():
         assert expected in labels
     assert labels.index("Tutorials") < labels.index("Reference")
     slugs = {d["slug"] for s in sections for d in s["docs"]}
-    assert "tutorials/01-first-groove" in slugs
+    assert "tutorials/command-line-1-first-groove" in slugs
     # chord-recipes is served as the interactive browser, not static markdown.
     assert "reference/chord-recipes" not in slugs
 
@@ -179,10 +179,10 @@ def test_the_docs_tab_and_the_docs_site_show_the_same_pages():
 
 
 def test_docs_fetch_nested_doc():
-    r = client.get("/api/docs/tutorials/01-first-groove")
+    r = client.get("/api/docs/tutorials/command-line-1-first-groove")
     assert r.status_code == 200
     body = r.json()
-    assert body["slug"] == "tutorials/01-first-groove"
+    assert body["slug"] == "tutorials/command-line-1-first-groove"
     assert body["title"]
     assert "# " in body["content"]
 

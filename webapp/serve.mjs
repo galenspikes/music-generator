@@ -3,6 +3,8 @@
 // for ./start-webapp and the browser tests alike:
 //   /              -> site, with webapp/shared's visits.js, theme.css and fonts/
 //   /app/          -> webapp/frontend/dist
+//   /docs/…png     -> the docs' pictures, where the docs site publishes them (the Docs
+//                     tab shows them; the docs site itself is only on GitHub Pages)
 //   /build.json    -> says this is the development build, where the public site's says
 //                     which nightly it is (pages.yml writes that one; webapp/shared/build.js)
 // Usage: node webapp/serve.mjs [port]   (build the app with `npm run build` first)
@@ -24,6 +26,7 @@ const FILES = {
   "/theme.css": path.join(webapp, "shared", "theme.css"),
   "/build.js": path.join(webapp, "shared", "build.js"),
 };
+const DOCS = path.join(webapp, "..", "docs");
 const BUILD = JSON.stringify({ channel: "development" });
 const TYPES = {
   ".html": "text/html; charset=utf-8", ".js": "text/javascript", ".mjs": "text/javascript",
@@ -51,10 +54,12 @@ createServer((req, res) => {
     res.writeHead(301, { location: `${pathname}/` });
     return res.end();
   }
-  const mount = Object.keys(MOUNTS).find((m) => pathname.startsWith(m));
-  let file = FILES[pathname]
-    || path.join(MOUNTS[mount], decodeURIComponent(pathname.slice(mount.length)));
-  if (![MOUNTS[mount], webapp].some((dir) => file.startsWith(dir))) { res.writeHead(403); return res.end(); }
+  // The docs' pictures, where the docs site publishes them (the Docs tab shows them).
+  const docs = pathname.startsWith("/docs/") && pathname.endsWith(".png");
+  const mount = docs ? "/docs/" : Object.keys(MOUNTS).find((m) => pathname.startsWith(m));
+  const root = docs ? DOCS : MOUNTS[mount];
+  let file = FILES[pathname] || path.join(root, decodeURIComponent(pathname.slice(mount.length)));
+  if (![root, webapp].some((dir) => file.startsWith(dir))) { res.writeHead(403); return res.end(); }
   if (existsSync(file) && statSync(file).isDirectory()) file = path.join(file, "index.html");
   if (!existsSync(file)) { res.writeHead(404); return res.end(); }
   res.writeHead(200, { "content-type": TYPES[path.extname(file)] || "application/octet-stream" });

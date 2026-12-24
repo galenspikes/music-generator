@@ -1,4 +1,4 @@
-# Tutorial 1 — Your first groove
+# On the command line 1 — Your first groove
 
 *A guided lesson: from a fresh clone to a looping groove you can hear, in a few
 minutes. Follow every step in order; we favor a guaranteed result over options.*
@@ -63,4 +63,4 @@ project — see [how percussion works](../explanation/how-percussion-works.md).
 - `--perc-main` writes a beat; interrupters + `--perc-fill-rate` add variation.
 - A command makes MIDI; `--wav` also writes the audio, and `--play` plays it.
 
-**Next:** [Tutorial 2 — Your first song](02-your-first-song.md).
+**Next:** [On the command line 2 — Your first song](command-line-2-first-song.md).

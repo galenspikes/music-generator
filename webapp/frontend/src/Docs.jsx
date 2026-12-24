@@ -29,10 +29,14 @@ export default function Docs({ spec, isSong, setField, setTab }) {
       .catch((err) => setContent(`*Couldn't load this page: ${err.message}*`));
   }, [slug]);
 
-  const html = useMemo(
-    () => (slug !== "recipes" ? marked.parse(content) : ""),
-    [content, slug]
-  );
+  // A picture beside a doc (docs/tutorials/pictures/…) isn't in the engine's bundle: it's
+  // published with the docs site, at /docs/ beside /app/.
+  const html = useMemo(() => {
+    if (slug === "recipes") return "";
+    const dir = slug.split("/").slice(0, -1).join("/");
+    return marked.parse(content).replace(/<img src="(?![a-z]+:|\/)([^"]+)"/g,
+      (_, src) => `<img src="../docs/${dir ? `${dir}/` : ""}${src}"`);
+  }, [content, slug]);
 
   const allSlugs = useMemo(
     () => new Set(sections.flatMap((s) => s.docs.map((d) => d.slug))),

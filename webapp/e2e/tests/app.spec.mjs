@@ -86,8 +86,8 @@ test.describe("web instrument", () => {
 
     await tab("Docs").click();
     await expect(page.getByPlaceholder("search recipes…")).toBeVisible();
-    await page.locator(".docs-navitem", { hasText: "Tutorial 1" }).click();
-    await expect(page.locator(".docs-body h1").first()).toContainText(/groove/i);
+    await page.locator(".docs-navitem", { hasText: "In the instrument 1" }).click();
+    await expect(page.locator(".docs-body h1").first()).toContainText(/Leave home/);
 
     await tab("Listen").click();
     await expect(player(page)).toBeVisible();

@@ -1,0 +1,126 @@
+# In the instrument 1 — Leave home
+
+*A guided lesson in the [instrument](https://galenspikes.github.io/music-generator/app/),
+with nothing to install. You make the five pieces of music the
+[home page](https://galenspikes.github.io/music-generator/) plays, one step at a time:
+start at home, walk away with chords, give it drums, interrupt them, and let the voices
+argue. About fifteen minutes. Follow the steps in order.*
+
+Every step changes a few controls and then plays the result. A change makes a new take,
+and **▶** plays it: press **⌘ + Enter** (**Ctrl + Enter** on Windows and Linux) on any
+tab, or **▶** on the **Listen** tab. Press it again to stop. The first time, the sounds
+take a few seconds to load.
+
+## 1. Start at home
+
+Open the [instrument](https://galenspikes.github.io/music-generator/app/). The first visit
+takes a few seconds while the engine and the sounds load, and then it welcomes you. Press
+**▸ Start at home**.
+
+![The welcome, with Start at home and Start with a groove](pictures/leave-home-1-welcome.png)
+
+Now set two things, so that what you hear is exactly what the home page plays. Open the
+**Editor** tab. In the **Engine** group at the top:
+
+- Type **7** into **seed**. The seed decides every choice left to chance, so the same seed
+  and the same settings always play the same take. The home page's music was made with 7.
+- Drag **seconds** to **32**, the length of the home page's longest stop. It moves in
+  steps of 2; click it and use the arrow keys to land exactly.
+
+![The Engine group: seconds at 32, seed 7](pictures/leave-home-2-engine.png)
+
+Play it. One chord, C major 7 on an electric piano, in straight eighths at 120 beats a
+minute, going nowhere. That's home: every setting starts here, and everything else is
+leaving it and coming back. ([Hear it on the home page](https://galenspikes.github.io/music-generator/#home))
+
+## 2. Walk away with chords
+
+In the **Harmony** group, type this into **keys**, then click outside the box (or press
+**Tab**) so it takes:
+
+```text
+C::maj7, A::min9, D::min7, G::13
+```
+
+![The keys field with the four chords](pictures/leave-home-3-chords.png)
+
+Then set **chord len**, back in **Engine**, to **w**: each chord rings for a whole bar.
+
+Play it. Four voices move from each chord to the next by the shortest path that still
+sounds good. Each chord is a root and a recipe: `A::min9` is A with a minor ninth chord
+built on it. **build** shows the same chords as cards you can tap.
+([Hear it](https://galenspikes.github.io/music-generator/#chords))
+
+## 3. Give it legs
+
+In the **Percussion** group, type the groove into **perc main**, then click outside the
+box:
+
+```text
+eb,eg,ec,eg,ebg,eg,ec,eg
+```
+
+Each token is a length and the drums it hits: `eb` is an eighth-note kick (**b**, bass
+drum), `eg` a closed hi-hat, `ec` a snare, and `ebg` kick and hi-hat together. Press
+**grid** to see it as steps you can click. **? letters** lists every drum.
+
+![The groove on the step grid](pictures/leave-home-4-drums.png)
+
+In the **Bass** group, set **bass style** to **octaves**: the bass leaves the chords and
+plays a line of its own.
+
+Play it. ([Hear it](https://galenspikes.github.io/music-generator/#drums))
+
+## 4. Now interrupt it
+
+A groove wants to keep going. An interrupter breaks in for a moment, and then the groove
+comes back.
+
+In **Percussion**, press **+ motif** under **perc interrupters** and type the first fill;
+press **+ motif** again for the second. Click outside each box when you've typed it.
+
+```text
+sc,sc,sc,sc,eb,ec,ebg,eg,qc
+eb,ei,ec,sb,sb,ss,ss,st,su,ec,ei
+```
+
+Then set **perc fill rate** to **0.5**: click the number under the knob, type it, and
+press **Enter**. It's how often a fill takes the groove's place: near 0 the groove is
+locked and hypnotic, and by 0.5 it never settles.
+
+Play it. ([Hear it](https://galenspikes.github.io/music-generator/#interrupt))
+
+## 5. Let the voices argue
+
+Three changes:
+
+- **Bass › bass style**: **walking**.
+- **Voicing › satb style**: **counterpoint**. Each voice gets a line of its own.
+- **Dynamics › swing**: **0.3**, typed under the knob as before. The off-beats lean late.
+
+Play it on the **Listen** tab and watch the voices go their own ways. Some hang on too
+long into the next chord, some arrive early: suspensions and anticipations.
+**counterpoint suspension prob** and **counterpoint anticipation prob** set how likely
+each one is. ([Hear it](https://galenspikes.github.io/music-generator/#voices))
+
+![The player with the take from step 5](pictures/leave-home-5-player.png)
+
+## Coming home
+
+Press **⌂ Home** to bring every control back where it started: one chord, held. Before
+you do, **Save** keeps what you made in the **Library**, under a name you choose.
+
+**⚄ New take** makes another take of the same settings with a new seed, a variation you
+haven't heard yet; **▶** plays it. Try it on step 4 or 5, where chance has the most say.
+
+## What you learned
+
+- Home is one chord, held. Music is what you do to leave it.
+- Chords are written as a root and a recipe, and the voices find their own way between them.
+- A groove is short text, or steps on a grid. Interrupters break it up, and the fill rate
+  says how often.
+- The same seed and settings always play the same take; a new seed is a new variation.
+
+**Next:** [Everything it does](../reference/everything-it-does.md) lists every control, and
+[Use the web instrument](../how-to/use-the-web-instrument.md) is a tour of the tabs. To
+work from a terminal instead, start [on the command line](command-line-1-first-groove.md).

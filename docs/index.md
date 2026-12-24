@@ -8,11 +8,13 @@ music. It plays them in the browser, and renders MIDI and audio from the command
 - **Hear it** → press play on the [home page](https://galenspikes.github.io/music-generator/).
 - **Play it** → [open the instrument](https://galenspikes.github.io/music-generator/app/).
   It runs in your browser, with nothing to install.
+- **Learn it** → [Leave home](tutorials/instrument-1-leave-home.md), a tutorial in the
+  instrument: make the home page's music yourself, step by step.
 - **Find your way around it** → [Use the web instrument](how-to/use-the-web-instrument.md):
   the tabs, the player and what each control does.
 - **See everything it does** → [Everything it does](reference/everything-it-does.md), one
   list, with where each part is explained.
-- **Work from a terminal** → [Tutorial 1: Your first groove](tutorials/01-first-groove.md)
+- **Work from a terminal** → [Your first groove, on the command line](tutorials/command-line-1-first-groove.md)
   sets it up and makes your first take on the command line.
 
 ## How the docs are laid out

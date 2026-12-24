@@ -278,7 +278,7 @@ def delete_preset(name: str) -> dict:
 # The full docs/ tree (Diátaxis: tutorials / how-to / reference / explanation,
 # plus about) surfaced in the in-app
 # Docs tab. Slugs are the doc's path under docs/ without the .md suffix (e.g.
-# "tutorials/01-first-groove"); every request re-resolves the path and checks
+# "tutorials/command-line-1-first-groove"); every request re-resolves the path and checks
 # it stays inside DOCS_DIR, so the slug can't be used to escape the tree.
 # reference/chord-recipes is excluded — the webapp renders it as the
 # interactive recipe browser (/api/recipes) instead of static markdown.

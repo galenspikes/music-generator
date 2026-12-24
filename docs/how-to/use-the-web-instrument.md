@@ -10,6 +10,9 @@ nothing is sent to a server. The first visit takes a few seconds to load the
 engine and the sounds (about 55 MB, then cached). It opens with one chord, held:
 press **▶** on the player and you're off.
 
+New to it? The tutorial [Leave home](../tutorials/instrument-1-leave-home.md) takes you
+through it step by step.
+
 Presets and songs you save are kept in this browser, on this device. To move
 your settings to another device, use **Export** and **Import**.
 
@@ -125,6 +128,7 @@ always reflects the full feature set. The chord and percussion token editors wri
 same tokens documented in the [token grammar](../reference/token-grammar.md).
 
 ## See also
+[Leave home](../tutorials/instrument-1-leave-home.md) ·
 [Write chord progressions](write-chord-progressions.md) ·
 [Build percussion patterns](build-percussion-patterns.md) ·
 [webapp/README.md](https://github.com/galenspikes/music-generator/blob/main/webapp/README.md) ·
