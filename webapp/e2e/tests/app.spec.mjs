@@ -5,6 +5,13 @@ import { bootApp, bootWith, expect, FONT, openFromLibrary, test } from "./fixtur
 
 const status = (page) => page.locator(".statustext");
 const player = (page) => page.locator("song-player").first();
+// No warning or error on screen. A take's warnings come with its notes and a warning
+// lasts 8 s, so look once, after a moment: a retrying assertion would wait for one
+// to fade, and pass.
+const noWarning = async (page) => {
+  await page.waitForTimeout(500);
+  expect(await page.locator(".toast-warning, .toast-error").count()).toBe(0);
+};
 
 /** Notes loaded into the main player (0 until a song is in). */
 const playerNotes = (page) =>
@@ -43,10 +50,7 @@ test.describe("web instrument", () => {
       .toHaveValue("C::maj7, A::min9, D::min7, G::13");
     await expect(status(page)).toHaveText("ready");
     await expect.poll(() => player(page).evaluate((el) => el.notes.some((n) => n.drum))).toBe(true);
-    // The take's warnings come with its notes, and a toast lasts 8 s, so count
-    // once: a retrying assertion would wait for a warning to fade and pass.
-    await page.waitForTimeout(500);
-    expect(await page.locator(".toast-warning").count()).toBe(0);
+    await noWarning(page);
   });
 
   test("a new take regenerates, and the player plays it", async ({ page }) => {
@@ -419,7 +423,7 @@ test.describe("web instrument", () => {
       (el) => [...new Set(el.notes.filter((n) => n.drum).map((n) => n.pitch))].sort()))
       .toEqual([36, 38]); // the song's kick and snare
     expect(await tempo(page)).toBe(120);
-    await expect(page.locator(".toast-warning, .toast-error")).toHaveCount(0);
+    await noWarning(page);
 
     // On the rack: a knob keeps its value, and text goes back to its default.
     page.once("dialog", (d) => d.accept());
@@ -1031,11 +1035,9 @@ test.describe("web instrument", () => {
     await expect(param("bass step")).toHaveAttribute("title", "Does nothing while the bass style is follow.");
     await expect(param("chords order")).toHaveAttribute("title", /^Does nothing when every chord is spelled out/);
     await expect(param("bass style")).not.toHaveClass(/\bidle\b/);
-    // Said by greying out, not by a toast. The take's warnings come with its
-    // notes, and a toast lasts 8 s, so count once.
+    // Said by greying out, not by a toast.
     await expect(status(page)).toHaveText("ready");
-    await page.waitForTimeout(500);
-    expect(await page.locator(".toast-warning").count()).toBe(0);
+    await noWarning(page);
 
     // It can still be changed, and it wakes up once what it needs is there.
     await expect(param("bass step").locator("> fieldset")).toBeEnabled();
