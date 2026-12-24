@@ -75,6 +75,10 @@ first.
   fails while it is out of date.
 - **Percussion letters.** The [letter map](../reference/percussion-letters.md) is written
   by hand from `library/percussion_library.json`. Update it when the drum map changes.
+- **Tutorial pictures.** `make pictures` retakes the pictures in
+  [Leave home](../tutorials/instrument-1-leave-home.md) from the instrument's build
+  (`webapp/e2e/pictures.mjs`), taking the same steps as its browser test. Run it when the
+  instrument changes how it looks.
 - **Design decisions.** A new [ADR](../explanation/decisions/index.md) follows the
   sections of the ones already there, and takes the next number.
 

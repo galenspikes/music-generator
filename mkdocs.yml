@@ -72,8 +72,9 @@ nav:
   - Home: index.md
   - Tutorials:
       - tutorials/index.md
-      - Your first groove: tutorials/01-first-groove.md
-      - Your first song: tutorials/02-your-first-song.md
+      - "In the instrument: Leave home": tutorials/instrument-1-leave-home.md
+      - "On the command line: Your first groove": tutorials/command-line-1-first-groove.md
+      - "On the command line: Your first song": tutorials/command-line-2-first-song.md
   - How-to guides:
       - how-to/index.md
       - Write chord progressions: how-to/write-chord-progressions.md

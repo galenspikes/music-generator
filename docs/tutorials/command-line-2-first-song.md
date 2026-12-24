@@ -1,7 +1,7 @@
-# Tutorial 2 — Your first song
+# On the command line 2 — Your first song
 
 *A guided lesson: turn a single looping groove into a multi-section piece that
-develops. Builds on [Tutorial 1](01-first-groove.md).*
+develops. Builds on [Your first groove](command-line-1-first-groove.md).*
 
 ## Why sections
 

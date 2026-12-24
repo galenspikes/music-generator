@@ -46,3 +46,8 @@ story: ## Render the home page's music to MIDI (site/assets/midi)
 chords: ## Regenerate the chord-recipe reference (site/chords.html + docs table)
 	$(PY) -m tools.chord_reference
 
+
+.PHONY: pictures
+pictures: ## Retake the tutorial's pictures from the instrument's build (docs/tutorials/pictures)
+	cd webapp/frontend && npm run build
+	cd webapp/e2e && node pictures.mjs

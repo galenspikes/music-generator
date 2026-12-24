@@ -95,6 +95,9 @@ To leave your own browser out, open
   sounds like the instrument, and a SoundFont from your computer plays.
 - **`site.spec.mjs`**, the home page and the chord reference: the buttons play one at a
   time, the sounds load at the first press and download once, and the footer names the build.
+- **`tutorial.spec.mjs`**, tutorial 1: each of its steps, taken in the instrument as a
+  reader takes them (`tutorial-1.mjs`), makes the home page's music for that stop, note
+  for note.
 - **`visits.spec.mjs`**, counting visits: only on the public address, and only the page
   and the action.
 
