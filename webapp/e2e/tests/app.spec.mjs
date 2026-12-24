@@ -284,8 +284,11 @@ test.describe("web instrument", () => {
     await expect(status(page)).toContainText("generating");
     await page.mouse.up();
 
-    await expect(player(page)).toBeVisible();
     await expect.poll(() => tempo(page)).toBe(151);
+    // The take reaches the player a moment before the Listen tab opens on it.
+    await expect(page.locator(".tabbar .tab.on")).toContainText("Listen");
+    await expect(player(page)).toBeVisible();
+    await expect.poll(() => page.evaluate(() => window.openedOn)).toBeTruthy();
     expect(await page.evaluate(() => window.openedOn)).toBe(await player(page).evaluate((el) => el.src));
   });
 
@@ -713,6 +716,9 @@ test.describe("web instrument", () => {
 
   test("progressions saved in ChordBuilder come into the library once", async ({ page }) => {
     await bootWith(page, { songs: {}, presets: { mine: { title: "Night Drive", spec: { keys: "E::min7" } } } });
+    // ChordBuilder's list goes in while no instrument is open: one still finishing its boot
+    // would copy it, and show the message, just before it's navigated away.
+    await page.goto("/");
     await page.evaluate(() => localStorage.setItem("chords_library_v1", JSON.stringify([
       { name: "night-drive", title: "Night Drive", tags: ["slow", "dark"], keys: "A::min9, F::maj7",
         modes: ["sustain", "arpeggio"], tempo: 84, saved: "2026-11-02T10:00:00Z" },
