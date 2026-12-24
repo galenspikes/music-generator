@@ -1,4 +1,4 @@
-"""Tests for the lead/hook generator (lead.py, roadmap Thread 2 v1+v2)."""
+"""Tests for the lead/hook generator (lead.py)."""
 
 import random
 

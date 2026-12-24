@@ -55,7 +55,7 @@ markdown_extensions:
   - pymdownx.details
 
 # The home page, live instrument, and repo — same wayfinding set as the other
-# surfaces (see notes/design-notes/ecosystem-navigation-plan.md).
+# surfaces.
 extra:
   social:
     - icon: fontawesome/solid/house

@@ -116,7 +116,6 @@ music-generator/
     pcset.py              #   pitch-class set analysis (Forte numbers, prime forms) for it
     render_story.py       #   renders the home page's music (make story)
   webapp/                 # web instrument (backend, frontend)
-  beta/                   # shelved experiments the app doesn't use (lead-sheet import)
   library/                # chord recipes, percussion
   songs/                  # YAML song files: the demo, "Leaving Home"
   site/                   # the home page and the chord reference (GitHub Pages)

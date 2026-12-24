@@ -20,7 +20,7 @@ __all__ = ["MidiOut"]
 # Stereo placement per SATB voice, as a fraction of the pan_spread (−1 = hard
 # left, +1 = hard right). Soprano/bass are pushed widest, alto/tenor sit inside;
 # scaled by ``pan_spread`` (0 keeps everyone centred). See the ``pan_spread``
-# setting and notes/design-notes/roadmap-phase2.md (Thread 4a).
+# setting.
 VOICE_PAN_POS = {"soprano": 1.0, "alto": 0.4, "tenor": -0.4, "bass": -1.0}
 
 # How hard each drum is struck before dynamics and velocity mode, by GM note

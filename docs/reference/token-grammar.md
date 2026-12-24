@@ -148,4 +148,3 @@ The key/mode is **inferred from the chords** (override with the section's `key` 
 (`melody_relative: key`, the default) or anchored to the current chord's root
 (`melody_relative: chord`, so a motif fits each chord); see the
 [song format](song-format.md). There are no melody flags on the command line.
-See docs/design-notes/melody-primitive-plan.md.

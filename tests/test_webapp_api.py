@@ -161,7 +161,7 @@ def _nav_pages(entry):
 
 def test_the_docs_tab_and_the_docs_site_show_the_same_pages():
     """Every page under docs/ is on the docs site and in the Docs tab, and nothing else is:
-    plans and working notes live in notes/, which neither reads."""
+    plans and working notes aren't in the repository."""
     import subprocess
 
     import yaml
