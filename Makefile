@@ -52,6 +52,6 @@ controls: ## Rewrite the instrument's controls page from the engine's settings (
 
 
 .PHONY: pictures
-pictures: ## Retake the tutorial's pictures from the instrument's build (docs/tutorials/pictures)
+pictures: ## Retake the docs' pictures from the instrument's build (tutorial 1 and the how-to guides)
 	cd webapp/frontend && npm run build
 	cd webapp/e2e && node pictures.mjs

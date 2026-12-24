@@ -1,13 +1,16 @@
 // Music Generator — Copyright (c) 2026 Galen Spikes. MIT License.
-// Retakes the pictures in tutorial 1 from the instrument's build: `make pictures`, after
-// `npm run build` in ../frontend. They go in docs/tutorials/pictures/.
+// Retakes the docs' pictures from the instrument's build: `make pictures`, after
+// `npm run build` in ../frontend. Tutorial 1's go in docs/tutorials/pictures/, the how-to
+// guides' in docs/how-to/pictures/.
 import { spawn } from "node:child_process";
 import { mkdir } from "node:fs/promises";
 import { chromium } from "@playwright/test";
+import { CHORD_CARDS, DRUM_GRID } from "./guides.mjs";
 import { param, STEPS } from "./tutorial-1.mjs";
 
 const PORT = 4174;
 const OUT = new URL("../../docs/tutorials/pictures/", import.meta.url).pathname;
+const GUIDES = new URL("../../docs/how-to/pictures/", import.meta.url).pathname;
 const server = spawn("node", [new URL("../serve.mjs", import.meta.url).pathname, String(PORT)],
                      { stdio: "ignore" });
 const panel = (page, name) => page.locator(".panel", { has: page.locator(".panel-name", { hasText: name }) });
@@ -22,6 +25,7 @@ async function step(page, s) {
 
 try {
   await mkdir(OUT, { recursive: true });
+  await mkdir(GUIDES, { recursive: true });
   const browser = await chromium.launch();
   const page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
   for (let i = 0; i < 40; i++) {
@@ -43,6 +47,16 @@ try {
   await step(page, voices);
   await page.locator(".tabbar .tab", { hasText: "Listen" }).click();
   await shot(page.locator(".deck"), "5-player");
+
+  // The guides' recipes, each from home.
+  for (const [recipe, name] of [[CHORD_CARDS, "chord-cards"], [DRUM_GRID, "drum-grid"]]) {
+    const fresh = await browser.newPage({ viewport: { width: 1280, height: 900 } }); // a first visit
+    await fresh.goto(`http://127.0.0.1:${PORT}/app/`);
+    await fresh.getByRole("button", { name: /Start at home/ }).click({ timeout: 150_000 });
+    await recipe.do(fresh);
+    await fresh.waitForTimeout(500); // the strip of what plays comes from the engine
+    await param(fresh, recipe.field).screenshot({ path: `${GUIDES}${name}.png` });
+  }
   await browser.close();
 } finally {
   server.kill();
