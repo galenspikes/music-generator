@@ -26,12 +26,9 @@ which is where they belong.
 
 ## Rationale
 
-Partly dated, first-person (2026-07-08 review session, paraphrased — not a
-verbatim quote): the author identifies the DSL's design influences as Unix and
-regex conventions, pitch-class set theory, and a bias toward pop music forms —
-set theory as a stated influence, pop forms as the stated surface bias. The
-composability argument below is **reconstructed** from the design's structure,
-and says so.
+The notation's influences are Unix and regex conventions, pitch-class set
+theory, and a bias toward pop music forms: set theory underneath, pop forms on the
+surface. The composability argument below follows from the design's structure.
 
 Because a chord is a set, the grammar's orthogonal slots compose without
 special cases: a recipe is offsets reduced to a set, inversion is "Nth

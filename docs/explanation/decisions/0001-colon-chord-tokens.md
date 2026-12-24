@@ -38,7 +38,7 @@ Alternatives considered and rejected:
   and explicitly set aside as "going too far into the weeds"; it solved variety,
   not *control*.
 
-## Prior art (be honest about this)
+## Prior art
 
 This syntax is **nearly identical to Harte notation** — the de facto academic
 standard for text chord annotation (Harte et al., *Symbolic Representation of

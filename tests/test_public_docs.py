@@ -1,0 +1,26 @@
+# Music Generator — Copyright (c) 2026 Galen Spikes. MIT License.
+"""What the public reads is written for them: no notes about how a page was researched.
+
+The docs once carried a forensic record of the project's origins (a private record, "AI
+fingerprints", paraphrased sessions) and instructions to whoever wrote next. Plans and
+working notes live in notes/, which the docs site doesn't read."""
+
+import re
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+# "Stasis and function" is the author's essay, waiting for their rewrite (.claude/queue.md):
+# take it out of this list when that's done.
+WAITING = {"stasis-and-function.md"}
+PAGES = [ROOT / "README.md", ROOT / "webapp/README.md",
+         *(p for p in sorted((ROOT / "docs").rglob("*.md"))
+           if "sources" not in p.parts and p.name not in WAITING)]
+WORKING_NOTES = re.compile(
+    r"privately outside|AI-assistance|fingerprints|spatelier|paraphrased|Honesty rule"
+    r"|\(be honest|Provenance note|what to use externally", re.I)
+
+
+def test_public_pages_hold_no_working_notes():
+    found = [f"{page.relative_to(ROOT)}: {hit.group(0)}" for page in PAGES
+             for hit in WORKING_NOTES.finditer(" ".join(page.read_text(encoding="utf-8").split()))]
+    assert found == []
