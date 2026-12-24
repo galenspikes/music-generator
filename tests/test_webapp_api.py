@@ -152,6 +152,32 @@ def test_docs_lists_diataxis_sections():
     assert "reference/chord-recipes" not in slugs
 
 
+def _nav_pages(entry):
+    if isinstance(entry, str):
+        yield entry
+    for child in entry.values() if isinstance(entry, dict) else entry if isinstance(entry, list) else ():
+        yield from _nav_pages(child)
+
+
+def test_the_docs_tab_and_the_docs_site_show_the_same_pages():
+    """Every page under docs/ is on the docs site and in the Docs tab, and nothing else is:
+    plans and working notes live in notes/, which neither reads."""
+    import subprocess
+
+    import yaml
+
+    repo = BACKEND.parents[1]
+    nav = yaml.safe_load((repo / "mkdocs.yml").read_text(encoding="utf-8"))["nav"]
+    on_site = {page.removesuffix(".md") for page in _nav_pages(nav)}
+    tracked = subprocess.run(["git", "ls-files", "docs/*.md"], cwd=repo, check=True,
+                             capture_output=True, text=True).stdout.split()
+    assert on_site == {path.removeprefix("docs/").removesuffix(".md") for path in tracked}
+    sections = {page.split("/")[0] for page in on_site if "/" in page}
+    assert sections == {"tutorials", "how-to", "reference", "explanation", "about"}
+    in_tab = {d["slug"] for s in client.get("/api/docs").json()["sections"] for d in s["docs"]}
+    assert on_site - {"reference/chord-recipes"} <= in_tab  # that one is the recipe browser
+
+
 def test_docs_fetch_nested_doc():
     r = client.get("/api/docs/tutorials/01-first-groove")
     assert r.status_code == 200

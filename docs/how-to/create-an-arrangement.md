@@ -352,5 +352,5 @@ sections but **change the texture** — instrument, `satb` style, `bass` style, 
 especially `perc.fill_rate` — so the piece develops rather than just loops.
 
 ## See also
-[arrangement design note](../design-notes/arrangement-plan.md) ·
-[Tutorial 2: your first song](../tutorials/02-your-first-song.md)
+[Tutorial 2: your first song](../tutorials/02-your-first-song.md) ·
+[Song format](../reference/song-format.md)

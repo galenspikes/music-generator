@@ -1,6 +1,6 @@
 # How we work
 
-- **Queue.** `.claude/queue.md` is the work queue. `docs/design-notes/roadmap-phase2.md` is
+- **Queue.** `.claude/queue.md` is the work queue. `notes/design-notes/roadmap-phase2.md` is
   a list of ideas, not the queue: don't propose features from it. The user prefers
   making what exists work, and keeping the code clean and easy to extend, over new features.
 - **One item, one small PR**, on its own branch from an up-to-date `main`.

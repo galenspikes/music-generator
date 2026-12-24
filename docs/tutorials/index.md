@@ -10,5 +10,3 @@ to success over completeness.*
    looping ostinato in a few minutes.
 2. **[Your first song](02-your-first-song.md)** — build a multi-section arrangement
    from a YAML file.
-3. **[From idea to EP](03-from-idea-to-ep.md)** — the real end-to-end workflow:
-   sketch → song file → arrange → render → release.

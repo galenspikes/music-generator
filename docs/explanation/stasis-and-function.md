@@ -22,8 +22,8 @@ That is not a boring default to be replaced as soon as possible. It is the
 It is deliberately the most consonant, most centered, most going-nowhere sound the
 engine can make. Everything else is measured against it.
 
-In engineering terms this ground state is exactly the [`vamp`
-primitive](../design-notes/literal-mode-workflow-audit.md) — the *identity element*
+In engineering terms this ground state is exactly the `vamp`
+primitive — the *identity element*
 the engine is missing: hold one literal chord, static voicing, straight
 subdivisions, one instrument, no generation. The fact that the app could not, until
 recently, even *produce* its own ground state is the clue that the philosophy was
@@ -68,7 +68,7 @@ why that gap exists. **Development is a *shaped* trajectory of departure and ret
 — pull further over here, resolve decisively over there. Random interruption pulls
 the band by a random amount at random times; it deviates but does not *narrate*.
 Closing that gap (a deviation budget that rises and falls with intent) is the
-project's central open problem — see [roadmap](../design-notes/roadmap-phase2.md).
+project's central open problem.
 
 ---
 
@@ -180,6 +180,4 @@ deviation*.
 
 [Music-theory companion](music-theory-companion.md) (full bibliography) ·
 [ADR-0006: Interrupters](decisions/0006-interrupters.md) ·
-[How harmony works](how-harmony-works.md) ·
-[Literal-mode / vamp audit](../design-notes/literal-mode-workflow-audit.md) ·
-[Roadmap](../design-notes/roadmap-phase2.md)
+[How harmony works](how-harmony-works.md)

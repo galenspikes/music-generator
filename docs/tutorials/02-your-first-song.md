@@ -63,4 +63,5 @@ Notice the four sections share chords but differ in **instrument, `satb` style, 
 settling outro — is the arrangement doing the developmental work that a single loop
 can't. Keep harmony familiar; vary the texture.
 
-**Next:** [Tutorial 3 — From idea to EP](03-from-idea-to-ep.md).
+**Next:** shape your own sections with [Create an arrangement](../how-to/create-an-arrangement.md),
+and make finished audio with [Render audio](../how-to/render-audio.md).

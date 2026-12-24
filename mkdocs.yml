@@ -55,7 +55,7 @@ markdown_extensions:
   - pymdownx.details
 
 # The home page, live instrument, and repo — same wayfinding set as the other
-# surfaces (see docs/design-notes/ecosystem-navigation-plan.md).
+# surfaces (see notes/design-notes/ecosystem-navigation-plan.md).
 extra:
   social:
     - icon: fontawesome/solid/house
@@ -74,7 +74,6 @@ nav:
       - tutorials/index.md
       - Your first groove: tutorials/01-first-groove.md
       - Your first song: tutorials/02-your-first-song.md
-      - From idea to EP: tutorials/03-from-idea-to-ep.md
   - How-to guides:
       - how-to/index.md
       - Write chord progressions: how-to/write-chord-progressions.md
@@ -114,33 +113,4 @@ nav:
           - ADR-0007 · No progression generation: explanation/decisions/0007-no-progression-generation.md
           - ADR-0008 · Sets as substrate, names as surface: explanation/decisions/0008-sets-as-substrate-names-as-surface.md
           - ADR template: explanation/decisions/0000-template.md
-  - Token grammar (deep dive):
-      - token-grammar/index.md
-      - Formalization: token-grammar/formalization.md
-      - Living musical ideas: token-grammar/living-musical-ideas.md
-      - Barber fugue study: token-grammar/barber-fugue-study.md
-  - Design notes:
-      - design-notes/index.md
-      - Foundations survey: design-notes/foundations-survey.md
-      - "Rebuild B: one way to run": design-notes/one-way-to-run-plan.md
-      - "Rebuild C: ChordBuilder in the instrument": design-notes/chordbuilder-in-the-instrument-plan.md
-      - "Rebuild D: the instrument's June parts": design-notes/instrument-june-parts-plan.md
-      - "Rebuild E: one look": design-notes/one-look-plan.md
-      - Roadmap (Phase 2): design-notes/roadmap-phase2.md
-      - Arrangement plan: design-notes/arrangement-plan.md
-      - Melody primitive plan: design-notes/melody-primitive-plan.md
-      - Refactor & hardening plan: design-notes/refactor-plan.md
-      - Code review action items (2026-07): design-notes/code-review-2026-07.md
-      - Webapp UI design: design-notes/webapp-ui-design.md
-      - Ecosystem & navigation plan: design-notes/ecosystem-navigation-plan.md
-      - Gap analysis: design-notes/gap-analysis.md
-      - Controllability audit: design-notes/controllability-audit.md
-      - Literal-mode workflow audit: design-notes/literal-mode-workflow-audit.md
-      - Large-efforts trade-offs: design-notes/large-efforts-tradeoffs.md
-      - UI homework: design-notes/ui-homework.md
-      - UI homework 2: design-notes/ui-homework-2.md
-      - UI/UX roadmap: design-notes/ui-ux-roadmap.md
-      - UX improvement gap analysis: design-notes/ux-improvement-gap-analysis.md
-      - Web UI & percussion editor recommendations: design-notes/webui-perc-editor-recommendations.md
-      - Percussion grammar extensions: design-notes/perc-grammar-extension-plan.md
   - About: about/index.md

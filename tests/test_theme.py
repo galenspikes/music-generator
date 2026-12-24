@@ -1,5 +1,5 @@
 """One palette: webapp/shared/theme.css defines every color and the fonts, and every
-page reads it (docs/design-notes/one-look-plan.md)."""
+page reads it (notes/design-notes/one-look-plan.md)."""
 import re
 from pathlib import Path
 

@@ -276,7 +276,7 @@ def delete_preset(name: str) -> dict:
 
 
 # The full docs/ tree (Diátaxis: tutorials / how-to / reference / explanation,
-# plus design-notes, token-grammar deep-dives, about) surfaced in the in-app
+# plus about) surfaced in the in-app
 # Docs tab. Slugs are the doc's path under docs/ without the .md suffix (e.g.
 # "tutorials/01-first-groove"); every request re-resolves the path and checks
 # it stays inside DOCS_DIR, so the slug can't be used to escape the tree.
@@ -293,8 +293,6 @@ _DOC_SECTIONS = [
     ("how-to", "How-to guides"),
     ("reference", "Reference"),
     ("explanation", "Explanation"),
-    ("token-grammar", "Token grammar"),
-    ("design-notes", "Design notes"),
     ("about", "About"),
 ]
 
