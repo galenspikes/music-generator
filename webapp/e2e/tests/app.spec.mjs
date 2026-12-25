@@ -495,6 +495,47 @@ test.describe("web instrument", () => {
     expect((await saved(page, "Shared Tune")).sections.map((s) => "melody" in s)).toEqual([false, false]);
   });
 
+  test("a section's fill patterns are written as on the rack, and its fill rate says when it has none", async ({ page }) => {
+    // A fill rate with no fill patterns plays the main pattern unchanged: the Song tab
+    // greys it out, and the engine warns.
+    await bootApp(page, "/app/");
+    await openSong(page, "Fills", `
+      title: Fills
+      defaults: {perc: {main: "eb,eg,ec,eg"}}
+      sections:
+        - {name: A, keys: "C::maj7*2", perc: {fill_rate: 0.5}}
+        - {name: B, keys: "F::maj7*2", perc: {fill_rate: 0.5, interrupters: ["ss,ss,ss,ss,qb,qb"]}}`);
+    await openTab(page, "Song");
+    const section = (i) => page.locator(".song-section").nth(i);
+    const fillRate = (i) => section(i).locator(".song-field", { hasText: "fill rate" });
+    const patterns = (i) => section(i).locator(".song-field", { hasText: "fill patterns" }).locator(".perc-text");
+    for (const i of [0, 1]) await section(i).locator("summary").click();
+
+    await expect(fillRate(0)).toHaveClass(/\bidle\b/);
+    await expect(fillRate(0)).toHaveAttribute("title", "Does nothing without fill patterns to play.");
+    await expect(fillRate(1)).not.toHaveClass(/\bidle\b/);
+    await expect(patterns(1)).toHaveValue("ss,ss,ss,ss,qb,qb");
+    await page.getByRole("button", { name: /Generate & Play/ }).click();
+    await expect(page.locator(".toast-warning")).toContainText(
+      "perc.fill_rate does nothing without fill patterns to play (perc.interrupters), in section A.");
+
+    // Give A a fill pattern, on the same drum editor as the rack's.
+    await section(0).getByRole("button", { name: "+ motif" }).click();
+    await patterns(0).fill("sc,sc,sc,sc,qb,qb");
+    await patterns(0).blur();
+    await expect(fillRate(0)).not.toHaveClass(/\bidle\b/);
+    await page.locator(".song-toolbar").getByRole("button", { name: "Save", exact: true }).click();
+    await expect(page.locator(".song-savemsg")).toHaveText("saved as “Fills”");
+    expect((await saved(page, "Fills")).sections.map((s) => s.perc.interrupters))
+      .toEqual([["sc,sc,sc,sc,qb,qb"], ["ss,ss,ss,ss,qb,qb"]]);
+
+    // Take it away, and the fill rate says so again; the song keeps no empty list.
+    await section(0).locator(".perc-row .cx").click();
+    await expect(fillRate(0)).toHaveClass(/\bidle\b/);
+    await page.locator(".song-toolbar").getByRole("button", { name: "Save", exact: true }).click();
+    await expect.poll(async () => "interrupters" in (await saved(page, "Fills")).sections[0].perc).toBe(false);
+  });
+
   test("a feel on the rack sets swing, ghost notes, pocket and the bass lock, and stays lit until one is turned", async ({ page }) => {
     await bootApp(page, "/app/");
     await page.getByRole("button", { name: "+ New" }).click();

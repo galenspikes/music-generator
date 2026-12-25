@@ -45,10 +45,13 @@ own (empty: the song's). **↑ ↓** move it, **⧉** copies it just below, and 
   top voice for that section, and repeats to fill it. Left empty, the section has no melody,
   unless the song file gives every section one: then the box shows it in grey. The
   [melody grammar](../reference/token-grammar.md) has accidentals, octaves and rests.
-- **groove** opens the section's drums: **perc pattern**, written as in
-  **Percussion › perc main** ([Build percussion patterns](build-percussion-patterns.md)),
-  **fill rate**, from 0 to 1, and a **feel** of its own. Left empty, the section has the
-  song's feel, which the box shows in grey.
+- **groove** opens the section's drums: a **feel** of its own (left empty, the song's,
+  which the box shows in grey); the **perc pattern**, written as in
+  **Percussion › perc main** ([Build percussion patterns](build-percussion-patterns.md));
+  **fill patterns**, edited as in **Percussion › perc interrupters**, with **+ motif**; and
+  the **fill rate**,
+  from 0 to 1, how often one of them plays in the main pattern's place. Without fill
+  patterns the fill rate has nothing to play, and it's greyed out.
 
 ### Hear it and keep it
 

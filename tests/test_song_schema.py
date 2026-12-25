@@ -113,7 +113,7 @@ class TestOutOfRange:
         (section(bass={"step": 0}), "Section 'A': bass.step: 0 is below the minimum, using 0.0625."),
         (section(counterpoint={"step": 0}),
          "Section 'A': counterpoint.step: 0 is below the minimum, using 0.1."),
-        (section(perc={"fill_rate": 15}),
+        (section(perc={"fill_rate": 15, "interrupters": ["qs,qs"]}),
          "Section 'A': perc.fill_rate: 15 is above the maximum, using 1."),
         (section(perc={"pocket": {"c": -0.1}}),
          "Section 'A': perc.pocket.c: -0.1 is below the minimum, using 0."),

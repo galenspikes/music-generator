@@ -39,7 +39,8 @@ A piece in sections, played in order. ([Create an arrangement](../how-to/create-
 - A title, a tempo, and defaults for every section: key, mode, instrument, voicing, chord
   length and feel (`tight`, `laidback`, `swing` or `funk`).
 - Each section has its own chords, a melody in scale degrees, and a groove (a drum pattern,
-  how often fills break in, and a feel). It can repeat, and change the tempo.
+  fill patterns and how often they break in, and a feel). It can repeat, and change the
+  tempo.
 - Move, copy and delete sections; **+ Add section** adds one.
 - **▸ Generate & Play** makes a take of the whole song; **Save** keeps it in the Library.
 

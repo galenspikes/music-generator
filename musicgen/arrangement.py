@@ -35,7 +35,7 @@ from musicgen.instruments import resolve_instrument
 from musicgen.lanes import Drums, Lead, Melody, Section, VoiceLeading, build_section
 from musicgen.midiout import MidiOut
 from musicgen.notes import DUR_MAP, VOICE_ORDER, ChordDef
-from musicgen.percussion.drum_map import drum_note, get_drum_map
+from musicgen.percussion.drum_map import drum_note, get_drum_map, load_drum_map_from
 from musicgen.percussion.timeline import plan_percussion
 from musicgen.percussion.tokens import PercHit, parse_chord_interrupters, parse_pocket_spec
 from musicgen.settings import SETTINGS, clamp
@@ -287,6 +287,7 @@ def build_spec(raw: dict,
             merged |= {"perc": {}, "transition": None}
         sections.append(merged)
 
+    warnings += _fills_with_nothing_to_play(sections, library)
     target_seconds = (raw.get("length") or {}).get("seconds")
     if target_seconds:
         sections = _extend_to_length(sections, float(target_seconds))
@@ -303,6 +304,29 @@ def build_spec(raw: dict,
         warnings=warnings,
         perc_library=library,
     )
+
+
+def _fills_with_nothing_to_play(sections: list[dict], library: str | None) -> list[str]:
+    """A warning for each thing sections ask of their fill patterns while they have
+    none: a fill rate, or a transition's fill. Either plays the main pattern unchanged."""
+    asked: dict[str, list[str]] = {"perc.fill_rate": [], "transition.fill": []}
+    drum_map = None
+    for sec in sections:
+        perc = sec.get("perc") or {}
+        wants = {"perc.fill_rate": float(perc.get("fill_rate") or 0.0) > 0.0,
+                 "transition.fill": bool((sec.get("transition") or {}).get("fill"))}
+        if not any(wants.values()):
+            continue
+        drum_map = drum_map or load_drum_map_from(library)
+        plan = plan_percussion(perc, drum_map, library)
+        if plan.interrupters or any(stage.fills for stage in plan.stages or ()):
+            continue
+        for setting, wanted in wants.items():
+            if wanted and sec["name"] not in asked[setting]:
+                asked[setting].append(sec["name"])
+    return [f"{setting} does nothing without fill patterns to play (perc.interrupters), in "
+            f"section{'s' if len(names) > 1 else ''} {', '.join(names)}."
+            for setting, names in asked.items() if names]
 
 
 def parse_song(text: str, name: str = "The song") -> object:

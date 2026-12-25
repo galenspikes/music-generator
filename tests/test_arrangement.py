@@ -182,6 +182,31 @@ def test_parse_transition_fill_units():
     assert A._parse_transition_fill(1.5) == 6.0
 
 
+def test_a_fill_with_no_fill_patterns_says_it_does_nothing():
+    # Without fill patterns, a fill rate or a transition's fill plays the main pattern
+    # again: the same notes. It says so, once for each setting, naming the sections.
+    def song(perc, **section):
+        return {"title": "t", "tempo": 120,
+                "defaults": {"chord_length": "q", "perc": {"main": "qk,qh,qs,qh", **perc}},
+                "sections": [{"name": "a", "bars": 2, "keys": "C::maj", **section},
+                             {"name": "b", "bars": 2, "keys": "G::maj"}]}
+
+    def notes(raw):
+        events, _ = A.build_events(A.build_spec(raw), rng=random.Random(1))
+        return [(e.when, [h.note for h in e.hits]) for e in events if isinstance(e, DrumHits)]
+
+    asked = song({"fill_rate": 0.8}, transition={"fill": 1})
+    assert notes(asked) == notes(song({}))
+    assert A.build_spec(asked).warnings == [
+        "perc.fill_rate does nothing without fill patterns to play (perc.interrupters), "
+        "in sections a, b.",
+        "transition.fill does nothing without fill patterns to play (perc.interrupters), "
+        "in section a."]
+    with_fills = song({"fill_rate": 0.8, "interrupters": ["ss,ss,ss,ss,qk,qk"]}, transition={"fill": 1})
+    assert A.build_spec(with_fills).warnings == []
+    assert notes(with_fills) != notes(song({}))
+
+
 def test_transition_crash_added_at_next_section_downbeat():
     raw = {
         "title": "t", "tempo": 120,

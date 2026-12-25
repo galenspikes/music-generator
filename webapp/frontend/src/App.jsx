@@ -182,8 +182,7 @@ export default function App() {
           source={spec.song_yaml || spec.song}
           onOpen={patch.openDraft}
           onEdit={patch.editDraft}
-          instruments={vocab.instruments}
-          feels={Object.keys(vocab.feels)}
+          vocab={vocab}
           params={params}
           onPlay={playSong}
           onSave={patch.saveDraft}

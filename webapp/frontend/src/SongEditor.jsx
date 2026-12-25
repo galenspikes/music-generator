@@ -1,6 +1,7 @@
 // Music Generator — Copyright (c) 2026 Galen Spikes. MIT License.
 // https://github.com/galenspikes/music-generator
 import React, { useEffect, useMemo, useState } from "react";
+import { PercList } from "./PercEditor.jsx";
 
 // The Song editor edits the multi-section *arrangement* — the part of a song
 // that lives in the YAML (defaults + a list of sections, each with its own
@@ -17,15 +18,29 @@ const numberOf = (e) => (e.target.value === "" ? undefined : Number(e.target.val
 
 const MODES = ["major", "minor", "dorian", "phrygian", "lydian", "mixolydian", "locrian"];
 
-export default function SongEditor({ draft, source, onOpen, onEdit, instruments, feels, params, onPlay, onSave }) {
+// Whether a section's drums have fill patterns to play, its own laid over the song's
+// as the engine does (arrangement._lay_over): fill patterns, or a library groove or
+// stages, which bring their own. Without them a fill rate plays the main pattern
+// unchanged, and the engine warns.
+const hasFills = (songPerc = {}, perc = {}) => {
+  const replaced = perc.main != null ? ["main_key", "stages"] : perc.main_key ? ["stages"] : [];
+  const merged = { ...songPerc, ...perc };
+  for (const key of replaced) if (!(key in perc)) delete merged[key];
+  return ["interrupters", "interrupter_keys", "stages"].some((k) => merged[k]?.length > 0)
+    || Boolean(merged.main_key);
+};
+const NO_FILLS = "Does nothing without fill patterns to play.";
+
+export default function SongEditor({ draft, source, onOpen, onEdit, vocab, params, onPlay, onSave }) {
   const [openError, setOpenError] = useState("");
   const [saveMsg, setSaveMsg] = useState("");
   const song = draft?.song;
 
   const instrOptions = useMemo(
-    () => (instruments || []).map((x) => (typeof x === "string" ? x : x.value || x.name || x.id)).filter(Boolean),
-    [instruments]
+    () => (vocab.instruments || []).map((x) => (typeof x === "string" ? x : x.value || x.name || x.id)).filter(Boolean),
+    [vocab.instruments]
   );
+  const feels = Object.keys(vocab.feels);
 
   // The engine's own choices and default for a parameter, from the schema.
   const paramOf = (name) => params.find((p) => p.name === name) || {};
@@ -130,65 +145,73 @@ export default function SongEditor({ draft, source, onOpen, onEdit, instruments,
       </div>
 
       <div className="song-sections">
-        {sections.map((sec, i) => (
-          <div className="song-section" key={i}>
-            <div className="song-section-head">
-              <input
-                className="song-section-name"
-                value={sec.name || ""}
-                placeholder={`Section ${i + 1}`}
-                onChange={(e) => setSection(i, { name: e.target.value })}
-              />
-              <label className="song-inline-num">×
-                <input type="number" min="1" max="64" value={sec.repeat ?? ""} placeholder="1"
-                  onChange={(e) => setSection(i, { repeat: numberOf(e) })} />
-              </label>
-              <label className="song-inline-num" title="tempo override (blank = song tempo)">♩
-                <input type="number" min="20" max="300" value={sec.tempo ?? ""} placeholder="—"
-                  onChange={(e) => setSection(i, { tempo: numberOf(e) })} />
-              </label>
-              <div className="song-section-ctrls">
-                <button title="move up" onClick={() => moveSection(i, -1)} disabled={i === 0}>↑</button>
-                <button title="move down" onClick={() => moveSection(i, 1)} disabled={i === sections.length - 1}>↓</button>
-                <button title="duplicate" onClick={() => dupSection(i)}>⧉</button>
-                <button title="delete" className="danger" onClick={() => removeSection(i)} disabled={sections.length === 1}>✕</button>
+        {sections.map((sec, i) => {
+          const filled = hasFills(defaults.perc, sec.perc);
+          return (
+            <div className="song-section" key={i}>
+              <div className="song-section-head">
+                <input
+                  className="song-section-name"
+                  value={sec.name || ""}
+                  placeholder={`Section ${i + 1}`}
+                  onChange={(e) => setSection(i, { name: e.target.value })}
+                />
+                <label className="song-inline-num">×
+                  <input type="number" min="1" max="64" value={sec.repeat ?? ""} placeholder="1"
+                    onChange={(e) => setSection(i, { repeat: numberOf(e) })} />
+                </label>
+                <label className="song-inline-num" title="tempo override (blank = song tempo)">♩
+                  <input type="number" min="20" max="300" value={sec.tempo ?? ""} placeholder="—"
+                    onChange={(e) => setSection(i, { tempo: numberOf(e) })} />
+                </label>
+                <div className="song-section-ctrls">
+                  <button title="move up" onClick={() => moveSection(i, -1)} disabled={i === 0}>↑</button>
+                  <button title="move down" onClick={() => moveSection(i, 1)} disabled={i === sections.length - 1}>↓</button>
+                  <button title="duplicate" onClick={() => dupSection(i)}>⧉</button>
+                  <button title="delete" className="danger" onClick={() => removeSection(i)} disabled={sections.length === 1}>✕</button>
+                </div>
               </div>
+
+              <label className="song-field">
+                <span>chords</span>
+                <textarea className="mono" rows={2} value={sec.keys || ""} placeholder="C::maj7, A::min9, D::min7, G::13"
+                  onChange={(e) => setSection(i, { keys: e.target.value })} />
+              </label>
+              <label className="song-field">
+                <span>melody</span>
+                <textarea className="mono" rows={2} value={sec.melody || ""}
+                  placeholder={defaults.melody || "scale degrees, e.g. q1 q2 q3 h5  (blank = no melody)"}
+                  onChange={(e) => setSection(i, { melody: textOf(e) })} />
+              </label>
+
+              <details className="song-advanced">
+                <summary>groove</summary>
+                <label className="song-field">
+                  <span>feel</span>
+                  <input className="mono" value={sec.feel || ""} list="feels" placeholder={defaults.feel || "none"}
+                    onChange={(e) => setSection(i, { feel: textOf(e) })} />
+                </label>
+                <label className="song-field">
+                  <span>perc pattern</span>
+                  <input className="mono" value={sec.perc?.main || ""}
+                    placeholder={sec.perc?.main === "" ? "no drums" : "e.g. ebg,eg,ecg,eg  (blank = song default)"}
+                    onChange={(e) => setSectionPerc(i, "main", textOf(e))} />
+                </label>
+                <div className="song-field">
+                  <span>fill patterns</span>
+                  <PercList value={sec.perc?.interrupters || []} kind="drums" vocab={vocab}
+                    onChange={(list) => setSectionPerc(i, "interrupters", list.length ? list : undefined)} />
+                </div>
+                <label className={"song-field" + (filled ? "" : " idle")} title={filled ? undefined : NO_FILLS}>
+                  <span>fill rate</span>
+                  <input type="number" step="0.05" min="0" max="1" value={(sec.perc && sec.perc.fill_rate) ?? ""}
+                    placeholder="0–1"
+                    onChange={(e) => setSectionPerc(i, "fill_rate", numberOf(e))} />
+                </label>
+              </details>
             </div>
-
-            <label className="song-field">
-              <span>chords</span>
-              <textarea className="mono" rows={2} value={sec.keys || ""} placeholder="C::maj7, A::min9, D::min7, G::13"
-                onChange={(e) => setSection(i, { keys: e.target.value })} />
-            </label>
-            <label className="song-field">
-              <span>melody</span>
-              <textarea className="mono" rows={2} value={sec.melody || ""}
-                placeholder={defaults.melody || "scale degrees, e.g. q1 q2 q3 h5  (blank = no melody)"}
-                onChange={(e) => setSection(i, { melody: textOf(e) })} />
-            </label>
-
-            <details className="song-advanced">
-              <summary>groove</summary>
-              <label className="song-field">
-                <span>feel</span>
-                <input className="mono" value={sec.feel || ""} list="feels" placeholder={defaults.feel || "none"}
-                  onChange={(e) => setSection(i, { feel: textOf(e) })} />
-              </label>
-              <label className="song-field">
-                <span>perc pattern</span>
-                <input className="mono" value={sec.perc?.main || ""}
-                  placeholder={sec.perc?.main === "" ? "no drums" : "e.g. ebg,eg,ecg,eg  (blank = song default)"}
-                  onChange={(e) => setSectionPerc(i, "main", textOf(e))} />
-              </label>
-              <label className="song-field">
-                <span>fill rate</span>
-                <input type="number" step="0.05" min="0" max="1" value={(sec.perc && sec.perc.fill_rate) ?? ""}
-                  placeholder="0–1"
-                  onChange={(e) => setSectionPerc(i, "fill_rate", numberOf(e))} />
-              </label>
-            </details>
-          </div>
-        ))}
+          );
+        })}
         <button className="song-add" onClick={addSection}>+ Add section</button>
       </div>
     </section>
