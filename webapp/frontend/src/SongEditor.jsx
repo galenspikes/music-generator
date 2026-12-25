@@ -1,6 +1,7 @@
 // Music Generator — Copyright (c) 2026 Galen Spikes. MIT License.
 // https://github.com/galenspikes/music-generator
 import React, { useEffect, useMemo, useState } from "react";
+import { Toggle } from "./controls.jsx";
 import { PercList } from "./PercEditor.jsx";
 
 // The Song editor edits the multi-section *arrangement* — the part of a song
@@ -30,6 +31,7 @@ const hasFills = (songPerc = {}, perc = {}) => {
     || Boolean(merged.main_key);
 };
 const NO_FILLS = "Does nothing without fill patterns to play.";
+const NOTHING_NEXT = "Does nothing on the last section: nothing comes after it.";
 
 export default function SongEditor({ draft, source, onOpen, onEdit, vocab, params, onPlay, onSave }) {
   const [openError, setOpenError] = useState("");
@@ -75,6 +77,12 @@ export default function SongEditor({ draft, source, onOpen, onEdit, vocab, param
     const perc = { ...sections[i].perc, [k]: v };
     const isSet = Object.values(perc).some((value) => value !== undefined);
     setSection(i, { perc: isSet ? perc : undefined });
+  };
+  // A transition into the next section: a fill at the end, a crash on its first beat.
+  const setTransition = (i, k, v) => {
+    const transition = { ...sections[i].transition, [k]: v };
+    const isSet = Object.values(transition).some((value) => value !== undefined);
+    setSection(i, { transition: isSet ? transition : undefined });
   };
 
   const addSection = () =>
@@ -147,6 +155,7 @@ export default function SongEditor({ draft, source, onOpen, onEdit, vocab, param
       <div className="song-sections">
         {sections.map((sec, i) => {
           const filled = hasFills(defaults.perc, sec.perc);
+          const last = i === sections.length - 1;
           return (
             <div className="song-section" key={i}>
               <div className="song-section-head">
@@ -208,6 +217,18 @@ export default function SongEditor({ draft, source, onOpen, onEdit, vocab, param
                     placeholder="0–1"
                     onChange={(e) => setSectionPerc(i, "fill_rate", numberOf(e))} />
                 </label>
+                <div className="song-transition">
+                  <label className={"song-field" + (filled ? "" : " idle")} title={filled ? undefined : NO_FILLS}>
+                    <span>fill at the end, bars</span>
+                    <input type="number" step="0.5" min="0.5" value={sec.transition?.fill ?? ""} placeholder="none"
+                      onChange={(e) => setTransition(i, "fill", numberOf(e))} />
+                  </label>
+                  <div className={"song-field" + (last ? " idle" : "")} title={last ? NOTHING_NEXT : undefined}>
+                    <span>crash on the next section</span>
+                    <Toggle value={Boolean(sec.transition?.crash)}
+                      onChange={(on) => setTransition(i, "crash", on || undefined)} />
+                  </div>
+                </div>
               </details>
             </div>
           );

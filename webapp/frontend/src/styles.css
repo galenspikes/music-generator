@@ -1267,6 +1267,8 @@ kbd {
 .song-section-ctrls button:disabled { opacity: .35; cursor: default; }
 
 .song-field { display: flex; flex-direction: column; gap: 4px; }
+.song-transition { display: flex; gap: 16px; align-items: flex-start; }
+.song-transition > .song-field:first-child { flex: 1; }
 /* Can't change what plays (says why on hover), as a rack control that's idle. */
 .song-field.idle > :not(span) { opacity: 0.4; filter: grayscale(1); transition: opacity .12s; }
 .song-field.idle:hover > :not(span), .song-field.idle:focus-within > :not(span) { opacity: 0.75; }

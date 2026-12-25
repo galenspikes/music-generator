@@ -49,9 +49,14 @@ own (empty: the song's). **↑ ↓** move it, **⧉** copies it just below, and 
   which the box shows in grey); the **perc pattern**, written as in
   **Percussion › perc main** ([Build percussion patterns](build-percussion-patterns.md));
   **fill patterns**, edited as in **Percussion › perc interrupters**, with **+ motif**; and
-  the **fill rate**,
-  from 0 to 1, how often one of them plays in the main pattern's place. Without fill
-  patterns the fill rate has nothing to play, and it's greyed out.
+  the **fill rate**, from 0 to 1, how often one of them plays in the main pattern's place.
+- At the bottom of the groove, two ways to lead into the next section: **fill at the end**,
+  the section's last bars (`1`, or `0.5` for the last two beats) given to one of its fill
+  patterns, and **crash on the next section**, a crash cymbal on its first beat. The last
+  section's crash is greyed out: nothing comes after it.
+
+Without fill patterns, the fill rate and the fill at the end have nothing to play, so
+they're greyed out.
 
 ### Hear it and keep it
 
@@ -105,9 +110,8 @@ sections:
 
 ### What only a song file can do
 
-A song file can say more than the Song tab shows: a generated lead, fills and crashes
-between sections, a loudness arc, a target length, the mix, and each section's own
-bass, voices and drum fills. The Song tab keeps all of it when you edit a song that has it.
+A song file can say more than the Song tab shows: a generated lead, a loudness arc, a
+target length, the mix, and each section's own bass and voices. The Song tab keeps all of it when you edit a song that has it.
 
 ## In a song file
 

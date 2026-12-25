@@ -194,6 +194,18 @@ test.describe("web instrument", () => {
     const { name } = songs.find((s) => s.user && s.title === want);
     return (await (await fetch(`/api/songs/${name}/raw`)).json()).song;
   }, title);
+  // Generate & Play in the Song tab: the new take, then the Listen tab it opens a moment
+  // later, then back to Song, every section's groove open.
+  const playFromSongTab = async (page) => {
+    const before = await player(page).evaluate((el) => el.src);
+    await page.getByRole("button", { name: /Generate & Play/ }).click();
+    await page.waitForFunction((old) => document.querySelector("song-player").src !== old, before);
+    await expect(page.locator(".tabbar .tab.on")).toContainText("Listen");
+    await openTab(page, "Song");
+    for (const groove of await page.locator(".song-section details").all()) {
+      await groove.evaluate((el) => { el.open = true; });
+    }
+  };
   // Open a song file, as the Song tab's "open" does.
   const openSong = async (page, title, song) => {
     await page.locator(".song-actions input[type=file]").setInputFiles({
@@ -509,13 +521,11 @@ test.describe("web instrument", () => {
     const section = (i) => page.locator(".song-section").nth(i);
     const fillRate = (i) => section(i).locator(".song-field", { hasText: "fill rate" });
     const patterns = (i) => section(i).locator(".song-field", { hasText: "fill patterns" }).locator(".perc-text");
-    for (const i of [0, 1]) await section(i).locator("summary").click();
-
+    await playFromSongTab(page);
     await expect(fillRate(0)).toHaveClass(/\bidle\b/);
     await expect(fillRate(0)).toHaveAttribute("title", "Does nothing without fill patterns to play.");
     await expect(fillRate(1)).not.toHaveClass(/\bidle\b/);
     await expect(patterns(1)).toHaveValue("ss,ss,ss,ss,qb,qb");
-    await page.getByRole("button", { name: /Generate & Play/ }).click();
     await expect(page.locator(".toast-warning")).toContainText(
       "perc.fill_rate does nothing without fill patterns to play (perc.interrupters), in section A.");
 
@@ -534,6 +544,57 @@ test.describe("web instrument", () => {
     await expect(fillRate(0)).toHaveClass(/\bidle\b/);
     await page.locator(".song-toolbar").getByRole("button", { name: "Save", exact: true }).click();
     await expect.poll(async () => "interrupters" in (await saved(page, "Fills")).sections[0].perc).toBe(false);
+  });
+
+  test("a section's fill and crash lead into the next, and play as the song file that says the same", async ({ page }) => {
+    await bootApp(page, "/app/");
+    const song = (title, transition = "") => `
+      title: ${title}
+      defaults: {perc: {main: "eb,eg,ec,eg", interrupters: ["sc,sc,sc,sc,qb,qb"]}}
+      sections:
+        - {name: A, keys: "C::maj7*2"${transition}}
+        - {name: B, keys: "F::maj7*2"}`;
+    const section = (i) => page.locator(".song-section").nth(i);
+    const fill = (i) => section(i).locator(".song-field", { hasText: "fill at the end" });
+    const crash = (i) => section(i).locator(".song-field", { hasText: "crash on the next section" });
+    const drums = async () => {
+      await playFromSongTab(page);
+      return player(page).evaluate((el) => el.notes.filter((n) => n.drum)
+        .map((n) => `${n.pitch}@${n.start.toFixed(3)}`));
+    };
+
+    await openSong(page, "Into B", song("Into B"));
+    await openTab(page, "Song");
+    const cut = await drums();
+    // The last section has nothing to crash into.
+    await expect(crash(1)).toHaveClass(/\bidle\b/);
+    await expect(crash(1)).toHaveAttribute("title", "Does nothing on the last section: nothing comes after it.");
+    await expect(crash(0)).not.toHaveClass(/\bidle\b/);
+
+    await fill(0).locator("input").fill("1");
+    await crash(0).getByRole("switch").click();
+    const fromTab = await drums();
+    expect(fromTab).not.toEqual(cut);
+    expect(fromTab.filter((n) => n.startsWith("49@"))).toHaveLength(1); // the crash, once
+    await noWarning(page);
+    await page.locator(".song-toolbar").getByRole("button", { name: "Save", exact: true }).click();
+    await expect(page.locator(".song-savemsg")).toHaveText("saved as “Into B”");
+    expect((await saved(page, "Into B")).sections.map((s) => s.transition))
+      .toEqual([{ fill: 1, crash: true }, undefined]);
+
+    // The song file that says the same plays the same notes.
+    await openSong(page, "From the file", song("From the file", ", transition: {fill: 1, crash: true}"));
+    await openTab(page, "Song");
+    expect(await drums()).toEqual(fromTab);
+    await expect(fill(0).locator("input")).toHaveValue("1");
+    await expect(crash(0).getByRole("switch")).toHaveAttribute("aria-checked", "true");
+
+    // Switched off and emptied, the section keeps no transition.
+    await crash(0).getByRole("switch").click();
+    await fill(0).locator("input").fill("");
+    await page.locator(".song-toolbar").getByRole("button", { name: "Save", exact: true }).click();
+    await expect(page.locator(".song-savemsg")).toHaveText("saved as “From the file”"); // its first save
+    expect("transition" in (await saved(page, "From the file")).sections[0]).toBe(false);
   });
 
   test("a feel on the rack sets swing, ghost notes, pocket and the bass lock, and stays lit until one is turned", async ({ page }) => {
@@ -621,10 +682,7 @@ test.describe("web instrument", () => {
       sections: [{name: A, keys: "C::maj7*2"}]`);
     await openTab(page, "Song");
     const offGrid = async () => {
-      const before = await player(page).evaluate((el) => el.src);
-      await page.getByRole("button", { name: /Generate & Play/ }).click();
-      await page.waitForFunction((old) => document.querySelector("song-player").src !== old, before);
-      await openTab(page, "Song");
+      await playFromSongTab(page);
       return player(page).evaluate((el) => el.notes.filter((n) => n.drum)
         .filter((n) => Math.abs(n.start / 0.25 - Math.round(n.start / 0.25)) > 0.01).length);
     };
