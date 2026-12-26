@@ -45,9 +45,9 @@ try {
   const shot = (locator, name) => picture(locator, `${OUT}leave-home-${name}.png`);
   const [home, chords, drums, interrupters, voices] = STEPS;
 
-  await page.getByRole("button", { name: /Start at home/ }).waitFor({ timeout: 150_000 });
-  await takeIsIn(page); // the first take is made behind the welcome, which shows at its corners
-  await shot(page.locator(".modal"), "1-welcome");
+  await page.locator(".pad").first().waitFor({ timeout: 150_000 });
+  await takeIsIn(page);
+  await shot(page.locator(".deck"), "1-start");
   await step(page, home);
   await shot(panel(page, "Engine"), "2-engine");
   await step(page, chords);
@@ -58,14 +58,14 @@ try {
   await step(page, interrupters);
   await step(page, voices);
   await page.locator(".tabbar .tab", { hasText: "Listen" }).click();
-  await shot(page.locator(".deck"), "5-player");
+  await shot(page.locator(".player-wrap"), "5-player");
 
   // The guides' pictures, each from home, on a first visit, once its take is in: the
   // take says which controls can't change it, and those are greyed out.
   const fromHome = async () => {
     const fresh = await browser.newPage({ viewport: { width: 1280, height: 900 } });
     await fresh.goto(`http://127.0.0.1:${PORT}/app/`);
-    await fresh.getByRole("button", { name: /Start at home/ }).click({ timeout: 150_000 });
+    await fresh.locator(".pad").first().waitFor({ timeout: 150_000 });
     await takeIsIn(fresh);
     return fresh;
   };

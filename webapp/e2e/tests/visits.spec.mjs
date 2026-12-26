@@ -13,7 +13,6 @@ async function watchCounts(page) {
     return route.fulfill({ status: 200, body: "" });
   });
   await page.addInitScript(() => {
-    localStorage.setItem("mg_seen_welcome", "1");
     Object.defineProperty(navigator, "webdriver", { get: () => false }); // tests aren't counted
   });
   return counts;

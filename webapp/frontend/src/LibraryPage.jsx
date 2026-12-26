@@ -3,11 +3,12 @@ import React from "react";
 import { deletePreset, loadPresetSpec, savePreset } from "@shared/backend.js";
 import { HOME_PRESET, matchesFilter } from "./util.js";
 
-/** The Library tab: folders of songs and presets, filtered by one
- *  search box. */
-export default function LibraryPage({ library, filter, onFilterChange, currentSong,
-                                      onOpenSong, onOpenPreset, pushToast }) {
-  const { songs, presets, refreshPresets } = library;
+/** The Library tab: folders of the demos, songs and presets, filtered by one
+ *  search box. A song that is a demo is listed with the demos. */
+export default function LibraryPage({ library, filter, onFilterChange, currentSong, currentDemo,
+                                      onOpenDemo, onOpenSong, onOpenPreset, pushToast }) {
+  const { demos, songs, presets, refreshPresets } = library;
+  const demoNames = new Set(demos.map((d) => d.name));
 
   const removePreset = async (name, ev) => {
     ev.stopPropagation(); // don't trigger the row's onClick (load)
@@ -33,9 +34,13 @@ export default function LibraryPage({ library, filter, onFilterChange, currentSo
     }
   };
 
+  const openDemo = (name) => onOpenDemo(demos.find((d) => d.name === name));
+  const demoMeta = (d) => `${d.kind} · ${Math.floor(d.seconds / 60)}:${String(d.seconds % 60).padStart(2, "0")}`;
   const folders = [
+    { key: "demos", label: "Demos", items: demos, onOpen: openDemo, active: currentDemo, meta: demoMeta },
     { key: "mysongs", label: "My Songs", items: songs.filter((s) => s.user), onOpen: onOpenSong, active: currentSong },
-    { key: "songs", label: "Songs", items: songs.filter((s) => !s.user), onOpen: onOpenSong, active: currentSong },
+    { key: "songs", label: "Songs", items: songs.filter((s) => !s.user && !demoNames.has(s.name)),
+      onOpen: onOpenSong, active: currentSong },
     { key: "presets", label: "Presets", items: presets, onOpen: onOpenPreset, active: null, presets: true },
   ].map((f) => ({ ...f, items: f.items.filter((it) => matchesFilter(filter, it.title, it.description)) }))
     .filter((f) => f.items.length > 0);
@@ -60,7 +65,7 @@ export default function LibraryPage({ library, filter, onFilterChange, currentSo
           <div className="lib-table" role="list">
             {f.items.map((it) => (
               <LibraryRow key={it.name} item={it} active={f.active === it.name}
-                isPreset={!!f.presets} onOpen={f.onOpen}
+                isPreset={!!f.presets} onOpen={f.onOpen} meta={f.meta ? f.meta(it) : null}
                 onMakeHome={makeHome} onDelete={removePreset} />
             ))}
           </div>
@@ -75,7 +80,7 @@ export default function LibraryPage({ library, filter, onFilterChange, currentSo
 
 // A div, not a <button>: preset rows carry their own action buttons, and
 // buttons can't nest.
-function LibraryRow({ item, active, isPreset, onOpen, onMakeHome, onDelete }) {
+function LibraryRow({ item, active, isPreset, onOpen, meta, onMakeHome, onDelete }) {
   const isHome = isPreset && item.name === HOME_PRESET;
   return (
     <div
@@ -91,7 +96,7 @@ function LibraryRow({ item, active, isPreset, onOpen, onMakeHome, onDelete }) {
         {item.title || item.name}
       </span>
       <span className="lib-row-desc">{item.description || ""}</span>
-      <span className="lib-row-meta">{item.saved ? item.saved.slice(0, 10) : ""}</span>
+      <span className="lib-row-meta">{meta ?? (item.saved ? item.saved.slice(0, 10) : "")}</span>
       <span className="lib-row-actions">
         {isPreset && !isHome && (
           <button className="lib-card-action" title="set as home (loads on startup)"

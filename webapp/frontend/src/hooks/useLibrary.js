@@ -2,15 +2,17 @@
 import { useState } from "react";
 import { listPresets, listSongs } from "@shared/backend.js";
 
-/** What the Library tab lists: songs (built-in and the user's) and presets. */
+/** What the Library tab lists: the demos, songs (built-in and the user's) and presets. */
 export function useLibrary() {
+  const [demos, setDemos] = useState([]);
   const [songs, setSongs] = useState([]);
   const [presets, setPresets] = useState([]);
   const replace = (lib) => {
+    setDemos(lib.demos || []);
     setSongs(lib.songs || []);
     setPresets(lib.presets || []);
   };
   const refreshSongs = () => listSongs().then(setSongs).catch(() => {});
   const refreshPresets = () => listPresets().then(setPresets).catch(() => {});
-  return { songs, presets, replace, refreshSongs, refreshPresets };
+  return { demos, songs, presets, replace, refreshSongs, refreshPresets };
 }

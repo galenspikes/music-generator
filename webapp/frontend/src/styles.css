@@ -363,7 +363,7 @@ body {
 
 /* ---- deck (player) ---- */
 .deck {
-  display: grid; grid-template-columns: 1fr auto; gap: 14px; align-items: start;
+  display: block;
   background: linear-gradient(180deg, var(--panel-hi), var(--panel));
   border: 1px solid var(--line); border-radius: 16px; padding: 14px; margin-bottom: 16px;
   box-shadow: inset 0 1px 0 rgba(255,255,255,0.03), 0 10px 30px rgba(0,0,0,0.3);
@@ -411,14 +411,50 @@ song-player .say:empty { display: none; }
 .dl { background: none; border: 0; padding: 0; cursor: pointer; font-family: var(--mono); font-size: 12px; color: var(--accent); text-decoration: none; white-space: nowrap; }
 .dl:hover { text-decoration: underline; }
 
-.presets { display: flex; flex-direction: column; gap: 8px; }
-.preset {
-  font-family: var(--mono); font-size: 12px; text-align: left;
-  border: 1px solid var(--line-hi); background: var(--slot); color: var(--ink);
-  border-radius: 8px; padding: 9px 12px; cursor: pointer; white-space: nowrap;
+.recipe-insert:disabled { opacity: 0.4; cursor: default; }
+
+/* ---- the demo shelf, under the player: pads, like a hardware sampler's ---- */
+.shelf { margin-top: 14px; }
+.shelf-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.shelf-fold {
+  display: inline-flex; align-items: center; gap: 8px; background: none; border: 0; padding: 4px 2px; cursor: pointer;
+  font: 600 11px var(--mono); letter-spacing: .14em; text-transform: uppercase; color: var(--ink-dim);
 }
-.preset:hover:not(:disabled) { border-color: var(--accent); color: #fff; }
-.preset:disabled, .recipe-insert:disabled { opacity: 0.4; cursor: default; }
+.shelf-fold:hover { color: var(--accent); }
+.shelf-caret { font-size: 10px; width: 10px; }
+.shelf-count { font-weight: 400; letter-spacing: 0; color: var(--muted); background: var(--slot); border: 1px solid var(--line); border-radius: 10px; padding: 0 7px; }
+.shelf-hint { margin: 0; font-size: 13px; color: var(--muted); }
+.shelf-home { font: inherit; color: var(--accent); background: none; border: 0; padding: 0; cursor: pointer; }
+.shelf-pads { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin-top: 10px; }
+.pad {
+  position: relative; border-radius: 10px;
+  background: linear-gradient(180deg, var(--panel-hi), var(--panel)); border: 1px solid var(--line-hi);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,0.05), 0 2px 0 rgba(0,0,0,0.4);
+}
+.pad:hover { border-color: color-mix(in srgb, var(--accent) 50%, var(--line-hi)); }
+.pad.on { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent), 0 0 18px color-mix(in srgb, var(--accent) 25%, transparent); }
+.pad-play {
+  display: flex; flex-direction: column; gap: 6px; width: 100%; min-height: 104px; box-sizing: border-box;
+  padding: 10px 14px 9px; text-align: left; background: none; border: 0; color: var(--ink); cursor: pointer; font: inherit;
+}
+.pad-play:active { transform: translateY(1px); }
+.pad-num { display: flex; align-items: center; gap: 8px; font: 600 10px var(--mono); letter-spacing: .1em; color: var(--ink-dim); }
+.pad-lamp { width: 7px; height: 7px; border-radius: 50%; background: var(--line-hi); }
+.pad.on .pad-lamp { background: var(--accent); box-shadow: 0 0 8px var(--accent); }
+.pad.loading .pad-lamp { background: var(--accent); animation: pad-blink .6s infinite alternate; }
+@keyframes pad-blink { to { opacity: .2; } }
+.pad-title { font-size: 15px; font-weight: 600; }
+.pad-line { flex: 1; font-size: 12.5px; line-height: 1.4; color: var(--muted);
+  display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; line-clamp: 3; overflow: hidden; }
+.pad-meta { padding-right: 48px; }
+.pad-meta { font: 10.5px var(--mono); color: var(--ink-dim); }
+.pad-open {
+  position: absolute; right: 8px; bottom: 6px; background: none; border: 0; padding: 3px 6px; cursor: pointer;
+  font: 10.5px var(--mono); color: var(--accent);
+}
+.pad-open:hover { text-decoration: underline; }
+@media (max-width: 900px) { .shelf-pads { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 420px) { .shelf-pads { grid-template-columns: 1fr; } .pad-play { min-height: 0; } }
 
 /* ---- modules grid ---- */
 .modules {
@@ -993,7 +1029,7 @@ song-player .say:empty { display: none; }
 .modal-actions button:last-child { background: linear-gradient(180deg, #5a7bff, #3f5be0); border-color: #6f8bff; color: #fff; }
 .modal.modal-wide { max-width: 640px; max-height: 85vh; overflow-y: auto; }
 
-/* ---- help button + keyboard-shortcut / welcome overlays ---- */
+/* ---- help button + keyboard-shortcut overlay ---- */
 .help-btn {
   width: 22px; height: 22px; flex: none; border-radius: 50%;
   border: 1px solid var(--line-hi); background: var(--panel-hi);
@@ -1011,12 +1047,6 @@ kbd {
 .shortcut-list li { display: flex; align-items: center; gap: 12px; font-family: var(--mono); font-size: 12px; color: var(--ink); }
 .shortcut-list li span { flex: none; min-width: 150px; }
 .shortcut-note { margin: 14px 0 0; font-family: var(--mono); font-size: 11px; color: var(--muted); }
-.welcome { text-align: center; max-width: 380px; }
-.welcome-teaser { margin: 0 0 18px; color: var(--ink-dim); font-size: 13px; line-height: 1.5; }
-.welcome .modal-actions { justify-content: center; }
-.welcome .modal-actions button:last-child { background: var(--panel-hi); border-color: var(--line-hi); color: var(--ink); }
-.welcome-primary { background: linear-gradient(180deg, #5a7bff, #3f5be0) !important; border-color: #6f8bff !important; color: #fff !important; }
-.welcome-hint { margin-top: 16px; font-family: var(--mono); font-size: 11px; color: var(--muted); }
 
 /* ---- token-field syntax help (harmony / percussion editors) ---- */
 .tok-help {
@@ -1115,10 +1145,6 @@ kbd {
   }
   .statustext { display: none; }
 
-  /* ---- deck stacks; presets become a horizontal scroll strip ---- */
-  .deck { grid-template-columns: 1fr; }
-  .presets { flex-direction: row; flex-wrap: nowrap; gap: 8px; overflow-x: auto; -webkit-overflow-scrolling: touch; padding-bottom: 2px; }
-  .preset { flex: 0 0 auto; white-space: nowrap; padding: 11px 14px; }
   .piano-roll { height: 120px; }
 
   /* Relocate the MIDI player into a floating mini-player pinned near the

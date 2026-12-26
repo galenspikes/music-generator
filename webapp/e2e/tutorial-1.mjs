@@ -16,8 +16,7 @@ const knob = async (page, name, value) => {
 /** Each step, with the home page stop it makes (site/assets/midi/<stop>.mid). */
 export const STEPS = [
   { stop: "story_home", async do(page) {
-    await page.getByRole("button", { name: /Start at home/ }).click();
-    await tab(page, "Editor");
+    await tab(page, "Editor"); // it opens at home
     await param(page, "seed").locator("input").fill("7");
     await param(page, "seconds").locator("input[type=range]").fill("32");
   } },

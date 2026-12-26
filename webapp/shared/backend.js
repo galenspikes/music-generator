@@ -47,6 +47,10 @@ export const openSong = ({ song, song_yaml }) => postJson("/api/song/open", { sp
 export const emitSong = (song) => postJson("/api/song/emit", { song });
 export const listSongs = () => getJson("/api/songs").then((d) => d.songs || []);
 export const listPresets = () => getJson("/api/presets").then((d) => d.presets || []);
+/** The Listen tab's demos, in order: { name, kind: "groove" | "song", title, description, seconds }. */
+export const listDemos = () => getJson("/api/demos").then((d) => d.demos || []);
+/** A groove demo's spec. A song demo opens as its song (loadSongSpec). */
+export const loadDemoSpec = (name) => getJson(`/api/demos/${encodeURIComponent(name)}`);
 
 /** The rack's controls, and where "+ New" and a new song start. */
 export const fetchSchema = () => getJson("/api/schema");

@@ -1,25 +1,32 @@
 // Music Generator — Copyright (c) 2026 Galen Spikes. MIT License.
-import React, { useEffect } from "react";
+import React, { useEffect, useState } from "react";
 import "@shared/sound/song-player.js";
 import { count } from "@shared/visits.js";
+import DemoShelf from "./DemoShelf.jsx";
 import PianoRoll from "./PianoRoll.jsx";
 import { downloadAs } from "./util.js";
 
-// One-click charts under the player.
-const QUICK_CHARTS = [
-  { label: "ii–V–I", keys: "C::maj7, A::min9, D::min7, G::13" },
-  { label: "Quartal drift", keys: "D::quartal, E::quartal, G::quartal, A::quartal" },
-  { label: "Slash / pedal", keys: "G::maj/C, F::7/Eb, C:1:maj/G, Am::min7" },
-  { label: "Chart *N", keys: "[C::maj7, A::min7]*2, G:1:sus2add6*2" },
-];
-
-/** The Listen tab: the player, piano roll and stems. Always mounted (hidden on
- *  other tabs) because the player lives here: a take keeps playing while you edit. */
-export default function ListenDeck({ hidden, generation, isSong, onChart }) {
+/** The Listen tab: the player, piano roll and stems, and the demos under them.
+ *  Always mounted (hidden on other tabs) because the player lives here: a take
+ *  keeps playing while you edit.
+ *
+ *  `onPlayDemo(demo)` opens a demo and resolves to whether it did; the take then
+ *  plays as soon as it's in. */
+export default function ListenDeck({ hidden, generation, demos, currentDemo, onPlayDemo, onOpenDemo, onHome }) {
   const { playerRef, envelope, tracks, downloadUrl } = generation;
+  const [playing, setPlaying] = useState(false);
+  const [pending, setPending] = useState(null); // a demo pressed, not playing yet
   useEffect(() => {
-    playerRef.current.addEventListener("start", () => count("played"));
+    const player = playerRef.current;
+    player.addEventListener("start", () => { count("played"); setPlaying(true); setPending(null); });
+    player.addEventListener("stop", () => setPlaying(false));
   }, [playerRef]);
+  useEffect(() => { if (generation.status === "error") setPending(null); }, [generation.status]);
+  const playDemo = async (demo) => {
+    playerRef.current.stop(); // what was playing stops now, not when the new take is in
+    setPending(demo.name);
+    if (!(await onPlayDemo(demo))) setPending((p) => (p === demo.name ? null : p));
+  };
   const downloadAudio = async () => {
     const url = URL.createObjectURL(await playerRef.current.wav());
     downloadAs(url, "capricorn.wav");
@@ -49,13 +56,8 @@ export default function ListenDeck({ hidden, generation, isSong, onChart }) {
           )}
         </div>
       </div>
-      <div className="presets">
-        {QUICK_CHARTS.map((c) => (
-          <button key={c.label} className="preset" disabled={isSong}
-            title={isSong ? "A song has its own chords. Press + New to start a groove." : c.keys}
-            onClick={() => onChart(c.keys)}>{c.label}</button>
-        ))}
-      </div>
+      <DemoShelf demos={demos} current={currentDemo} playing={playing} pending={pending}
+        onPlay={playDemo} onStop={() => playerRef.current.stop()} onOpen={onOpenDemo} onHome={onHome} />
     </section>
   );
 }

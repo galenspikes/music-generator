@@ -29,7 +29,6 @@ test("tutorial 1 makes the home page's music, stop by stop", async ({ page }) =>
 });
 
 test("the tutorial's pictures show in the Docs tab too", async ({ page }) => {
-  await page.addInitScript(() => localStorage.setItem("mg_seen_welcome", "1"));
   await bootApp(page, "/app/");
   await page.locator(".tabbar .tab", { hasText: "Docs" }).click();
   await page.getByText("In the instrument 1 — Leave home", { exact: true }).click();

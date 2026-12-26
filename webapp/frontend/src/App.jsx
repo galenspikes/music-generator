@@ -15,8 +15,8 @@ import SongEditor from "./SongEditor.jsx";
 import TabBar from "./TabBar.jsx";
 import Topbar from "./Topbar.jsx";
 import { ToastStack, useToasts } from "./Toast.jsx";
-import { SavePresetDialog, ShortcutsDialog, WelcomeDialog } from "./dialogs.jsx";
-import { fetchSchema, fetchVocab, listPresets, listSongs } from "@shared/backend.js";
+import { SavePresetDialog, ShortcutsDialog } from "./dialogs.jsx";
+import { fetchSchema, fetchVocab, listDemos, listPresets, listSongs } from "@shared/backend.js";
 import { copyProgressions } from "./chordbuilderProgressions.js";
 import { useAudioUnlock } from "./hooks/useAudioUnlock.js";
 import { useGeneration } from "./hooks/useGeneration.js";
@@ -25,7 +25,6 @@ import { useKeyboardShortcuts } from "./hooks/useKeyboardShortcuts.js";
 import { useLibrary } from "./hooks/useLibrary.js";
 import { usePatch } from "./hooks/usePatch.js";
 import { useSoundFont } from "./hooks/useSoundFont.js";
-import { useWelcome } from "./hooks/useWelcome.js";
 import { HOME_PRESET, isSongSpec } from "./util.js";
 
 const EMPTY_VOCAB = { grooves: [], drums: {}, lengths: {}, instruments: [], instrumentCatalog: [], feels: {} };
@@ -43,6 +42,8 @@ export default function App() {
   // Generate & Play shows the Listen tab once the take is in, unless another
   // tab was opened meanwhile.
   const listenNext = useRef(false);
+  // A demo pressed on the shelf plays as soon as its take is in.
+  const playNext = useRef(false);
   const openTab = (name) => { listenNext.current = false; setTab(name); };
   const [showSave, setShowSave] = useState(false);
   const [showHelp, setShowHelp] = useState(false);
@@ -61,12 +62,11 @@ export default function App() {
   const preview = useInstrumentPreview();
   const audition = useAudition();
   const soundFont = useSoundFont(pushToast);
-  const welcome = useWelcome();
   const { spec } = patch;
 
   useAudioUnlock();
   useKeyboardShortcuts({
-    onEscape: () => { setShowHelp(false); setShowSave(false); if (welcome.show) welcome.dismiss(); },
+    onEscape: () => { setShowHelp(false); setShowSave(false); },
     onTogglePlay: generation.togglePlay,
     onDownload: generation.downloadMidi,
     onToggleHelp: () => setShowHelp((v) => !v),
@@ -77,21 +77,22 @@ export default function App() {
   }, []);
 
   // Boot: the schema, vocab and library, then the user's home preset if they
-  // have saved one. Otherwise it opens on the home sound.
+  // have saved one. Otherwise it opens on the home sound, with the demos under it.
   useEffect(() => {
     Promise.all([
       fetchSchema(),
       fetchVocab(),
       listSongs().catch(() => []),
       listPresets().catch(() => []),
+      listDemos().catch(() => []),
     ])
-      .then(([schema, v, songs, presets]) => {
+      .then(([schema, v, songs, presets, demos]) => {
         setParams(schema.params);
         setVocab({
           grooves: v.grooves, drums: v.drums, lengths: v.lengths,
           instruments: v.instruments, instrumentCatalog: v.instrument_catalog, feels: v.feels,
         });
-        library.replace({ songs, presets });
+        library.replace({ songs, presets, demos });
         patch.initialize(schema);
         const hasHome = presets.some((p) => p.name === HOME_PRESET);
         if (hasHome) patch.loadPreset(HOME_PRESET, { notify: false });
@@ -123,8 +124,10 @@ export default function App() {
       if (data) {
         setTakeSeconds(Math.round(data.duration_seconds));
         if (listenNext.current) openTab("listen");
+        if (playNext.current) { playNext.current = false; generation.playerRef.current?.startWhenReady(); }
       } else if (data === null) {
         listenNext.current = false; // it failed: stay where it can be fixed
+        playNext.current = false;
       }
     }, 320);
     return () => { current = false; clearTimeout(id); };
@@ -133,6 +136,19 @@ export default function App() {
 
   const playSong = async () => {
     if (await patch.playDraft()) listenNext.current = true;
+  };
+
+  // A demo from the shelf: open it, then play the take once it's in.
+  const playDemo = async (demo) => {
+    const opened = await patch.loadDemo(demo);
+    if (opened) playNext.current = true;
+    return opened;
+  };
+
+  // "open ›": the demo, where it's made: a groove on the rack, a song in the Song tab.
+  const openDemo = async (demo) => {
+    if (patch.currentDemo !== demo.name && !(await patch.loadDemo(demo))) return;
+    openTab(demo.kind === "song" ? "song" : "editor");
   };
 
   if (!spec || !params) {
@@ -158,11 +174,13 @@ export default function App() {
         onHome={patch.goHome} onExport={patch.exportSettings}
         onImport={patch.importSettings} />
 
-      <ListenDeck hidden={tab !== "listen"} generation={generation} isSong={isSong} onChart={patch.setField("keys")} />
+      <ListenDeck hidden={tab !== "listen"} generation={generation} demos={library.demos}
+        currentDemo={patch.currentDemo} onPlayDemo={playDemo} onOpenDemo={openDemo} onHome={patch.goHome} />
 
       {tab === "library" && (
         <LibraryPage library={library} filter={libraryFilter} onFilterChange={setLibraryFilter}
-          currentSong={patch.currentSong} onOpenSong={patch.loadSong}
+          currentSong={patch.currentSong} currentDemo={patch.currentDemo} onOpenDemo={patch.loadDemo}
+          onOpenSong={patch.loadSong}
           onOpenPreset={patch.loadPreset} pushToast={pushToast} />
       )}
 
@@ -195,12 +213,6 @@ export default function App() {
         <SavePresetDialog spec={spec} onClose={() => setShowSave(false)}
           onSaved={(title) => { patch.markSaved(title); return library.refreshPresets(); }}
           pushToast={pushToast} />
-      )}
-
-      {welcome.show && (
-        <WelcomeDialog onDismiss={welcome.dismiss}
-          onStartHome={() => { welcome.dismiss(); openTab("listen"); }}
-          onStartGroove={() => { welcome.dismiss(); patch.newPatch(); }} />
       )}
 
       {showHelp && <ShortcutsDialog onClose={() => setShowHelp(false)} />}

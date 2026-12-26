@@ -38,10 +38,6 @@ const song = (settings, keys = "C::maj7") => ({ title: "Sound", tempo: 60,
   sections: [{ name: "A", keys, bars: 2, ...settings }] });
 
 test.describe("what it plays", () => {
-  test.beforeEach(async ({ page }) => {
-    await page.addInitScript(() => localStorage.setItem("mg_seen_welcome", "1"));
-  });
-
   test("volume and pan are heard, and held notes last", async ({ page }) => {
     const only = (vol, pan) => ({ soprano: { vol, pan }, alto: { vol, pan }, tenor: { vol, pan }, bass: { vol, pan } });
     await bootWith(page, { songs: {

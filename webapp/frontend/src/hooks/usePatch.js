@@ -2,7 +2,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import {
-  emitSong, isTitleTaken, loadPresetSpec, loadSongSpec, openSong, saveSong,
+  emitSong, isTitleTaken, loadDemoSpec, loadPresetSpec, loadSongSpec, openSong, saveSong,
 } from "@shared/backend.js";
 import { count } from "@shared/visits.js";
 import { downloadAs, friendlyError, isSongSpec, slugify } from "../util.js";
@@ -36,12 +36,17 @@ const schemaDefaults = (params) => Object.fromEntries(params.map((p) => [p.name,
  *  Unsaved is a control moved since the patch was loaded or saved, or an edit
  *  to the song since then.
  *
+ *  A demo opens as a song, or as a groove with its title, and `currentDemo` names
+ *  it until the patch is something else: saved as the user's own, an edited song
+ *  played, or anything else loaded. A demo itself is never written to.
+ *
  *  `library` is the useLibrary() lists (for titles), and `showTab` switches
  *  tabs after a load. */
 export function usePatch({ library, pushToast, showTab }) {
   const [spec, setSpec] = useState(null);
   const [currentSong, setCurrentSong] = useState(null);
   const [importedTitle, setImportedTitle] = useState(null);
+  const [currentDemo, setCurrentDemo] = useState(null);
   // { song, saved, name, inPatch }: `saved` is the version last opened or saved,
   // `name` the user song it's kept in, if it is. `inPatch` is the version the
   // patch plays and what that gives the controls, { song, spec }, or null if it
@@ -116,17 +121,20 @@ export function usePatch({ library, pushToast, showTab }) {
   const markSaved = (name) => {
     cleanRef.current = spec;
     if (!currentSong) setImportedTitle(name);
+    setCurrentDemo(null); // the user's own copy now
     setDraft((d) => (d && d.song === d.inPatch?.song ? { ...d, saved: d.song } : d));
   };
 
   /** Replace the patch with `values` over a blank one. It comes from the song
-   *  named `song`, or from something else with a `title`, or from neither. */
-  const replacePatch = (values, { song = null, title: otherTitle = null } = {}) => {
+   *  named `song`, or from something else with a `title`, or from neither, and
+   *  is the demo named `demo`, if it is one. */
+  const replacePatch = (values, { song = null, title: otherTitle = null, demo = null } = {}) => {
     ask(); // whatever is still loading was asked for before this
     cleanRef.current = { ...defaultsRef.current, seed: FIRST_SEED, ...values };
     setSpec(cleanRef.current);
     setCurrentSong(song);
     setImportedTitle(otherTitle);
+    setCurrentDemo(demo);
     loadsRef.current += 1;
     setDraft((d) => (keepsDraft(d, values) ? d : null)); // it was of the last song
   };
@@ -171,6 +179,7 @@ export function usePatch({ library, pushToast, showTab }) {
     setSpec(withSong);
     cleanRef.current = withSong(cleanRef.current); // the song's own edits are the draft's
     setCurrentSong(null);
+    setCurrentDemo(null);
     setImportedTitle(String(song.title || "Untitled song"));
     setDraft((d) => d && { ...d, inPatch: { song, spec: songSpec } });
     return true;
@@ -197,7 +206,7 @@ export function usePatch({ library, pushToast, showTab }) {
     setDraft((d) => d && { ...d, saved: song, name: saved.name });
     const playsIt = song === inPatch?.song
       || ((inPatch || !controlsEdited()) && await playDraft());
-    if (playsIt && load === loadsRef.current) setCurrentSong(saved.name);
+    if (playsIt && load === loadsRef.current) { setCurrentSong(saved.name); setCurrentDemo(null); }
     return saved.title;
   };
 
@@ -215,15 +224,28 @@ export function usePatch({ library, pushToast, showTab }) {
   };
 
   // `notify` posts a "Loaded: …" toast for explicit user loads; boot-time
-  // loads pass false so the app doesn't greet itself.
-  const loadSong = (name, { notify = true } = {}) => {
+  // loads pass false so the app doesn't greet itself. Each resolves to whether
+  // it replaced the patch.
+  const loadSong = (name, { notify = true, demo = null } = {}) => {
     const isLast = ask();
     return loadSongSpec(name).then((data) => {
-      if (isLast() && open(data.spec, { song: name }) && notify) {
+      const opened = isLast() && open(data.spec, { song: name, demo });
+      if (opened && notify) {
         const songTitle = library.songs.find((s) => s.name === name)?.title || name;
         pushToast({ type: "success", message: `Loaded: ${songTitle}` });
       }
-    }).catch(loadFailed(name));
+      return opened;
+    }).catch((e) => { loadFailed(name)(e); return false; });
+  };
+
+  /** Open a demo ({ name, kind, title }): a song as its song, a groove like a
+   *  preset under its title. Resolves to whether it replaced the patch. */
+  const loadDemo = (demo) => {
+    if (demo.kind === "song") return loadSong(demo.name, { notify: false, demo: demo.name });
+    const isLast = ask();
+    return loadDemoSpec(demo.name)
+      .then((data) => isLast() && open(data.spec, { title: demo.title, demo: demo.name }))
+      .catch((e) => { loadFailed(demo.title)(e); return false; });
   };
 
   const loadPreset = (name, { notify = true } = {}) => {
@@ -291,9 +313,9 @@ export function usePatch({ library, pushToast, showTab }) {
   };
 
   return {
-    spec, setField, currentSong, title,
+    spec, setField, currentSong, currentDemo, title,
     markSaved, draft, openDraft, editDraft, playDraft, saveDraft,
-    initialize, loadSong, loadPreset,
+    initialize, loadSong, loadPreset, loadDemo,
     newPatch, goHome, exportSettings, importSettings,
   };
 }

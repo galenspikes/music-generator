@@ -77,22 +77,6 @@ export function SavePresetDialog({ spec, onClose, onSaved, pushToast }) {
   );
 }
 
-/** The first-visit welcome. */
-export function WelcomeDialog({ onDismiss, onStartHome, onStartGroove }) {
-  return (
-    <Modal className="welcome" onClose={onDismiss}>
-      <h3>Welcome to Capricorn</h3>
-      <p className="welcome-teaser">You're at home: one chord, held. Change it, or
-        turn a knob, and press play to hear where that takes you.</p>
-      <div className="modal-actions">
-        <button className="welcome-primary" onClick={onStartHome}>▸ Start at home</button>
-        <button onClick={onStartGroove}>Start with a groove</button>
-      </div>
-      <div className="welcome-hint">Press <kbd>?</kbd> any time for keyboard shortcuts.</div>
-    </Modal>
-  );
-}
-
 /** The keyboard-shortcuts help (see useKeyboardShortcuts). */
 export function ShortcutsDialog({ onClose }) {
   return (

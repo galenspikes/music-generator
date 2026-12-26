@@ -58,5 +58,6 @@ export async function bootWith(page, { songs = SONGS, presets = {} } = {}) {
 /** Open a song or a preset from the Library tab. */
 export async function openFromLibrary(page, title) {
   await page.locator(".tabbar .tab", { hasText: "Library" }).click();
-  await page.locator(".lib-row", { hasText: title }).click();
+  // By its title: a description may have the same words.
+  await page.locator(".lib-row", { has: page.locator(".lib-row-title").getByText(title, { exact: true }) }).click();
 }

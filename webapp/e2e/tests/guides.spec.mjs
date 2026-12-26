@@ -11,7 +11,6 @@ for (const recipe of [CHORD_CARDS, DRUM_GRID]) {
   test(`${recipe.page} makes ${recipe.makes}`, async ({ page }) => {
     expect(await guide(recipe)).toContain(`\`${recipe.makes}\``);
     await bootApp(page, "/app/");
-    await page.getByRole("button", { name: /Start at home/ }).click();
     await recipe.do(page);
     await expect.poll(() => recipe.made(page)).toBe(recipe.makes);
   });
@@ -19,7 +18,6 @@ for (const recipe of [CHORD_CARDS, DRUM_GRID]) {
 
 test(`${SONG_TAB.page} saves the song file it shows`, async ({ page }) => {
   await bootApp(page, "/app/");
-  await page.getByRole("button", { name: /Start at home/ }).click();
   await SONG_TAB.do(page);
   const file = await SONG_TAB.made(page);
   expect(file).toContain("name: home again");
@@ -27,7 +25,6 @@ test(`${SONG_TAB.page} saves the song file it shows`, async ({ page }) => {
 });
 
 test("the guides' pictures show in the Docs tab too", async ({ page }) => {
-  await page.addInitScript(() => localStorage.setItem("mg_seen_welcome", "1"));
   await bootApp(page, "/app/");
   await page.locator(".tabbar .tab", { hasText: "Docs" }).click();
   for (const title of ["How to write chord progressions", "How to build percussion patterns",

@@ -18,11 +18,6 @@ const playerNotes = (page) =>
   player(page).evaluate((el) => el.notes.length);
 
 test.describe("web instrument", () => {
-  test.beforeEach(async ({ page }) => {
-    // Skip the first-visit welcome except in the test that checks it.
-    await page.addInitScript(() => localStorage.setItem("mg_seen_welcome", "1"));
-  });
-
   test("boots the engine at home: one chord, held, and no drums", async ({ page }) => {
     await bootApp(page, "/app/");
     await expect(status(page)).toHaveText("ready");
@@ -102,7 +97,7 @@ test.describe("web instrument", () => {
     await page.getByRole("button", { name: "+ New" }).click();
     await expect.poll(() => player(page).evaluate((el) => el.notes.some((n) => n.drum))).toBe(true);
     page.once("dialog", (d) => d.accept());
-    await page.getByRole("button", { name: /Home/ }).click();
+    await page.locator(".song-actions").getByRole("button", { name: "⌂ Home" }).click();
     await expect(page.locator(".toast-info")).toContainText("Back home: one Cmaj7, held.");
     await expect.poll(() => player(page).evaluate((el) => ({
       pitches: [...new Set(el.notes.map((n) => n.pitch % 12))].sort((a, b) => a - b),
@@ -167,7 +162,6 @@ test.describe("web instrument", () => {
     await openFromLibrary(page, "First Tune");
     await expect(page.locator(".song-current")).toContainText("First Tune");
     await expect.poll(() => playerNotes(page)).toBeGreaterThan(0);
-    await expect(page.locator(".preset").first()).toBeDisabled(); // the quick charts
     await page.locator(".tabbar .tab", { hasText: "Editor" }).click();
     await expect(page.locator(".rack-note")).toBeVisible();
     for (const name of ["keys", "seconds", "random roots"]) {
@@ -1254,10 +1248,6 @@ test.describe("web instrument", () => {
 });
 
 test.describe("where ChordBuilder was", () => {
-  test.beforeEach(async ({ page }) => {
-    await page.addInitScript(() => localStorage.setItem("mg_seen_welcome", "1"));
-  });
-
   test("/chordbuilder/ leads to the instrument's chord cards, once", async ({ page }) => {
     await page.goto("/chordbuilder/");
     await page.waitForURL(/\/app\//);
@@ -1301,18 +1291,114 @@ test("the instrument says what it is while the engine loads", async ({ page }) =
   await expect(page.locator("#intro")).toHaveCount(0);
 });
 
-test("the first visit shows the welcome until it's closed, once", async ({ page }) => {
-  await page.clock.install();
-  await bootApp(page, "/app/");
-  const welcome = page.getByRole("heading", { name: /Welcome to Capricorn/ });
-  await expect(welcome).toBeVisible();
-  // However long the engine took to load, or you were in another tab.
-  await page.clock.runFor(60_000);
-  await expect(welcome).toBeVisible();
-  await page.keyboard.press("Escape");
-  await expect(welcome).toHaveCount(0);
-  expect(await page.evaluate(() => localStorage.getItem("mg_seen_welcome"))).toBe("1");
-  await bootApp(page, "/app/");
-  await expect(page.locator(".tabbar")).toBeVisible();
-  await expect(welcome).toHaveCount(0);
+// The demos as library/demos.json lists them, in the shelf's order.
+const DEMOS_FILE = new URL("../../../library/demos.json", import.meta.url);
+const demos = JSON.parse(await readFile(DEMOS_FILE, "utf-8")).demos;
+
+test.describe("the demos", () => {
+  const pad = (page, title) => page.locator(".pad", { has: page.locator(".pad-title", { hasText: title }) });
+  const playing = (page) => player(page).evaluate((el) => el.playing);
+  const press = async (page, title) => {
+    await pad(page, title).locator(".pad-play").click();
+    await expect.poll(() => playing(page), { timeout: 60_000 }).toBe(true);
+  };
+
+  test("a first visit opens at home, with every demo under the player and nothing in the way", async ({ page }) => {
+    await bootApp(page, "/app/");
+    await expect(page.locator(".modal")).toHaveCount(0);
+    await expect(page.locator(".song-current")).toHaveText("untitled");
+    await expect(page.locator(".pad")).toHaveCount(demos.length);
+    const grooves = demos.filter((d) => d.groove).map((d) => d.title);
+    await expect(page.locator(".pad-title").first()).toHaveText(grooves[0]);
+    await expect(page.locator(".pad-title").last()).toHaveText("Leaving Home");
+  });
+
+  test("one press plays a demo, the next press stops it, and another demo takes over at once", async ({ page }) => {
+    await bootApp(page, "/app/");
+    await press(page, "Colours");
+    await expect(page.locator(".song-current")).toHaveText("Colours");
+    await expect(page.locator(".pad.on .pad-title")).toHaveText(["Colours"]);
+    await pad(page, "Colours").locator(".pad-play").click();
+    expect(await playing(page)).toBe(false);
+    await expect(page.locator(".pad.on")).toHaveCount(0);
+
+    await press(page, "Colours");
+    await pad(page, "Home and away").locator(".pad-play").click();
+    expect(await playing(page)).toBe(false); // the last one stops now, not when the next is in
+    await expect.poll(() => playing(page), { timeout: 60_000 }).toBe(true);
+    await expect(page.locator(".song-current")).toHaveText("Home and away");
+    await expect(page.locator(".pad.on .pad-title")).toHaveText(["Home and away"]);
+    await noWarning(page);
+  });
+
+  test("open › takes a groove to the rack and a song to the Song tab", async ({ page }) => {
+    await bootApp(page, "/app/");
+    await pad(page, "Colours").locator(".pad-open").click();
+    await expect(page.locator(".tabbar .tab.on")).toContainText("Editor");
+    const colours = demos.find((d) => d.title === "Colours").groove;
+    await expect(page.locator(".param", { has: page.locator(".param-label").getByText("keys", { exact: true }) })
+      .locator("textarea")).toHaveValue(colours.keys);
+    await page.locator(".tabbar .tab", { hasText: "Listen" }).click();
+    await pad(page, "Home and away").locator(".pad-open").click();
+    await expect(page.locator(".tabbar .tab.on")).toContainText("Song");
+    await expect(page.locator(".song-editor")).toContainText("Gb::maj/C"); // its far point
+  });
+
+  test("a changed demo is saved as your own, and the demo stays as it was", async ({ page }) => {
+    await bootApp(page, "/app/");
+    await pad(page, "Colours").locator(".pad-open").click();
+    const bpm = page.locator(".param", { has: page.locator(".param-label").getByText("bpm", { exact: true }) });
+    await bpm.locator("input[type=range]").fill("90");
+    await page.locator(".song-actions").getByRole("button", { name: "Save" }).click();
+    await page.getByPlaceholder("My Cool Groove").fill("My Colours");
+    await page.locator(".modal-actions").getByRole("button", { name: "Save" }).click();
+    await expect(page.locator(".song-current")).toHaveText("My Colours");
+
+    await bootApp(page, "/app/");
+    await page.locator(".tabbar .tab", { hasText: "Library" }).click();
+    await expect(page.locator(".lib-row", { hasText: "My Colours" })).toBeVisible();
+    await page.locator(".tabbar .tab", { hasText: "Listen" }).click();
+    await pad(page, "Colours").locator(".pad-open").click();
+    await expect(bpm.locator(".slider-val")).toHaveText(String(demos.find((d) => d.title === "Colours").groove.bpm));
+  });
+
+  test("a demo doesn't replace unsaved changes without asking", async ({ page }) => {
+    await bootApp(page, "/app/");
+    await page.locator(".tabbar .tab", { hasText: "Editor" }).click();
+    const bpm = page.locator(".param", { has: page.locator(".param-label").getByText("bpm", { exact: true }) });
+    await bpm.locator("input[type=range]").fill("90");
+    await page.locator(".tabbar .tab", { hasText: "Listen" }).click();
+    let asked = "";
+    page.once("dialog", (d) => { asked = d.message(); d.dismiss(); });
+    await pad(page, "Colours").locator(".pad-play").click();
+    await expect.poll(() => asked).toContain("aren't saved");
+    await expect(page.locator(".song-current")).toHaveText("untitled");
+    await expect(page.locator(".pad.loading, .pad.on")).toHaveCount(0);
+  });
+
+  test("the shelf folds to one line and stays folded after a reload", async ({ page }) => {
+    await bootApp(page, "/app/");
+    const fold = page.locator(".shelf-fold");
+    await fold.click();
+    await expect(fold).toHaveAttribute("aria-expanded", "false");
+    await expect(page.locator(".pad")).toHaveCount(0);
+    await bootApp(page, "/app/");
+    await expect(page.locator(".pad")).toHaveCount(0);
+    await fold.focus();
+    await page.keyboard.press("Enter");
+    await expect(page.locator(".pad")).toHaveCount(demos.length);
+    await page.keyboard.press(" ");
+    await expect(page.locator(".pad")).toHaveCount(0);
+  });
+
+  test("the Library lists the demos first, and a demo song only there", async ({ page }) => {
+    await bootApp(page, "/app/");
+    await page.locator(".tabbar .tab", { hasText: "Library" }).click();
+    const first = page.locator(".lib-folder").first();
+    await expect(first.locator(".lib-folder-name")).toHaveText("Demos");
+    await expect(first.locator(".lib-row")).toHaveCount(demos.length);
+    await expect(page.locator(".lib-row", { hasText: "Leaving Home" })).toHaveCount(1);
+    await first.locator(".lib-row", { hasText: "A groove with a feel" }).click();
+    await expect(page.locator(".song-current")).toHaveText("A groove with a feel");
+  });
 });
