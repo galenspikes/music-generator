@@ -17,19 +17,19 @@ them itself. Each control is also a flag of the [command line](cli-reference.md)
 
 ### Chart
 
-The chord progression, in the token grammar (e.g. 'C::maj7, A::min9, D::min7, G::13'). The heart of the patch. Cycled to fill the piece; empty holds the home chord (C::maj7). Ignored if random roots is on.
+The chord progression, as chord tokens (e.g. 'C::maj7, A::min9, D::min7, G::13'). It repeats to fill the piece; empty holds the home chord (C::maj7). Ignored while Shuffle roots is on.
 
 **Starts at:** empty. *Not in songs.* **Command line:** `--keys`.
 
 ### Shuffle roots
 
-Ignore the keys and shuffle a circle of fifths for the chord roots instead: a new take every run.
+Ignore Chart and shuffle a circle of fifths for the chord roots instead: a new take every run.
 
 **Takes:** on or off. **Starts at:** off. *Not in songs.* **Command line:** `--random-roots`.
 
 ### Play once
 
-Play the keys through once and stop, however long that takes up to 600 seconds (with random roots: one shuffled circle of fifths).
+Play Chart through once and stop, however long that takes up to 600 seconds (with Shuffle roots: one shuffled circle of fifths).
 
 **Takes:** on or off. **Starts at:** off. *Not in songs.* **Command line:** `--full-progression`.
 
@@ -53,7 +53,7 @@ How long each chord rings before the next: w=whole, h=half, q=quarter, e=eighth,
 
 ### Chord rhythms
 
-Rhythm motifs like 'ec,er,sc' that break up the chord changes; how often is the chord fill rate.
+Rhythm motifs like 'ec,er,sc' that break up the chord changes; Rhythm rate sets how often.
 
 **Starts at:** empty. **In a song file:** `chord_interrupters`. **Command line:** `--chord-interrupters`.
 
@@ -65,7 +65,7 @@ How hard chords are struck: uniform (even), random, or human (subtle natural var
 
 ### Rhythm rate
 
-0 = every chord plays straight; higher = chord interrupter motifs break up the changes more often.
+0 = every chord plays straight; higher = Chord rhythms break up the changes more often.
 
 **Takes:** 0 to 1. **Starts at:** 0. **In a song file:** `chord_fill_rate`. **Command line:** `--chord-fill-rate`.
 
@@ -79,13 +79,13 @@ The main drum loop, as tokens (e.g. 'qb, eg, qc, eg'). Empty for no drums.
 
 ### Drums switch
 
-Silence the percussion entirely, whatever else is set.
+Silence the drums, whatever else is set.
 
 **Takes:** on or off. **Starts at:** off. **Command line:** `--no-perc`.
 
 ### Fills
 
-Fill motifs like 'sh,sh,skh,sh' that occasionally break up the main loop; how often is the perc fill rate.
+Fill motifs like 'sh,sh,skh,sh' that now and then break up the main pattern; Fill rate sets how often.
 
 **Starts at:** empty. **In a song file:** `perc.interrupters`. **Command line:** `--perc-interrupters`.
 
@@ -97,7 +97,7 @@ A named groove from the percussion library, instead of typing a pattern.
 
 ### Fills: from a groove
 
-Percussion-library grooves whose fills join the interrupters (e.g. funk:4/4:med).
+Percussion-library grooves whose fills join Fills (e.g. funk:4/4:med).
 
 **Starts at:** empty. **In a song file:** `perc.interrupter_keys`. **Command line:** `--perc-interrupter-keys`.
 
@@ -109,7 +109,7 @@ Percussion that changes as the piece goes: stages like '16:sh,sh,skh,sh|qk,er,qs
 
 ### Fill ramp
 
-A ramp 'start:end' (0-1) for the fill rate across the perc stages.
+Fill rate, ramped from a start to an end (0-1 each, written 'start:end') across the drum stages.
 
 **Starts at:** empty. **In a song file:** `perc.fill_curve`. **Command line:** `--perc-fill-curve`.
 
@@ -153,7 +153,7 @@ The sound for the harmony: a short name like 'epiano' or 'strings', a General MI
 
 ### S · A · T · B
 
-A voice's own instrument, e.g. bass=slapbass. Voices: soprano, alto, tenor, bass; the rest use the main instrument. Needs split stems.
+A voice's own instrument, e.g. bass=slapbass. Voices: soprano, alto, tenor, bass; the rest use the main instrument. Needs Separate tracks.
 
 **Starts at:** empty. **In a song file:** `voices`. **Command line:** `--voice-instrument`.
 
@@ -191,19 +191,19 @@ Chance (0-1) that a counterpoint voice moves early into the next chord (an antic
 
 ### Style
 
-How the bass line is built: 'follow' tracks the harmony; root, octaves, fifths, walking and arp are independent lines. 'none' drops the bass entirely (usually the chord's root). Needs split stems.
+How the bass line is built: 'follow' is the voicing's own lowest voice, usually the chord's root; root, octaves, fifths, walking and arp are lines of their own; 'none' leaves the bass out. Needs Separate tracks.
 
 **Takes:** `follow`, `none`, `root`, `octaves`, `fifths`, `walking`, `arp`. **Starts at:** `follow`. **In a song file:** `bass.style`. **Command line:** `--bass-style`.
 
 ### Step
 
-Bass note speed, in beats: 0.5 = eighths, 1 = quarters. Ignored when the bass style is 'follow'.
+Bass note speed, in beats: 0.5 = eighths, 1 = quarters. Ignored when Style is 'follow'.
 
 **Takes:** 0.125 to 2. **Starts at:** 0.5. **In a song file:** `bass.step`. **Command line:** `--bass-step`.
 
 ### Lock to kick
 
-Time the bass line to the kick drum instead of the even bass step. Needs a bass style other than 'follow' or 'none'.
+Time the bass line to the kick drum instead of the even bass step. Needs a Style other than 'follow' or 'none'.
 
 **Takes:** on or off. **Starts at:** off. **In a song file:** `bass.lock_kick`. **Command line:** `--bass-lock-kick`.
 
@@ -251,6 +251,6 @@ On = each voice on its own MIDI track and channel (needed for per-voice instrume
 
 ### Width
 
-Spreads the voices across the stereo field. 0 = centred, 1 = wide. Needs split stems.
+Spreads the voices across the stereo field. 0 = centred, 1 = wide. Needs Separate tracks.
 
 **Takes:** 0 to 1. **Starts at:** 0. **In a song file:** `pan_spread`. **Command line:** `--pan-spread`.

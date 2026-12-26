@@ -37,6 +37,13 @@ def test_the_page_has_every_control_the_instrument_shows():
         p["label"] for p in parameter_schema()]
 
 
+def test_each_control_says_what_its_help_in_the_instrument_says():
+    from musicgen.web.param_schema import parameter_schema
+
+    page = instrument_reference.render()
+    assert [p["name"] for p in parameter_schema() if f"\n{p['help']}\n" not in page] == []
+
+
 def test_every_control_has_a_name_of_its_own_in_its_module():
     by_module = {}
     for setting in instrument_reference.controls():

@@ -13,7 +13,8 @@ from musicgen.arrangement import resolve_defaults
 from musicgen.feel import FEEL_PRESETS
 from musicgen.params import args_from_song_defaults, build_parser
 from musicgen.settings import (
-    SETTINGS, Choice, Flag, ListOf, Number, Setting, clamp_settings, feel_settings, read_value)
+    SETTINGS, Choice, Flag, ListOf, Number, Setting, clamp_settings, feel_settings, help_text,
+    read_value)
 
 __all__ = ["feel_controls", "namespace_from_spec", "parameter_schema", "song_values"]
 
@@ -84,7 +85,7 @@ def parameter_schema() -> list[dict]:
             "kind": kind,
             "choices": list(getattr(setting.kind, "names", ())) or None,
             "default": setting.default,
-            "help": setting.help,
+            "help": help_text(setting, "rack"),
             "group": rack.panel,
             "control": rack.control or control,
             "applies_to_songs": setting.applies_to_songs,

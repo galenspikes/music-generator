@@ -8,7 +8,7 @@ from pathlib import Path
 import pytest
 
 from musicgen.params import build_parser
-from musicgen.settings import SETTINGS, Number, clamp, clamp_settings, read_value
+from musicgen.settings import SETTINGS, Number, clamp, clamp_settings, help_text, read_value
 
 NUMBERS = [s for s in SETTINGS if isinstance(s.kind, Number)]
 
@@ -68,8 +68,26 @@ def test_the_cli_reference_is_up_to_date():
     def squash(text):
         return re.sub(r"\s+", "", text)  # argparse wraps anywhere, even at hyphens
     page = squash(Path("docs/reference/cli-reference.md").read_text(encoding="utf-8"))
-    stale = [s.name for s in SETTINGS if s.option not in page or squash(s.help) not in page]
+    stale = [s.name for s in SETTINGS if s.option not in page or squash(help_text(s, "cli")) not in page]
     assert stale == []
+
+
+def test_a_help_names_other_settings_as_the_place_it_is_read_does():
+    """On the rack a control's help names another by its label, on the command line by
+    its flag. It once said "the interrupters" and "split stems" in the Editor, where they
+    are Fills and Separate tracks."""
+    from musicgen.web.param_schema import parameter_schema
+
+    named = {s.name: re.findall(r"\{(\w+)\}", s.help) for s in SETTINGS}
+    assert [ref for refs in named.values() for ref in refs if ref not in {s.name for s in SETTINGS}] == []
+    on_rack = {p["name"]: p["help"] for p in parameter_schema()}
+    assert on_rack["perc_intr_keys"].startswith("Percussion-library grooves whose fills join Fills ")
+    assert on_rack["pan_spread"].endswith("Needs Separate tracks.")
+    by_flag = {s.name: help_text(s, "cli") for s in SETTINGS}
+    assert by_flag["pan_spread"].endswith("Needs --split-stems.")
+    engine_words = re.compile(r"(?i)\b(interrupters?|split stems|perc|the keys|random roots|fill curve)\b")
+    assert {name: text for name, text in on_rack.items() if engine_words.search(text)} == {}
+    assert [name for name, text in {**on_rack, **by_flag}.items() if "{" in text] == []
 
 
 @pytest.mark.parametrize("seconds, used", [(1e9, 600), (float("inf"), 600), (601, 600), (600, 600)])

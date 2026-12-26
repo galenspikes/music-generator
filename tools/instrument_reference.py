@@ -13,7 +13,7 @@ from __future__ import annotations
 from pathlib import Path
 
 from musicgen.feel import FEEL_PRESETS
-from musicgen.settings import SETTINGS, Choice, Flag, ListOf, Number, Setting, feel_settings
+from musicgen.settings import SETTINGS, Choice, Flag, ListOf, Number, Setting, feel_settings, help_text
 
 PAGE = Path(__file__).resolve().parents[1] / "docs" / "reference" / "instrument-controls.md"
 
@@ -130,7 +130,7 @@ def render() -> str:
             if param.song:
                 facts.append(f"**In a song file:** `{param.song}`.")
             facts.append(f"**Command line:** `{param.option}`.")
-            out += ["", f"### {label(param)}", "", param.help, "", " ".join(facts)]
+            out += ["", f"### {label(param)}", "", help_text(param, "rack"), "", " ".join(facts)]
     return "\n".join(out) + "\n"
 
 

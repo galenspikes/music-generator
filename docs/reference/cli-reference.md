@@ -65,14 +65,14 @@ options:
                         sections. Flags for settings a song also has (tempo,
                         instrument, swing...) replace its defaults; the ones
                         that choose a groove's chords and length don't apply.
-  --keys KEYS           The chord progression, in the token grammar (e.g.
-                        'C::maj7, A::min9, D::min7, G::13'). The heart of the
-                        patch. Cycled to fill the piece; empty holds the home
-                        chord (C::maj7). Ignored if random roots is on.
-  --random-roots        Ignore the keys and shuffle a circle of fifths for the
+  --keys KEYS           The chord progression, as chord tokens (e.g. 'C::maj7,
+                        A::min9, D::min7, G::13'). It repeats to fill the
+                        piece; empty holds the home chord (C::maj7). Ignored
+                        while --random-roots is on.
+  --random-roots        Ignore --keys and shuffle a circle of fifths for the
                         chord roots instead: a new take every run.
-  --full-progression    Play the keys through once and stop, however long that
-                        takes up to 600 seconds (with random roots: one
+  --full-progression    Play --keys through once and stop, however long that
+                        takes up to 600 seconds (with --random-roots: one
                         shuffled circle of fifths).
   --vamp CHORDS         Hold a chord (or a short vamp) literally, e.g. --vamp
                         C::maj7: the home with these chords, the same voicing
@@ -94,26 +94,26 @@ options:
   --voice-instrument VOICE=NAME
                         A voice's own instrument, e.g. bass=slapbass. Voices:
                         soprano, alto, tenor, bass; the rest use the main
-                        instrument. Needs split stems.
+                        instrument. Needs --split-stems.
   --bass-style {follow,none,root,octaves,fifths,walking,arp}
-                        How the bass line is built: 'follow' tracks the
-                        harmony; root, octaves, fifths, walking and arp are
-                        independent lines. 'none' drops the bass entirely
-                        (usually the chord's root). Needs split stems.
+                        How the bass line is built: 'follow' is the voicing's
+                        own lowest voice, usually the chord's root; root,
+                        octaves, fifths, walking and arp are lines of their
+                        own; 'none' leaves the bass out. Needs --split-stems.
   --bass-step BASS_STEP
                         Bass note speed, in beats: 0.5 = eighths, 1 =
-                        quarters. Ignored when the bass style is 'follow'.
+                        quarters. Ignored when --bass-style is 'follow'.
   --bass-lock-kick      Time the bass line to the kick drum instead of the
-                        even bass step. Needs a bass style other than 'follow'
-                        or 'none'.
+                        even bass step. Needs a --bass-style other than
+                        'follow' or 'none'.
   --bpm BPM             Tempo, in beats per minute: higher is faster.
   --chord-length {w,h,q,e,s,t}
                         How long each chord rings before the next: w=whole,
-                        h=half, q=quarter, e=eighth, s=sixteenth, t=thirty-
-                        second. Shorter = busier.
+                        h=half, q=quarter, e=eighth, s=sixteenth,
+                        t=thirty-second. Shorter = busier.
   --chord-interrupters [CHORD_INTERRUPTERS ...]
                         Rhythm motifs like 'ec,er,sc' that break up the chord
-                        changes; how often is the chord fill rate.
+                        changes; --chord-fill-rate sets how often.
   --satb-style {block,static,counterpoint,arpeggio}
                         How the four voices move. Static = hold one voicing
                         while the chord stays (no wobble). Block = re-voice
@@ -135,11 +135,11 @@ options:
   --perc-main PERC_MAIN
                         The main drum loop, as tokens (e.g. 'qb, eg, qc, eg').
                         Empty for no drums.
-  --no-perc             Silence the percussion entirely, whatever else is set.
+  --no-perc             Silence the drums, whatever else is set.
   --perc-interrupters [PERC_INTERRUPTERS ...]
-                        Fill motifs like 'sh,sh,skh,sh' that occasionally
-                        break up the main loop; how often is the perc fill
-                        rate.
+                        Fill motifs like 'sh,sh,skh,sh' that now and then
+                        break up the main pattern; --perc-fill-rate sets how
+                        often.
   --perc-lib PERC_LIB   Path to a percussion library (JSON) to use instead of
                         library/percussion_library.json: the grooves you can
                         name, and any drum letters it changes.
@@ -147,15 +147,15 @@ options:
                         A named groove from the percussion library, instead of
                         typing a pattern.
   --perc-interrupter-keys [PERC_INTR_KEYS ...]
-                        Percussion-library grooves whose fills join the
-                        interrupters (e.g. funk:4/4:med).
+                        Percussion-library grooves whose fills join
+                        --perc-interrupters (e.g. funk:4/4:med).
   --perc-stages [PERC_STAGES ...]
                         Percussion that changes as the piece goes: stages like
                         '16:sh,sh,skh,sh|qk,er,qs,er' (beats:groove|fill) or
                         '16:@funk:4/4:med' (a library groove).
   --perc-fill-curve PERC_FILL_CURVE
-                        A ramp 'start:end' (0-1) for the fill rate across the
-                        perc stages.
+                        --perc-fill-rate, ramped from a start to an end (0-1
+                        each, written 'start:end') across the drum stages.
   --perc-ghost-rate PERC_GHOST_RATE
                         Chance (0-1) that a 16th with no drum hit gets a quiet
                         ghost note.
@@ -174,11 +174,11 @@ options:
                         organic jazz or classical.
   --velocity-mode-drums {uniform,random,human}
                         How hard drums are struck: uniform (even), random, or
-                        human (subtle natural variation). Human keeps a live-
-                        drummer feel; uniform suits electronic grooves.
+                        human (subtle natural variation). Human keeps a
+                        live-drummer feel; uniform suits electronic grooves.
   --chord-fill-rate CHORD_FILL_RATE
-                        0 = every chord plays straight; higher = chord
-                        interrupter motifs break up the changes more often.
+                        0 = every chord plays straight; higher =
+                        --chord-interrupters break up the changes more often.
   --seconds SECONDS     How long the piece runs, in seconds. Songs use their
                         own section lengths instead.
   --out OUT             Name for the output: files go to output/midi/NAME/,
@@ -204,8 +204,8 @@ options:
                         eighths, 0.5 = triplet swing, 0.75 at most.
   --pan-spread PAN_SPREAD
                         Spreads the voices across the stereo field. 0 =
-                        centred, 1 = wide. Needs split stems.
+                        centred, 1 = wide. Needs --split-stems.
   --stems               Also write each voice and the drums as its own MIDI
                         file alongside the main output, and with --wav its own
-                        WAV, for mixing externally. Needs split stems.
+                        WAV, for mixing externally. Needs --split-stems.
 ```

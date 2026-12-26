@@ -191,17 +191,17 @@ SETTINGS: tuple[Setting, ...] = (
 
     # --- harmony ---
     Setting("keys", Text(), None,
-            "The chord progression, in the token grammar (e.g. 'C::maj7, A::min9, "
-            "D::min7, G::13'). The heart of the patch. Cycled to fill the piece; "
-            f"empty holds the home chord ({HOME.keys}). Ignored if random roots is on.",
+            "The chord progression, as chord tokens (e.g. 'C::maj7, A::min9, D::min7, "
+            "G::13'). It repeats to fill the piece; empty holds the home chord "
+            f"({HOME.keys}). Ignored while {{random_roots}} is on.",
             Rack("Chords", multiline=True, label="Chart", empty=HOME.keys)),
     Setting("random_roots", Flag(), False,
-            "Ignore the keys and shuffle a circle of fifths for the chord roots "
+            "Ignore {keys} and shuffle a circle of fifths for the chord roots "
             "instead: a new take every run.",
             Rack("Chords", label="Shuffle roots")),
     Setting("full_progression", Flag(), False,
-            "Play the keys through once and stop, however long that takes up to 600 "
-            "seconds (with random roots: one shuffled circle of fifths).",
+            "Play {keys} through once and stop, however long that takes up to 600 "
+            "seconds (with {random_roots}: one shuffled circle of fifths).",
             Rack("Chords", label="Play once")),
     Setting("vamp", Text(), None,  # off the rack: shorthand for what it already shows
             "Hold a chord (or a short vamp) literally, e.g. --vamp C::maj7: the home "
@@ -227,23 +227,23 @@ SETTINGS: tuple[Setting, ...] = (
             Rack("Voices", label="Sound"), song="instrument"),
     Setting("voice_instrument", ListOf(repeats=True), [],
             "A voice's own instrument, e.g. bass=slapbass. Voices: soprano, alto, "
-            "tenor, bass; the rest use the main instrument. Needs split stems.",
+            "tenor, bass; the rest use the main instrument. Needs {split_stems}.",
             Rack("Voices", label="S · A · T · B"), song="voices", metavar="VOICE=NAME",
             needs=(_SPLIT,)),
     Setting("bass_style", Choice(BASS_STYLES), HOME.bass_style,
-            "How the bass line is built: 'follow' tracks the harmony; root, octaves, "
-            "fifths, walking and arp are independent lines. 'none' drops the bass "
-            "entirely (usually the chord's root). Needs split stems.",
+            "How the bass line is built: 'follow' is the voicing's own lowest voice, "
+            "usually the chord's root; root, octaves, fifths, walking and arp are lines "
+            "of their own; 'none' leaves the bass out. Needs {split_stems}.",
             Rack("Bass", label="Style"), song="bass.style",
             needs=(_SPLIT,)),
     Setting("bass_step", Number(0.0625), 0.5,
             "Bass note speed, in beats: 0.5 = eighths, 1 = quarters. Ignored when "
-            "the bass style is 'follow'.",
+            "{bass_style} is 'follow'.",
             Rack("Bass", low=0.125, high=2, step=0.125, label="Step"), song="bass.step",
             needs=(_SPLIT, _BASS_LINE, _UNLOCKED)),
     Setting("bass_lock_kick", Flag(), False,
             "Time the bass line to the kick drum instead of the even bass step. "
-            "Needs a bass style other than 'follow' or 'none'.",
+            "Needs a {bass_style} other than 'follow' or 'none'.",
             Rack("Bass", label="Lock to kick"), song="bass.lock_kick",
             needs=(_SPLIT, _BASS_LINE, _DRUMS)),
     Setting("bpm", Number(20, 960, whole=True), HOME.bpm,
@@ -254,8 +254,8 @@ SETTINGS: tuple[Setting, ...] = (
             "e=eighth, s=sixteenth, t=thirty-second. Shorter = busier.",
             Rack("Chords", "segmented", label="Chord length"), song="chord_length", flag="--chord-length"),
     Setting("chord_interrupters", ListOf(), [],
-            "Rhythm motifs like 'ec,er,sc' that break up the chord changes; how "
-            "often is the chord fill rate.",
+            "Rhythm motifs like 'ec,er,sc' that break up the chord changes; "
+            "{chord_fill_rate} sets how often.",
             Rack("Chords", label="Chord rhythms"), song="chord_interrupters",
             needs=(_CHORD_FILL_RATE,)),
     Setting("satb_style", Choice(SATB_STYLES), HOME.satb_style,
@@ -291,11 +291,11 @@ SETTINGS: tuple[Setting, ...] = (
             "drums.",
             Rack("Drums", multiline=True, label="Pattern"), song="perc.main"),
     Setting("no_perc", Flag(), False,
-            "Silence the percussion entirely, whatever else is set.",
+            "Silence the drums, whatever else is set.",
             Rack("Drums", label="Drums switch"), with_song=True),
     Setting("perc_interrupters", ListOf(), None,
-            "Fill motifs like 'sh,sh,skh,sh' that occasionally break up the main "
-            "loop; how often is the perc fill rate.",
+            "Fill motifs like 'sh,sh,skh,sh' that now and then break up the main "
+            "pattern; {perc_fill_rate} sets how often.",
             Rack("Drums", label="Fills"), song="perc.interrupters",
             needs=(_DRUMS, _FILL_RATE)),
     Setting("perc_lib", Text(), None,
@@ -308,7 +308,7 @@ SETTINGS: tuple[Setting, ...] = (
             "pattern.",
             Rack("Drums", label="Pattern: library groove"), song="perc.main_key"),
     Setting("perc_intr_keys", ListOf(), None,
-            "Percussion-library grooves whose fills join the interrupters (e.g. "
+            "Percussion-library grooves whose fills join {perc_interrupters} (e.g. "
             "funk:4/4:med).",
             Rack("Drums", label="Fills: from a groove"), song="perc.interrupter_keys",
             flag="--perc-interrupter-keys",
@@ -318,7 +318,8 @@ SETTINGS: tuple[Setting, ...] = (
             "'16:sh,sh,skh,sh|qk,er,qs,er' (beats:groove|fill) or '16:@funk:4/4:med' (a library groove).",
             Rack("Drums", label="Pattern: stages"), song="perc.stages"),
     Setting("perc_fill_curve", Text(_SHARE), None,
-            "A ramp 'start:end' (0-1) for the fill rate across the perc stages.",
+            "{perc_fill_rate}, ramped from a start to an end (0-1 each, written "
+            "'start:end') across the drum stages.",
             Rack("Drums", label="Fill ramp"), song="perc.fill_curve",
             needs=(_DRUMS, _FILLS, _FILL_RATE)),
     Setting("perc_ghost_rate", _SHARE, 0.0,
@@ -352,8 +353,8 @@ SETTINGS: tuple[Setting, ...] = (
             Rack("Drums", label="Touch"), with_song=True,
             needs=(_DRUMS,)),
     Setting("chord_fill_rate", _SHARE, HOME.chord_fill_rate,
-            "0 = every chord plays straight; higher = chord interrupter motifs break "
-            "up the changes more often.",
+            "0 = every chord plays straight; higher = {chord_interrupters} break up "
+            "the changes more often.",
             _share_knob("Chords", label="Rhythm rate"), song="chord_fill_rate",
             needs=(_CHORD_FILLS,)),
 
@@ -392,14 +393,28 @@ SETTINGS: tuple[Setting, ...] = (
             Rack("Feel", low=0, high=0.75, step=0.01, label="Swing"), song="swing"),
     Setting("pan_spread", _SHARE, 0.0,
             "Spreads the voices across the stereo field. 0 = centred, 1 = wide. "
-            "Needs split stems.",
+            "Needs {split_stems}.",
             _share_knob("Output", label="Width"), song="pan_spread",
             needs=(_SPLIT,)),
     Setting("stems", Flag(), False,
             "Also write each voice and the drums as its own MIDI file alongside the "
             "main output, and with --wav its own WAV, for mixing externally. Needs "
-            "split stems."),
+            "{split_stems}."),
 )
+
+
+_BY_NAME = {setting.name: setting for setting in SETTINGS}
+_NAMED = re.compile(r"\{(\w+)\}")
+
+
+def help_text(setting: Setting, where: str) -> str:
+    """A setting's help where it's read: ``"cli"`` (``--help``) or ``"rack"`` (the web
+    instrument). ``{name}`` in it is another setting, named as that place shows it: by its
+    flag on the command line, by its label on the rack."""
+    def named(match: re.Match) -> str:
+        other = _BY_NAME[match.group(1)]
+        return other.rack.label if where == "rack" and other.rack else other.option
+    return _NAMED.sub(named, setting.help)
 
 
 # --- reading values ------------------------------------------------------------------

@@ -14,9 +14,10 @@ from __future__ import annotations
 import argparse
 import copy
 import sys
+import textwrap
 
 from musicgen.errors import SpecError
-from musicgen.settings import SETTINGS, Choice, Flag, ListOf, Number, Text, split_stems_on
+from musicgen.settings import SETTINGS, Choice, Flag, ListOf, Number, Text, help_text, split_stems_on
 from musicgen.song_schema import NONE_BY_DEFAULT, from_song, to_song
 from musicgen.suggest import did_you_mean, not_one_of
 
@@ -25,6 +26,14 @@ __all__ = [
     "cli_set_predicate", "apply_arg_normalization", "song_overrides_from_args",
     "args_from_song_defaults",
 ]
+
+class _Help(argparse.HelpFormatter):
+    """Wraps help between words, never inside one: a flag a help names (--split-stems)
+    stays whole."""
+
+    def _split_lines(self, text, width):
+        return textwrap.wrap(" ".join(text.split()), width, break_on_hyphens=False)
+
 
 class _Parser(argparse.ArgumentParser):
     """Says what's wrong in one line, without the page of usage, and points
@@ -58,10 +67,11 @@ def build_parser() -> argparse.ArgumentParser:
     """The CLI's parser: one flag per :data:`settings.SETTINGS` entry. An
     on/off setting that is on by default also gets a ``--no-`` flag."""
     ap = _Parser(
+        formatter_class=_Help,
         description="Harmony + percussion generator (independent parts, SATB, interrupters).")
     for setting in SETTINGS:
         option, default = setting.option, copy.copy(setting.default)
-        about = {"dest": setting.name, "default": default, "help": setting.help}
+        about = {"dest": setting.name, "default": default, "help": help_text(setting, "cli")}
         match setting.kind:
             case Flag():
                 ap.add_argument(option, action="store_true", **about)
