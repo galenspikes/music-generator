@@ -25,6 +25,7 @@ from musicgen.composition import CHORD_FAMILIES, CHORD_ORDERS
 from musicgen.errors import SpecError
 from musicgen.feel import FEEL_PRESETS
 from musicgen.ground import HOME
+from musicgen.lead import LEAD_DEFAULTS, LEAD_REGISTERS
 from musicgen.notes import DUR_MAP
 from musicgen.suggest import not_one_of
 from musicgen.voicing import BASS_STYLES, SATB_STYLES
@@ -170,6 +171,8 @@ _CHORD_FILL_RATE = Needs(lambda a: a.chord_fill_rate > 0, "while the rhythm rate
 _BARE_ROOT = Needs(_bare_root, "when every chord is spelled out: it picks chords "
                    "for bare roots like C")
 _FAMILIES = Needs(lambda a: len(set(a.chords or ())) > 1, "with only one chord family")
+_LEAD = Needs(lambda a: bool(a.lead), "while the lead is off")
+_MADE_MOTIF = Needs(lambda a: not (a.lead_motif or "").strip(), "while the motif is written out")
 
 
 _SHARE = Number(0.0, 1.0)
@@ -284,6 +287,31 @@ SETTINGS: tuple[Setting, ...] = (
             "(an anticipation).",
             _share_knob("Voices", label="Anticipations"), song="counterpoint.anticipation_prob",
             needs=(_SATB, _COUNTERPOINT)),
+
+    # --- the lead: a groove's; a song sets one per section ---
+    Setting("lead", Flag(), False,
+            "Play a lead: a hook on its own channel over the voices, a one-bar motif "
+            "stated, answered, fitted to the chords and varied across the piece. "
+            "Needs {split_stems}.",
+            Rack("Lead", label="Lead switch"), needs=(_SPLIT,)),
+    Setting("lead_instrument", Text(), LEAD_DEFAULTS["instrument"],
+            "The lead's sound: a short name like 'sax' or 'flute', a General MIDI "
+            "name, or a program number 0-127.",
+            Rack("Lead", label="Sound"), needs=(_LEAD, _SPLIT)),
+    Setting("lead_motif", Text(), None,
+            "The lead's motif, one bar in scale degrees (e.g. 'q1 e2 e3 h5'). Empty, "
+            "one is made from the seed, so a new take is a new motif.",
+            Rack("Lead", label="Motif", empty="made from the seed"), needs=(_LEAD, _SPLIT)),
+    Setting("lead_density", _SHARE, LEAD_DEFAULTS["density"],
+            "How busy a motif made from the seed is: 0 sparse, 1 busy. A written "
+            "motif keeps its own rhythm.",
+            _share_knob("Lead", label="Busy"), needs=(_LEAD, _SPLIT, _MADE_MOTIF)),
+    Setting("lead_rests", _SHARE, LEAD_DEFAULTS["rests"],
+            "How often an answering bar stays silent: 0 never, 1 always.",
+            _share_knob("Lead", label="Silences"), needs=(_LEAD, _SPLIT)),
+    Setting("lead_register", Choice(tuple(LEAD_REGISTERS)), LEAD_DEFAULTS["register"],
+            "Where the lead sits: low (C3-C5), mid (G3-G5) or high (D4-D6).",
+            Rack("Lead", label="Register"), needs=(_LEAD, _SPLIT)),
 
     # --- percussion ---
     Setting("perc_main", Text(), None,

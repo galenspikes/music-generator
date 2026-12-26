@@ -33,6 +33,7 @@ from musicgen.composition import build_progression
 from musicgen.events import Control, DrumHits, Event, Program, Tempo, render_events, sort_events
 from musicgen.instruments import resolve_instrument
 from musicgen.lanes import Drums, Lead, Melody, Section, VoiceLeading, build_section
+from musicgen.lead import LEAD_DEFAULTS
 from musicgen.midiout import MidiOut
 from musicgen.notes import DUR_MAP, VOICE_ORDER, ChordDef
 from musicgen.percussion.drum_map import drum_note, get_drum_map, load_drum_map_from
@@ -431,11 +432,12 @@ def _drums(sec: dict, drum_map: dict[str, int] | None, library: str | None) -> D
 def _lead(config) -> Lead | None:
     if not isinstance(config, dict):
         return None
-    return Lead(program=resolve_instrument(str(config.get("instrument", "sax"))),
+    given = {**LEAD_DEFAULTS, **{k: v for k, v in config.items() if v is not None}}
+    return Lead(program=resolve_instrument(str(given["instrument"])),
                 motif=config.get("motif"),
-                density=float(config.get("density", 0.5)),
-                rests=float(config.get("rests", 0.3)),
-                register=str(config.get("register", "high")))
+                density=float(given["density"]),
+                rests=float(given["rests"]),
+                register=str(given["register"]))
 
 
 def _progression(sec: dict, rng) -> list[ChordDef]:

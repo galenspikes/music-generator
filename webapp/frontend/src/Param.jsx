@@ -5,6 +5,11 @@ import HarmonyEditor from "./HarmonyEditor.jsx";
 import { InstrumentPicker, VoiceInstrumentPicker } from "./InstrumentPicker.jsx";
 import { FillRamp, PercList } from "./PercEditor.jsx";
 
+const soundPicker = (v, oc, { vocab, preview }) => (
+  <InstrumentPicker value={v} instruments={vocab.instruments} catalog={vocab.instrumentCatalog}
+    onChange={oc} onPreview={preview.preview} previewing={preview.previewing} />
+);
+
 // Settings with an editor of their own instead of the generic control:
 // `render(value, onChange, ctx, param)`.
 const EDITORS = {
@@ -14,12 +19,8 @@ const EDITORS = {
         buildFirst={buildFirst} />,
   },
   chord_interrupters: { render: (v, oc, { vocab }) => <PercList value={v} kind="chord" onChange={oc} vocab={vocab} /> },
-  instrument: {
-    render: (v, oc, { vocab, preview }) => (
-      <InstrumentPicker value={v} instruments={vocab.instruments} catalog={vocab.instrumentCatalog}
-        onChange={oc} onPreview={preview.preview} previewing={preview.previewing} />
-    ),
-  },
+  instrument: { render: (v, oc, ctx) => soundPicker(v, oc, ctx) },
+  lead_instrument: { render: (v, oc, ctx) => soundPicker(v, oc, ctx) },
   voice_instrument: {
     render: (v, oc, { vocab, preview }) => (
       <VoiceInstrumentPicker value={v} instruments={vocab.instruments}

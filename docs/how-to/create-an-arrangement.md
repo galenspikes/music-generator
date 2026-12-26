@@ -60,6 +60,15 @@ own (empty: the song's). **↑ ↓** move it, **⧉** copies it just below, and 
 Without fill patterns, the fill rate and the fill at the end have nothing to play, so
 they're greyed out.
 
+- **lead** opens the section's lead, a hook over the voices, and says beside it which
+  sound plays it, or *off*. **plays a lead** turns it on; then its **sound**, its
+  **motif** in scale degrees (left empty, one is made from the seed), **busy**, how busy a
+  made motif is, **silences**, how often an answer is left out, and its **register**, low,
+  mid or high. An empty box plays the engine's default, shown in grey, or the song file's,
+  if it gives every section a lead. Leaving Home's far points race on a violin
+  ([Shape the voices and bass](configure-instruments-and-voicing.md#give-it-a-tune) says
+  more).
+
 ### Hear it and keep it
 
 **▸ Generate & Play** makes a take of the whole song and plays it, on the **Listen** tab.
@@ -111,8 +120,8 @@ sections:
 
 ### What only a song file can do
 
-A song file can say more than the Song tab shows: a generated lead, a loudness arc, a
-target length, the mix, and each section's own bass and voices. The Song tab keeps all of it when you edit a song that has it.
+A song file can say more than the Song tab shows: a lead for every section at once, a
+loudness arc, a target length, the mix, and each section's own bass and voices. The Song tab keeps all of it when you edit a song that has it.
 
 ## In a song file
 

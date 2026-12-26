@@ -31,6 +31,12 @@ const hasFills = (songPerc = {}, perc = {}) => {
     || Boolean(merged.main_key);
 };
 const NO_FILLS = "Does nothing without fill patterns to play.";
+const NO_LEAD = "Does nothing while this section has no lead.";
+const REGISTERS = ["low", "mid", "high"];
+
+// A section's lead, its own laid over the song's (a section's `lead: null` has none).
+const leadOf = (songLead, lead) =>
+  lead === null ? null : lead || songLead ? { ...(songLead || {}), ...(lead || {}) } : null;
 const NOTHING_NEXT = "Does nothing on the last section: nothing comes after it.";
 
 // Whether the song on screen is the one that plays: the draft's `inPatch` is the
@@ -85,6 +91,10 @@ export default function SongEditor({ draft, source, onOpen, onEdit, vocab, param
     const isSet = Object.values(perc).some((value) => value !== undefined);
     setSection(i, { perc: isSet ? perc : undefined });
   };
+  // A section's lead: on writes `lead:` into it (empty, it plays the song's or the
+  // engine's defaults), off takes it out, or turns the song's off for this section.
+  const setLead = (i, on) => setSection(i, { lead: on ? (defaults.lead ? undefined : {}) : defaults.lead ? null : undefined });
+  const setLeadField = (i, k, v) => setSection(i, { lead: { ...(sections[i].lead || {}), [k]: v } });
   // A transition into the next section: a fill at the end, a crash on its first beat.
   const setTransition = (i, k, v) => {
     const transition = { ...sections[i].transition, [k]: v };
@@ -164,6 +174,8 @@ export default function SongEditor({ draft, source, onOpen, onEdit, vocab, param
         {sections.map((sec, i) => {
           const filled = hasFills(defaults.perc, sec.perc);
           const last = i === sections.length - 1;
+          const lead = leadOf(defaults.lead, sec.lead);
+          const leadIdle = lead ? "" : " idle";
           return (
             <div className="song-section" key={i}>
               <div className="song-section-head">
@@ -238,10 +250,51 @@ export default function SongEditor({ draft, source, onOpen, onEdit, vocab, param
                   </div>
                 </div>
               </details>
+
+              <details className="song-advanced song-lead">
+                <summary>lead <span className="song-fold-state">{lead ? String(lead.instrument ?? paramOf("lead_instrument").default) : "off"}</span></summary>
+                <div className="song-field">
+                  <span>plays a lead</span>
+                  <Toggle value={Boolean(lead)} onChange={(on) => setLead(i, on)} label="lead" />
+                </div>
+                <label className={"song-field" + leadIdle} title={lead ? undefined : NO_LEAD}>
+                  <span>sound</span>
+                  <input className="mono" value={sec.lead?.instrument ?? ""} list="instrs" disabled={!lead}
+                    placeholder={String(defaults.lead?.instrument ?? paramOf("lead_instrument").default)}
+                    onChange={(e) => setLeadField(i, "instrument", textOf(e))} />
+                </label>
+                <label className={"song-field" + leadIdle} title={lead ? undefined : NO_LEAD}>
+                  <span>motif</span>
+                  <input className="mono" value={sec.lead?.motif ?? ""} disabled={!lead}
+                    placeholder={defaults.lead?.motif || `${paramOf("lead_motif").empty}, e.g. q1 e2 e3 h5`}
+                    onChange={(e) => setLeadField(i, "motif", textOf(e))} />
+                </label>
+                <div className="song-lead-numbers">
+                  <label className={"song-field" + leadIdle} title={lead ? undefined : NO_LEAD}>
+                    <span>busy</span>
+                    <input type="number" step="0.05" min="0" max="1" value={sec.lead?.density ?? ""} disabled={!lead}
+                      placeholder={String(defaults.lead?.density ?? paramOf("lead_density").default)}
+                      onChange={(e) => setLeadField(i, "density", numberOf(e))} />
+                  </label>
+                  <label className={"song-field" + leadIdle} title={lead ? undefined : NO_LEAD}>
+                    <span>silences</span>
+                    <input type="number" step="0.05" min="0" max="1" value={sec.lead?.rests ?? ""} disabled={!lead}
+                      placeholder={String(defaults.lead?.rests ?? paramOf("lead_rests").default)}
+                      onChange={(e) => setLeadField(i, "rests", numberOf(e))} />
+                  </label>
+                  <label className={"song-field" + leadIdle} title={lead ? undefined : NO_LEAD}>
+                    <span>register</span>
+                    <input className="mono" value={sec.lead?.register ?? ""} list="registers" disabled={!lead}
+                      placeholder={defaults.lead?.register || paramOf("lead_register").default}
+                      onChange={(e) => setLeadField(i, "register", textOf(e))} />
+                  </label>
+                </div>
+              </details>
             </div>
           );
         })}
         <button className="song-add" onClick={addSection}>+ Add section</button>
+        <datalist id="registers">{REGISTERS.map((r) => <option key={r} value={r} />)}</datalist>
       </div>
     </section>
   );

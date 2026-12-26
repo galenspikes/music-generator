@@ -459,6 +459,10 @@ song-player .say:empty { display: none; }
   display: grid; gap: 10px; align-items: stretch;
   grid-template-columns: minmax(0, 2.7fr) minmax(0, .9fr) minmax(0, 2fr) minmax(0, 1.1fr) minmax(0, .85fr) minmax(0, .85fr);
 }
+/* The lead: one row the width of the strip, its sound and motif sharing what the knobs leave. */
+.strip > .module[aria-label="Lead"] { grid-column: 1 / -1; }
+.strip > .module[aria-label="Lead"] .module-row { flex-wrap: nowrap; align-items: flex-end; }
+.strip > .module[aria-label="Lead"] .cell.wide { flex: 1 1 0; }
 .module {
   position: relative;
   min-width: 0;
@@ -488,6 +492,9 @@ song-player .say:empty { display: none; }
 }
 .module-name { flex: 1; }
 .module-switch .toggle { transform: scale(0.85); transform-origin: right center; }
+.module-switch fieldset { display: contents; }
+.module-switch fieldset:disabled .toggle { opacity: 0.4; cursor: not-allowed; }
+.module-switch.idle .toggle { opacity: 0.5; filter: grayscale(1); }
 .module.off .module-led { background: var(--line-hi); box-shadow: none; }
 .module.off .module-body { opacity: 0.35; filter: grayscale(1); }
 .module-body { display: flex; flex-direction: column; gap: 14px; }
@@ -554,7 +561,8 @@ song-player .say:empty { display: none; }
 .cell.idle .cell-label > span:first-child { opacity: 0.5; }
 /* on the right-hand side, help opens leftwards */
 .score .module + .module .info[data-tip]::after,
-.strip .module:nth-child(n+4) .info[data-tip]::after { left: auto; right: 0; }
+.strip .module:nth-child(n+4):not([aria-label="Lead"]) .info[data-tip]::after,
+.strip > .module[aria-label="Lead"] .cell:last-child .info[data-tip]::after { left: auto; right: 0; }
 .rack-note { margin: 0 0 14px; font-size: 13px; line-height: 1.5; color: var(--muted); }
 
 /* the drums: where they come from (the lit one plays), fills, the fill ramp's two dials */
@@ -1291,6 +1299,8 @@ kbd {
 .song-advanced summary { color: var(--muted); font-size: 12px; cursor: pointer; padding: 2px 0; user-select: none; }
 .song-advanced summary:hover { color: var(--ink); }
 .song-advanced[open] { display: flex; flex-direction: column; gap: 8px; }
+.song-fold-state { margin-left: 6px; font-family: var(--mono); font-size: 11px; color: color-mix(in srgb, var(--accent) 70%, var(--muted)); }
+.song-lead-numbers { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
 
 .song-add {
   align-self: flex-start; padding: 9px 16px; border-radius: 8px;

@@ -7,7 +7,7 @@ import { useMediaQuery } from "./hooks/useMediaQuery.js";
 
 // The modules, in the order a phone's module picker and the controls reference page
 // list them (tools/instrument_reference.py; a test keeps the two the same).
-const GROUP_ORDER = ["Chords", "Drums", "Voices", "Bass", "Feel", "Time", "Output"];
+const GROUP_ORDER = ["Chords", "Drums", "Voices", "Bass", "Lead", "Feel", "Time", "Output"];
 
 // The Editor: what you write sits on top, side by side (the score), and every knob is
 // in one strip below. Each module is rows of controls, each a setting's name, or one of
@@ -27,9 +27,16 @@ const STRIP = [
   ["Feel", [["feel"], ["swing"]]],
   ["Time", [["seconds"], ["seed"]]],
   ["Output", [["pan_spread"], ["split_stems"]]],
+  // A row of its own, the width of the strip, under the rest.
+  ["Lead", [["lead_instrument", "lead_motif", "lead_density", "lead_rests", "lead_register"]]],
 ];
-// The drums' switch: lit is drums, off is no_perc.
-const HEAD = { Drums: "no_perc" };
+// The switches on a module's head: the drums' is lit for drums (off is no_perc), the
+// lead's for a lead. A module whose switch is off is greyed out.
+const HEAD = {
+  Drums: { name: "no_perc", label: "drums", on: "Drums are on", off: "Drums are off", inverted: true },
+  Lead: { name: "lead", label: "lead", on: "The lead is on", off: "The lead is off" },
+};
+const isOn = (switch_, spec) => (switch_.inverted ? !spec[switch_.name] : !!spec[switch_.name]);
 export const TOP_BAR = ["bpm"];
 
 // Controls that stand for a few settings, and the ones that span their module.
@@ -54,7 +61,7 @@ const FEEL = {
     + "values. The feel they match is lit; turn one and it goes out.\n\nIn a song file: feel",
 };
 const WIDE = new Set(["keys", "pattern", "fills", "instrument", "voice_instrument", "chords",
-  "chord_interrupters", "bass_style", "perc_pocket"]);
+  "chord_interrupters", "bass_style", "perc_pocket", "lead_instrument", "lead_motif"]);
 
 /** The Editor tab: every setting, in modules. On phones one module shows at a time, with
  *  a module picker to switch.
@@ -96,19 +103,33 @@ export default function EditorRack({ params, spec, isSong, idle, setField, view,
     );
   };
 
+  // A module's switch. A song decides one that doesn't apply to songs; the engine's
+  // reason one can't change this take shows on hover, as a control's does.
   const head = (group) => {
-    const name = HEAD[group];
-    if (!name || !byName[name]) return null;
+    const switch_ = HEAD[group];
+    const param = switch_ && byName[switch_.name];
+    if (!param) return null;
+    const on = isOn(switch_, spec);
+    const locked = isSong && !param.applies_to_songs;
+    const why = idle[switch_.name];
+    const title = locked ? "A song sets its own"
+      : why ? `${why[0].toUpperCase()}${why.slice(1)}.` : on ? switch_.on : switch_.off;
     return (
-      <span className="module-switch" data-param={name} title={spec[name] ? "Drums are off" : "Drums are on"}>
-        <Toggle value={!spec[name]} onChange={(on) => setField(name)(!on)} label="drums" />
+      <span className={"module-switch" + (why && !locked ? " idle" : "")} data-param={switch_.name} title={title}>
+        <fieldset disabled={locked}>
+          <Toggle value={on} onChange={(next) => setField(switch_.name)(switch_.inverted ? !next : next)}
+            label={switch_.label} />
+        </fieldset>
       </span>
     );
   };
+  const inScore = (group) => SCORE.some(([g]) => g === group);
 
-  const module = (group, rows, { where, withHead }) => (
+  // A module in the score and the strip has its switch on the score's.
+  const module = (group, rows, { where }) => (
     <Module key={`${where}-${group}`} group={group} where={where}
-      head={withHead ? head(group) : null} off={(group === "Drums") && !!spec.no_perc}>
+      head={where === "strip" && inScore(group) ? null : head(group)}
+      off={HEAD[group] ? !isOn(HEAD[group], spec) || (isSong && !byName[HEAD[group].name]?.applies_to_songs) : false}>
       {rows.map((row, i) => <div className="module-row" key={i}>{row.map(cell)}</div>)}
     </Module>
   );
@@ -117,7 +138,7 @@ export default function EditorRack({ params, spec, isSong, idle, setField, view,
   const phoneModule = () => {
     const group = GROUP_ORDER.includes(view.module) ? view.module : GROUP_ORDER[0];
     const rows = [...SCORE, ...STRIP].filter(([g]) => g === group).flatMap(([, r]) => r);
-    return module(group, rows, { where: "phone", withHead: true });
+    return module(group, rows, { where: "phone" });
   };
 
   return (
@@ -132,8 +153,8 @@ export default function EditorRack({ params, spec, isSong, idle, setField, view,
         <main className="modules phone">{phoneModule()}</main>
       ) : (
         <main className="modules">
-          <section className="score">{SCORE.map(([g, rows]) => module(g, rows, { where: "score", withHead: true }))}</section>
-          <section className="strip">{STRIP.map(([g, rows]) => module(g, rows, { where: "strip", withHead: false }))}</section>
+          <section className="score">{SCORE.map(([g, rows]) => module(g, rows, { where: "score" }))}</section>
+          <section className="strip">{STRIP.map(([g, rows]) => module(g, rows, { where: "strip" }))}</section>
         </main>
       )}
 
@@ -177,7 +198,7 @@ function FeelButtons({ feels, spec, setField }) {
 
 // Patchbay-style accent per module.
 const ACCENT = {
-  Chords: "#a98cff", Drums: "#ff6b9d", Voices: "#6aa8ff", Bass: "#ffb454",
+  Chords: "#a98cff", Drums: "#ff6b9d", Voices: "#6aa8ff", Bass: "#ffb454", Lead: "#9be36b",
   Feel: "#46c8e0", Time: "#46e0d0", Output: "#9aa4b8",
 };
 

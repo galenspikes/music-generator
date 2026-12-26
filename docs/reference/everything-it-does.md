@@ -43,9 +43,9 @@ A piece in sections, played in order. ([Create an arrangement](../how-to/create-
 
 - A title, a tempo, and defaults for every section: key, mode, instrument, voicing, chord
   length and feel (`tight`, `laidback`, `swing` or `funk`).
-- Each section has its own chords, a melody in scale degrees, and a groove (a drum pattern,
-  fill patterns and how often they break in, and a feel). It can repeat, change the tempo,
-  and lead into the next with a fill and a crash.
+- Each section has its own chords, a melody in scale degrees, a groove (a drum pattern,
+  fill patterns and how often they break in, and a feel) and a lead. It can repeat, change
+  the tempo, and lead into the next with a fill and a crash.
 - Move, copy and delete sections; **+ Add section** adds one.
 - **▸ Generate & Play** makes a take of the whole song; **Save song**, the tab's only Save,
   keeps it in the Library. A line under the title says whether this song is the one playing.
@@ -54,7 +54,7 @@ A piece in sections, played in order. ([Create an arrangement](../how-to/create-
 
 Every control, on a score over a strip: **Chords** and **Drums**, what plays, across the
 top; **Voices**, **Bass**, the drums' **Drums**, **Feel**, **Time** and **Output** in a row
-under them. Each has a **?** that says what it does and gives its name in a song file and
+under them, and **Lead** in a row of its own. Each has a **?** that says what it does and gives its name in a song file and
 its flag; [The instrument's controls](instrument-controls.md) gives each one's range and
 where it starts. A control that can't change the take is greyed out and says why; with a
 song open, the ones the song decides are locked.
@@ -102,6 +102,12 @@ song open, the ones the song decides are locked.
 **Bass.** **Style** (follow the harmony, none, root, octaves, fifths, walking, arp);
 **Step**, how fast it moves; **Lock to kick**, in time with the kick drum.
 
+**Lead.** A hook over the voices, on its own channel, with a **Lead switch** on the
+module's head: a one-bar motif stated, answered and fitted to the chords. **Sound**;
+**Motif**, one bar in scale degrees, or empty for one made from the seed; **Busy**, how busy
+a made one is; **Silences**, how often an answer is left out; **Register**, low, mid or
+high. ([Shape the voices and bass](../how-to/configure-instruments-and-voicing.md#give-it-a-tune))
+
 **Feel.** Four buttons, `tight`, `laidback`, `swing` and `funk`, each setting swing, the
 ghosts, the pocket and the bass lock in one press; the one they match stays lit. **Swing**
 delays the off-beats.
@@ -135,8 +141,8 @@ A link to any other page opens there too, and **All the docs ↗** opens the doc
 
 The same engine, from a text file or a terminal, with more to reach for.
 
-- **Song files** add, beyond what the Song tab edits: a generated lead line, the mix of
-  each voice, dynamics, any setting changed for one section, and sections written once and
+- **Song files** add, beyond what the Song tab edits: a lead for every section at once, the
+  mix of each voice, dynamics, any setting changed for one section, and sections written once and
   played by name. The instrument plays such songs; Leaving Home is one.
   ([Create an arrangement](../how-to/create-an-arrangement.md),
   [Song format](song-format.md))

@@ -433,8 +433,8 @@ test.describe("web instrument", () => {
     const section = page.locator(".song-section");
     await page.locator(".song-tempo input").fill("99");
     await page.locator(".song-tempo input").fill("");
-    await section.locator("summary").click();
-    for (const input of await section.locator("input[type=number]").all()) await input.fill("");
+    await section.locator("summary", { hasText: "groove" }).click();
+    for (const input of await section.locator("input[type=number]:visible").all()) await input.fill("");
     await section.getByPlaceholder(/blank = song default/).fill("");
     await page.getByRole("button", { name: /Generate & Play/ }).click();
     await expect(player(page)).toBeVisible();
@@ -659,7 +659,7 @@ test.describe("web instrument", () => {
       .toEqual(["tight", "laidback", "swing", "funk"]);
     await songFeel.fill("");
     await expect(feel(0)).toHaveAttribute("placeholder", "none");
-    await page.locator(".song-section").nth(1).locator("summary").click();
+    await page.locator(".song-section").nth(1).locator("summary", { hasText: "groove" }).click();
     await feel(1).fill("");
     song = await save("Felt");
     expect(["feel" in song.defaults, song.sections.map((s) => "feel" in s)]).toEqual([false, [false, false]]);
@@ -1426,7 +1426,7 @@ test.describe("the Editor", () => {
 
   test("its controls have musical names, and it fits on about a screen and a half", async ({ page }) => {
     await editor(page);
-    await expect(page.locator(".module-name")).toHaveText(["Chords", "Drums", "Voices", "Bass", "Drums", "Feel", "Time", "Output"]);
+    await expect(page.locator(".module-name")).toHaveText(["Chords", "Drums", "Voices", "Bass", "Drums", "Feel", "Time", "Output", "Lead"]);
     for (const [name, label] of [["counterpoint_suspension_prob", "Suspensions"], ["satb_style", "Motion"],
       ["perc_ghost_rate", "Ghosts"], ["chord_interrupters", "Chord rhythms"], ["split_stems", "Separate tracks"]]) {
       await expect(page.locator(`[data-param="${name}"] > .cell-label > span`).first()).toHaveText(label);
@@ -1478,6 +1478,35 @@ test.describe("the Editor", () => {
     await newTake(page, () => drums.getByRole("switch", { name: "drums" }).click());
     await expect.poll(() => drumNotes(page)).toBeGreaterThan(0);
     await expect(drums).not.toHaveClass(/\boff\b/);
+  });
+
+  test("the lead's switch on its module plays a hook on a channel of its own", async ({ page }) => {
+    const leadNotes = () => player(page).evaluate((el) => el.notes.filter((n) => n.channel === 4).length);
+    await editor(page);
+    const lead = page.locator(".module", { has: page.locator(".module-name", { hasText: "Lead" }) });
+    const turn = () => lead.getByRole("switch", { name: "lead" }).click();
+    // Off at home: the module is grey, its controls say why, and nothing plays on its channel.
+    await expect(lead).toHaveClass(/\boff\b/);
+    await expect(control(page, "lead_density")).toHaveAttribute("title", "Does nothing while the lead is off.");
+    await expect(control(page, "lead_motif").locator("input")).toHaveAttribute("placeholder", "made from the seed");
+    await expect.poll(leadNotes).toBe(0);
+
+    await newTake(page, turn);
+    await expect(lead).not.toHaveClass(/\boff\b/);
+    await expect.poll(leadNotes).toBeGreaterThan(0);
+    // A written motif: Busy only shapes a made one, so it says it can't change this take.
+    await newTake(page, async () => {
+      await control(page, "lead_motif").locator("input").fill("q1 e2 e3 h5");
+      await control(page, "lead_motif").locator("input").press("Enter");
+    });
+    await expect(control(page, "lead_density")).toHaveAttribute("title", "Does nothing while the motif is written out.");
+
+    // Without separate tracks there's no channel for it: the switch says so.
+    await newTake(page, () => control(page, "split_stems").getByRole("switch").click());
+    await expect.poll(leadNotes).toBe(0);
+    await expect(lead.locator(".module-switch")).toHaveClass(/\bidle\b/);
+    await expect(lead.locator(".module-switch")).toHaveAttribute("title", "Does nothing while separate tracks is off.");
+    await noWarning(page);
   });
 
   test("at home the empty chart says what it plays: home's one chord", async ({ page }) => {
@@ -1542,6 +1571,48 @@ test.describe("the Song tab", () => {
       await openTab(page, tab);
       await expect(page.locator(".song-actions").getByRole("button", { name: "Save" })).toBeVisible();
     }
+  });
+
+  test("a section's lead: Leaving Home shows its violin, and one turned on plays", async ({ page }) => {
+    const leadNotes = () => player(page).evaluate((el) => el.notes.filter((n) => n.channel === 4).length);
+    const play = async () => {
+      const before = await player(page).evaluate((el) => el.src);
+      await page.getByRole("button", { name: /Generate & Play/ }).click();
+      await expect.poll(() => player(page).evaluate((el) => el.src)).not.toBe(before);
+    };
+    await bootApp(page, "/app/");
+    await openFromLibrary(page, "Leaving Home");
+    await expect(page.locator(".stem", { hasText: /^lead/ })).toHaveCount(1); // it plays, on the Listen tab
+    await openTab(page, "Song");
+    const folds = page.locator(".song-lead");
+    // Its far points race on a violin (program 40), written out; the rest have no lead.
+    await expect(folds.locator(".song-fold-state").filter({ hasText: "40" })).toHaveCount(3);
+    const far = page.locator(".song-section", { has: page.locator('.song-section-name[value="far point 1"]') });
+    await far.locator(".song-lead summary").click();
+    await expect(far.locator(".song-lead").getByRole("switch", { name: "lead" })).toHaveAttribute("aria-checked", "true");
+    await expect(far.locator(".song-lead input").nth(1)).toHaveValue(/^s5 s#4 s3/);
+    // The Editor's lead is a groove's: a song sets its own.
+    await openTab(page, "Editor");
+    await expect(page.locator('.module-switch[data-param="lead"]').getByRole("switch")).toBeDisabled();
+
+    // A new song: a section's lead turned on plays on the lead's channel; off, nothing does.
+    await page.getByRole("button", { name: "+ New" }).click();
+    await openTab(page, "Song");
+    await page.locator(".song-section textarea").first().fill("D::min7, G::7");
+    const fold = page.locator(".song-lead").first();
+    await fold.locator("summary").click();
+    await expect(fold.locator("input").first()).toBeDisabled();
+    await fold.getByRole("switch", { name: "lead" }).click();
+    await fold.locator("input").first().fill("flute");
+    await expect(fold.locator(".song-fold-state")).toHaveText("flute");
+    await play();
+    await expect.poll(leadNotes).toBeGreaterThan(0);
+    await openTab(page, "Song");
+    await fold.locator("summary").click(); // the tab opens with its folds shut
+    await fold.getByRole("switch", { name: "lead" }).click();
+    await expect(fold.locator(".song-fold-state")).toHaveText("off");
+    await play();
+    await expect.poll(leadNotes).toBe(0);
   });
 });
 

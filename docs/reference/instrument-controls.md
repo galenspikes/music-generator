@@ -207,6 +207,44 @@ Time the bass line to the kick drum instead of the even bass step. Needs a Style
 
 **Takes:** on or off. **Starts at:** off. **In a song file:** `bass.lock_kick`. **Command line:** `--bass-lock-kick`.
 
+## Lead
+
+### Lead switch
+
+Play a lead: a hook on its own channel over the voices, a one-bar motif stated, answered, fitted to the chords and varied across the piece. Needs Separate tracks.
+
+**Takes:** on or off. **Starts at:** off. *Not in songs.* **Command line:** `--lead`.
+
+### Sound
+
+The lead's sound: a short name like 'sax' or 'flute', a General MIDI name, or a program number 0-127.
+
+**Starts at:** `sax`. *Not in songs.* **Command line:** `--lead-instrument`.
+
+### Motif
+
+The lead's motif, one bar in scale degrees (e.g. 'q1 e2 e3 h5'). Empty, one is made from the seed, so a new take is a new motif.
+
+**Starts at:** empty. *Not in songs.* **Command line:** `--lead-motif`.
+
+### Busy
+
+How busy a motif made from the seed is: 0 sparse, 1 busy. A written motif keeps its own rhythm.
+
+**Takes:** 0 to 1. **Starts at:** 0.5. *Not in songs.* **Command line:** `--lead-density`.
+
+### Silences
+
+How often an answering bar stays silent: 0 never, 1 always.
+
+**Takes:** 0 to 1. **Starts at:** 0.3. *Not in songs.* **Command line:** `--lead-rests`.
+
+### Register
+
+Where the lead sits: low (C3-C5), mid (G3-G5) or high (D4-D6).
+
+**Takes:** `low`, `mid`, `high`. **Starts at:** `high`. *Not in songs.* **Command line:** `--lead-register`.
+
 ## Feel
 
 ### Feel

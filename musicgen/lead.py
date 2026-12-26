@@ -31,8 +31,12 @@ from musicgen import melody as mel
 from musicgen.melody import MelodyNote
 from musicgen.notes import ChordDef, clamp_to_range
 
-__all__ = ["LEAD_REGISTERS", "PHRASE_BEATS", "build_lead_events",
+__all__ = ["LEAD_DEFAULTS", "LEAD_REGISTERS", "PHRASE_BEATS", "build_lead_events",
            "generate_motif"]
+
+# What a lead plays with when a song or the settings don't say: its sound, how busy a
+# generated motif is, how often an answering bar stays silent, and where it sits.
+LEAD_DEFAULTS = {"instrument": "sax", "density": 0.5, "rests": 0.3, "register": "high"}
 
 # Playable window per register choice (MIDI note bounds for the lead line).
 LEAD_REGISTERS: dict[str, tuple[int, int]] = {

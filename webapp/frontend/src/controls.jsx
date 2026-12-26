@@ -292,6 +292,6 @@ export function Control({ param, value, onChange }) {
       return <TagList {...common} />;
     case "text":
     default:
-      return <TextField {...common} multiline={param.multiline} whenEmpty={param.default} />;
+      return <TextField {...common} multiline={param.multiline} whenEmpty={param.default} placeholder={param.empty} />;
   }
 }

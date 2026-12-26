@@ -139,6 +139,53 @@ def test_a_groove_and_a_one_section_song_play_the_same_notes(satb):
     assert drum_hits(groove) == drum_hits(played)
 
 
+# --- the lead -------------------------------------------------------------------------
+
+def lead_notes(evs):
+    return [(e.when, e.dur, e.pitch) for e in evs if isinstance(e, Note) and e.voice == "lead"]
+
+
+def test_the_lead_is_off_and_its_settings_then_change_nothing():
+    """Off, a groove has no lead and draws nothing for one: the rest of the take is the
+    same note for note, whatever the lead's other settings say."""
+    plain = A.build_midi(groove_spec(args(perc_main="qb, qc"), random.Random(3)), random.Random(3)).to_bytes()
+    unlit = A.build_midi(groove_spec(args(perc_main="qb, qc", lead_instrument="flute", lead_density=0.9,
+                                          lead_motif="q1 q2 q3 q4", lead_register="low"),
+                                     random.Random(3)), random.Random(3)).to_bytes()
+    assert plain == unlit
+    assert "lead" not in groove_spec(args()).sections[0]
+
+
+def test_a_groove_with_the_lead_on_plays_one_on_its_own_track():
+    r = api.generate({"seconds": 8, "lead": True, "lead_instrument": "flute"})
+    assert {t.name: t.program for t in r.tracks}["lead"] == resolve_instrument("flute")
+    assert [t.notes for t in r.tracks if t.name == "lead"][0] > 0
+
+
+def test_a_written_motif_is_what_the_lead_states_first():
+    played, _ = events(lead=True, lead_motif="q1 q2 q3 q4", lead_register="mid")
+    first_bar = [note for note in lead_notes(played) if note[0] < 4.0]
+    assert [(when, dur) for when, dur, _ in first_bar] == [(0.0, 1.0), (1.0, 1.0), (2.0, 1.0), (3.0, 1.0)]
+
+
+def test_a_groove_and_a_one_section_song_play_the_same_lead():
+    groove, _ = events(lead=True, lead_motif="q1 e2 e3 h5", lead_rests=0.0, lead_register="mid")
+    song = A.build_spec({
+        "tempo": 120,
+        "sections": [{"name": "a", "keys": "C::maj7, A::min9, D::min7, G::13", "bars": 4,
+                      "lead": {"motif": "q1 e2 e3 h5", "rests": 0.0, "register": "mid"}}]})
+    played, _ = A.build_events(song, random.Random(1))
+    assert lead_notes(groove) == lead_notes(played) != []
+
+
+def test_the_lead_needs_separate_tracks_and_says_what_it_waits_for():
+    from musicgen.settings import idle_reasons
+    assert idle_reasons(args(lead=True, split_stems=False))["lead"] == "does nothing while separate tracks is off"
+    assert idle_reasons(args())["lead_motif"] == "does nothing while the lead is off"
+    assert idle_reasons(args(lead=True, lead_motif="q1 q2"))["lead_density"] == (
+        "does nothing while the motif is written out")
+
+
 # --- in memory -------------------------------------------------------------------------
 
 def test_it_renders_to_bytes_and_a_seed_repeats():

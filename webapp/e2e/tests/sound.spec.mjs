@@ -64,8 +64,9 @@ test.describe("what it plays", () => {
   });
 
   test("a render sounds like what the instrument plays", async ({ page }) => {
-    // Each part alone, in its own place, then all of them. An organ, because
-    // FluidSynth once played its samples 6 dB too loud in the browser only.
+    // Each part alone, in its own place, then all of them; then a lead on its own
+    // channel. An organ, because FluidSynth once played its samples 6 dB too loud in
+    // the browser only.
     const voices = { soprano: 16, alto: 4, tenor: 42, bass: 32 };
     const places = { soprano: 20, alto: 100, tenor: 50, bass: 80 };
     const mix = (heard) => Object.fromEntries(Object.entries(places).map(([part, pan]) =>
@@ -76,7 +77,9 @@ test.describe("what it plays", () => {
     const doc = { title: "Every part", tempo: 120,
       defaults: { voices, chord_length: "h", satb: "block" },
       sections: [...all.map((part) => section(part, [part])), section("drums", [], true),
-                 section("together", all, true)] };
+                 section("together", all, true),
+                 { ...section("lead", []), mix: { ...mix([]), lead: { vol: 100, pan: 40 } },
+                   lead: { instrument: "flute", motif: "q1 e2 e3 h5", rests: 0 } }] };
     await bootWith(page, { songs: { every: doc } });
     const src = () => page.locator("song-player").first().evaluate((el) => el.src);
     await expect.poll(src).not.toBe("");

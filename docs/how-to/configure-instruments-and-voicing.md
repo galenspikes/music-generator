@@ -1,13 +1,13 @@
 # How to shape the voices and bass
 
-*Goal: choose the sounds, and how the four voices and the bass move under the chords. Home
-holds one voicing, still, with the bass on the root; everything here is a way to set it
-moving. In the instrument first; the [command line](#on-the-command-line) is at the end.*
+*Goal: choose the sounds, how the four voices and the bass move under the chords, and a
+tune over them. Home holds one voicing, still, with the bass on the root; everything here
+is a way to set it moving. In the instrument first; the [command line](#on-the-command-line) is at the end.*
 
 ## In the instrument
 
 The controls are on the **Editor** tab, in the **Voices**, **Bass**, **Feel** and **Output**
-modules along the bottom, with each chord's touch in **Chords**. A control that can't change what plays is greyed out; hold the pointer over it to
+modules along the bottom and the **Lead** under them, with each chord's touch in **Chords**. A control that can't change what plays is greyed out; hold the pointer over it to
 see what it's waiting for.
 
 ![The Voices module: the sound, a sound for each voice, the motion, the voicing, and the line speed, suspensions and anticipations](pictures/voicing.png)
@@ -51,6 +51,27 @@ The home page's last stop sets **Voices › Motion** to `counterpoint` and
 **Bass › Style** to `walking`; [Leave home](../tutorials/instrument-1-leave-home.md)
 walks through it.
 
+### Give it a tune
+
+The **Lead** module plays a hook over the voices, on a sound and a channel of its own: a
+one-bar motif, stated, then answered, moved to fit each chord and varied as the piece goes
+on. Its switch, on the module's head, turns it on; at home it's off.
+
+- **Lead › Sound** is chosen as the voices' is: a short name, a number, or **browse ▾**.
+- **Lead › Motif** is one bar in scale degrees, like `q1 e2 e3 h5`, the same as a song's
+  melody ([the grammar](../reference/token-grammar.md)). Left empty, one is made from the
+  seed, so **⚄ new take** gives a new motif.
+- **Lead › Busy** is how busy a made motif is, from sparse (0) to busy (1). A written one
+  keeps its own rhythm, so Busy is greyed out.
+- **Lead › Silences** is how often an answer is left out, so the motif has room to
+  breathe: 0 never, 1 always.
+- **Lead › Register** puts it low, in the middle, or high, over the voices.
+
+The key comes from the chords, and the notes on strong beats move to the chord sounding
+under them, so the tune agrees with the harmony. With a song open the Lead is locked: each
+section's **lead** in the Song tab sets its own
+([Create an arrangement](create-an-arrangement.md#the-sections)).
+
 ### Touch, swing and width
 
 - **Chords › Touch** strikes the chords evenly (`uniform`), at random, or with a player's
@@ -58,8 +79,8 @@ walks through it.
 - **Feel › Swing** delays every off-beat: 0 is straight, 0.5 a triplet swing.
 - **Output › Width** spreads the voices from the centre (0) across the stereo field (1).
 
-The voice sounds, the bass lines and the width need each voice on its own channel:
-**Output › Separate tracks**, which is on unless you turn it off.
+The voice sounds, the bass lines, the lead and the width need each voice on its own
+channel: **Output › Separate tracks**, which is on unless you turn it off.
 
 ## On the command line
 
@@ -84,6 +105,10 @@ style `--bass-style`, and so on ([The instrument's controls](../reference/instru
 --satb-style arpeggio --counterpoint-step 0.125
 
 --velocity-mode-chords human
+
+# a lead over the voices
+--lead --lead-instrument flute --lead-register mid
+--lead --lead-motif 'q1 e2 e3 h5' --lead-rests 0.5
 ```
 
 `--voicing dense` with large chords lets every note sound:

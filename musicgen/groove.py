@@ -66,6 +66,10 @@ def groove_spec(args, rng=None) -> SongSpec:
     }
     if args.no_perc:
         section["perc"] = {}
+    if args.lead:  # off, a groove has no lead and draws nothing for one
+        section["lead"] = {"instrument": args.lead_instrument, "motif": args.lead_motif or None,
+                           "density": args.lead_density, "rests": args.lead_rests,
+                           "register": args.lead_register}
     return SongSpec(
         title="groove",
         tempo=args.bpm,
@@ -76,6 +80,7 @@ def groove_spec(args, rng=None) -> SongSpec:
         pan_spread=args.pan_spread,
         warnings=warnings,
         split_stems=args.split_stems,
+        with_lead=bool(args.lead),
         block_chords=True,
         perc_library=args.perc_lib)
 
