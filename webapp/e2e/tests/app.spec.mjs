@@ -1480,6 +1480,24 @@ test.describe("the Editor", () => {
     await expect(drums).not.toHaveClass(/\boff\b/);
   });
 
+  test("at home the empty chart says what it plays: home's one chord", async ({ page }) => {
+    await editor(page);
+    const chart = control(page, "keys");
+    await chart.getByRole("button", { name: "code" }).click();
+    const box = chart.locator("textarea");
+    await expect(box).toHaveValue("");
+    // It once showed a four-chord chart while one Cmaj7 played.
+    const home = await page.evaluate(async () =>
+      (await (await fetch("/api/schema")).json()).params.find((p) => p.name === "keys").empty);
+    expect(home).toBe("C::maj7");
+    await expect.poll(() => player(page).evaluate((el) =>
+      [...new Set(el.notes.map((n) => n.pitch % 12))].sort((a, b) => a - b))).toEqual([0, 4, 7, 11]);
+    const placeholder = await box.getAttribute("placeholder");
+    expect(placeholder.split("\n")[0]).toBe("C::maj7");
+    expect(placeholder).toMatch(/empty, it holds home's chord/i);
+    expect(placeholder).not.toMatch(/A::min9|G::13|\[A, G\]/);
+  });
+
   test("fills come from your own motifs and from library grooves, in one list", async ({ page }) => {
     await editor(page);
     await page.getByRole("button", { name: "+ New" }).click();

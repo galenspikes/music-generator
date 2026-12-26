@@ -81,7 +81,8 @@ class Rack:
     """Where a setting sits on the web rack: its module (``panel``), and its control if
     not the usual one for its kind. ``low``/``high``/``step`` are a dial's travel,
     which can be narrower than the setting's hard limits. ``label`` is its name there,
-    in musical words: the command line and song files keep theirs."""
+    in musical words: the command line and song files keep theirs. ``empty`` is what the
+    setting plays when it's left empty, shown greyed in its field."""
     panel: str
     control: str | None = None
     low: float | None = None
@@ -89,6 +90,7 @@ class Rack:
     step: float | None = None
     multiline: bool = False
     label: str = ""
+    empty: str = ""
 
 
 @dataclass(frozen=True)
@@ -192,7 +194,7 @@ SETTINGS: tuple[Setting, ...] = (
             "The chord progression, in the token grammar (e.g. 'C::maj7, A::min9, "
             "D::min7, G::13'). The heart of the patch. Cycled to fill the piece; "
             f"empty holds the home chord ({HOME.keys}). Ignored if random roots is on.",
-            Rack("Chords", multiline=True, label="Chart")),
+            Rack("Chords", multiline=True, label="Chart", empty=HOME.keys)),
     Setting("random_roots", Flag(), False,
             "Ignore the keys and shuffle a circle of fifths for the chord roots "
             "instead: a new take every run.",

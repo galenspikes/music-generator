@@ -11,8 +11,9 @@ const notesTitle = (c) =>
 
 /** The chord chart, as text ("code") or as cards to tap ("build"). `strike(keys,
  *  count)` plays a card as the patch would; `strikeError` says why it didn't.
- *  It opens on the cards when `buildFirst()` says so. */
-export default function HarmonyEditor({ value, onChange, strike, strikeError, buildFirst }) {
+ *  It opens on the cards when `buildFirst()` says so. `empty` is what an empty chart
+ *  plays (the schema's), shown greyed in the text box. */
+export default function HarmonyEditor({ value, onChange, empty, strike, strikeError, buildFirst }) {
   const [mode, setMode] = useState(() => (buildFirst?.() ? "build" : "code"));
   const [recipes, setRecipes] = useState([]);
   // The engine's reading of `keys`, the text it read.
@@ -62,7 +63,7 @@ export default function HarmonyEditor({ value, onChange, strike, strikeError, bu
           value={draft}
           onChange={(e) => setDraft(e.target.value)}
           onBlur={commitKeys}
-          placeholder={"C::maj7, A::min9, D::min7, G::13\n\nrepeat sections with groups:\n[A, G]*16,  C::maj7, F::maj9, ..."}
+          placeholder={empty && `${empty}\n\nEmpty, it holds home's chord.`}
         />
         <div className="tok-hint">Tokens like <code>C::maj7</code> or <code>[A, G]*16</code> — or switch to <b>build</b>, or copy from a demo.</div>
         </>

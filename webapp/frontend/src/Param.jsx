@@ -6,11 +6,12 @@ import { InstrumentPicker, VoiceInstrumentPicker } from "./InstrumentPicker.jsx"
 import { FillRamp, PercList } from "./PercEditor.jsx";
 
 // Settings with an editor of their own instead of the generic control:
-// `render(value, onChange, ctx)`.
+// `render(value, onChange, ctx, param)`.
 const EDITORS = {
   keys: {
-    render: (v, oc, { strike, strikeError, buildFirst }) =>
-      <HarmonyEditor value={v} onChange={oc} strike={strike} strikeError={strikeError} buildFirst={buildFirst} />,
+    render: (v, oc, { strike, strikeError, buildFirst }, param) =>
+      <HarmonyEditor value={v} onChange={oc} empty={param.empty} strike={strike} strikeError={strikeError}
+        buildFirst={buildFirst} />,
   },
   chord_interrupters: { render: (v, oc, { vocab }) => <PercList value={v} kind="chord" onChange={oc} vocab={vocab} /> },
   instrument: {
@@ -68,5 +69,5 @@ export function CellLabel({ label, help }) {
 /** A single setting's control: its own editor, or the generic one for its kind. */
 export function ParamControl({ param, value, onChange, ctx }) {
   const editor = EDITORS[param.name];
-  return editor ? editor.render(value, onChange, ctx) : <Control param={param} value={value} onChange={onChange} />;
+  return editor ? editor.render(value, onChange, ctx, param) : <Control param={param} value={value} onChange={onChange} />;
 }

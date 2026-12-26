@@ -101,3 +101,9 @@ def test_values_are_coerced_to_the_flags_type(dest, value, expected):
 def test_a_value_with_no_nearest_one_is_an_error(spec, says):
     with pytest.raises(SpecError, match=says):
         namespace_from_spec(spec)
+
+
+def test_the_empty_chart_says_it_holds_home():
+    from musicgen.ground import HOME
+    assert SCHEMA["keys"]["empty"] == HOME.keys == "C::maj7"
+    assert "empty" not in SCHEMA["chords"]  # only where empty plays something
