@@ -112,13 +112,16 @@ def build_drum_timeline_stages(
         rng=None) -> list[tuple[float, float, list[PercHit]]]:
     """Build a drum timeline from a sequence of :class:`PercStage` sections.
 
-    Each stage plays its own main pattern (falling back to ``fallback_main``
-    if it has none) and its own fills (falling back to ``fallback_intr``)
-    for ``stage.beats`` beats. Stages cycle until ``beats_total`` is filled;
-    a stage extending past the end is truncated. The per-stage fill rate is
-    the stage's own value when set, else ``base_fill_rate`` — unless
-    ``fill_curve=(start, end)`` is given, which ramps the rate linearly
-    across the declared stage span instead.
+    The stages play once each, in order: each its own main pattern and its own
+    fills (``fallback_intr`` if it has none), for ``stage.beats`` beats. A stage
+    that runs past ``beats_total`` is cut there, and any after it are dropped.
+    If the stages end first, ``fallback_main`` and ``fallback_intr`` fill the
+    rest at ``base_fill_rate``, as a song section's ``main`` plays after its
+    ``stages``.
+
+    A stage's fill rate is ``base_fill_rate``, or with ``fill_curve=(start,
+    end)``, the value at the stage's start of a line from ``start`` at the first
+    stage's start to ``end`` at the last one's end.
 
     Returns ``[(when_beats, dur_beats, hits), …]`` ready for
     ``MidiOut.drums_block``.
