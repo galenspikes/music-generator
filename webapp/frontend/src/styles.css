@@ -1235,6 +1235,7 @@ kbd {
 .song-tempo input { width: 64px; background: var(--slot); border: 1px solid var(--line); border-radius: 6px; color: var(--ink); padding: 6px 8px; }
 .song-toolbar-actions { display: flex; align-items: center; gap: 10px; margin-left: auto; }
 .song-savemsg { color: var(--accent); font-family: var(--mono); font-size: 12px; }
+.song-plays { flex-basis: 100%; margin: 0; color: var(--muted); font-family: var(--mono); font-size: 12px; }
 .song-btn {
   padding: 8px 14px; border-radius: 8px; border: 1px solid var(--line-hi);
   background: var(--panel-hi); color: var(--ink); cursor: pointer; font-size: 13px;

@@ -8,9 +8,10 @@ writes MIDI and audio files, is at the end.*
 
 ### Save it
 
-- **Save**, at the top, keeps the controls as a preset. Give it a name and, if you like, a
+- **Save**, in the bar at the top, keeps the controls as a preset. Give it a name and, if you like, a
   description. Tick **Also use as my home preset** and the instrument opens on it from then on.
-- On the **Song** tab, the song's own **Save** keeps the song under its title.
+- On the **Song** tab, **Save song** keeps the song under its title. It's the only Save
+  there: the bar's is on the other tabs.
 
 Saving under a name you've already used asks before replacing what's there, and opening
 something else asks first if you have changes that aren't saved.

@@ -22,13 +22,14 @@ Across the top: **Listen · Library · Song · Editor · Docs.**
 
 - **Listen** — the player, a piano-roll of what's playing, and the demos. This is where
   you *hear* the current patch. A demo's **open ›** shows how it's made: a groove on the
-  Editor's controls, a song in the Song tab. Change it and **Save** keeps your own copy.
+  Editor's controls, a song in the Song tab. Change it and **Save** (**Save song** on the Song tab) keeps your own copy.
 - **Library** — the demos, then **your saved songs and presets**. Clicking one loads it and
   jumps back to Listen.
 - **Song** — the piece as a song: a title, a tempo, defaults (key, mode, instrument,
   voicing, chord length, feel) and a list of sections, each with its own chords, melody and
   groove. **+ Add section** adds one. **▸ Generate & Play** makes a take of the song and
-  plays it; **Save** keeps it in the Library. With no song loaded, it starts a new one: a
+  plays it; **Save song** keeps it in the Library, and a line under the title says whether
+  this song is the one playing. With no song loaded, it starts a new one: a
   single section on a starter chart. [Create an arrangement](create-an-arrangement.md) shows how.
 - **Editor** — every control, in modules: Chords and Drums on top, then Voices, Bass,
   Feel, Time and Output. This is where you *shape* the sound.
@@ -77,8 +78,8 @@ way to learn a control is to move it and listen.
 
 ## Save and export your creation
 
-**Save**, at the top, keeps your settings as a preset in the **Library**; the Song tab's own
-**Save** keeps a song. **⤓ WAV** and **⤓ MIDI**, under the player, give you the audio and the
+**Save**, in the bar at the top, keeps your settings as a preset in the **Library**. On the
+Song tab, where the bar has no Save, **Save song** keeps the song. **⤓ WAV** and **⤓ MIDI**, under the player, give you the audio and the
 notes. [Save and export](save-and-export.md) has the rest: the home preset, the Library,
 and moving your work to another device.
 

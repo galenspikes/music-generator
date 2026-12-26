@@ -251,7 +251,7 @@ test.describe("web instrument", () => {
 
     // Saving plays the version saved; the library has it, and it opens.
     await page.locator(".song-tempo input").fill("163");
-    await page.locator(".song-toolbar").getByRole("button", { name: "Save" }).click();
+    await page.locator(".song-toolbar").getByRole("button", { name: "Save song" }).click();
     await expect(page.locator(".song-savemsg")).toContainText("My Version");
     await expect.poll(() => tempo(page)).toBe(163);
     await openTab(page, "Library");
@@ -473,7 +473,7 @@ test.describe("web instrument", () => {
     await melody(1).fill("q1 q2");
     await melody(1).fill("");
     await page.locator(".song-title-input").fill("No Tune");
-    await page.locator(".song-toolbar").getByRole("button", { name: "Save", exact: true }).click();
+    await page.locator(".song-toolbar").getByRole("button", { name: "Save song" }).click();
     await expect(page.locator(".song-savemsg")).toHaveText("saved as “No Tune”");
     expect((await saved(page, "No Tune")).sections.map((s) => "melody" in s)).toEqual([false, false]);
 
@@ -493,7 +493,7 @@ test.describe("web instrument", () => {
     await expect(melody(0)).toHaveAttribute("placeholder", "q5 h1'");
     await melody(1).fill("");
     await expect(melody(1)).toHaveAttribute("placeholder", "q5 h1'");
-    await page.locator(".song-toolbar").getByRole("button", { name: "Save", exact: true }).click();
+    await page.locator(".song-toolbar").getByRole("button", { name: "Save song" }).click();
     await expect(page.locator(".song-savemsg")).toHaveText("saved as “Shared Tune”");
     expect((await saved(page, "Shared Tune")).sections.map((s) => "melody" in s)).toEqual([false, false]);
   });
@@ -525,7 +525,7 @@ test.describe("web instrument", () => {
     await patterns(0).fill("sc,sc,sc,sc,qb,qb");
     await patterns(0).blur();
     await expect(fillRate(0)).not.toHaveClass(/\bidle\b/);
-    await page.locator(".song-toolbar").getByRole("button", { name: "Save", exact: true }).click();
+    await page.locator(".song-toolbar").getByRole("button", { name: "Save song" }).click();
     await expect(page.locator(".song-savemsg")).toHaveText("saved as “Fills”");
     expect((await saved(page, "Fills")).sections.map((s) => s.perc.interrupters))
       .toEqual([["sc,sc,sc,sc,qb,qb"], ["ss,ss,ss,ss,qb,qb"]]);
@@ -533,7 +533,7 @@ test.describe("web instrument", () => {
     // Take it away, and the fill rate says so again; the song keeps no empty list.
     await section(0).locator(".perc-row .cx").click();
     await expect(fillRate(0)).toHaveClass(/\bidle\b/);
-    await page.locator(".song-toolbar").getByRole("button", { name: "Save", exact: true }).click();
+    await page.locator(".song-toolbar").getByRole("button", { name: "Save song" }).click();
     await expect.poll(async () => "interrupters" in (await saved(page, "Fills")).sections[0].perc).toBe(false);
   });
 
@@ -568,7 +568,7 @@ test.describe("web instrument", () => {
     expect(fromTab).not.toEqual(cut);
     expect(fromTab.filter((n) => n.startsWith("49@"))).toHaveLength(1); // the crash, once
     await noWarning(page);
-    await page.locator(".song-toolbar").getByRole("button", { name: "Save", exact: true }).click();
+    await page.locator(".song-toolbar").getByRole("button", { name: "Save song" }).click();
     await expect(page.locator(".song-savemsg")).toHaveText("saved as “Into B”");
     expect((await saved(page, "Into B")).sections.map((s) => s.transition))
       .toEqual([{ fill: 1, crash: true }, undefined]);
@@ -583,7 +583,7 @@ test.describe("web instrument", () => {
     // Switched off and emptied, the section keeps no transition.
     await crash(0).getByRole("switch").click();
     await fill(0).locator("input").fill("");
-    await page.locator(".song-toolbar").getByRole("button", { name: "Save", exact: true }).click();
+    await page.locator(".song-toolbar").getByRole("button", { name: "Save song" }).click();
     await expect(page.locator(".song-savemsg")).toHaveText("saved as “From the file”"); // its first save
     expect("transition" in (await saved(page, "From the file")).sections[0]).toBe(false);
   });
@@ -635,7 +635,7 @@ test.describe("web instrument", () => {
     const feel = (i) => page.locator(".song-section").nth(i).locator(".song-field", { hasText: "feel" })
       .locator("input");
     const save = async (title) => {
-      await page.locator(".song-toolbar").getByRole("button", { name: "Save", exact: true }).click();
+      await page.locator(".song-toolbar").getByRole("button", { name: "Save song" }).click();
       await expect(page.locator(".song-savemsg")).toHaveText(`saved as “${title}”`);
       return saved(page, title);
     };
@@ -1015,7 +1015,7 @@ test.describe("web instrument", () => {
     // Two new songs, both "Untitled song".
     const questions = [];
     page.on("dialog", (d) => { questions.push(d.message()); d.dismiss(); });
-    const saveSong = () => page.locator(".song-toolbar").getByRole("button", { name: "Save" }).click();
+    const saveSong = () => page.locator(".song-toolbar").getByRole("button", { name: "Save song" }).click();
     const message = page.locator(".song-savemsg");
     await page.getByRole("button", { name: "+ New" }).click();
     await openTab(page, "Song");
@@ -1054,7 +1054,7 @@ test.describe("web instrument", () => {
     await expect(current).toContainText("First Tune");
     await openTab(page, "Song");
     await expect(page.locator(".song-title-input")).toHaveValue("Tune, Mine");
-    await page.locator(".song-toolbar").getByRole("button", { name: "Save" }).click();
+    await page.locator(".song-toolbar").getByRole("button", { name: "Save song" }).click();
     await expect(page.locator(".song-savemsg")).toContainText("Tune, Mine");
     await load("Second Tune"); // it's saved now
     await expect(current).toContainText("Second Tune");
@@ -1090,7 +1090,7 @@ test.describe("web instrument", () => {
     await page.close({ runBeforeUnload: true });
     await expect.poll(() => asked).toEqual(["beforeunload"]);
     await expect(title).toHaveValue("Mine"); // stayed
-    await page.locator(".song-toolbar").getByRole("button", { name: "Save" }).click();
+    await page.locator(".song-toolbar").getByRole("button", { name: "Save song" }).click();
     await expect(page.locator(".song-savemsg")).toContainText("Mine");
     await expect(current).toHaveText("Mine");
     await bootApp(page, "/app/"); // it's saved now
@@ -1508,5 +1508,39 @@ test.describe("the Editor", () => {
     await newTake(page, () => fills.getByRole("button", { name: "remove fills from rock:4/4:med" }).click());
     await expect(fills.locator(".tag.from-groove")).toHaveCount(0);
     await noWarning(page);
+  });
+});
+
+test.describe("the Song tab", () => {
+  const openTab = (page, name) => page.locator(".tabbar .tab", { hasText: name }).click();
+  const saves = (page) => page.getByRole("button", { name: /save/i });
+
+  test("has one Save, the song's, and says whether this song is the one playing", async ({ page }) => {
+    await bootApp(page, "/app/");
+    await openTab(page, "Song");
+    const plays = page.locator(".song-plays");
+    // Home plays, and the tab opens on a new song: it says this one isn't playing.
+    await expect(page.locator(".song-title-input")).toHaveValue("Untitled song");
+    await expect(plays).toHaveText("Not playing yet: ▸ Generate & Play puts it in place of what plays now.");
+    await expect(saves(page)).toHaveText(["Save song"]); // the bar's Save, a preset's, is for the other tabs
+
+    await page.getByRole("button", { name: /Generate & Play/ }).click();
+    await expect(page.locator(".tabbar .tab.on")).toContainText("Listen");
+    await openTab(page, "Song");
+    await expect(plays).toHaveText("Playing on the Listen tab.");
+    await page.locator(".song-tempo input").fill("99");
+    await expect(plays).toHaveText("Changed since it last played: ▸ Generate & Play plays the changes.");
+
+    await page.locator(".song-title-input").fill("One Save");
+    await page.getByRole("button", { name: "Save song" }).click();
+    await expect(page.locator(".song-savemsg")).toHaveText("saved as “One Save”");
+    await expect(plays).toHaveText("Playing on the Listen tab."); // saving plays what was saved
+    await expect(page.locator(".song-current")).toHaveText("One Save");
+
+    // The other tabs keep the bar's Save, which keeps a preset of what plays.
+    for (const tab of ["Listen", "Library", "Editor"]) {
+      await openTab(page, tab);
+      await expect(page.locator(".song-actions").getByRole("button", { name: "Save" })).toBeVisible();
+    }
   });
 });

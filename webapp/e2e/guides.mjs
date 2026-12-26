@@ -93,7 +93,7 @@ export const SONG_TAB = {
     await editor.getByRole("button", { name: "▸ Generate & Play" }).click();
     await page.locator(".statustext").getByText("ready").waitFor();
     await tab(page, "Song");
-    await editor.getByRole("button", { name: "Save", exact: true }).click();
+    await editor.getByRole("button", { name: "Save song" }).click();
     await editor.locator(".song-savemsg").getByText("saved as “Away and back”").waitFor();
   },
   async made(page) {

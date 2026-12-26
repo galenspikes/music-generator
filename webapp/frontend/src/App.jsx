@@ -170,7 +170,8 @@ export default function App() {
 
       <TabBar tab={tab} onTab={openTab} />
 
-      <SongBar title={patch.title} onNew={patch.newPatch} onSave={() => setShowSave(true)}
+      {/* The Song tab has its own Save, the song's: one Save on a screen. */}
+      <SongBar title={patch.title} onNew={patch.newPatch} onSave={tab === "song" ? null : () => setShowSave(true)}
         onHome={patch.goHome} onExport={patch.exportSettings}
         onImport={patch.importSettings} />
 

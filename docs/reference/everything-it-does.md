@@ -47,7 +47,8 @@ A piece in sections, played in order. ([Create an arrangement](../how-to/create-
   fill patterns and how often they break in, and a feel). It can repeat, change the tempo,
   and lead into the next with a fill and a crash.
 - Move, copy and delete sections; **+ Add section** adds one.
-- **▸ Generate & Play** makes a take of the whole song; **Save** keeps it in the Library.
+- **▸ Generate & Play** makes a take of the whole song; **Save song**, the tab's only Save,
+  keeps it in the Library. A line under the title says whether this song is the one playing.
 
 ## Editor
 

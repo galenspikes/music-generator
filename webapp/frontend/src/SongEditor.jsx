@@ -33,6 +33,13 @@ const hasFills = (songPerc = {}, perc = {}) => {
 const NO_FILLS = "Does nothing without fill patterns to play.";
 const NOTHING_NEXT = "Does nothing on the last section: nothing comes after it.";
 
+// Whether the song on screen is the one that plays: the draft's `inPatch` is the
+// version the patch plays, if it plays this song (usePatch).
+const playsLine = ({ song, inPatch }) =>
+  !inPatch ? "Not playing yet: ▸ Generate & Play puts it in place of what plays now."
+    : song === inPatch.song ? "Playing on the Listen tab."
+      : "Changed since it last played: ▸ Generate & Play plays the changes.";
+
 export default function SongEditor({ draft, source, onOpen, onEdit, vocab, params, onPlay, onSave }) {
   const [openError, setOpenError] = useState("");
   const [saveMsg, setSaveMsg] = useState("");
@@ -137,9 +144,10 @@ export default function SongEditor({ draft, source, onOpen, onEdit, vocab, param
         </label>
         <div className="song-toolbar-actions">
           {saveMsg && <span className="song-savemsg">{saveMsg}</span>}
-          <button className="song-btn" onClick={save}>Save</button>
+          <button className="song-btn" onClick={save}>Save song</button>
           <button className="song-btn primary" onClick={onPlay}>▸ Generate & Play</button>
         </div>
+        <p className="song-plays">{playsLine(draft)}</p>
       </div>
 
       <div className="song-defaults">

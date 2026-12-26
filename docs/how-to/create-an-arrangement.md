@@ -16,7 +16,9 @@ finished song apart instead, open **Leaving Home** from **Library › Songs**.
 
 ### The song
 
-Across the top are the song's title and its tempo (**♩=**). Below them, **Defaults** apply
+Across the top are the song's title and its tempo (**♩=**), and a line that says whether
+this song is the one playing: *not playing yet*, *changed since it last played*, or
+*playing*. Below them, **Defaults** apply
 to every section:
 
 - **key** and **mode**, which a melody's scale degrees are counted in. Left empty, they come
@@ -61,8 +63,8 @@ they're greyed out.
 ### Hear it and keep it
 
 **▸ Generate & Play** makes a take of the whole song and plays it, on the **Listen** tab.
-**Save** keeps the song in **Library › My Songs** under its title, and asks before
-replacing a song with the same title.
+**Save song** keeps the song in **Library › My Songs** under its title, and asks before
+replacing a song with the same title; then it plays the version saved.
 
 The **Editor** shapes the whole song's sound: a control changed there replaces the song's
 own setting, except in a section that sets its own (the **Drums** switch silences every
@@ -79,7 +81,7 @@ From home, press **Song**, and:
    `eb,eg,ec,eg,ebg,eg,ec,eg`.
 3. Press **⧉** on **home** again, and **↓** on the new copy to move it to the end. Rename it
    **home again**, set its **×** to 1, and give it the melody `h3 h2 w1`.
-4. Press **▸ Generate & Play**, then come back to **Song** and press **Save**.
+4. Press **▸ Generate & Play**, then come back to **Song** and press **Save song**.
 
 This is the song file it saves:
 
