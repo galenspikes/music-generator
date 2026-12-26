@@ -11,11 +11,24 @@
 # run rebuilds the instrument and the docs if their source changed (a few seconds) and
 # restarts the server, so you never look at a stale page. Stop it with ./stop-webapp.
 #
+#   ./start-webapp --watch   also stays in the foreground and rebuilds whatever changed
+#                            each time a file is saved: reload the page to see it. Ctrl-C
+#                            stops watching; the server keeps running.
+#
 # Firefox rather than Safari on purpose: Safari's HTTPS-Only mode refuses plain
 # http://localhost. Firefox loads it directly.
 
 set -euo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")"
+
+WATCH=0
+for arg in "$@"; do
+    case "$arg" in
+        --watch) WATCH=1 ;;
+        -h|--help) sed -n '2,/^$/s/^# \{0,1\}//p' "$0"; exit 0 ;;
+        *) printf 'error: unknown option %s (try --watch, or --help)\n' "$arg" >&2; exit 2 ;;
+    esac
+done
 
 PORT=8753
 SITE="http://localhost:$PORT"
@@ -41,24 +54,70 @@ wait_until_ready() {
 # engine it bundles (webapp/shared/browser-engine/build_engine.py says which files).
 ENGINE_SOURCES="musicgen library songs docs webapp/backend sound.py"
 
-# Rebuild only when something the build holds is newer than the build.
+# Rebuild only when something the build holds is newer than the build. Python's caches
+# don't count: running the tests writes them.
 APP=webapp/frontend
+app_changed_since() {
+    # shellcheck disable=SC2086
+    [ -n "$(find "$APP/src" "$APP/index.html" "$APP/package.json" "$APP/public" \
+                 webapp/shared $ENGINE_SOURCES \
+                 -newer "$1" -not -path '*/__pycache__*' -not -path '*/.pytest_cache*' \
+                 2>/dev/null | head -1)" ]
+}
 needs_build() {
     local built="$APP/dist/index.html"
     [ -f "$built" ] || return 0
     [ -f "$APP/dist/engine.json" ] || return 0   # a build from before the engine ran in the page
-    # shellcheck disable=SC2086
-    [ -n "$(find "$APP/src" "$APP/index.html" "$APP/package.json" "$APP/public" \
-                 webapp/shared $ENGINE_SOURCES \
-                 -newer "$built" 2>/dev/null | head -1)" ]
+    app_changed_since "$built"
 }
 
 # The docs site, built as pages.yml builds it (strictly: a warning fails the nightly too).
 DOCS_BUILT=_site_docs/index.html
 MKDOCS=venv/bin/mkdocs
+docs_changed_since() {
+    [ -n "$(find docs mkdocs.yml -newer "$1" 2>/dev/null | head -1)" ]
+}
 docs_need_build() {
     [ -f "$DOCS_BUILT" ] || return 0
-    [ -n "$(find docs mkdocs.yml -newer "$DOCS_BUILT" 2>/dev/null | head -1)" ]
+    docs_changed_since "$DOCS_BUILT"
+}
+build_docs() {
+    NO_MKDOCS_2_WARNING=1 "$MKDOCS" build --strict -q
+}
+
+# --watch: what was saved after a stamp is rebuilt. The stamp is set before each build,
+# so a save during a build is caught by the next look, and a build that fails waits for
+# the next save instead of trying again every second.
+watch() {
+    local stamps app_stamp docs_stamp started
+    stamps="$(mktemp -d)"
+    trap 'rm -rf "$stamps"; say ""; say "Stopped watching. The server is still running at $URL (./stop-webapp stops it)."; exit 0' INT TERM
+    app_stamp="$stamps/app"; docs_stamp="$stamps/docs"
+    touch "$app_stamp" "$docs_stamp"
+    say ""
+    say "Watching for changes: a save rebuilds what it touches; then reload the page."
+    say "Ctrl-C stops watching."
+    while sleep 1; do
+        if app_changed_since "$app_stamp"; then
+            touch "$app_stamp"; started=$SECONDS
+            say "$(date +%H:%M:%S) Rebuilding the instrument…"
+            if ( cd "$APP" && npm run -s build >"$stamps/build.log" 2>&1 ); then
+                say "$(date +%H:%M:%S) Rebuilt in $((SECONDS - started))s: reload the page."
+            else
+                cat "$stamps/build.log"
+                say "$(date +%H:%M:%S) The build failed (above); the page keeps the last build that worked. Save to retry."
+            fi
+        fi
+        if [ -x "$MKDOCS" ] && docs_changed_since "$docs_stamp"; then
+            touch "$docs_stamp"; started=$SECONDS
+            say "$(date +%H:%M:%S) Rebuilding the docs…"
+            if build_docs; then
+                say "$(date +%H:%M:%S) Docs rebuilt in $((SECONDS - started))s."
+            else
+                say "$(date +%H:%M:%S) The docs didn't build (above); save to retry."
+            fi
+        fi
+    done
 }
 
 command -v npm >/dev/null 2>&1 || die "npm not found: install Node.js first."
@@ -77,7 +136,7 @@ if [ ! -x "$MKDOCS" ]; then
     say "Not building the docs: $MKDOCS is missing (venv/bin/pip install -r requirements-docs.txt)."
 elif docs_need_build; then
     say "Building the docs…"
-    NO_MKDOCS_2_WARNING=1 "$MKDOCS" build --strict -q \
+    build_docs \
         || say "The docs didn't build (and the nightly won't either): see the output above."
 fi
 
@@ -108,3 +167,6 @@ if wait_until_ready; then
 else
     die "the app didn't come up in time: see $LOG"
 fi
+
+[ "$WATCH" -eq 1 ] && watch
+exit 0

@@ -34,8 +34,10 @@ There is one way to run it, the way the public site does. From the repo root,
 `./start-webapp` builds the instrument and the docs site if their source has changed (a
 few seconds) and serves the site as GitHub Pages lays it out, on http://localhost:8753: the
 home page at `/`, the instrument at `/app/`, the docs at `/docs/`. `./stop-webapp` stops
-it. After an edit, run `./start-webapp` again and reload the page. It needs Node and
-Python 3.
+it. After an edit, run `./start-webapp` again and reload the page, or start it with
+`./start-webapp --watch`, which stays in the terminal and rebuilds whatever changed each
+time a file is saved: then a reload is enough. Ctrl-C stops watching and leaves the server
+running. It needs Node and Python 3.
 
 `serve.mjs` is the server, and the browser tests use it too, so they drive what you run.
 

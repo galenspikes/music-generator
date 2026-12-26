@@ -43,7 +43,9 @@ for how to run them. Run them after any frontend change.
 Development happens locally. `./start-webapp` builds the instrument and these docs and
 serves them with the home page, laid out as the public site is: the home page at
 http://localhost:8753/, the instrument at `/app/`, the docs at `/docs/`. Its footers say
-**Development build**. Run it again after an edit; it rebuilds whatever changed.
+**Development build**. Run it again after an edit; it rebuilds whatever changed. Or run
+`./start-webapp --watch`: it stays in the terminal and rebuilds on every save, so reloading
+the page is enough. Ctrl-C stops watching; the server keeps running.
 
 The public site is a **nightly build** of `main`. Merging a pull request does not publish
 it. Each night `.github/workflows/pages.yml` checks whether `main` has changed since the

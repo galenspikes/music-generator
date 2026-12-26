@@ -70,6 +70,8 @@ def test_a_documented_command_runs(program, args, tmp_path, monkeypatch, caplog)
 
 # Flags on these pages that aren't the generator's, and why that's right.
 NOT_OURS = {"--port", "--app-dir"}  # the web server's
+# ./start-webapp's own options, read from its `case` (--watch, --help).
+START_WEBAPP = set(re.findall(r"^\s+(?:-\w\|)?(--[a-z][a-z-]*)\)", (ROOT / "start-webapp").read_text(), re.M))
 GONE = {"--process": "stasis-and-function.md"}  # named as removed, on this page
 FLAG = re.compile(r"(?<![\w-])--[a-z][a-z0-9-]*")
 
@@ -81,5 +83,5 @@ def test_every_flag_the_docs_name_exists():
     pages = [p for p in PAGES if "decisions" not in p.parts]
     unknown = {(page.name, flag) for page in pages
                for flag in FLAG.findall(page.read_text(encoding="utf-8"))
-               if flag not in known | NOT_OURS and GONE.get(flag) != page.name}
+               if flag not in known | NOT_OURS | START_WEBAPP and GONE.get(flag) != page.name}
     assert not unknown
