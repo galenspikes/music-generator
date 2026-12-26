@@ -84,9 +84,9 @@ test.describe("web instrument", () => {
     await expect(page.locator(".module-name", { hasText: "Chords" })).toBeVisible();
 
     await tab("Docs").click();
-    await expect(page.getByPlaceholder("search recipes…")).toBeVisible();
-    await page.locator(".docs-navitem", { hasText: "In the instrument 1" }).click();
     await expect(page.locator(".docs-body h1").first()).toContainText(/Leave home/);
+    await page.locator(".docs-navitem", { hasText: "Chord recipes" }).click();
+    await expect(page.getByPlaceholder("search recipes…")).toBeVisible();
 
     await tab("Listen").click();
     await expect(player(page)).toBeVisible();
@@ -1542,5 +1542,40 @@ test.describe("the Song tab", () => {
       await openTab(page, tab);
       await expect(page.locator(".song-actions").getByRole("button", { name: "Save" })).toBeVisible();
     }
+  });
+});
+
+test.describe("the Docs tab", () => {
+  const openDocs = async (page) => {
+    await bootApp(page, "/app/");
+    await page.locator(".tabbar .tab", { hasText: "Docs" }).click();
+  };
+  const nav = (page) => page.locator(".docs-nav");
+
+  test("opens on Leave home, with the instrument's pages and nothing for developers", async ({ page }) => {
+    await openDocs(page);
+    await expect(page.locator(".docs-body h1").first()).toContainText("Leave home");
+    await expect(nav(page).locator(".docs-navsection-label")).toHaveText(["Start", "How to", "Look it up", "Why"]);
+    await expect(nav(page).locator(".docs-navitem.on")).toHaveText("Leave home");
+    const items = await nav(page).locator(".docs-navitem").allTextContents();
+    expect(items.length).toBeLessThanOrEqual(16); // it was 41
+    expect(items.filter((t) => /ADR|Architecture|Data flow|Set up for development|command line|CLI|Error codes|index/i.test(t)))
+      .toEqual([]);
+    // The rest is a step away, on the docs site.
+    await expect(nav(page).getByRole("link", { name: /All the docs/ })).toHaveAttribute("href", "../docs/");
+    // Its pictures fit the column: the tutorial's first was wider than the screen.
+    await expect.poll(() => page.locator(".doc-md img").first().evaluate((img) => img.complete && img.naturalWidth)).toBeGreaterThan(0);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(1280);
+  });
+
+  test("the chord recipes are one of its pages, and a link to a page it doesn't list still opens here", async ({ page }) => {
+    await openDocs(page);
+    await nav(page).getByRole("button", { name: "Chord recipes", exact: true }).click();
+    await expect(page.getByPlaceholder("search recipes…")).toBeVisible();
+    await nav(page).getByRole("button", { name: "Everything it does", exact: true }).click();
+    await page.locator(".doc-md").getByRole("link", { name: "Your first groove, on the command line" }).click();
+    await expect(page.locator(".docs-body h1").first()).toContainText("Your first groove");
+    await expect(page).toHaveURL(/\/app\/$/);
+    await expect(nav(page).locator(".docs-navitem.on")).toHaveCount(0);
   });
 });

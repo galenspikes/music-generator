@@ -27,9 +27,9 @@ test(`${SONG_TAB.page} saves the song file it shows`, async ({ page }) => {
 test("the guides' pictures show in the Docs tab too", async ({ page }) => {
   await bootApp(page, "/app/");
   await page.locator(".tabbar .tab", { hasText: "Docs" }).click();
-  for (const title of ["How to write chord progressions", "How to build percussion patterns",
-                       "How to create an arrangement", "How to shape the voices and bass"]) {
-    await page.getByText(title, { exact: true }).click();
+  for (const title of ["Write chord progressions", "Build drum patterns",
+                       "Make a song", "Shape the voices and bass"]) {
+    await page.locator(".docs-nav").getByRole("button", { name: title, exact: true }).click();
     const picture = page.locator(".doc-md img");
     await expect(picture).toHaveCount(1);
     await expect.poll(() => picture.evaluate((img) => img.complete && img.naturalWidth > 0)).toBe(true);

@@ -4,48 +4,51 @@ import React, { useEffect, useMemo, useState } from "react";
 import { marked } from "marked";
 import { fetchDoc, fetchDocs, fetchRecipes } from "@shared/backend.js";
 
-// The full docs/ Diátaxis tree rendered in-app (grouped sidebar: Tutorials,
-// How-to, Reference, Explanation, …), plus the chord-recipe catalog as an
-// interactive browser instead of a static table — click a recipe to insert it
-// into the current progression.
+// The docs someone in the instrument wants, as /api/docs lists them, opening on the
+// first (the tutorial). The chord recipes are one of them, shown as a browser to search
+// instead of a table: + insert puts a recipe in the chart. A link to a doc the list
+// leaves out opens here too; the rest of the docs is on the docs site.
+const RECIPES = "reference/chord-recipes";
+
 export default function Docs({ spec, isSong, setField, setTab }) {
   const [sections, setSections] = useState([]);
-  const [slug, setSlug] = useState("recipes");
-  const [content, setContent] = useState("");
+  const [slug, setSlug] = useState(null); // the first listed, once the list is in
+  const [page, setPage] = useState({ slug: null, text: "" }); // the doc last loaded
   const [recipes, setRecipes] = useState([]);
   const [search, setSearch] = useState("");
   const [failed, setFailed] = useState(""); // the docs list or the recipes didn't load
 
   useEffect(() => {
     const fail = (what) => (err) => setFailed((f) => f || `Couldn't load ${what}: ${err.message}`);
-    fetchDocs().then(setSections).catch(fail("the docs"));
+    fetchDocs().then((list) => {
+      setSections(list);
+      setSlug((s) => s || list[0]?.docs[0]?.slug || null);
+    }).catch(fail("the docs"));
     fetchRecipes().then(setRecipes).catch(fail("the chord recipes"));
   }, []);
 
   useEffect(() => {
-    if (slug === "recipes") return;
+    if (!slug || slug === RECIPES) return undefined;
+    let stale = false;
     fetchDoc(slug)
-      .then(setContent)
-      .catch((err) => setContent(`*Couldn't load this page: ${err.message}*`));
+      .then((text) => !stale && setPage({ slug, text }))
+      .catch((err) => !stale && setPage({ slug, text: `*Couldn't load this page: ${err.message}*` }));
+    return () => { stale = true; };
   }, [slug]);
 
   // A picture beside a doc (docs/tutorials/pictures/…) isn't in the engine's bundle: it's
-  // published with the docs site, at /docs/ beside /app/.
+  // published with the docs site, at /docs/ beside /app/. Until the doc asked for is
+  // in, nothing shows: the last one's pictures would be looked for beside this one.
   const html = useMemo(() => {
-    if (slug === "recipes") return "";
+    if (!slug || page.slug !== slug) return "";
     const dir = slug.split("/").slice(0, -1).join("/");
-    return marked.parse(content).replace(/<img src="(?![a-z]+:|\/)([^"]+)"/g,
+    return marked.parse(page.text).replace(/<img src="(?![a-z]+:|\/)([^"]+)"/g,
       (_, src) => `<img src="../docs/${dir ? `${dir}/` : ""}${src}"`);
-  }, [content, slug]);
-
-  const allSlugs = useMemo(
-    () => new Set(sections.flatMap((s) => s.docs.map((d) => d.slug))),
-    [sections]
-  );
+  }, [page, slug]);
 
   // Cross-links between docs (relative .md links, possibly with ../ or a
-  // subdir) resolve against the current doc's directory and switch the in-app
-  // doc instead of navigating away — as long as they land on a known slug.
+  // subdir) resolve against the current doc's directory and open that doc here,
+  // listed or not, instead of navigating away.
   const handleDocClick = (e) => {
     const a = e.target.closest("a");
     if (!a) return;
@@ -59,11 +62,8 @@ export default function Docs({ spec, isSong, setField, setTab }) {
       if (part === "..") baseParts.pop();
       else baseParts.push(part);
     }
-    const target = baseParts.join("/");
-    if (allSlugs.has(target)) {
-      e.preventDefault();
-      setSlug(target);
-    }
+    e.preventDefault();
+    setSlug(baseParts.join("/"));
   };
 
   const grouped = useMemo(() => {
@@ -91,8 +91,6 @@ export default function Docs({ spec, isSong, setField, setTab }) {
   return (
     <section className="docs-page">
       <nav className="docs-nav">
-        <button className={"docs-navitem" + (slug === "recipes" ? " on" : "")}
-          onClick={() => setSlug("recipes")}>◆ Chord Recipes</button>
         {sections.map((s) => (
           <div className="docs-navsection" key={s.section}>
             <div className="docs-navsection-label">{s.section}</div>
@@ -102,10 +100,12 @@ export default function Docs({ spec, isSong, setField, setTab }) {
             ))}
           </div>
         ))}
+        <a className="docs-all" href="../docs/" target="_blank" rel="noreferrer"
+          title="The command line, how it's built and the decisions behind it">All the docs ↗</a>
       </nav>
       <div className="docs-body">
         {failed && <div className="docs-failed" role="alert">⚠ {failed}</div>}
-        {slug === "recipes" ? (
+        {slug === RECIPES ? (
           <div className="recipes-browser">
             <input
               className="textfield mono recipes-search"

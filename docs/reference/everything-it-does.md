@@ -116,7 +116,9 @@ A number past a control's limit plays at the nearest limit, and a warning says s
 
 ## Docs
 
-These pages, inside the instrument. The chord recipes open as a list you can search.
+The pages for playing the instrument, inside it: it opens on the tutorial, then the
+how-to guides, what to look up, and why. The chord recipes open as a list you can search.
+A link to any other page opens there too, and **All the docs ↗** opens the docs site.
 
 ## Around it
 

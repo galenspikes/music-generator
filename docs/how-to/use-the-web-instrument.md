@@ -33,7 +33,8 @@ Across the top: **Listen · Library · Song · Editor · Docs.**
   single section on a starter chart. [Create an arrangement](create-an-arrangement.md) shows how.
 - **Editor** — every control, in modules: Chords and Drums on top, then Voices, Bass,
   Feel, Time and Output. This is where you *shape* the sound.
-- **Docs** — this documentation, in-app.
+- **Docs** — the pages for playing the instrument, opening on [Leave home](../tutorials/instrument-1-leave-home.md),
+  and the chord recipes to search. **All the docs ↗** opens the rest, the command line included.
 
 ## The transport (top bar)
 

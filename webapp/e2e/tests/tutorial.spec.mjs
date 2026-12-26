@@ -31,7 +31,7 @@ test("tutorial 1 makes the home page's music, stop by stop", async ({ page }) =>
 test("the tutorial's pictures show in the Docs tab too", async ({ page }) => {
   await bootApp(page, "/app/");
   await page.locator(".tabbar .tab", { hasText: "Docs" }).click();
-  await page.getByText("In the instrument 1 — Leave home", { exact: true }).click();
+  await page.locator(".docs-nav").getByRole("button", { name: "Leave home", exact: true }).click(); // it opens on it
   const pictures = page.locator(".doc-md img");
   await expect(pictures).toHaveCount(5);
   await expect.poll(() => pictures.evaluateAll(

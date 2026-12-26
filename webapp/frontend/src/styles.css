@@ -255,6 +255,11 @@ body {
   background: transparent; color: var(--muted); cursor: pointer; line-height: 1.35;
 }
 .docs-navitem:hover { color: var(--ink); background: var(--panel); }
+.docs-all {
+  margin-top: 12px; padding: 8px 11px; border-top: 1px solid var(--line);
+  font-family: var(--mono); font-size: 11px; color: var(--muted); text-decoration: none;
+}
+.docs-all:hover { color: var(--accent); }
 .docs-navitem.on {
   color: #fff; background: color-mix(in srgb, var(--accent) 16%, var(--panel));
   border-color: color-mix(in srgb, var(--accent) 45%, var(--line-hi));
@@ -267,6 +272,7 @@ body {
 
 /* ---- rendered markdown ---- */
 .doc-md { line-height: 1.7; color: var(--ink); max-width: 860px; }
+.doc-md img { max-width: 100%; height: auto; } /* pictures of the instrument, wider than the column */
 .doc-md h1 { font-family: var(--mono); font-size: 22px; letter-spacing: 0.02em; margin: 0 0 16px; color: color-mix(in srgb, var(--accent) 80%, #fff); }
 .doc-md h2 { font-family: var(--mono); font-size: 17px; margin: 32px 0 12px; padding-top: 12px; border-top: 1px solid var(--line); color: color-mix(in srgb, var(--accent) 70%, #fff); }
 .doc-md h3 { font-family: var(--mono); font-size: 14px; margin: 22px 0 10px; color: var(--ink); }

@@ -7,6 +7,7 @@ installed, so the engine test suite still runs in a minimal environment.
 import base64
 import io
 import pathlib
+import re
 import sys
 
 import mido
@@ -148,19 +149,17 @@ def test_parse_perc_endpoint():
     assert chord.json()["tokens"][0]["hits"] == ["chord"]
 
 
-def test_docs_lists_diataxis_sections():
-    r = client.get("/api/docs")
-    assert r.status_code == 200
-    sections = r.json()["sections"]
-    labels = [s["section"] for s in sections]
-    # The four Diátaxis modes are present and ordered ahead of the rest.
-    for expected in ["Tutorials", "How-to guides", "Reference", "Explanation"]:
-        assert expected in labels
-    assert labels.index("Tutorials") < labels.index("Reference")
-    slugs = {d["slug"] for s in sections for d in s["docs"]}
-    assert "tutorials/command-line-1-first-groove" in slugs
-    # chord-recipes is served as the interactive browser, not static markdown.
-    assert "reference/chord-recipes" not in slugs
+def test_the_docs_tab_lists_the_instruments_pages_starting_with_the_tutorial():
+    sections = client.get("/api/docs").json()["sections"]
+    assert [s["section"] for s in sections] == ["Start", "How to", "Look it up", "Why"]
+    slugs = [d["slug"] for s in sections for d in s["docs"]]
+    assert slugs[0] == "tutorials/instrument-1-leave-home"
+    assert len(slugs) == len(set(slugs)) <= 16
+    docs = BACKEND.parents[1] / "docs"
+    assert [slug for slug in slugs if not (docs / f"{slug}.md").is_file()] == []
+    # What's for the command line or for developers is on the docs site instead.
+    assert [slug for slug in slugs if re.search(r"command-line|architecture|decisions|set-up|cli-|index", slug)] == []
+    assert "reference/chord-recipes" in slugs  # shown as the recipe browser
 
 
 def _nav_pages(entry):
@@ -170,9 +169,9 @@ def _nav_pages(entry):
         yield from _nav_pages(child)
 
 
-def test_the_docs_tab_and_the_docs_site_show_the_same_pages():
-    """Every page under docs/ is on the docs site and in the Docs tab, and nothing else is:
-    plans and working notes aren't in the repository."""
+def test_the_docs_site_has_every_page_and_the_docs_tab_opens_any():
+    """Every page under docs/ is on the docs site, and nothing else is: plans and working
+    notes aren't in the repository. The Docs tab lists some, and opens any a link leads to."""
     import subprocess
 
     import yaml
@@ -185,8 +184,9 @@ def test_the_docs_tab_and_the_docs_site_show_the_same_pages():
     assert on_site == {path.removeprefix("docs/").removesuffix(".md") for path in tracked}
     sections = {page.split("/")[0] for page in on_site if "/" in page}
     assert sections == {"tutorials", "how-to", "reference", "explanation", "about"}
-    in_tab = {d["slug"] for s in client.get("/api/docs").json()["sections"] for d in s["docs"]}
-    assert on_site - {"reference/chord-recipes"} <= in_tab  # that one is the recipe browser
+    opens = {page for page in on_site - {"reference/chord-recipes"}  # that one is the recipe browser
+             if client.get(f"/api/docs/{page}").status_code == 200}
+    assert opens == on_site - {"reference/chord-recipes"}
 
 
 def test_docs_fetch_nested_doc():

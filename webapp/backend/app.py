@@ -295,25 +295,33 @@ def delete_preset(name: str) -> dict:
     return {"ok": True}
 
 
-# The full docs/ tree (Diátaxis: tutorials / how-to / reference / explanation,
-# plus about) surfaced in the in-app
-# Docs tab. Slugs are the doc's path under docs/ without the .md suffix (e.g.
-# "tutorials/command-line-1-first-groove"); every request re-resolves the path and checks
-# it stays inside DOCS_DIR, so the slug can't be used to escape the tree.
-# reference/chord-recipes is excluded — the webapp renders it as the
-# interactive recipe browser (/api/recipes) instead of static markdown.
+# The docs for the Docs tab. It lists the pages someone in the instrument wants, in
+# this order; the rest (the command line, the architecture, the design decisions) is on
+# the docs site, and a link to one still opens in the tab. Slugs are the doc's path
+# under docs/ without the .md suffix (e.g. "tutorials/instrument-1-leave-home"); every
+# request re-resolves the path and checks it stays inside DOCS_DIR, so the slug can't
+# be used to escape the tree. reference/chord-recipes is listed but not served: the
+# instrument shows it as the recipe browser (/api/recipes).
 DOCS_DIR = REPO_ROOT / "docs"
-_DOC_EXCLUDE = {"reference/chord-recipes"}
-
-# Diátaxis sections shown in the docs sidebar, in this order. Each maps a
-# top-level docs/ subdirectory to a friendly section label; anything not
-# listed here is grouped under "More" so new dirs still appear.
-_DOC_SECTIONS = [
-    ("tutorials", "Tutorials"),
-    ("how-to", "How-to guides"),
-    ("reference", "Reference"),
-    ("explanation", "Explanation"),
-    ("about", "About"),
+RECIPES_DOC = "reference/chord-recipes"
+# Each page with its name in the tab's list.
+DOCS_TAB = [
+    ("Start", [("tutorials/instrument-1-leave-home", "Leave home")]),
+    ("How to", [("how-to/use-the-web-instrument", "Use the instrument"),
+                ("how-to/write-chord-progressions", "Write chord progressions"),
+                ("how-to/build-percussion-patterns", "Build drum patterns"),
+                ("how-to/configure-instruments-and-voicing", "Shape the voices and bass"),
+                ("how-to/create-an-arrangement", "Make a song"),
+                ("how-to/save-and-export", "Save and export")]),
+    ("Look it up", [("reference/instrument-controls", "The controls"),
+                    ("reference/everything-it-does", "Everything it does"),
+                    (RECIPES_DOC, "Chord recipes"),
+                    ("reference/percussion-letters", "Drum letters"),
+                    ("reference/token-grammar", "Token grammar"),
+                    ("reference/song-format", "Song files")]),
+    ("Why", [("explanation/stasis-and-function", "Home, and leaving it"),
+             ("explanation/how-harmony-works", "How harmony works"),
+             ("explanation/how-percussion-works", "How the drums work")]),
 ]
 
 
@@ -326,7 +334,7 @@ def _doc_title(text: str, fallback: str) -> str:
 
 def _resolve_doc(slug: str) -> pathlib.Path | None:
     """Map a slug to its .md path, or None if it escapes DOCS_DIR / is hidden."""
-    if slug in _DOC_EXCLUDE:
+    if slug == RECIPES_DOC:
         return None
     path = (DOCS_DIR / f"{slug}.md").resolve()
     try:
@@ -338,28 +346,8 @@ def _resolve_doc(slug: str) -> pathlib.Path | None:
 
 @app.get("/api/docs")
 def list_docs() -> dict:
-    # Collect every doc, keyed by its slug, with the section it belongs to.
-    entries: dict[str, list[dict]] = {}
-    for path in sorted(DOCS_DIR.rglob("*.md")):
-        slug = path.relative_to(DOCS_DIR).with_suffix("").as_posix()
-        if slug in _DOC_EXCLUDE:
-            continue
-        top = path.relative_to(DOCS_DIR).parts[0]
-        # A file directly under docs/ (e.g. docs/index.md) has no subdir.
-        section = top if (DOCS_DIR / top).is_dir() else "_root"
-        entries.setdefault(section, []).append(
-            {"slug": slug, "title": _doc_title(path.read_text(), slug)}
-        )
-
-    sections = []
-    for key, label in _DOC_SECTIONS:
-        if entries.get(key):
-            sections.append({"section": label, "docs": entries.pop(key)})
-    # Any leftover sections (new dirs, loose root files) under a catch-all.
-    leftover = [d for docs in entries.values() for d in docs]
-    if leftover:
-        sections.append({"section": "More", "docs": sorted(leftover, key=lambda d: d["slug"])})
-    return {"sections": sections}
+    return {"sections": [{"section": label, "docs": [{"slug": slug, "title": name} for slug, name in pages]}
+                         for label, pages in DOCS_TAB]}
 
 
 @app.get("/api/docs/{slug:path}")
