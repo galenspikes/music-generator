@@ -487,6 +487,13 @@ def _section(sec: dict, spec: SongSpec, drum_map: dict[str, int] | None, rng) ->
         lead=_lead(sec.get("lead")))
 
 
+def song_seconds(spec: SongSpec) -> float:
+    """How long the song plays, from its sections' lengths and tempos, without
+    building it."""
+    return sum(_section_beats(sec, len(key_roots(sec["keys"])), DUR_MAP[sec["chord_length"]])
+               * 60.0 / float(sec["tempo"]) for sec in spec.sections)
+
+
 def build_events(spec: SongSpec, rng=None,
                  drum_map: dict[str, int] | None = None) -> tuple[list, float]:
     """Build the full, time-sorted event stream for the arrangement.

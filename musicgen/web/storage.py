@@ -22,7 +22,7 @@ from pathlib import Path
 
 import yaml
 
-from musicgen import paths
+from musicgen import arrangement, paths
 from musicgen.web.param_schema import song_values
 
 
@@ -43,6 +43,7 @@ SONGS_DIR = paths.SONGS_DIR
 USER_SONGS_DIR = SONGS_DIR / "user"          # songs saved from the web Song editor
 PRESETS_DIR = paths.PRESETS_DIR / "user"
 HOME_PRESET = "home"                         # what the web app starts with, if saved
+DEMOS_FILE = paths.LIBRARY_DIR / "demos.json"  # the Listen tab's demos, in order
 
 # Held from looking for a free name until it is used.
 _SAVE_LOCK = threading.Lock()
@@ -345,3 +346,42 @@ def delete_preset(name: str) -> None:
     """Delete a user preset. No-op (not an error) if it doesn't exist."""
     preset_path = _safe_path_for(PRESETS_DIR, name, ".json")
     preset_path.unlink(missing_ok=True)
+
+
+# --- the demos -----------------------------------------------------------------------
+# Read-only, shipped with the engine: grooves written out in library/demos.json, and songs
+# in songs/ that it names. Changing one and saving it makes the user's own copy.
+
+def _demo_entries() -> list[dict]:
+    try:
+        return json.loads(DEMOS_FILE.read_text(encoding="utf-8"))["demos"]
+    except (OSError, ValueError, KeyError, TypeError) as e:
+        raise StorageError(f"Failed to read the demos: {e}") from e
+
+
+def list_demos() -> list[dict]:
+    """The demos, in the order the Listen tab shows them: name, title, description,
+    ``kind`` (``groove``, opened on the rack, or ``song``, opened in the Song tab) and
+    how many seconds it plays."""
+    demos = []
+    for entry in _demo_entries():
+        if "song" in entry:
+            path, song = _read_song(entry["song"])
+            seconds = arrangement.song_seconds(arrangement.load_spec(str(path)))
+            demos.append({"name": entry["song"], "kind": "song",
+                          "title": str(song.get("title") or entry["song"]).strip(),
+                          "description": " ".join(str(song.get("description") or "").split()),
+                          "seconds": round(seconds)})
+        else:
+            demos.append({"name": entry["name"], "kind": "groove", "title": entry["title"],
+                          "description": entry["description"],
+                          "seconds": round(float(entry["groove"]["seconds"]))})
+    return demos
+
+
+def load_demo(name: str) -> dict:
+    """A groove demo's spec. A song demo opens as the song it names (:func:`load_song`)."""
+    for entry in _demo_entries():
+        if entry.get("name") == name and "groove" in entry:
+            return dict(entry["groove"])
+    raise StorageError(f"Demo '{name}' not found")

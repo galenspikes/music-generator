@@ -1,0 +1,74 @@
+# A flute figure grows by a note every two bars, after Philip Glass's additive process,
+# then shrinks back, over held organ chords and an organ arpeggio in the bass.
+title: Additive melody
+description: A flute figure grows a note every two bars, then shrinks, over an organ arpeggio in the bass
+  and held organ chords.
+tempo: 160
+defaults:
+  key: A
+  mode: minor
+  instrument: organ
+  voices:
+    soprano: 73
+    alto: 16
+    tenor: 16
+    bass: 16
+  satb: static
+  chord_length: w
+  pan_spread: 0.4
+  bass:
+    style: arp
+    step: 0.5
+sections:
+- name: 1 to 2
+  bars: 2
+  keys: A::min*2
+  melody: e1 e2
+- name: 1 to 3
+  bars: 2
+  keys: A::min*2
+  melody: e1 e2 e3
+- name: 1 to 4
+  bars: 2
+  keys: F::maj/A*2
+  melody: e1 e2 e3 e4
+- name: 1 to 5
+  bars: 2
+  keys: F::maj/A*2
+  melody: e1 e2 e3 e4 e5
+- name: 1 to 6
+  bars: 2
+  keys: D::min/A*2
+  melody: e1 e2 e3 e4 e5 e6
+- name: 1 to 7
+  bars: 2
+  keys: D::min/A*2
+  melody: e1 e2 e3 e4 e5 e6 e7
+- name: 1 to 8
+  bars: 2
+  keys: E::sus4/A*2
+  melody: e1 e2 e3 e4 e5 e6 e7 e1'
+- name: back to 7
+  bars: 2
+  keys: E::maj/A*2
+  melody: e1 e2 e3 e4 e5 e6 e7
+- name: back to 6
+  bars: 2
+  keys: D::min/A*2
+  melody: e1 e2 e3 e4 e5 e6
+- name: back to 5
+  bars: 2
+  keys: F::maj/A*2
+  melody: e1 e2 e3 e4 e5
+- name: back to 4
+  bars: 2
+  keys: F::maj/A*2
+  melody: e1 e2 e3 e4
+- name: back to 3
+  bars: 2
+  keys: A::min*2
+  melody: e1 e2 e3
+- name: back to 2
+  bars: 3
+  keys: A::min*2
+  melody: e1 e2

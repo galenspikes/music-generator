@@ -222,6 +222,25 @@ def _song_spec(song: dict) -> dict:
         raise HTTPException(status_code=422, detail=f"Couldn't read that song: {exc}") from exc
 
 
+@app.get("/api/demos")
+def list_demos() -> dict:
+    """The Listen tab's demos, in order."""
+    try:
+        return {"demos": storage.list_demos()}
+    except storage.StorageError as exc:
+        raise HTTPException(status_code=500, detail=str(exc)) from exc
+
+
+@app.get("/api/demos/{name}")
+def load_demo(name: str) -> dict:
+    """A groove demo's spec. A song demo opens through /api/songs/{name}."""
+    try:
+        spec = storage.load_demo(name)
+    except storage.StorageError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+    return {"spec": spec, "name": name}
+
+
 @app.get("/api/presets")
 def list_presets() -> dict:
     """List user presets."""

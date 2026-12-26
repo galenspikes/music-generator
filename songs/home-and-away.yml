@@ -1,0 +1,72 @@
+# Home and away in a minute: the sound leaves, the low C stays.
+# Every chord sits over C. What travels is the orchestra and the rhythm:
+# e-piano, then vibes and e-piano arpeggios, strings in counterpoint, choir and
+# mallets, organ and drums at the far point, and the e-piano again at the end.
+title: Home and away
+description: >
+  The bass never leaves C. The e-piano gives way to vibes, strings, choir and
+  mallets, then organ and drums, and comes back to the home chord.
+tempo: 120
+defaults:
+  key: C
+  mode: major
+  instrument: epiano
+  pan_spread: 0.6
+
+sections:
+  - name: home
+    bars: 2
+    keys: "C::maj7"
+    chord_length: e
+    satb: static
+
+  - name: vibes, lydian
+    bars: 3
+    keys: "C::maj7, D::maj/C, C::maj7, D::maj7/C"
+    chord_length: h
+    satb: arpeggio
+    counterpoint: { step: 0.25 }
+    voices: { soprano: 11, alto: 11, tenor: 4, bass: 4 }
+
+  - name: strings, mixolydian
+    bars: 3
+    keys: "Bb::maj/C, F::maj/C, G::min7/C, Bb::maj7/C, F::maj7/C, C::sus4add7"
+    chord_length: h
+    satb: counterpoint
+    counterpoint: { step: 0.4, suspension_prob: 0.5, anticipation_prob: 0.2 }
+    voices: { soprano: 40, alto: 41, tenor: 42, bass: 43 }
+
+  - name: choir and mallets, phrygian
+    bars: 3
+    keys: "Ab::maj/C, Db::maj7/C, Bb::min/C, Db::maj/C"
+    chord_length: h
+    satb: arpeggio
+    counterpoint: { step: 0.25 }
+    voices: { soprano: 52, alto: 12, tenor: 52, bass: 43 }
+
+  - name: organ and drums, the tritone over C
+    bars: 3
+    keys: "Gb::maj/C, Db::maj7/C, Gb::7/C, B::maj/C, Gb::maj7#11/C, Db::7/C"
+    chord_length: h
+    voicing: dense
+    instrument: 19
+    chord_interrupters: ["qc,ec,ec", "ec,er,ec,ec"]
+    chord_fill_rate: 0.7
+    perc: { main: "eqb,eq,es,eq,eqb,et,es,eu", interrupters: ["sq,sq,ss,ss,st,st,su,su,sv,sv,su,su,st,st,sbj,sr"], fill_rate: 0.3 }
+    dynamics: { intensity: 1.2 }
+
+  - name: strings again, the way back
+    bars: 3
+    keys: "F::min/C, Db::maj/C, G::sus4/C, G::maj/C"
+    chord_length: h
+    satb: counterpoint
+    counterpoint: { step: 0.6, suspension_prob: 0.6, anticipation_prob: 0.1 }
+    voices: { soprano: 40, alto: 41, tenor: 42, bass: 43 }
+    dynamics: { intensity: 0.9 }
+
+  - name: home again
+    bars: 3
+    keys: "C::maj7"
+    chord_length: e
+    satb: static
+    dynamics: { intensity: 0.85 }

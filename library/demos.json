@@ -1,0 +1,131 @@
+{
+  "about": "The instrument's demos, in the order its Listen tab shows them. A groove is written here, in the engine's setting names (musicgen/settings.py); a song is a file in songs/, named without .yml, and brings its own title and description.",
+  "demos": [
+    {
+      "name": "four-voices",
+      "title": "Four voices",
+      "description": "Flute, oboe, clarinet and bassoon, each on its own line, running ahead of the chords.",
+      "groove": {
+        "keys": "D::maj7, B::min7, G::maj7, E::7, A::sus4add7, A::7, F#::min7, B::7, E::min7, C::maj7, A::min7, D::7, G::maj7, Eb::maj7, A::sus4add7, D::maj7",
+        "bpm": 96,
+        "chord_len": "w",
+        "seconds": 40,
+        "satb_style": "counterpoint",
+        "counterpoint_step": 0.3,
+        "counterpoint_suspension_prob": 0.1,
+        "counterpoint_anticipation_prob": 0.55,
+        "instrument": "flute",
+        "voice_instrument": [
+          "soprano=73",
+          "alto=68",
+          "tenor=71",
+          "bass=70"
+        ],
+        "pan_spread": 0.7,
+        "velocity_mode_chords": "human"
+      }
+    },
+    {
+      "name": "arpeggio-cycle",
+      "title": "Arpeggio cycle",
+      "description": "An organ figure that never stops, while one note of the harmony moves at a time over a held C, until it arrives home.",
+      "groove": {
+        "keys": "C::maj*2, A::min/C*2, F::maj/C*2, D::min/C*2, B::dim/C*2, G::maj/C*2, E::min/C*2",
+        "bpm": 152,
+        "chord_len": "w",
+        "seconds": 46,
+        "satb_style": "arpeggio",
+        "counterpoint_step": 0.5,
+        "instrument": "17",
+        "pan_spread": 0.3
+      }
+    },
+    {
+      "name": "drums-that-build",
+      "title": "Drums that build",
+      "description": "One tom stroke a bar, then a rest becomes a stroke every two bars, until the whole pattern is there.",
+      "groove": {
+        "keys": "D::min7, Bb::maj7, G::min7, A::sus4add7, D::min7, F::maj7, C::sus2add7, A::7",
+        "bpm": 126,
+        "chord_len": "w",
+        "seconds": 48,
+        "satb_style": "counterpoint",
+        "counterpoint_step": 1.5,
+        "counterpoint_suspension_prob": 0.4,
+        "counterpoint_anticipation_prob": 0.1,
+        "instrument": "89",
+        "perc_stages": [
+          "4:su[vel+12],sr,sr,sr,sr,sr,sr,sr,sr,sr,sr,sr,sr,sr,sr,sr",
+          "8:su[vel+12],sr,sr,sr,sr,sr,sr,sr,sr,sr,sr,sr,sr,sr,sr,sr",
+          "8:su[vel+12],sr,sr,sr,sr,sr,sr,sr,su,sr,sr,sr,sr,sr,sr,sr",
+          "8:su[vel+12],sr,sr,sr,sr,sr,st,sr,su,sr,sr,sr,sr,sr,sr,sr",
+          "8:su[vel+12],sr,sr,sr,sr,sr,st,sr,su,sr,sr,sr,sr,sr,ss,sr",
+          "8:su[vel+12],sr,sr,su,sr,sr,st,sr,su,sr,sr,sr,sr,sr,ss,sr",
+          "8:su[vel+12],sr,sr,su,sr,sr,st,sr,su,sr,sr,st,sr,sr,ss,sr",
+          "8:su[vel+12],sr,sv,su,sr,sr,st,sr,su,sr,sr,st,sr,sr,ss,sr",
+          "8:su[vel+12],sr,sv,su,sr,sr,st,sr,su,sr,sv,st,sr,sr,ss,sr",
+          "8:su[vel+12],sr,sv,su,sr,sv,st,sr,su,sr,sv,st,sr,sr,ss,sr",
+          "8:su[vel+12],sr,sv,su,sr,sv,st,sr,su,sr,sv,st,sr,sv,ss,sr"
+        ],
+        "perc_main": "suz,sr,svz,su,sze,sv,stz,sr,suz,sr,svz,st,sze,sv,ssz,sr",
+        "velocity_mode_drums": "human",
+        "pan_spread": 0.4
+      }
+    },
+    {
+      "name": "a-groove-with-a-feel",
+      "title": "A groove with a feel",
+      "description": "Funk: quiet ghost notes on the snare, the snare a hair late, and the slap bass locked to the kick.",
+      "groove": {
+        "keys": "E::min9, E::min9, A::9, A::9, E::min9, E::min9, C::9, B::7#9, E::min9, E::min9, A::13, A::13, G::maj7, A::9, B::7#9, B::7#9",
+        "bpm": 98,
+        "chord_len": "h",
+        "seconds": 44,
+        "instrument": "clav",
+        "voice_instrument": [
+          "bass=36"
+        ],
+        "satb_style": "arpeggio",
+        "counterpoint_step": 0.25,
+        "bass_style": "octaves",
+        "bass_lock_kick": true,
+        "perc_main": "sbg,sr,sg,sb,scg,sr,sg,sr,sg,sr,sbg,sr,scg,sr,si,sb",
+        "perc_interrupters": [
+          "sbg,sr,sg,sb,scg,sr,sg,sr,sc,sc,st,st,su,su,sq,sq",
+          "sbg,sr,sg,sb,scg,sr,sg,sr,sg,sr,sbg,sr,sc,sc,sci,sb"
+        ],
+        "perc_fill_rate": 0.15,
+        "perc_ghost_rate": 0.3,
+        "perc_ghost_note": "c",
+        "perc_pocket": "c:0.02",
+        "swing": 0.12,
+        "velocity_mode_drums": "human",
+        "velocity_mode_chords": "human",
+        "pan_spread": 0.4
+      }
+    },
+    {
+      "name": "colours",
+      "title": "Colours",
+      "description": "Strings through Scriabin's mystic chord, the Tristan chord, Messiaen's resonance and two clusters, then home.",
+      "groove": {
+        "keys": "C::maj7, C::lydian_stack, D::mystic, F::tristan, E::7b9, Eb::augurs, Db::messiaen_resonance, G::whole_tone, C::petrushka, C::tone_cluster_5, B::tone_cluster_4, G::sus4add7, C::maj9, C::maj7",
+        "bpm": 56,
+        "chord_len": "w",
+        "seconds": 60,
+        "instrument": "strings",
+        "voicing": "dense",
+        "velocity_mode_chords": "human"
+      }
+    },
+    {
+      "song": "additive-melody"
+    },
+    {
+      "song": "home-and-away"
+    },
+    {
+      "song": "leaving-home"
+    }
+  ]
+}
