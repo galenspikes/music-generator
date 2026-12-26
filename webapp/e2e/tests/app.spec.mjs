@@ -8,6 +8,33 @@ const player = (page) => page.locator("song-player").first();
 // No warning or error on screen. A take's warnings come with its notes and a warning
 // lasts 8 s, so look once, after a moment: a retrying assertion would wait for one
 // to fade, and pass.
+/** Whether the take that plays sends this controller: [channel from 0, control, value],
+ *  as [9, 7, 66] for the drums' volume to 66. Its MIDI is read in full, running status
+ *  and all. */
+const takeHas = (page, wanted) => player(page).evaluate(async (el, [channel, control, value]) => {
+  const m = new Uint8Array(await (await fetch(el.src)).arrayBuffer());
+  const sent = [];
+  let at = 14; // past the header
+  while (at < m.length) {
+    const end = at + 8 + ((m[at + 4] << 24) | (m[at + 5] << 16) | (m[at + 6] << 8) | m[at + 7]);
+    let i = at + 8, status = 0;
+    const length = () => { let n = 0, b; do { b = m[i++]; n = (n << 7) | (b & 0x7f); } while (b & 0x80); return n; };
+    while (i < end) {
+      length(); // the time since the last event
+      if (m[i] & 0x80) status = m[i++];
+      // (A length is read before it's added: `i += length()` would add it to the old i.)
+      if (status === 0xff) { i++; const n = length(); i += n; } else if (status === 0xf0 || status === 0xf7) { const n = length(); i += n; }
+      else if ((status & 0xf0) === 0xc0 || (status & 0xf0) === 0xd0) i += 1;
+      else {
+        if ((status & 0xf0) === 0xb0) sent.push([status & 0x0f, m[i], m[i + 1]]);
+        i += 2;
+      }
+    }
+    at = end;
+  }
+  return sent.some(([ch, c, v]) => ch === channel && c === control && v === value);
+}, wanted);
+
 const noWarning = async (page) => {
   await page.waitForTimeout(500);
   expect(await page.locator(".toast-warning, .toast-error").count()).toBe(0);
@@ -1426,7 +1453,7 @@ test.describe("the Editor", () => {
 
   test("its controls have musical names, and it fits on about a screen and a half", async ({ page }) => {
     await editor(page);
-    await expect(page.locator(".module-name")).toHaveText(["Chords", "Drums", "Voices", "Bass", "Drums", "Feel", "Time", "Output", "Lead"]);
+    await expect(page.locator(".module-name")).toHaveText(["Chords", "Drums", "Voices", "Bass", "Drums", "Feel", "Time", "Lead", "Mix"]);
     for (const [name, label] of [["counterpoint_suspension_prob", "Suspensions"], ["satb_style", "Motion"],
       ["perc_ghost_rate", "Ghosts"], ["chord_interrupters", "Chord rhythms"], ["split_stems", "Separate tracks"]]) {
       await expect(page.locator(`[data-param="${name}"] > .cell-label > span`).first()).toHaveText(label);
@@ -1509,6 +1536,54 @@ test.describe("the Editor", () => {
     await noWarning(page);
   });
 
+  test("the mixer: a knob left alone shows where its part starts; turned, the take has it", async ({ page }) => {
+    await editor(page);
+    const strip = (part) => control(page, "mix").locator(`.mixer-strip[data-part="${part}"]`);
+    const knob = (part, send) => strip(part).locator(`.mixer-knob[data-send="${send}"]`);
+    await expect(control(page, "mix").locator(".mixer-strip")).toHaveCount(6);
+    // Left alone: where each part starts, in grey, and nothing in the take sets it.
+    await expect(knob("drums", "vol")).toHaveClass(/\bunset\b/);
+    await expect(knob("drums", "vol").locator(".knob-val")).toHaveText("118");
+    await expect(knob("soprano", "vol").locator(".knob-val")).toHaveText("96");
+    await expect(knob("soprano", "pan").locator(".knob-val")).toHaveText("C");
+    await expect(knob("bass", "reverb").locator(".knob-val")).toHaveText("0");
+    await expect.poll(() => takeHas(page, [9, 7, 66])).toBe(false);
+
+    // Turned: it's set, its strip can go back, and the take sends it.
+    await newTake(page, async () => {
+      await knob("drums", "vol").locator(".knob-val").click();
+      await knob("drums", "vol").locator(".knob-edit").fill("66");
+      await knob("drums", "vol").locator(".knob-edit").press("Enter");
+    });
+    await expect(knob("drums", "vol")).not.toHaveClass(/\bunset\b/);
+    await expect(knob("drums", "vol").locator(".knob-val")).toHaveText("66");
+    await expect.poll(() => takeHas(page, [9, 7, 66])).toBe(true);
+    // Double-clicked, it's left alone again.
+    await newTake(page, () => knob("drums", "vol").locator(".knob-svg").dblclick());
+    await expect(knob("drums", "vol")).toHaveClass(/\bunset\b/);
+    await expect(strip("drums").getByRole("button", { name: "clear the drums's mix" })).toHaveCount(0);
+    await expect.poll(() => takeHas(page, [9, 7, 66])).toBe(false);
+
+    // Width moves the voices' pans, and the grey ones say where the take puts them.
+    await newTake(page, async () => {
+      await control(page, "pan_spread").locator(".knob-val").click();
+      await control(page, "pan_spread").locator(".knob-edit").fill("0.5");
+      await control(page, "pan_spread").locator(".knob-edit").press("Enter");
+    });
+    await expect(knob("soprano", "pan").locator(".knob-val")).toHaveText("96");
+    await expect(knob("bass", "pan").locator(".knob-val")).toHaveText("32");
+    await expect.poll(() => takeHas(page, [0, 10, 96])).toBe(true); // soprano, channel 1
+    await expect.poll(() => takeHas(page, [3, 10, 32])).toBe(true); // bass, channel 4
+
+    // What can't sound says why: the lead while it's off; the voices without their tracks.
+    await expect(strip("lead")).toHaveAttribute("title", "Does nothing while the lead is off.");
+    await expect(strip("drums")).not.toHaveClass(/\bidle\b/);
+    await newTake(page, () => control(page, "split_stems").getByRole("switch").click());
+    await expect(strip("soprano")).toHaveAttribute("title", "Does nothing while separate tracks is off.");
+    await expect(strip("drums")).not.toHaveClass(/\bidle\b/);
+    await noWarning(page);
+  });
+
   test("at home the empty chart says what it plays: home's one chord", async ({ page }) => {
     await editor(page);
     const chart = control(page, "keys");
@@ -1571,6 +1646,48 @@ test.describe("the Song tab", () => {
       await openTab(page, tab);
       await expect(page.locator(".song-actions").getByRole("button", { name: "Save" })).toBeVisible();
     }
+  });
+
+  test("a section's mix: Leaving Home's drums under the strings, carried on where a section says nothing", async ({ page }) => {
+    const play = async () => {
+      const before = await player(page).evaluate((el) => el.src);
+      await page.getByRole("button", { name: /Generate & Play/ }).click();
+      await expect.poll(() => player(page).evaluate((el) => el.src)).not.toBe(before);
+    };
+    const mixOf = (name) => page.locator(".song-section", { has: page.locator(`.song-section-name[value="${name}"]`) })
+      .locator(".song-mix");
+    const box = (fold, part, send) => fold.getByLabel(`${part} ${send}`, { exact: true });
+    await bootApp(page, "/app/");
+    await openFromLibrary(page, "Leaving Home");
+    await expect(page.locator(".stem", { hasText: /^lead/ })).toHaveCount(1);
+    await openTab(page, "Song");
+
+    const running = mixOf("running 1");
+    await expect(running.locator(".song-fold-state")).toHaveText("1 set");
+    await running.locator("summary").click();
+    await expect(box(running, "drums", "volume")).toHaveValue("66");
+    await expect(box(running, "soprano", "volume")).toHaveAttribute("placeholder", "96");
+    // Its Width is 0.5: the voices' pans start where it puts them.
+    await expect(box(running, "bass", "pan")).toHaveAttribute("placeholder", "32");
+    // The last section sets nothing, so the drums stay where the one before left them.
+    const last = mixOf("home, but changed");
+    await expect(last.locator(".song-fold-state")).toHaveText("nothing set");
+    await last.locator("summary").click();
+    await expect(box(last, "drums", "volume")).toHaveValue("");
+    await expect(box(last, "drums", "volume")).toHaveAttribute("placeholder", "66");
+    await expect(last.locator(".song-mix-part", { hasText: "lead" })).toHaveClass(/\bidle\b/);
+
+    // A section's own: set, it plays; emptied, it's gone from the song.
+    await box(last, "soprano", "reverb").fill("70");
+    await expect(last.locator(".song-fold-state")).toHaveText("1 set");
+    await play();
+    await expect.poll(() => takeHas(page, [0, 91, 70])).toBe(true);
+    await openTab(page, "Song");
+    await mixOf("home, but changed").locator("summary").click();
+    await box(mixOf("home, but changed"), "soprano", "reverb").fill("");
+    await expect(mixOf("home, but changed").locator(".song-fold-state")).toHaveText("nothing set");
+    await play();
+    await expect.poll(() => takeHas(page, [0, 91, 70])).toBe(false);
   });
 
   test("a section's lead: Leaving Home shows its violin, and one turned on plays", async ({ page }) => {

@@ -105,7 +105,7 @@ class TestSongs:
             "counterpoint_step": 0.5, "counterpoint_suspension_prob": 0.3,
             "counterpoint_anticipation_prob": 0.25, "voicing": "satb",
             "chord_interrupters": [], "chord_fill_rate": 0.0, "perc_main_key": None,
-            "perc_intr_keys": [], "perc_stages": [], "perc_fill_curve": None,
+            "perc_intr_keys": [], "perc_stages": [], "perc_fill_curve": None, "mix": [],
         }
 
     def test_a_feel_shows_up_as_the_values_it_stands_for(self, songs):

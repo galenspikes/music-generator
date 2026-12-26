@@ -6,7 +6,7 @@ is a way to set it moving. In the instrument first; the [command line](#on-the-c
 
 ## In the instrument
 
-The controls are on the **Editor** tab, in the **Voices**, **Bass**, **Feel** and **Output**
+The controls are on the **Editor** tab, in the **Voices**, **Bass**, **Feel** and **Mix**
 modules along the bottom and the **Lead** under them, with each chord's touch in **Chords**. A control that can't change what plays is greyed out; hold the pointer over it to
 see what it's waiting for.
 
@@ -77,10 +77,23 @@ section's **lead** in the Song tab sets its own
 - **Chords › Touch** strikes the chords evenly (`uniform`), at random, or with a player's
   small variations (`human`).
 - **Feel › Swing** delays every off-beat: 0 is straight, 0.5 a triplet swing.
-- **Output › Width** spreads the voices from the centre (0) across the stereo field (1).
+- **Mix › Width** spreads the voices from the centre (0) across the stereo field (1).
 
-The voice sounds, the bass lines, the lead and the width need each voice on its own
-channel: **Output › Separate tracks**, which is on unless you turn it off.
+The voice sounds, the bass lines, the lead, the width and the voices' mix need each voice
+on its own channel: **Mix › Separate tracks**, which is on unless you turn it off.
+
+### Mix the parts
+
+**Mix › Channels** has a strip for each voice, the lead and the drums, with four knobs from
+0 to 127: **vol**, how loud; **pan**, from the left (0) through the centre (64, shown as
+**C**) to the right (127); **reverb**, how much room; and **chorus**, how much shimmer. A
+knob left alone is grey and shows where the part starts: volume 96 (the drums 118), the pan
+**Width** gives it, no reverb or chorus. Turn it and it's set; double-click it, or press a
+strip's **×**, and it's left alone again. A strip whose part isn't playing is greyed out
+and says why.
+
+With a song open, the mixer is the song's own mix, for every section; a section can change
+it in the Song tab ([Create an arrangement](create-an-arrangement.md#the-sections)).
 
 ## On the command line
 
@@ -109,6 +122,9 @@ style `--bass-style`, and so on ([The instrument's controls](../reference/instru
 # a lead over the voices
 --lead --lead-instrument flute --lead-register mid
 --lead --lead-motif 'q1 e2 e3 h5' --lead-rests 0.5
+
+# the mix: a part's vol, pan, reverb or chorus, from 0 to 127
+--mix drums.vol=66 --mix soprano.pan=90 --mix soprano.reverb=70
 ```
 
 `--voicing dense` with large chords lets every note sound:

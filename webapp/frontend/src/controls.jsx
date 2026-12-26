@@ -25,7 +25,7 @@ const fmt = (v, step) => {
 };
 
 /* Rotary knob — vertical drag to turn. ~270° sweep. Click value to edit. */
-export function Knob({ value, min = 0, max = 1, step = 0.01, onChange }) {
+export function Knob({ value, min = 0, max = 1, step = 0.01, onChange, format }) {
   const ref = useRef(null);
   const drag = useRef(null);
   const [editing, setEditing] = useState(false);
@@ -106,7 +106,7 @@ export function Knob({ value, min = 0, max = 1, step = 0.01, onChange }) {
         />
       ) : (
         <span className="knob-val" onClick={startEdit} style={{ cursor: "pointer" }}>
-          {fmt(v, step)}
+          {format ? format(v) : fmt(v, step)}
         </span>
       )}
     </div>

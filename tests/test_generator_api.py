@@ -274,7 +274,7 @@ class TestGenerateSong:
         "velocity_mode_drums": "human", "chord_fill_rate": 1.0, "seconds": 5, "seed": 9,
         "split_stems": False, "swing": 0.5, "pan_spread": 1.0, "lead": True,
         "lead_instrument": "flute", "lead_motif": "q1 e2 e3 h5", "lead_density": 0.9,
-        "lead_rests": 0.9, "lead_register": "low",
+        "lead_rests": 0.9, "lead_register": "low", "mix": ["soprano.pan=10"],
     }
 
     def test_the_rack_says_which_controls_change_a_song(self):

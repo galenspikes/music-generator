@@ -12,16 +12,32 @@ from collections.abc import Sequence
 
 from mido import Message, MidiFile, MidiTrack, MetaMessage, bpm2tempo
 
-from musicgen.notes import CHORD_CH, DRUM_CH, LEAD_CH, VOICE_ORDER
+from musicgen.notes import (
+    CHORD_CH, DRUM_CH, DRUM_VOLUME, LEAD_CH, MIX_PARTS, VOICE_ORDER, VOICE_VOLUME)
 from musicgen.percussion.tokens import PercHit
 
-__all__ = ["MidiOut"]
+__all__ = ["MidiOut", "VOICE_PAN_POS", "starting_mix", "voice_pan"]
 
 # Stereo placement per SATB voice, as a fraction of the pan_spread (−1 = hard
 # left, +1 = hard right). Soprano/bass are pushed widest, alto/tenor sit inside;
 # scaled by ``pan_spread`` (0 keeps everyone centred). See the ``pan_spread``
 # setting.
 VOICE_PAN_POS = {"soprano": 1.0, "alto": 0.4, "tenor": -0.4, "bass": -1.0}
+
+
+def voice_pan(voice: str, pan_spread: float) -> int:
+    """Where ``pan_spread`` puts a part, as a pan value (0 left, 64 centre, 127 right)."""
+    pan = VOICE_PAN_POS.get(voice, 0.0) * max(0.0, min(1.0, float(pan_spread or 0.0)))
+    return max(0, min(127, round(64 + pan * 63)))
+
+
+def starting_mix(pan_spread: float = 0.0) -> dict[str, dict[str, int]]:
+    """Where each part of the mix starts before a song sets it: the volume every
+    track is given, the pan ``pan_spread`` gives it, and no reverb or chorus (the
+    synth's own start: an unset send plays as 0)."""
+    return {part: {"vol": DRUM_VOLUME if part == "drums" else VOICE_VOLUME,
+                   "pan": voice_pan(part, pan_spread), "reverb": 0, "chorus": 0}
+            for part in MIX_PARTS}
 
 # How hard each drum is struck before dynamics and velocity mode, by GM note
 # (80 for any other).
@@ -121,7 +137,7 @@ class MidiOut:
                 track.append(
                     Message('control_change',
                             control=7,
-                            value=96,
+                            value=VOICE_VOLUME,
                             channel=channel,
                             time=0))
                 track.append(
@@ -131,12 +147,10 @@ class MidiOut:
                             channel=channel,
                             time=0))
                 if self.pan_spread > 0.0:
-                    pan = VOICE_PAN_POS.get(voice, 0.0) * self.pan_spread
-                    value = max(0, min(127, round(64 + pan * 63)))
                     track.append(
                         Message('control_change',
                                 control=10,
-                                value=value,
+                                value=voice_pan(voice, self.pan_spread),
                                 channel=channel,
                                 time=0))
         else:
@@ -150,7 +164,7 @@ class MidiOut:
             track.append(
                 Message('control_change',
                         control=7,
-                        value=96,
+                        value=VOICE_VOLUME,
                         channel=CHORD_CH,
                         time=0))
             track.append(
@@ -169,7 +183,7 @@ class MidiOut:
         self.tr_dr.append(
             Message('control_change',
                     control=7,
-                    value=118,
+                    value=DRUM_VOLUME,
                     channel=DRUM_CH,
                     time=0))
         self.tr_dr.append(

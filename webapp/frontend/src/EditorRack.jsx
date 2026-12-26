@@ -2,12 +2,13 @@
 import React, { useMemo } from "react";
 import { Segmented, Toggle } from "./controls.jsx";
 import { Cell, helpFor, ParamControl } from "./Param.jsx";
+import { Mixer } from "./Mixer.jsx";
 import { FillsControl, PatternControl } from "./PercEditor.jsx";
 import { useMediaQuery } from "./hooks/useMediaQuery.js";
 
 // The modules, in the order a phone's module picker and the controls reference page
 // list them (tools/instrument_reference.py; a test keeps the two the same).
-const GROUP_ORDER = ["Chords", "Drums", "Voices", "Bass", "Lead", "Feel", "Time", "Output"];
+const GROUP_ORDER = ["Chords", "Drums", "Voices", "Bass", "Lead", "Feel", "Time", "Mix"];
 
 // The Editor: what you write sits on top, side by side (the score), and every knob is
 // in one strip below. Each module is rows of controls, each a setting's name, or one of
@@ -25,10 +26,10 @@ const STRIP = [
   ["Drums", [["perc_fill_rate", "perc_fill_curve", "perc_ghost_rate"], ["perc_ghost_note", "velocity_mode_drums"],
     ["perc_pocket"]]],
   ["Feel", [["feel"], ["swing"]]],
-  ["Time", [["seconds"], ["seed"]]],
-  ["Output", [["pan_spread"], ["split_stems"]]],
+  ["Time", [["seconds", "seed"]]],
+  ["Lead", [["lead_instrument"], ["lead_motif"], ["lead_density", "lead_rests"], ["lead_register"]]],
   // A row of its own, the width of the strip, under the rest.
-  ["Lead", [["lead_instrument", "lead_motif", "lead_density", "lead_rests", "lead_register"]]],
+  ["Mix", [["mix", "pan_spread", "split_stems"]]],
 ];
 // The switches on a module's head: the drums' is lit for drums (off is no_perc), the
 // lead's for a lead. A module whose switch is off is greyed out.
@@ -61,7 +62,7 @@ const FEEL = {
     + "values. The feel they match is lit; turn one and it goes out.\n\nIn a song file: feel",
 };
 const WIDE = new Set(["keys", "pattern", "fills", "instrument", "voice_instrument", "chords",
-  "chord_interrupters", "bass_style", "perc_pocket", "lead_instrument", "lead_motif"]);
+  "chord_interrupters", "bass_style", "perc_pocket", "lead_instrument", "lead_motif", "mix"]);
 
 /** The Editor tab: every setting, in modules. On phones one module shows at a time, with
  *  a module picker to switch.
@@ -96,6 +97,14 @@ export default function EditorRack({ params, spec, isSong, idle, setField, view,
     };
     if (name === "pattern") return <Cell {...props}><PatternControl spec={spec} setField={setField} vocab={ctx.vocab} /></Cell>;
     if (name === "fills") return <Cell {...props}><FillsControl spec={spec} setField={setField} vocab={ctx.vocab} /></Cell>;
+    if (name === "mix") {
+      return (
+        <Cell {...props}>
+          <Mixer value={spec.mix} onChange={setField("mix")} mixVocab={ctx.vocab.mix}
+            panSpread={spec.pan_spread} idle={idle} />
+        </Cell>
+      );
+    }
     return (
       <Cell {...props}>
         <ParamControl param={ps[0]} value={spec[name]} onChange={setField(name)} ctx={ctx} />
@@ -199,7 +208,7 @@ function FeelButtons({ feels, spec, setField }) {
 // Patchbay-style accent per module.
 const ACCENT = {
   Chords: "#a98cff", Drums: "#ff6b9d", Voices: "#6aa8ff", Bass: "#ffb454", Lead: "#9be36b",
-  Feel: "#46c8e0", Time: "#46e0d0", Output: "#9aa4b8",
+  Feel: "#46c8e0", Time: "#46e0d0", Mix: "#9aa4b8",
 };
 
 function Module({ group, where, head, off, children }) {

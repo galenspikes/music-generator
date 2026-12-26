@@ -38,7 +38,8 @@ from library.chord_recipes import CHORD_RECIPES, recipe_catalog  # noqa: E402
 from musicgen import ground  # noqa: E402
 from musicgen.errors import SpecError  # noqa: E402
 from musicgen.instruments import GM_ALIASES, GM_CATALOG  # noqa: E402
-from musicgen.notes import DUR_MAP  # noqa: E402
+from musicgen.midiout import VOICE_PAN_POS, starting_mix  # noqa: E402
+from musicgen.notes import DUR_MAP, MIX_CONTROLS, MIX_PARTS  # noqa: E402
 from musicgen.song_schema import check_song  # noqa: E402
 from musicgen.web import generator_api, param_schema, storage, token_inspect  # noqa: E402
 from musicgen.web.generation_errors import GenerationError, classified_exc  # noqa: E402
@@ -73,6 +74,10 @@ def vocab() -> dict:
             "lengths": DUR_MAP,  # a step's letter -> its length in beats
             "instruments": sorted(GM_ALIASES),
             "feels": param_schema.feel_controls(),  # a feel -> the controls it sets
+            # The mix's parts and sends, where each part starts with Width at 0, and
+            # where Width puts each voice (-1 left, 1 right).
+            "mix": {"parts": list(MIX_PARTS), "sends": list(MIX_CONTROLS),
+                    "start": starting_mix(0.0), "pan_positions": VOICE_PAN_POS},
             "instrument_catalog": list(GM_CATALOG)}
 
 

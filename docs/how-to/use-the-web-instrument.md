@@ -32,7 +32,7 @@ Across the top: **Listen · Library · Song · Editor · Docs.**
   this song is the one playing. With no song loaded, it starts a new one: a
   single section on a starter chart. [Create an arrangement](create-an-arrangement.md) shows how.
 - **Editor** — every control, in modules: Chords and Drums on top, then Voices, Bass,
-  Feel, Time and Output, and the Lead under them. This is where you *shape* the sound.
+  Drums, Lead, Feel and Time, and the Mix under them. This is where you *shape* the sound.
 - **Docs** — the pages for playing the instrument, opening on [Leave home](../tutorials/instrument-1-leave-home.md),
   and the chord recipes to search. **All the docs ↗** opens the rest, the command line included.
 
@@ -51,8 +51,9 @@ Across the top: **Listen · Library · Song · Editor · Docs.**
 
 The Editor is a score over a strip. At the top, the two big modules are what plays:
 **Chords** and **Drums**. Under them, a row of small modules shapes how it's played:
-**Voices**, **Bass**, **Drums** (fills, ghosts, pocket), **Feel**, **Time** and **Output**.
-Under those, the **Lead**, off until you switch it on, plays a tune over it all. The tempo is on the top bar, on every tab.
+**Voices**, **Bass**, **Drums** (fills, ghosts, pocket), the **Lead**, off until you switch it
+on, which plays a tune over it all, **Feel** and **Time**. Under those, the **Mix** sets each
+part's volume, pan, reverb and chorus. The tempo is on the top bar, on every tab.
 
 You don't need to know every control. Each has a **?**: hold the pointer over it, or tap
 it on a phone, for what it does. [The instrument's controls](../reference/instrument-controls.md)

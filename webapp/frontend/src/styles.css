@@ -455,14 +455,50 @@ song-player .say:empty { display: none; }
 /* ---- the Editor: what you write on top (the score), every knob in one strip below ---- */
 .modules { display: flex; flex-direction: column; gap: 10px; }
 .score { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); gap: 10px; align-items: stretch; }
+/* Feel and Time share a column, and the mix is a row the width of the strip: a strip
+   for each part, then Width and Separate tracks. */
 .strip {
   display: grid; gap: 10px; align-items: stretch;
-  grid-template-columns: minmax(0, 2.7fr) minmax(0, .9fr) minmax(0, 2fr) minmax(0, 1.1fr) minmax(0, .85fr) minmax(0, .85fr);
+  grid-template-columns: minmax(0, 2.7fr) minmax(0, .9fr) minmax(0, 2fr) minmax(0, 1.5fr) minmax(0, 1.3fr);
+  grid-template-areas: "voices bass drums lead feel" "voices bass drums lead time" "mix mix mix mix mix";
 }
-/* The lead: one row the width of the strip, its sound and motif sharing what the knobs leave. */
-.strip > .module[aria-label="Lead"] { grid-column: 1 / -1; }
-.strip > .module[aria-label="Lead"] .module-row { flex-wrap: nowrap; align-items: flex-end; }
-.strip > .module[aria-label="Lead"] .cell.wide { flex: 1 1 0; }
+.strip > .module[aria-label="Voices"] { grid-area: voices; }
+.strip > .module[aria-label="Bass"] { grid-area: bass; }
+.strip > .module[aria-label="Drums"] { grid-area: drums; }
+.strip > .module[aria-label="Lead"] { grid-area: lead; }
+.strip > .module[aria-label="Feel"] { grid-area: feel; }
+.strip > .module[aria-label="Time"] { grid-area: time; }
+.strip > .module[aria-label="Mix"] { grid-area: mix; }
+/* Time's length and seed side by side, under Feel */
+.strip > .module[aria-label="Time"] .module-row { flex-wrap: nowrap; gap: 10px; align-items: flex-end; }
+.strip > .module[aria-label="Time"] .intfield { width: 64px; }
+/* The lead's column is narrow: its sound gets a line of its own, ▶ and browse under it. */
+.strip > .module[aria-label="Lead"] .instrument-row { flex-wrap: wrap; }
+.strip > .module[aria-label="Lead"] .instrument-row > input { flex: 1 1 100%; }
+.strip > .module[aria-label="Mix"] .module-row { flex-wrap: nowrap; align-items: center; }
+.cell.wide[data-param="mix"] { flex-direction: row; align-items: center; gap: 12px; }
+.cell.wide[data-param="mix"] > .cell-field { flex: 1 1 0; }
+.mixer { display: flex; gap: 8px; width: 100%; }
+.mixer-strip {
+  flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; gap: 3px;
+  padding: 4px 8px 5px; border-radius: 6px; background: rgba(0,0,0,0.18); border: 1px solid rgba(0,0,0,0.35);
+}
+.mixer-head {
+  display: flex; align-items: center; justify-content: space-between; height: 14px;
+  font-family: var(--mono); font-size: 10px; letter-spacing: .1em; text-transform: uppercase; color: var(--engrave);
+}
+.mixer-clear { border: 0; background: none; color: var(--muted); cursor: pointer; padding: 0 2px; font-size: 13px; line-height: 1; }
+.mixer-clear:hover { color: #ff8f8f; }
+.mixer-knobs { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 2px; }
+.mixer-knob { display: flex; flex-direction: column; align-items: center; gap: 0; min-width: 0; }
+.mixer-knob small { font-family: var(--mono); font-size: 8px; letter-spacing: -0.02em; color: var(--muted); }
+@media (max-width: 1279px) { .mixer-knobs { grid-template-columns: repeat(2, minmax(0, 1fr)); row-gap: 6px; } }
+.cell .mixer .knob { gap: 2px; }
+.cell .mixer .knob-svg { width: 32px; height: 32px; }
+.cell .mixer .knob-svg::before { top: 4px; height: 8px; }
+.mixer-knob.unset .knob-val, .mixer-knob.unset .knob-arc { opacity: 0.4; }
+.mixer-strip.idle .mixer-knobs { opacity: 0.4; filter: grayscale(1); }
+.mixer-strip.idle .mixer-head span { opacity: 0.5; }
 .module {
   position: relative;
   min-width: 0;
@@ -561,8 +597,8 @@ song-player .say:empty { display: none; }
 .cell.idle .cell-label > span:first-child { opacity: 0.5; }
 /* on the right-hand side, help opens leftwards */
 .score .module + .module .info[data-tip]::after,
-.strip .module:nth-child(n+4):not([aria-label="Lead"]) .info[data-tip]::after,
-.strip > .module[aria-label="Lead"] .cell:last-child .info[data-tip]::after { left: auto; right: 0; }
+.strip .module:nth-child(n+4):not([aria-label="Mix"]) .info[data-tip]::after,
+.strip > .module[aria-label="Mix"] .cell:last-child .info[data-tip]::after { left: auto; right: 0; }
 .rack-note { margin: 0 0 14px; font-size: 13px; line-height: 1.5; color: var(--muted); }
 
 /* the drums: where they come from (the lit one plays), fills, the fill ramp's two dials */
@@ -584,7 +620,16 @@ song-player .say:empty { display: none; }
 
 @media (max-width: 1100px) {
   .score { grid-template-columns: 1fr; }
-  .strip { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  /* three modules a row, then the mix */
+  .strip { grid-template-columns: repeat(3, minmax(0, 1fr)); grid-template-areas: none; }
+  .strip > .module[aria-label] { grid-area: auto; }
+  .strip > .module[aria-label="Mix"] { grid-column: 1 / -1; }
+}
+@media (max-width: 640px) {
+  .module[aria-label="Mix"] .module-row { flex-wrap: wrap; }
+  .mixer { flex-wrap: wrap; }
+  .cell.wide[data-param="mix"] { flex-direction: column; align-items: stretch; }
+  .mixer-strip { flex: 1 1 40%; }
 }
 
 /* ---- knob (realistic metallic style from chord player) ---- */
@@ -1301,6 +1346,15 @@ kbd {
 .song-advanced[open] { display: flex; flex-direction: column; gap: 8px; }
 .song-fold-state { margin-left: 6px; font-family: var(--mono); font-size: 11px; color: color-mix(in srgb, var(--accent) 70%, var(--muted)); }
 .song-lead-numbers { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+.song-mix-grid { display: grid; grid-template-columns: 80px repeat(4, minmax(0, 1fr)); gap: 6px 10px; align-items: center; max-width: 640px; }
+.song-mix-send { color: var(--muted); font-size: 11px; letter-spacing: .06em; text-transform: uppercase; }
+.song-mix-part { color: var(--muted); font-family: var(--mono); font-size: 12px; }
+.song-mix-part.idle { opacity: 0.5; }
+.song-mix-grid input {
+  background: var(--slot); border: 1px solid var(--line); border-radius: 8px;
+  color: var(--ink); padding: 6px 8px; font-size: 13px; width: 100%;
+}
+.song-mix-grid input:focus { outline: none; border-color: var(--accent); }
 
 .song-add {
   align-self: flex-start; padding: 9px 16px; border-radius: 8px;

@@ -279,7 +279,13 @@ The random seed. Same seed + same settings replays the exact same music; change 
 
 **Takes:** 0 to 999999. **Starts at:** 42. **Command line:** `--seed`.
 
-## Output
+## Mix
+
+### Channels
+
+The mix: a part's volume, pan, reverb or chorus, from 0 to 127, e.g. drums.vol=66 or soprano.pan=90 (64 is the centre). Parts: soprano, alto, tenor, bass, lead, drums. Left alone, a part plays where it starts: volume 96 (the drums 118), the pan Width gives it, no reverb or chorus. The voices and the lead need Separate tracks.
+
+**Starts at:** empty. **In a song file:** `mix`. **Command line:** `--mix`.
 
 ### Separate tracks
 

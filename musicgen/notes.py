@@ -31,6 +31,15 @@ ALTO_RANGE = (50, 76)  # D3–E5  (bridges mid to high)
 SOP_RANGE = (60, 91)  # C4–G6  (lets top voice soar and scream)
 
 VOICE_ORDER = ("soprano", "alto", "tenor", "bass")
+
+# What a mix sets: the four voices, the lead and the drums, each with these sends,
+# and the MIDI control change each send is.
+MIX_PARTS = (*VOICE_ORDER, "lead", "drums")
+MIX_CONTROLS = {"vol": 7, "pan": 10, "reverb": 91, "chorus": 93}
+# Where a part's volume starts (CC7): the voices and the lead, and the drums.
+VOICE_VOLUME = 96
+DRUM_VOLUME = 118
+
 VOICE_RANGE_MAP = {
     "soprano": SOP_RANGE,
     "alto": ALTO_RANGE,

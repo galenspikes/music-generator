@@ -78,6 +78,18 @@ def test_vocab_sends_the_feels_as_the_rack_sets_them():
     assert feels["funk"] == {"swing": 0.15, "perc_ghost_rate": 0.22,
                              "perc_pocket": "c:0.015,d:0.015", "bass_lock_kick": True}
 
+
+def test_vocab_sends_where_each_part_starts_in_the_mix():
+    # The mixer's grey numbers are where a take puts each part, from the engine.
+    from musicgen.midiout import VOICE_PAN_POS, starting_mix
+    mix = client.get("/api/vocab").json()["mix"]
+    assert mix["parts"] == ["soprano", "alto", "tenor", "bass", "lead", "drums"]
+    assert mix["sends"] == ["vol", "pan", "reverb", "chorus"]
+    assert mix["start"] == starting_mix(0.0)
+    assert mix["start"]["drums"] == {"vol": 118, "pan": 64, "reverb": 0, "chorus": 0}
+    assert mix["pan_positions"] == VOICE_PAN_POS
+
+
 def test_vocab_endpoint_instrument_catalog():
     # Thread D: the full, family-grouped GM catalog for the instrument picker,
     # alongside (not replacing) the short curated alias list.

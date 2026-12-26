@@ -14,6 +14,7 @@ import yaml
 from musicgen import song_schema
 from musicgen.arrangement import BASE_DEFAULTS, build_events, build_spec
 from musicgen.errors import InvalidSongError
+from musicgen.notes import MIX_CONTROLS
 from musicgen.settings import SETTINGS, Text
 from musicgen.song_schema import DEFAULTS, SECTION, SONG, check_song, from_song, to_song
 
@@ -232,5 +233,5 @@ class TestTheDocs:
         nested = {"style", "step", "lock_kick", "main", "interrupters", "fill_rate", "ghost_rate",
                   "ghost_note", "pocket", "main_key", "interrupter_keys", "stages", "fill_curve", "suspension_prob", "anticipation_prob", "motif", "density",
                   "rests", "register", "intensity", "fill", "crash", "seconds",
-                  *song_schema.MIX_CONTROLS}
+                  *MIX_CONTROLS}
         assert (set(SONG) | set(DEFAULTS) | set(SECTION) | nested) - named == set()

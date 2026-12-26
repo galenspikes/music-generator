@@ -44,8 +44,8 @@ A piece in sections, played in order. ([Create an arrangement](../how-to/create-
 - A title, a tempo, and defaults for every section: key, mode, instrument, voicing, chord
   length and feel (`tight`, `laidback`, `swing` or `funk`).
 - Each section has its own chords, a melody in scale degrees, a groove (a drum pattern,
-  fill patterns and how often they break in, and a feel) and a lead. It can repeat, change
-  the tempo, and lead into the next with a fill and a crash.
+  fill patterns and how often they break in, and a feel), a lead and a mix. It can repeat,
+  change the tempo, and lead into the next with a fill and a crash.
 - Move, copy and delete sections; **+ Add section** adds one.
 - **▸ Generate & Play** makes a take of the whole song; **Save song**, the tab's only Save,
   keeps it in the Library. A line under the title says whether this song is the one playing.
@@ -53,8 +53,8 @@ A piece in sections, played in order. ([Create an arrangement](../how-to/create-
 ## Editor
 
 Every control, on a score over a strip: **Chords** and **Drums**, what plays, across the
-top; **Voices**, **Bass**, the drums' **Drums**, **Feel**, **Time** and **Output** in a row
-under them, and **Lead** in a row of its own. Each has a **?** that says what it does and gives its name in a song file and
+top; **Voices**, **Bass**, the drums' **Drums**, **Lead**, **Feel** and **Time** in a row
+under them, and **Mix** in a row of its own. Each has a **?** that says what it does and gives its name in a song file and
 its flag; [The instrument's controls](instrument-controls.md) gives each one's range and
 where it starts. A control that can't change the take is greyed out and says why; with a
 song open, the ones the song decides are locked.
@@ -115,8 +115,12 @@ delays the off-beats.
 **Time.** **Length**, how long a take lasts, up to ten minutes; **Seed**, which take you
 hear.
 
-**Output.** **Width**, the voices across the stereo field; **Separate tracks** puts each
-voice on its own track, for its own instrument and place in the stereo field.
+**Mix.** **Channels**, a strip for each voice, the lead and the drums, with its volume, pan,
+reverb and chorus from 0 to 127; a knob left alone is grey and shows where the part starts,
+and a double-click leaves it alone again. With a song open, it's the song's mix, and each
+section can change it in the Song tab. **Width**, the voices across the stereo field;
+**Separate tracks** puts each voice on its own track, for its own instrument and place in
+the stereo field. ([Shape the voices and bass](../how-to/configure-instruments-and-voicing.md#mix-the-parts))
 
 A number past a control's limit plays at the nearest limit, and a warning says so.
 
@@ -141,8 +145,8 @@ A link to any other page opens there too, and **All the docs ↗** opens the doc
 
 The same engine, from a text file or a terminal, with more to reach for.
 
-- **Song files** add, beyond what the Song tab edits: a lead for every section at once, the
-  mix of each voice, dynamics, any setting changed for one section, and sections written once and
+- **Song files** add, beyond what the Song tab edits: a lead for every section at once,
+  dynamics, any setting changed for one section, and sections written once and
   played by name. The instrument plays such songs; Leaving Home is one.
   ([Create an arrangement](../how-to/create-an-arrangement.md),
   [Song format](song-format.md))

@@ -65,8 +65,8 @@ test.describe("what it plays", () => {
 
   test("a render sounds like what the instrument plays", async ({ page }) => {
     // Each part alone, in its own place, then all of them; then a lead on its own
-    // channel. An organ, because FluidSynth once played its samples 6 dB too loud in
-    // the browser only.
+    // channel; then all four dry, with reverb, and with chorus. An organ, because
+    // FluidSynth once played its samples 6 dB too loud in the browser only.
     const voices = { soprano: 16, alto: 4, tenor: 42, bass: 32 };
     const places = { soprano: 20, alto: 100, tenor: 50, bass: 80 };
     const mix = (heard) => Object.fromEntries(Object.entries(places).map(([part, pan]) =>
@@ -74,12 +74,17 @@ test.describe("what it plays", () => {
     const section = (name, heard, drums) => ({ name, keys: "C::maj7, F::maj7", bars: 2,
       mix: mix(heard), ...(drums && { perc: { main: "qb, eg, qc, eg" } }) });
     const all = Object.keys(voices);
+    // All four in the middle, so that dry, left and right are the same. A send stays
+    // until a section sets it again, so each of these states both.
+    const sends = (name, reverb, chorus) => ({ ...section(name, all), mix: Object.fromEntries(
+      Object.entries(mix(all)).map(([part, fx]) => [part, { ...fx, pan: 64, reverb, chorus }])) });
     const doc = { title: "Every part", tempo: 120,
       defaults: { voices, chord_length: "h", satb: "block" },
       sections: [...all.map((part) => section(part, [part])), section("drums", [], true),
                  section("together", all, true),
                  { ...section("lead", []), mix: { ...mix([]), lead: { vol: 100, pan: 40 } },
-                   lead: { instrument: "flute", motif: "q1 e2 e3 h5", rests: 0 } }] };
+                   lead: { instrument: "flute", motif: "q1 e2 e3 h5", rests: 0 } },
+                 sends("dry", 0, 0), sends("reverb", 127, 0), sends("chorus", 0, 127)] };
     await bootWith(page, { songs: { every: doc } });
     const src = () => page.locator("song-player").first().evaluate((el) => el.src);
     await expect.poll(src).not.toBe("");
@@ -111,6 +116,19 @@ test.describe("what it plays", () => {
     }
     expect(apart, "played / rendered").toEqual([]);
     for (let at = 0; at < length; at += 4) expect(level(played.left, at, at + 4)).toBeGreaterThan(-50);
+    // ... and the sends are heard: reverb and chorus spread the middle out to the sides.
+    const at = (name) => 4 * doc.sections.findIndex((s) => s.name === name);
+    const sides = (name) => { // the left-minus-right against the left-plus-right, in dB
+      const from = Math.round((at(name) + 1) * RATE);
+      let side = 0, mid = 0;
+      for (let i = from; i < from + 3 * RATE; i++) {
+        side += (played.left[i] - played.right[i]) ** 2; mid += (played.left[i] + played.right[i]) ** 2;
+      }
+      return 10 * Math.log10(side / mid);
+    };
+    // Measured: dry -19 dB (the organ's own samples), reverb -14, chorus -8.
+    expect(sides("reverb") - sides("dry")).toBeGreaterThan(3);
+    expect(sides("chorus") - sides("dry")).toBeGreaterThan(3);
   });
 
   test("a take played again sounds the same", async ({ page }) => {

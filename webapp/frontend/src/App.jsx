@@ -27,12 +27,13 @@ import { usePatch } from "./hooks/usePatch.js";
 import { useSoundFont } from "./hooks/useSoundFont.js";
 import { HOME_PRESET, isSongSpec } from "./util.js";
 
-const EMPTY_VOCAB = { grooves: [], drums: {}, lengths: {}, instruments: [], instrumentCatalog: [], feels: {} };
+const EMPTY_VOCAB = { grooves: [], drums: {}, lengths: {}, instruments: [], instrumentCatalog: [], feels: {},
+  mix: { parts: [], sends: [], start: {}, pan_positions: {} } };
 
 export default function App() {
   const [params, setParams] = useState(null);
-  // Grooves, drum letters (b → "Bass Drum 1"), step lengths, instruments and feels,
-  // from /api/vocab.
+  // Grooves, drum letters (b → "Bass Drum 1"), step lengths, instruments, feels and
+  // the mix's parts, from /api/vocab.
   const [vocab, setVocab] = useState(EMPTY_VOCAB);
   const [bootError, setBootError] = useState("");
   // "#chords" in the address (the home page's "Just chords", and where
@@ -91,6 +92,7 @@ export default function App() {
         setVocab({
           grooves: v.grooves, drums: v.drums, lengths: v.lengths,
           instruments: v.instruments, instrumentCatalog: v.instrument_catalog, feels: v.feels,
+          mix: v.mix,
         });
         library.replace({ songs, presets, demos });
         patch.initialize(schema);
@@ -206,6 +208,7 @@ export default function App() {
           onEdit={patch.editDraft}
           vocab={vocab}
           params={params}
+          rackMix={{ mix: spec.mix, panSpread: spec.pan_spread }}
           onPlay={playSong}
           onSave={patch.saveDraft}
         />

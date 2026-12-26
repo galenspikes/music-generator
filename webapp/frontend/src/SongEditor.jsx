@@ -2,6 +2,7 @@
 // https://github.com/galenspikes/music-generator
 import React, { useEffect, useMemo, useState } from "react";
 import { Toggle } from "./controls.jsx";
+import { SEND_LABEL, parseMix, startingMix } from "./Mixer.jsx";
 import { PercList } from "./PercEditor.jsx";
 
 // The Song editor edits the multi-section *arrangement* — the part of a song
@@ -32,12 +33,28 @@ const hasFills = (songPerc = {}, perc = {}) => {
 };
 const NO_FILLS = "Does nothing without fill patterns to play.";
 const NO_LEAD = "Does nothing while this section has no lead.";
+const mixSet = (mix) => Object.values(mix || {}).reduce((n, sends) => n + Object.keys(sends || {}).length, 0);
 const REGISTERS = ["low", "mid", "high"];
 
 // A section's lead, its own laid over the song's (a section's `lead: null` has none).
 const leadOf = (songLead, lead) =>
   lead === null ? null : lead || songLead ? { ...(songLead || {}), ...(lead || {}) } : null;
 const NOTHING_NEXT = "Does nothing on the last section: nothing comes after it.";
+
+// What each section's empty mix boxes play, as the engine sends it
+// (arrangement.build_events): the song-wide value, sent at every section, or else
+// what the sections before left, from where each part starts.
+const mixShown = (sections, wide, start) => {
+  let playing = start;
+  return sections.map((sec) => {
+    const shown = Object.fromEntries(Object.entries(playing).map(([part, sends]) =>
+      [part, Object.fromEntries(Object.entries(sends).map(([send, v]) => [send, wide[part]?.[send] ?? v]))]));
+    playing = Object.fromEntries(Object.entries(shown).map(([part, sends]) =>
+      [part, { ...sends, ...Object.fromEntries(Object.entries(sec.mix?.[part] || {})
+        .filter(([, v]) => v != null).map(([send, v]) => [send, Number(v)])) }]));
+    return shown;
+  });
+};
 
 // Whether the song on screen is the one that plays: the draft's `inPatch` is the
 // version the patch plays, if it plays this song (usePatch).
@@ -46,7 +63,7 @@ const playsLine = ({ song, inPatch }) =>
     : song === inPatch.song ? "Playing on the Listen tab."
       : "Changed since it last played: ▸ Generate & Play plays the changes.";
 
-export default function SongEditor({ draft, source, onOpen, onEdit, vocab, params, onPlay, onSave }) {
+export default function SongEditor({ draft, source, onOpen, onEdit, vocab, params, rackMix, onPlay, onSave }) {
   const [openError, setOpenError] = useState("");
   const [saveMsg, setSaveMsg] = useState("");
   const song = draft?.song;
@@ -95,6 +112,18 @@ export default function SongEditor({ draft, source, onOpen, onEdit, vocab, param
   // engine's defaults), off takes it out, or turns the song's off for this section.
   const setLead = (i, on) => setSection(i, { lead: on ? (defaults.lead ? undefined : {}) : defaults.lead ? null : undefined });
   const setLeadField = (i, k, v) => setSection(i, { lead: { ...(sections[i].lead || {}), [k]: v } });
+  // A section's own mix: a part's send set, or emptied (the song-wide or carried-on value).
+  const setMix = (i, part, send, v) => {
+    const mix = { ...sections[i].mix, [part]: { ...sections[i].mix?.[part], [send]: v } };
+    if (v === undefined) delete mix[part][send];
+    if (!Object.keys(mix[part]).length) delete mix[part];
+    setSection(i, { mix: Object.keys(mix).length ? mix : undefined });
+  };
+  // The song-wide mix and Width: the rack's, while this is the song it plays (the rack
+  // can change them), or else the song's own.
+  const wideMix = draft.inPatch ? parseMix(rackMix.mix) : defaults.mix || {};
+  const spread = draft.inPatch ? rackMix.panSpread : defaults.pan_spread ?? 0;
+  const shownMix = mixShown(sections, wideMix, startingMix(vocab.mix, spread));
   // A transition into the next section: a fill at the end, a crash on its first beat.
   const setTransition = (i, k, v) => {
     const transition = { ...sections[i].transition, [k]: v };
@@ -288,6 +317,28 @@ export default function SongEditor({ draft, source, onOpen, onEdit, vocab, param
                       placeholder={defaults.lead?.register || paramOf("lead_register").default}
                       onChange={(e) => setLeadField(i, "register", textOf(e))} />
                   </label>
+                </div>
+              </details>
+
+              <details className="song-advanced song-mix">
+                <summary>mix <span className="song-fold-state">{mixSet(sec.mix) ? `${mixSet(sec.mix)} set` : "nothing set"}</span></summary>
+                <div className="song-mix-grid">
+                  <span />
+                  {vocab.mix.sends.map((send) => <span key={send} className="song-mix-send">{SEND_LABEL[send]}</span>)}
+                  {vocab.mix.parts.map((part) => {
+                    const silent = part === "lead" && !lead;
+                    return (
+                      <React.Fragment key={part}>
+                        <span className={"song-mix-part" + (silent ? " idle" : "")} title={silent ? NO_LEAD : undefined}>{part}</span>
+                        {vocab.mix.sends.map((send) => (
+                          <input key={send} type="number" min="0" max="127" step="1" className="mono"
+                            aria-label={`${part} ${SEND_LABEL[send]}`} value={sec.mix?.[part]?.[send] ?? ""}
+                            placeholder={String(shownMix[i][part][send])}
+                            onChange={(e) => setMix(i, part, send, numberOf(e))} />
+                        ))}
+                      </React.Fragment>
+                    );
+                  })}
                 </div>
               </details>
             </div>

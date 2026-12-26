@@ -59,7 +59,8 @@ usage: music_generator.py [-h] [--song SONG] [--keys KEYS] [--random-roots]
                           [--chord-fill-rate CHORD_FILL_RATE]
                           [--seconds SECONDS] [--out OUT] [--seed SEED]
                           [--wav] [--normalize] [--play] [--sf2 SF2]
-                          [--split-stems] [--no-split-stems] [--swing SWING]
+                          [--mix PART.SEND=VALUE] [--split-stems]
+                          [--no-split-stems] [--swing SWING]
                           [--pan-spread PAN_SPREAD] [--stems]
 
 Harmony + percussion generator (independent parts, SATB, interrupters).
@@ -221,6 +222,14 @@ options:
   --sf2 SF2             The SoundFont for --wav and --play: a path, or a name
                         in SoundFonts/. Default: the song file's own, else
                         MuseScore General, the web instrument's.
+  --mix PART.SEND=VALUE
+                        The mix: a part's volume, pan, reverb or chorus, from
+                        0 to 127, e.g. drums.vol=66 or soprano.pan=90 (64 is
+                        the centre). Parts: soprano, alto, tenor, bass, lead,
+                        drums. Left alone, a part plays where it starts:
+                        volume 96 (the drums 118), the pan --pan-spread gives
+                        it, no reverb or chorus. The voices and the lead need
+                        --split-stems.
   --split-stems         On = each voice on its own MIDI track and channel
                         (needed for per-voice instruments and an independent
                         bass). Off = merge into one track.

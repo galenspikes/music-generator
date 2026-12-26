@@ -32,13 +32,14 @@ from musicgen.feel import FEEL_PRESETS
 from musicgen.instruments import resolve_instrument
 from musicgen.lead import LEAD_REGISTERS
 from musicgen.melody import SCALES
-from musicgen.notes import VOICE_ORDER, parse_key_name
+from musicgen.notes import MIX_CONTROLS, MIX_PARTS, VOICE_ORDER, parse_key_name
 from musicgen.percussion.timeline import library_grooves
 from musicgen.settings import (
-    SETTINGS, Choice, Flag, ListOf, Number, Setting, Text, clamp, clamp_text, out_of_range)
+    SETTINGS, Choice, Flag, ListOf, Number, Setting, Text, clamp, clamp_text, mix_entries, mix_of,
+    out_of_range)
 from musicgen.suggest import did_you_mean, not_one_of
 
-__all__ = ["SONG", "DEFAULTS", "SECTION", "MIX_CONTROLS", "check_song",
+__all__ = ["SONG", "DEFAULTS", "SECTION", "check_song",
            "NONE_BY_DEFAULT", "to_song", "from_song"]
 
 
@@ -52,10 +53,6 @@ class Report:
 
 
 Check = Callable[[object, str, Report], object]
-
-# A section's mix settings -> the MIDI control change each one sends.
-MIX_CONTROLS = {"vol": 7, "pan": 10, "reverb": 91, "chorus": 93}
-
 
 # Text settings that are ``None``, not empty text, when a song has none.
 NONE_BY_DEFAULT = ("perc_pocket", "perc_main_key", "perc_fill_curve")
@@ -85,6 +82,8 @@ def to_song(values: dict) -> dict:
         if setting.name == "voice_instrument":  # VOICE=NAME, ... -> {VOICE: NAME}
             pairs = (str(v).split("=", 1) for v in value or [] if "=" in str(v))
             value = {voice.strip(): name.strip() for voice, name in pairs}
+        elif setting.name == "mix":  # PART.SEND=VALUE, ... -> {PART: {SEND: VALUE}}
+            value = mix_of(value)[0]
         elif setting.name == "perc_pocket":
             value = value or ""  # states "none", so it replaces the one underneath
         _put(song, setting.song, value)
@@ -104,6 +103,8 @@ def _from_song(setting: Setting, defaults: dict):
         value = value.get(name) if isinstance(value, dict) else None
     if setting.name == "voice_instrument":
         return [f"{voice}={name}" for voice, name in (value or {}).items()]
+    if setting.name == "mix":
+        return mix_entries(value)
     if setting.name == "perc_pocket":
         if isinstance(value, dict):
             value = ",".join(f"{letter}:{beats}" for letter, beats in value.items())
@@ -289,8 +290,11 @@ def _shared(setting: Setting) -> Check:
     return check if setting.default else _or_blank(check)
 
 
+_mix = _group(dict.fromkeys(MIX_CONTROLS, _number(0, 127)))
+
 # The shared settings a song writes in its own way.
 _OWN_FORM: dict[str, Check] = {
+    "mix": _or_none(_group(dict.fromkeys(MIX_PARTS, _mix))),
     "instrument": _instrument,
     "voice_instrument": _or_blank(_group(dict.fromkeys(VOICE_ORDER, _instrument))),
     "perc_main_key": _or_blank(_groove),
@@ -305,7 +309,6 @@ for _setting in SETTINGS:
         _put(_SHARED, _setting.song, _OWN_FORM.get(_setting.name) or _shared(_setting))
 
 _share = _number(0.0, 1.0)
-_mix = _group(dict.fromkeys(MIX_CONTROLS, _number(0, 127)))
 
 # These apply to the whole song, so only its ``defaults`` can set them.
 SONG_WIDE: dict[str, Check] = {"pan_spread": _SHARED.pop("pan_spread")}
@@ -332,7 +335,6 @@ SECTION: dict[str, Check] = {
         "instrument": _instrument, "motif": _or_blank(_text), "density": _share,
         "rests": _share, "register": _one_of(LEAD_REGISTERS, any_case=True)})),
     "dynamics": _or_none(_group({"intensity": _number(0.0)})),
-    "mix": _or_none(_group(dict.fromkeys((*VOICE_ORDER, "lead", "drums"), _mix))),
     "transition": _or_none(_group({"fill": _or_blank(_fill), "crash": _or_none(_flag)})),
 }
 

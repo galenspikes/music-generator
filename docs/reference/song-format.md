@@ -75,7 +75,7 @@ wins over the default. `defaults` are laid over the engine's own
 | `melody_relative` | `key`, or `chord` to refit the tune to each chord | `key` |
 | `lead` | a generated hook (below) | none |
 | `dynamics` | `intensity`, 0 or more; 1 is normal | 1 |
-| `mix` | per voice, `lead` or `drums`: `vol`, `pan`, `reverb`, `chorus` (0–127) | untouched |
+| `mix` | per voice, `lead` or `drums`: `vol`, `pan`, `reverb`, `chorus` (0–127) | carries on; at first volume 96 (drums 118), the `pan_spread` pan, no reverb or chorus |
 | `transition` | `fill` (bars, e.g. `1` or `2bars`) and `crash` (true or false) | a hard cut |
 
 ### `perc`

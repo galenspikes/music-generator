@@ -19,7 +19,7 @@ PAGE = Path(__file__).resolve().parents[1] / "docs" / "reference" / "instrument-
 
 # The Editor's modules, in the order a phone's module picker lists them (GROUP_ORDER in
 # webapp/frontend/src/EditorRack.jsx; a test keeps the two the same).
-GROUPS = ["Chords", "Drums", "Voices", "Bass", "Lead", "Feel", "Time", "Output"]
+GROUPS = ["Chords", "Drums", "Voices", "Bass", "Lead", "Feel", "Time", "Mix"]
 # The controls on the top bar, on every tab, instead of in a module (TOP_BAR in
 # EditorRack.jsx; a test keeps the two the same).
 TOP_BAR = ("bpm",)

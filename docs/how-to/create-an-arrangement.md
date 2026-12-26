@@ -68,6 +68,11 @@ they're greyed out.
   if it gives every section a lead. Leaving Home's far points race on a violin
   ([Shape the voices and bass](configure-instruments-and-voicing.md#give-it-a-tune) says
   more).
+- **mix** opens the section's mix: the volume, pan, reverb and chorus of each voice, the
+  lead and the drums, from 0 to 127, and says beside it how many the section sets. A
+  section changes only what it sets; an empty box shows in grey what plays there, which is
+  what the song's mix (**Editor › Mix**) or an earlier section left it at. Leaving Home
+  puts its drums under the strings this way.
 
 ### Hear it and keep it
 
@@ -121,7 +126,7 @@ sections:
 ### What only a song file can do
 
 A song file can say more than the Song tab shows: a lead for every section at once, a
-loudness arc, a target length, the mix, and each section's own bass and voices. The Song tab keeps all of it when you edit a song that has it.
+loudness arc, a target length, and each section's own bass and voices. The Song tab keeps all of it when you edit a song that has it.
 
 ## In a song file
 
@@ -359,13 +364,14 @@ sections:
            drums: {reverb: 40} }
 ```
 
-Keys under `mix` are voice names (`soprano`/`alto`/`tenor`/`bass`) or
-`drums`; values are `vol`/`pan`/`reverb`/`chorus` in the standard MIDI 0–127
+Keys under `mix` are voice names (`soprano`/`alto`/`tenor`/`bass`), `lead`
+or `drums`; values are `vol`/`pan`/`reverb`/`chorus` in the standard MIDI 0–127
 range (pan: 0=hard left, 64=centre, 127=hard right). Requires split stems
-(the default) for the SATB voices, same as per-voice `instrument`/`voices`.
-A section without `mix` sends nothing (whatever came before — the
-soundfont's defaults, or the song-global `pan_spread` — carries through
-unchanged).
+(the default) for the SATB voices and the lead, same as per-voice `instrument`/`voices`.
+A `mix` under `defaults` is the song's own, for every section. A section sends only
+what it sets: anything else carries on from before, and at first a part plays where
+every take starts it (volume 96, the drums 118, the pan `pan_spread` gives it, no
+reverb or chorus).
 
 ### Groove: bass locked to the kick, and ghost notes
 

@@ -26,14 +26,14 @@ from musicgen.errors import SpecError
 from musicgen.feel import FEEL_PRESETS
 from musicgen.ground import HOME
 from musicgen.lead import LEAD_DEFAULTS, LEAD_REGISTERS
-from musicgen.notes import DUR_MAP
+from musicgen.notes import DRUM_VOLUME, DUR_MAP, MIX_CONTROLS, MIX_PARTS, VOICE_ORDER, VOICE_VOLUME
 from musicgen.suggest import not_one_of
 from musicgen.voicing import BASS_STYLES, SATB_STYLES
 
 __all__ = ["Text", "Flag", "Number", "Choice", "ListOf", "Kind", "Rack", "Setting",
            "SETTINGS", "read_value", "clamp", "clamp_text", "out_of_range",
            "clamp_settings", "Needs", "split_stems_on", "idle_reasons", "idle_settings",
-           "feel_settings"]
+           "feel_settings", "mix_of", "mix_entries"]
 
 
 # --- the kinds of value --------------------------------------------------------------
@@ -173,6 +173,8 @@ _BARE_ROOT = Needs(_bare_root, "when every chord is spelled out: it picks chords
 _FAMILIES = Needs(lambda a: len(set(a.chords or ())) > 1, "with only one chord family")
 _LEAD = Needs(lambda a: bool(a.lead), "while the lead is off")
 _MADE_MOTIF = Needs(lambda a: not (a.lead_motif or "").strip(), "while the motif is written out")
+# What each part of the mix needs to sound: the voices their own channels, the lead to play.
+_MIX_NEEDS = {**{voice: (_SPLIT,) for voice in VOICE_ORDER}, "lead": (_LEAD, _SPLIT), "drums": ()}
 
 
 _SHARE = Number(0.0, 1.0)
@@ -411,10 +413,17 @@ SETTINGS: tuple[Setting, ...] = (
             "The SoundFont for --wav and --play: a path, or a name in SoundFonts/. "
             "Default: the song file's own, else MuseScore General, the web "
             "instrument's."),
+    Setting("mix", ListOf(repeats=True), [],
+            "The mix: a part's volume, pan, reverb or chorus, from 0 to 127, e.g. "
+            "drums.vol=66 or soprano.pan=90 (64 is the centre). Parts: "
+            + ", ".join(MIX_PARTS) + f". Left alone, a part plays where it starts: volume "
+            f"{VOICE_VOLUME} (the drums {DRUM_VOLUME}), the pan {{pan_spread}} gives it, no "
+            "reverb or chorus. The voices and the lead need {split_stems}.",
+            Rack("Mix", label="Channels"), song="mix", metavar="PART.SEND=VALUE"),
     Setting("split_stems", Flag(), True,
             "On = each voice on its own MIDI track and channel (needed for per-voice "
             "instruments and an independent bass). Off = merge into one track.",
-            Rack("Output", label="Separate tracks")),
+            Rack("Mix", label="Separate tracks")),
     Setting("swing", Number(0.0, 0.75), 0.0,
             "Delays each off-beat for a swung feel. 0 = straight eighths, 0.5 = "
             "triplet swing, 0.75 at most.",
@@ -422,7 +431,7 @@ SETTINGS: tuple[Setting, ...] = (
     Setting("pan_spread", _SHARE, 0.0,
             "Spreads the voices across the stereo field. 0 = centred, 1 = wide. "
             "Needs {split_stems}.",
-            _share_knob("Output", label="Width"), song="pan_spread",
+            _share_knob("Mix", label="Width"), song="pan_spread",
             needs=(_SPLIT,)),
     Setting("stems", Flag(), False,
             "Also write each voice and the drums as its own MIDI file alongside the "
@@ -524,6 +533,47 @@ def clamp_text(limits: Number, text: str, name: str) -> tuple[str, list[str]]:
     return _NUMBER_IN_TEXT.sub(move, text), warnings
 
 
+_MIX_LEVEL = Number(0, 127, whole=True)
+
+
+def mix_of(entries) -> tuple[dict, list[str]]:
+    """``--mix`` entries (``drums.vol=66``) as a song's mix, ``{part: {send: value}}``,
+    and a warning for each value moved inside 0-127. A later entry for the same send
+    wins. Raises :class:`SpecError` for an entry it can't read.
+
+    >>> mix_of(["drums.vol=66", "soprano.pan=200"])
+    ({'drums': {'vol': 66}, 'soprano': {'pan': 127}}, ['mix soprano.pan: 200 is above the maximum, using 127.'])
+    """
+    mix: dict = {}
+    warnings = []
+    for entry in entries or []:
+        text = str(entry).strip()
+        place, equals, number = text.partition("=")
+        part, dot, send = place.strip().lower().partition(".")
+        if not (equals and dot and number.strip()):
+            raise SpecError(f"--mix expects PART.SEND=VALUE, like drums.vol=66, not '{text}'.")
+        if part not in MIX_PARTS:
+            raise SpecError(f"--mix part {not_one_of(part, MIX_PARTS)}")
+        if send not in MIX_CONTROLS:
+            raise SpecError(f"--mix send {not_one_of(send, MIX_CONTROLS)}")
+        try:
+            value = float(number)
+        except ValueError:
+            raise SpecError(f"--mix {part}.{send} should be a number from 0 to 127, "
+                            f"not '{number.strip()}'.") from None
+        used = clamp(_MIX_LEVEL, value)
+        if used != value:
+            warnings.append(out_of_range(f"mix {part}.{send}", value, used))
+        mix.setdefault(part, {})[send] = int(round(used))
+    return mix, warnings
+
+
+def mix_entries(mix: dict | None) -> list[str]:
+    """The reverse of :func:`mix_of`: a song's mix as ``--mix`` entries."""
+    return [f"{part}.{send}={value:g}" for part, sends in (mix or {}).items()
+            for send, value in (sends or {}).items()]
+
+
 def clamp_settings(args) -> list[str]:
     """Move every out-of-range number in ``args`` to its nearest limit, in
     place, and return a warning for each. Shared by the CLI and the web API.
@@ -537,6 +587,11 @@ def clamp_settings(args) -> list[str]:
     for setting in SETTINGS:
         value = getattr(args, setting.name, None)
         if value is None:
+            continue
+        if setting.name == "mix":  # each entry read, its value moved inside 0-127
+            mix, moved = mix_of(value)
+            setattr(args, "mix", mix_entries(mix))
+            warnings += moved
             continue
         match setting.kind:
             case Number() as limits:
@@ -573,6 +628,10 @@ def idle_reasons(args) -> dict[str, str]:
         missing = next((need for need in setting.needs if not need.met(args)), None)
         if missing:
             reasons[setting.name] = "does nothing " + missing.unless.format(**vars(args))
+    for part, needs in _MIX_NEEDS.items():  # a part of the mix, as "mix.<part>"
+        missing = next((need for need in needs if not need.met(args)), None)
+        if missing:
+            reasons[f"mix.{part}"] = "does nothing " + missing.unless.format(**vars(args))
     return reasons
 
 
@@ -592,8 +651,11 @@ def idle_settings(args, song: bool = False) -> list[str]:
         return [f"{setting.name} does nothing with a song: the song file says what to play."
                 for setting in changed if setting.rack and not setting.applies_to_songs]
     reasons = idle_reasons(args)
+    mixed = {str(entry).split(".", 1)[0].strip().lower() for entry in getattr(args, "mix", None) or []}
     return [f"{setting.name} {reasons[setting.name]}."
-            for setting in changed if setting.name in reasons]
+            for setting in changed if setting.name in reasons] + [
+        f"mix {part} {reasons[f'mix.{part}']}." for part in MIX_PARTS
+        if part in mixed and f"mix.{part}" in reasons]
 
 
 # --- feels ---------------------------------------------------------------------------
