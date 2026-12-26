@@ -11,9 +11,11 @@ const player = (page) => page.locator("song-player").first();
 /** Whether the take that plays sends this controller: [channel from 0, control, value],
  *  as [9, 7, 66] for the drums' volume to 66. Its MIDI is read in full, running status
  *  and all. */
-const takeHas = (page, wanted) => player(page).evaluate(async (el, [channel, control, value]) => {
+/** What the take sends besides notes: its controllers, [channel, control, value], and its
+ *  sound changes, [channel, program], in order. */
+const takeSends = (page) => player(page).evaluate(async (el) => {
   const m = new Uint8Array(await (await fetch(el.src)).arrayBuffer());
-  const sent = [];
+  const sent = [], programs = [];
   let at = 14; // past the header
   while (at < m.length) {
     const end = at + 8 + ((m[at + 4] << 24) | (m[at + 5] << 16) | (m[at + 6] << 8) | m[at + 7]);
@@ -24,7 +26,8 @@ const takeHas = (page, wanted) => player(page).evaluate(async (el, [channel, con
       if (m[i] & 0x80) status = m[i++];
       // (A length is read before it's added: `i += length()` would add it to the old i.)
       if (status === 0xff) { i++; const n = length(); i += n; } else if (status === 0xf0 || status === 0xf7) { const n = length(); i += n; }
-      else if ((status & 0xf0) === 0xc0 || (status & 0xf0) === 0xd0) i += 1;
+      else if ((status & 0xf0) === 0xc0) programs.push([status & 0x0f, m[i++]]);
+      else if ((status & 0xf0) === 0xd0) i += 1;
       else {
         if ((status & 0xf0) === 0xb0) sent.push([status & 0x0f, m[i], m[i + 1]]);
         i += 2;
@@ -32,8 +35,18 @@ const takeHas = (page, wanted) => player(page).evaluate(async (el, [channel, con
     }
     at = end;
   }
-  return sent.some(([ch, c, v]) => ch === channel && c === control && v === value);
-}, wanted);
+  return { sent, programs };
+});
+
+const takeHas = async (page, [channel, control, value]) => (await takeSends(page)).sent
+  .some(([ch, c, v]) => ch === channel && c === control && v === value);
+
+/** The sound each voice starts on: soprano, alto, tenor, bass. */
+const firstSounds = async (page) => {
+  const first = {};
+  for (const [ch, program] of (await takeSends(page)).programs) first[ch] ??= program;
+  return [0, 1, 2, 3].map((ch) => first[ch]);
+};
 
 const noWarning = async (page) => {
   await page.waitForTimeout(500);
@@ -1534,6 +1547,19 @@ test.describe("the Editor", () => {
     await expect(lead.locator(".module-switch")).toHaveClass(/\bidle\b/);
     await expect(lead.locator(".module-switch")).toHaveAttribute("title", "Does nothing while separate tracks is off.");
     await noWarning(page);
+  });
+
+  test("with a song open, the S·A·T·B boxes are its voices: one emptied plays the Sound", async ({ page }) => {
+    await bootApp(page, "/app/");
+    await openFromLibrary(page, "Additive melody"); // a flute over organ, set song-wide
+    await expect.poll(() => firstSounds(page)).toEqual([73, 16, 16, 16]);
+    await page.locator(".tabbar .tab", { hasText: "Editor" }).click();
+    const soprano = control(page, "voice_instrument").locator("input").first();
+    await expect(soprano).toHaveValue("73");
+    // Emptied, the box says the Sound plays the soprano: the song's organ, then.
+    await newTake(page, () => soprano.fill(""));
+    await expect(soprano).toHaveAttribute("placeholder", "(same as main)");
+    await expect.poll(() => firstSounds(page)).toEqual([16, 16, 16, 16]);
   });
 
   test("the mixer: a knob left alone shows where its part starts; turned, the take has it", async ({ page }) => {

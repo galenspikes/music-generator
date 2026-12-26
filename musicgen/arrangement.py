@@ -259,8 +259,10 @@ def build_spec(raw: dict,
     global_tempo = int(raw.get("tempo", BASE_DEFAULTS["tempo"]))
     if overrides:
         defaults = _lay_over(defaults, overrides)
-        if "mix" in overrides:  # the whole song-wide mix, not laid over the song's
-            defaults["mix"] = copy.deepcopy(overrides["mix"])
+        # Per-part settings come whole, not laid over the song's: a part left out is gone.
+        for key in ("voices", "mix"):
+            if key in overrides:
+                defaults[key] = copy.deepcopy(overrides[key])
 
     # When the caller overrides tempo, scale per-section explicit tempos
     # proportionally so the arrangement speeds up/slows down as a whole.

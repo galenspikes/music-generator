@@ -177,6 +177,26 @@ class TestGenerateSong:
         if feel != "tight":
             assert pressed.midi != api.generate({"song_yaml": plain, "seed": 3}).midi
 
+    def test_the_racks_voice_sounds_are_the_songs_whole_list(self):
+        # The S·A·T·B boxes show a song's voices; what they hold is the song-wide
+        # list, so a box emptied on the rack plays the Sound, as it says.
+        song = yaml.safe_dump({"defaults": {"instrument": "strings", "voices": {
+            "soprano": 40, "bass": 43}}, "sections": [{"name": "A", "keys": "C", "bars": 1}]})
+        rack = {**song_values(yaml.safe_load(song)), "song_yaml": song, "seed": 1}
+        assert sorted(rack["voice_instrument"]) == ["bass=43", "soprano=40"]
+
+        def first_programs(spec):
+            heard = {}
+            for track in mido.MidiFile(file=io.BytesIO(api.generate(spec).midi)).tracks:
+                for m in track:
+                    if m.type == "program_change":
+                        heard.setdefault(m.channel, m.program)
+            return [heard[ch] for ch in range(4)]
+
+        assert first_programs(rack) == [40, 48, 48, 43]
+        assert first_programs({**rack, "voice_instrument": ["soprano=73"]}) == [73, 48, 48, 48]
+        assert first_programs({**rack, "voice_instrument": []}) == [48, 48, 48, 48]
+
     def test_inline_song_yaml_needs_no_file(self):
         # The Song editor's path: raw song.yml text, never written anywhere durable.
         r = api.generate({"song_yaml": "title: Inline\ntempo: 100\n"

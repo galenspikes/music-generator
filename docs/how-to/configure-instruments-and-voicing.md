@@ -19,6 +19,8 @@ see what it's waiting for.
   128 General MIDI instruments by family, with a filter. **▶** lets you hear it.
 - **Voices › S · A · T · B** gives a voice a sound of its own: type one in the
   **Soprano**, **Alto**, **Tenor** or **Bass** box. An empty box uses the main instrument.
+  With a song open, the boxes hold the song's own voices, for every section; a section
+  that gives a voice its own sound in the song file still plays it.
 
 ### How the voices move
 
