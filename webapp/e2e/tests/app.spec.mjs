@@ -1604,3 +1604,31 @@ test.describe("the header", () => {
     }
   });
 });
+
+test.describe("on a phone", () => {
+  test("the player never covers the footer: scrolled to the end, every tab's footer is above it", async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await bootApp(page, "/app/");
+    const clear = async (where) => {
+      await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+      const { footer, player, covers } = await page.evaluate(() => {
+        const f = document.querySelector(".footer").getBoundingClientRect();
+        // The player floats at the bottom on the Listen tab; the Editor's module picker on its own.
+        const floating = [...document.querySelectorAll(".player-wrap song-player, .module-picker")]
+          .map((el) => el.getBoundingClientRect()).filter((r) => r.height > 0);
+        const top = Math.min(...floating.map((r) => r.top));
+        return { footer: f.bottom, player: top, covers: floating.length > 0 && f.bottom > top };
+      });
+      expect(covers, `${where}: the footer ends at ${footer}, under something from ${player}`).toBe(false);
+    };
+    for (const tab of ["Listen", "Library", "Song", "Editor", "Docs"]) {
+      await page.locator(".tabbar .tab", { hasText: tab }).click();
+      await page.waitForTimeout(300);
+      await clear(tab);
+    }
+    // The shortest page: the demos folded away.
+    await page.locator(".tabbar .tab", { hasText: "Listen" }).click();
+    await page.locator(".shelf-fold").click();
+    await clear("Listen, demos folded");
+  });
+});
