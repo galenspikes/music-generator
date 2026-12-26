@@ -168,20 +168,24 @@ export function Segmented({ value, options, onChange, label }) {
   );
 }
 
+/** A choice from a list. An option is its value, or { value, label } when it shows as
+ *  something else. */
 export function Dropdown({ value, options, onChange }) {
   return (
     <select className="dropdown" value={value ?? ""} onChange={(e) => onChange(e.target.value)}>
-      {options.map((o) => (
-        <option key={o} value={o}>{o}</option>
-      ))}
+      {options.map((o) => {
+        const { value: v, label = v } = typeof o === "object" ? o : { value: o };
+        return <option key={v} value={v}>{label}</option>;
+      })}
     </select>
   );
 }
 
-export function Toggle({ value, onChange }) {
+export function Toggle({ value, onChange, label }) {
   const on = value === true || value === 1 || value === "1";
   return (
-    <button className={"toggle" + (on ? " on" : "")} onClick={() => onChange(!on)} role="switch" aria-checked={on}>
+    <button className={"toggle" + (on ? " on" : "")} onClick={() => onChange(!on)} role="switch" aria-checked={on}
+      aria-label={label}>
       <span className="toggle-knob" />
       <span className="toggle-led" />
     </button>

@@ -5,14 +5,15 @@ In the instrument first; the [command line](#on-the-command-line) is at the end.
 
 ## In the instrument
 
-The drums are the **Percussion** group, on the **Editor** tab. The groove is
-**Percussion › perc main**; you can tap it on a step grid (**grid**) or type it (**code**).
+The drums are the **Drums** module, on the **Editor** tab, beside the chords; the small
+**Drums** module under it shapes how they're played. The groove is **Drums › Pattern**:
+you can tap it on a step grid (**grid**) or type it (**code**).
 
 ### Tap it on the grid
 
 ![The step grid: eight eighth-note steps, with kick, snare and closed hi-hat tapped in](pictures/drum-grid.png)
 
-Press **grid**. Each row is a drum, named as the drum map has it: Bass Drum 1 (the kick),
+**Pattern** opens on the grid. Each row is a drum, named as the drum map has it: Bass Drum 1 (the kick),
 Acoustic Snare, Closed Hi-Hat, Open Hi-Hat, Hand Clap, Ride Cymbal 1, Low Tom and Cowbell.
 Any other drum in the pattern gets a row too. Tap a step to put a hit there, and again to
 take it away. Under the grid, each step's drums are named in order.
@@ -24,7 +25,7 @@ take it away. Under the grid, each step's drums are named in order.
 
 At home the pattern is empty, so the grid starts at 16 sixteenth notes: one bar of 4/4.
 
-**The home page's beat, on the grid.** Press **grid**, then **8th** and **8**: eight eighth
+**The home page's beat, on the grid.** Press **8th** and **8**: eight eighth
 notes, one bar. Tap Bass Drum 1 on steps 1 and 5, Acoustic Snare on 3 and 7, and Closed
 Hi-Hat on 2, 4, 5, 6 and 8. **code** now reads `eb, eg, ec, eg, ebg, eg, ec, eg`: that is the
 home page's third stop.
@@ -50,41 +51,43 @@ write in brackets: a step's accent, chance or flam stays when you tap around it.
 
 ### Or choose one from the library
 
-**Percussion › perc main key** chooses a ready-made groove from the percussion library,
-listed with the tempos it suits: rock, blues, jazz, funk and more. It plays in place of
-**perc main**, and brings its own fills with it.
+Above the grid, **Pattern** has three sources: **pattern**, the one you write; **library
+groove**; and **stages** ([below](#a-groove-that-changes-as-it-goes)). The lit one plays.
+**library groove** chooses a ready-made groove from the percussion library, listed with
+the tempos it suits: rock, blues, jazz, funk and more. It brings its own fills with it.
+Choosing **pattern** again goes back to yours, which was kept.
 
 ### Fills
 
 A groove that never changes is hypnotic; fills are how it takes a breath.
 
-- **Percussion › perc interrupters** holds fill patterns. **+ motif** adds one, and each has
-  its own **code** and **grid**, like **perc main**.
-- **Percussion › perc fill rate** sets how often a fill replaces the groove: 0 never, about
-  0.05 rarely, 0.4 busily, 1 all the time.
-- **Percussion › perc intr keys** adds the fills of library grooves you tap.
+- **Drums › Fills** holds fill patterns. **+ motif** adds one, and each has its own
+  **code** and **grid**, like **Pattern**. **+ fills from a groove…** adds a library
+  groove's fills to the list; **×** takes them out again.
+- **Fill rate**, in the small **Drums** module, sets how often a fill replaces the groove:
+  0 never, about 0.05 rarely, 0.4 busily, 1 all the time.
 
 ### Feel
 
-- **Percussion › perc ghost rate** puts quiet ghost notes on empty sixteenths, on the drum
-  **Percussion › perc ghost note** names (`c`, the snare, to start with).
-- **Percussion › perc pocket** lays a drum back behind the beat: `c:0.03` for a laid-back
-  snare.
-- **Dynamics › velocity mode drums** strikes the drums evenly (`uniform`), at random, or
-  with a drummer's small variations (`human`). **Dynamics › swing** delays the off-beats.
-- **Dynamics › feel** sets the ghost rate, the pocket, swing and whether the bass locks to
+- **Drums › Ghosts** puts quiet ghost notes on empty sixteenths, on the drum
+  **Ghost drum** names (`c`, the snare, to start with).
+- **Drums › Pocket** lays a drum back behind the beat: `c:0.03` for a laid-back snare.
+- **Drums › Touch** strikes the drums evenly (`uniform`), at random, or with a drummer's
+  small variations (`human`). **Feel › Swing** delays the off-beats.
+- **Feel**'s buttons set the ghosts, the pocket, swing and whether the bass locks to
   the kick in one press: `tight`, `laidback`, `swing` or `funk`. Turn any of them
   afterwards; the feel they match stays lit
   ([the controls](../reference/instrument-controls.md#feel)).
 
 ### A groove that changes as it goes
 
-**Percussion › perc stages** plays one groove after another: each stage is how many beats it
+**Pattern**'s **stages** play one groove after another: each stage is how many beats it
 lasts, then its groove and fills, as in `16:sh,sh,skh,sh|qk,er,qs,er`, or `16:@funk:4/4:med`
-for a library groove. Stages replace **perc main** and **perc main key**.
-**Percussion › perc fill curve** ramps the fill rate across them, as in `0:0.5`.
+for a library groove. Choosing **stages** starts them with your pattern as the first.
+**Drums › Fill ramp** takes the fill rate from its **start** dial to its **end** dial
+across them; **×** turns the ramp off.
 
-**Percussion › no perc** silences the drums, whatever else is set.
+The switch on the **Drums** module silences the drums, whatever else is set.
 
 ## On the command line
 
@@ -105,10 +108,11 @@ Fills are `--perc-interrupters`, one pattern each, and `--perc-fill-rate`:
 --perc-fill-rate 0.2
 ```
 
-Every control above has a flag, nearly always its name with dashes: `--perc-main-key`,
-`--perc-stages`, `--perc-fill-curve`, `--velocity-mode-drums`. **perc intr keys** is
-`--perc-interrupter-keys`. [The instrument's controls](../reference/instrument-controls.md)
-gives each one's flag.
+Every control above has a flag: the library groove is `--perc-main-key`, the stages
+`--perc-stages`, the fill ramp `--perc-fill-curve`, the ghosts `--perc-ghost-rate`, the
+drums' touch `--velocity-mode-drums`, and fills from a groove `--perc-interrupter-keys`.
+Each control's **?** gives its flag and its name in a song file, and so does
+[the instrument's controls](../reference/instrument-controls.md).
 
 ## See also
 [Percussion letter map](../reference/percussion-letters.md) ·

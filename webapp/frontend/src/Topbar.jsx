@@ -24,7 +24,7 @@ export default function Topbar({ bpm, onBpmChange, soundFont, onNewTake, status,
       </nav>
       <div className="transport">
         <div className="transport-bpm" title="Tempo">
-          <span className="transport-bpm-label">BPM</span>
+          <span className="transport-bpm-label">Tempo</span>
           <Slider value={bpm} min={40} max={300} step={1} onChange={onBpmChange} />
         </div>
         <SoundFontPicker {...soundFont} />

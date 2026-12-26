@@ -6,7 +6,7 @@ and how often the chart repeats. In the instrument first; the
 
 ## In the instrument
 
-The chords are **Harmony › keys**, on the **Editor** tab. You can tap them together as
+The chords are **Chords › Chart**, on the **Editor** tab, at the top left. You can tap them together as
 cards (**build**) or type them (**code**); both edit the same chart.
 
 ### Build it from cards
@@ -20,7 +20,7 @@ one, holding Cmaj7. Each card has:
 - **Root**: tap it and choose one of the twelve notes.
 - **Quality**: tap it for every chord recipe, by family, each with its notes. Type in
   **search…** to find one (`min9`, `quartal`, `sus`). **(bare)** leaves the quality to
-  **Harmony › chords** ([below](#let-the-engine-choose)).
+  **Chords › Families** ([below](#let-the-engine-choose)).
 - **Inv**: **root** position, or which chord tone is lowest (**1** is the first inversion).
 - **Bass**: a note under the chord, a chord tone or not, for a slash chord or a pedal.
   **—** is none.
@@ -39,7 +39,7 @@ open it, then the dice.
 
 **The home page's chords, as cards.** Press **+ chord** four times. Leave the first card at
 Cmaj7; make the second **Root** A, **Quality** min9; the third D, min7; the fourth G, 13.
-**code** now reads `C::maj7, A::min9, D::min7, G::13`. Then set **Engine › chord len** to
+**code** now reads `C::maj7, A::min9, D::min7, G::13`. Then set **Chords › Chord length** to
 **w**, so each chord lasts a whole bar: that is the home page's second stop.
 
 ### Or type it
@@ -54,31 +54,31 @@ text are the same chart, written two ways.
 | `G::maj/C` | a G chord over a C in the bass |
 | `C::maj7*4` | the chord four times in a row |
 | `[D::min7, G::7]*2` | a group, played twice |
-| `C, G, Am` | bare roots: the quality comes from **Harmony › chords** |
+| `C, G, Am` | bare roots: the quality comes from **Chords › Families** |
 
 **syntax ↗** opens the full [chord grammar](../reference/token-grammar.md); the
 [chord recipes](../reference/chord-recipes.md) list every quality.
 
 ### How long it lasts
 
-- **Engine › chord len** is how long each chord lasts, from **w** (a whole note) to **t**
+- **Chords › Chord length** is how long each chord lasts, from **w** (a whole note) to **t**
   (a 32nd). Home's is an eighth: a four-chord chart at **e** changes chord every eighth note.
-- The chart repeats until **Engine › seconds** runs out. **Harmony › full progression**
+- The chart repeats until **Time › Length** runs out. **Chords › Play once**
   plays it once through and stops instead.
 
 ### Let the engine choose
 
-- **Harmony › chords** picks the chord families a bare root draws from: triads, sevenths,
-  ninths, quartal and more. With several on, **Harmony › chords order** takes them at
-  random or in turn.
-- **Harmony › random roots** ignores the chart and shuffles a circle of fifths instead,
+- **Chords › Families** picks the chord families a bare root draws from: triads, sevenths,
+  ninths, quartal and more. With several on, **Family order** takes them at random or in
+  turn.
+- **Chords › Shuffle roots** ignores the chart and shuffles a circle of fifths instead,
   different every take.
 
 ### Break the chords into a rhythm
 
-**Harmony › chord interrupters** holds rhythms that now and then break up the chords'
+**Chords › Chord rhythms** holds rhythms that now and then break up the chords'
 even strikes: **+ motif** adds one, written with `c` for the chord and `r` for a rest, as in
-`ec, er, sc, qr`. The field suggests a few. **Harmony › chord fill rate** sets how often they
+`ec, er, sc, qr`. The field suggests a few. **Rhythm rate** sets how often they
 come in, from 0 (never) to 1.
 
 ## On the command line
@@ -108,7 +108,7 @@ Each chord is `root[:inversion][:quality][/bass]`, and `*N` or `[ … ]*N` repea
 --keys "[C::maj7, A::min7]*4"
 ```
 
-`--chord-length {w,h,q,e,s,t}` is **chord len**; `--chords` with a bare root, and
+`--chord-length {w,h,q,e,s,t}` is **Chord length**; `--chords` with a bare root, and
 `--chord-interrupters` with `--chord-fill-rate`, work as they do in the instrument.
 
 ### Hold one chord exactly (`--vamp`)

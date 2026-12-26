@@ -19,7 +19,7 @@ nothing you make leaves your device. New to it? Start with the tutorial
   One press plays a demo and the next stops it; **open ›** takes it to the rack or the
   Song tab, to see how it's made. **▾ Demos** folds them away, and they stay folded in
   this browser.
-- **BPM**, in the bar at the top, sets the tempo.
+- **Tempo**, in the bar at the top, sets the tempo, on every tab.
 - **Open a SoundFont…** plays everything with sounds from your computer; it stays until you
   remove it. MuseScore General is the default.
 
@@ -51,60 +51,65 @@ A piece in sections, played in order. ([Create an arrangement](../how-to/create-
 
 ## Editor
 
-Every control, grouped as the instrument shows them. Each has a **?** that says what it does;
-[The instrument's controls](instrument-controls.md) gives each one's range, where it starts and its flag.
-With a song open, the controls that don't apply to songs are greyed out.
+Every control, on a score over a strip: **Chords** and **Drums**, what plays, across the
+top; **Voices**, **Bass**, the drums' **Drums**, **Feel**, **Time** and **Output** in a row
+under them. Each has a **?** that says what it does and gives its name in a song file and
+its flag; [The instrument's controls](instrument-controls.md) gives each one's range and
+where it starts. A control that can't change the take is greyed out and says why; with a
+song open, the ones the song decides are locked.
 
-**Engine.** **bpm** (tempo); **chord len**, how long each chord rings, from a whole note to a
-32nd; **seconds**, how long a take lasts, up to ten minutes; **seed**, which take you hear.
+**Chords.** ([Write chord progressions](../how-to/write-chord-progressions.md))
 
-**Harmony.** ([Write chord progressions](../how-to/write-chord-progressions.md))
-
-- **keys**, the chord progression. Type it as text, or press **build** and tap it together
+- **Chart**, the chord progression. Type it as text, or press **build** and tap it together
   as cards: a root, a quality, an inversion and a bass note for each chord, how many times
   each repeats, and groups that repeat together. **▸** on a card plays it; the dice
   rerolls a card, a group or every chord once you open its lock.
-- **random roots** shuffles the roots around the circle of fifths instead; **full
-  progression** plays the keys once through and stops.
-- **chords**, the chord families a bare root draws from (triads, sevenths, ninths,
-  extended chords, chromatic mediants, quartal, sus, add6, Lydian dominant), and **chords
+- **Chord length**, how long each chord rings, from a whole note to a 32nd; **Touch**, how
+  evenly the chords are struck (even, random or human).
+- **Shuffle roots** shuffles the roots around the circle of fifths instead; **Play once**
+  plays the chart once through and stops.
+- **Families**, the chord families a bare root draws from (triads, sevenths, ninths,
+  extended chords, chromatic mediants, quartal, sus, add6, Lydian dominant), and **Family
   order**, how the next family is chosen.
-- **chord interrupters** and **chord fill rate**: rhythm motifs that break up the chords,
+- **Chord rhythms** and **Rhythm rate**: rhythm motifs that break up the chords,
   and how often. ([Why interrupters](../explanation/stasis-and-function.md))
 
-**Voicing.** ([Shape the voices and bass](../how-to/configure-instruments-and-voicing.md))
+**Drums.** ([Build percussion patterns](../how-to/build-percussion-patterns.md)) The
+**Drums switch**, on the module, silences them.
 
-- **instrument**: any General MIDI sound, found by name or family, with a preview.
-  **voice instrument** gives soprano, alto, tenor or bass its own.
-- **satb style**: static, block, counterpoint or arpeggio. **voicing**: four clean voices,
+- **Pattern**, the groove, from one of three sources; the lit one plays. **pattern** is
+  yours: click hits on a step grid, or press **code** to type it; **? letters** shows which
+  drum each letter is. **library groove** picks one from the library instead: rock, blues,
+  jazz, funk, salsa, bossa, Afro 12/8, metal and more, each with a tempo range. **stages**
+  change the groove as the piece goes.
+- **Fills**: patterns that break up the groove, and the fills of library grooves.
+  ([Two kinds of chance](../explanation/how-percussion-works.md))
+- Under them, **Fill rate**, how often a fill plays; **Fill ramp**, the fill rate from the
+  start of the stages to their end; **Ghosts** and **Ghost drum**, quiet notes in the gaps;
+  **Touch** (even, random or human); and **Pocket**, chosen drums laid back behind the
+  beat.
+
+**Voices.** ([Shape the voices and bass](../how-to/configure-instruments-and-voicing.md))
+
+- **Sound**: any General MIDI sound, found by name or family, with a preview.
+  **S · A · T · B** gives soprano, alto, tenor or bass its own.
+- **Motion**: static, block, counterpoint or arpeggio. **Voicing**: four clean voices,
   or dense, every chord tone across the register.
-- **counterpoint step**, **counterpoint suspension prob** and **counterpoint anticipation
-  prob**: how fast the lines move, and how often a voice holds on too long or arrives
-  early. ([How harmony works](../explanation/how-harmony-works.md))
+- **Line speed**, **Suspensions** and **Anticipations**: how fast the lines move, and how
+  often a voice holds on too long or arrives early. ([How harmony works](../explanation/how-harmony-works.md))
 
-**Bass.** **bass style** (follow the harmony, none, root, octaves, fifths, walking, arp);
-**bass step**, how fast it moves; **bass lock kick**, in time with the kick drum.
+**Bass.** **Style** (follow the harmony, none, root, octaves, fifths, walking, arp);
+**Step**, how fast it moves; **Lock to kick**, in time with the kick drum.
 
-**Percussion.** ([Build percussion patterns](../how-to/build-percussion-patterns.md))
+**Feel.** Four buttons, `tight`, `laidback`, `swing` and `funk`, each setting swing, the
+ghosts, the pocket and the bass lock in one press; the one they match stays lit. **Swing**
+delays the off-beats.
 
-- **perc main**, the groove. Type it, or press **grid** and click hits on a step grid; **?
-  letters** shows which drum each letter is. **no perc** silences the drums.
-- **perc main key** picks a groove from the library instead: rock, blues, jazz, funk,
-  salsa, bossa, Afro 12/8, metal and more, each with a tempo range. **perc intr keys** adds
-  library grooves' fills.
-- **perc interrupters** and **perc fill rate**: fills that break up the groove, and how
-  often. ([Two kinds of chance](../explanation/how-percussion-works.md))
-- **perc stages** changes the groove as the piece goes, and **perc fill curve** ramps the
-  fill rate across them.
-- **perc ghost rate** and **perc ghost note**: quiet notes in the gaps. **perc pocket**
-  lays chosen drums back behind the beat.
+**Time.** **Length**, how long a take lasts, up to ten minutes; **Seed**, which take you
+hear.
 
-**Dynamics.** **velocity mode chords** and **velocity mode drums** (even, random or human);
-**feel**, which sets swing, the ghost rate, the pocket and the bass lock in one press;
-**swing**; **pan spread**, the voices across the stereo field.
-
-**Render.** **split stems** puts each voice on its own track, for its own instrument and
-place in the stereo field.
+**Output.** **Width**, the voices across the stereo field; **Separate tracks** puts each
+voice on its own track, for its own instrument and place in the stereo field.
 
 A number past a control's limit plays at the nearest limit, and a warning says so.
 

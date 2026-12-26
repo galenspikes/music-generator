@@ -151,7 +151,10 @@ Run each from the repository root as a module (`python -m tools.<name>`).
   `webapp/shared/backend.js`, and chord charts are read and written through
   `webapp/shared/chordTokens.js`. What the engine knows (drum names, step
   lengths, the percussion library, the starting points) comes from `/api/vocab`
-  and `/api/schema`, not from copies in the page.
+  and `/api/schema`, not from copies in the page. The Editor's layout is
+  `EditorRack.jsx`: which module each setting is in and where it sits there; each
+  setting's module and its name on screen come from `musicgen/settings.py`, through
+  `/api/schema`. `Param.jsx` draws one control in its cell.
 - **`webapp/shared/browser-engine/`** — the engine in the page: a Web Worker runs
   the engine and `app.py` under Pyodide, and the page's `fetch("/api/...")`
   calls are routed to it. There is no server. `engine.zip` holds `musicgen/`, the

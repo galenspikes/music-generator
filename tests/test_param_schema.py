@@ -50,7 +50,7 @@ def test_every_control_is_one_the_ui_has():
     ("satb_style", "choice", "segmented"),
     ("bass_style", "choice", "dropdown"),  # more than four choices
     ("bpm", "int", "slider"),
-    ("seconds", "float", "slider"),
+    ("seconds", "float", "knob"),
     ("random_roots", "bool", "toggle"),
     ("chord_fill_rate", "float", "knob"),
     ("perc_interrupters", "list", "taglist"),
@@ -61,7 +61,7 @@ def test_kinds_and_controls(name, kind, control):
 
 def test_a_dial_carries_its_travel_and_panel():
     seconds = SCHEMA["seconds"]
-    assert (seconds["group"], seconds["min"], seconds["max"]) == ("Engine", 4, 600)
+    assert (seconds["group"], seconds["min"], seconds["max"]) == ("Time", 4, 600)
     assert "min" not in SCHEMA["keys"]
 
 

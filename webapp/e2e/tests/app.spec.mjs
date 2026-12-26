@@ -1,7 +1,7 @@
 // Music Generator — Copyright (c) 2026 Galen Spikes. MIT License.
 // The web instrument (/app/), running its engine in the browser.
 import { readFile } from "node:fs/promises";
-import { bootApp, bootWith, expect, FONT, openFromLibrary, test } from "./fixtures.mjs";
+import { bootApp, bootWith, expect, FONT, openFromLibrary, test, control } from "./fixtures.mjs";
 
 const status = (page) => page.locator(".statustext");
 const player = (page) => page.locator("song-player").first();
@@ -41,7 +41,7 @@ test.describe("web instrument", () => {
     await bootApp(page, "/app/");
     await expect(status(page)).toHaveText("ready");
     await page.getByRole("button", { name: "+ New" }).click();
-    await expect(page.locator(".param", { has: page.locator(".param-label").getByText("keys", { exact: true }) }).locator("textarea"))
+    await expect(control(page, "keys").locator("textarea"))
       .toHaveValue("C::maj7, A::min9, D::min7, G::13");
     await expect(status(page)).toHaveText("ready");
     await expect.poll(() => player(page).evaluate((el) => el.notes.some((n) => n.drum))).toBe(true);
@@ -81,7 +81,7 @@ test.describe("web instrument", () => {
     await expect(page.getByRole("button", { name: /Generate & Play/ })).toBeVisible();
 
     await tab("Editor").click();
-    await expect(page.getByText("Harmony", { exact: true }).first()).toBeVisible();
+    await expect(page.locator(".module-name", { hasText: "Chords" })).toBeVisible();
 
     await tab("Docs").click();
     await expect(page.getByPlaceholder("search recipes…")).toBeVisible();
@@ -129,7 +129,7 @@ test.describe("web instrument", () => {
     await expect.poll(() => playerNotes(page)).toBeGreaterThan(0);
   });
 
-  test("loading a song renders it once, and the Engine panel shows its length", async ({ page }) => {
+  test("loading a song renders it once, and the Time module shows its length", async ({ page }) => {
     // A second render would replace the take in the player, and stop it.
     await page.addInitScript(() => {
       window.takes = 0;
@@ -152,8 +152,8 @@ test.describe("web instrument", () => {
 
     const length = await player(page).evaluate((el) => Math.round(el.seconds));
     await page.locator(".tabbar .tab", { hasText: "Editor" }).click();
-    const shown = page.locator(".param", { has: page.locator(".param-label").getByText("seconds", { exact: true }) });
-    const seconds = Number((await shown.locator(".param-control").innerText()).match(/\d+/)[0]);
+    const shown = control(page, "seconds");
+    const seconds = Number((await shown.locator(".knob-val").innerText()).match(/\d+/)[0]);
     expect(Math.abs(seconds - length)).toBeLessThanOrEqual(2);
   });
 
@@ -164,15 +164,15 @@ test.describe("web instrument", () => {
     await expect.poll(() => playerNotes(page)).toBeGreaterThan(0);
     await page.locator(".tabbar .tab", { hasText: "Editor" }).click();
     await expect(page.locator(".rack-note")).toBeVisible();
-    for (const name of ["keys", "seconds", "random roots"]) {
+    for (const name of ["keys", "seconds", "random_roots"]) {
       await expect(field(page, name)).toHaveJSProperty("disabled", true);
     }
-    for (const name of ["chords", "seed", "swing", "voicing", "perc main key"]) {
+    for (const name of ["chords", "seed", "swing", "voicing", "perc_main"]) {
       await expect(field(page, name)).toHaveJSProperty("disabled", false);
     }
 
     const before = await player(page).evaluate((el) => el.src);
-    await field(page, "chords order").getByRole("button", { name: "random" }).click();
+    await field(page, "chords_order").getByRole("button", { name: "random" }).click();
     await expect.poll(() => player(page).evaluate((el) => el.src)).not.toBe(before);
 
     page.once("dialog", (d) => d.accept()); // the song was changed
@@ -404,9 +404,8 @@ test.describe("web instrument", () => {
     await expect(title).toHaveValue("Begun");
   });
 
-  // A field of the rack, by its label.
-  const field = (page, name) => page.locator(".param",
-    { has: page.locator(".param-label").getByText(name, { exact: true }) }).locator("> fieldset");
+  // A field of the Editor, by the setting it sets.
+  const field = (page, name) => control(page, name).locator("> fieldset");
 
   test("an emptied field is one that isn't set", async ({ page }) => {
     await bootApp(page, "/app/");
@@ -448,15 +447,13 @@ test.describe("web instrument", () => {
     // On the rack: a knob keeps its value, and text goes back to its default.
     page.once("dialog", (d) => d.accept());
     await page.getByRole("button", { name: "+ New" }).click();
-    const knob = field(page, "perc fill rate").locator(".knob");
+    const knob = field(page, "perc_fill_rate").locator(".knob");
     await knob.locator(".knob-val").click();
     await knob.locator("input").fill("");
     await knob.locator("input").press("Enter");
     await expect(knob.locator(".knob-val")).toHaveText("0.20");
-    const ghost = field(page, "perc ghost note").locator("input");
-    await ghost.fill("");
-    await ghost.press("Enter");
-    await expect(ghost).toHaveValue("c");
+    // The ghost drum is picked from the drums, so it can't be emptied: it starts at its default.
+    await expect(field(page, "perc_ghost_note").locator("select")).toHaveValue("c");
   });
 
   test("an empty melody box says what plays: the song's melody, or none", async ({ page }) => {
@@ -595,12 +592,12 @@ test.describe("web instrument", () => {
     await bootApp(page, "/app/");
     await page.getByRole("button", { name: "+ New" }).click();
     await openTab(page, "Editor");
-    const param = (name) => page.locator(".param", { has: page.locator(".param-label").getByText(name, { exact: true }) });
+    const param = (name) => control(page, name);
     const feels = param("feel").locator(".seg");
     const lit = param("feel").locator(".seg.on");
     const knob = (name) => param(name).locator(".knob-val");
-    const lock = param("bass lock kick").getByRole("switch");
-    const pocket = param("perc pocket").locator("input");
+    const lock = param("bass_lock_kick").getByRole("switch");
+    const pocket = param("perc_pocket").locator("input");
 
     await expect(feels).toHaveText(["tight", "laidback", "swing", "funk"]);
     await expect(lit).toHaveText("tight"); // the new groove's controls are tight's values
@@ -609,7 +606,7 @@ test.describe("web instrument", () => {
     const before = await player(page).evaluate((el) => el.src);
     await feels.filter({ hasText: "funk" }).click();
     await expect(knob("swing")).toHaveText("0.15");
-    await expect(knob("perc ghost rate")).toHaveText("0.22");
+    await expect(knob("perc_ghost_rate")).toHaveText("0.22");
     await expect(pocket).toHaveValue("c:0.015,d:0.015");
     await expect(lock).toHaveAttribute("aria-checked", "true");
     await expect(lit).toHaveText("funk");
@@ -626,7 +623,7 @@ test.describe("web instrument", () => {
     // tight names no bass lock, and still turns funk's off: a feel sets all four.
     await feels.filter({ hasText: "tight" }).click();
     await expect(knob("swing")).toHaveText("0.00");
-    await expect(knob("perc ghost rate")).toHaveText("0.00");
+    await expect(knob("perc_ghost_rate")).toHaveText("0.00");
     await expect(pocket).toHaveValue("");
     await expect(lock).toHaveAttribute("aria-checked", "false");
     await expect(lit).toHaveText("tight");
@@ -703,8 +700,8 @@ test.describe("web instrument", () => {
         expect(await pageWidth(), await section.textContent()).toBe(width);
       }
 
-      await page.locator(".module-picker-btn", { hasText: "Percussion" }).click();
-      const drums = field(page, "perc main");
+      await page.locator(".module-picker-btn", { hasText: "Drums" }).click();
+      const drums = field(page, "perc_main");
       await drums.getByRole("button", { name: "grid" }).click();
       await drums.locator(".seq-opt", { hasText: /^16$/ }).click();
       await drums.getByRole("button", { name: "Bass Drum 1 step 16", exact: true }).click();
@@ -719,7 +716,7 @@ test.describe("web instrument", () => {
   test("the drum grid shows the groove that plays, and a click changes one hit", async ({ page }) => {
     await bootApp(page, "/app/");
     await page.getByRole("button", { name: "+ New" }).click();
-    const drums = field(page, "perc main");
+    const drums = field(page, "perc_main");
     const code = async () => {
       await drums.getByRole("button", { name: "code" }).click();
       return drums.locator("input.perc-text").inputValue();
@@ -784,13 +781,15 @@ test.describe("web instrument", () => {
 
     // The library's own patterns: a groove's main loops for the main field, its
     // interrupters for an interrupter.
-    const main = await options(field(page, "perc main"));
+    // The pattern opens on the grid; its suggestions are for typing, in code.
+    await field(page, "perc_main").getByRole("button", { name: "code", exact: true }).click();
+    const main = await options(field(page, "perc_main"));
     expect(main).toContainEqual(["ekh,eh,esh,eh,ekh,eh,esh,eh", "rock:4/4:med"]);
     expect(main.map(([v]) => v)).not.toContain("qb, qc, qb, qc"); // the old list's
-    const motif = await options(field(page, "perc interrupters"));
+    const motif = await options(field(page, "perc_interrupters"));
     expect(motif).toContainEqual(["sh,sh,skh,sh,ssh,sh,sh,sh", "rock:4/4:med"]);
 
-    const drums = field(page, "perc main");
+    const drums = field(page, "perc_main");
     await drums.getByRole("button", { name: "grid" }).click();
     await expect(drums.locator(".seq-name")).toHaveText([
       "Bass Drum 1", "Acoustic Snare", "Closed Hi-Hat", "Open Hi-Hat",
@@ -808,7 +807,7 @@ test.describe("web instrument", () => {
     const lands = (link) => link.evaluate((a) => a.href);
     expect(await lands(field(page, "keys").getByRole("link", { name: /syntax/ })))
       .toBe(`${grammar}#1-chord-tokens-keys`);
-    expect(await lands(field(page, "perc main").getByRole("link", { name: /syntax/ })))
+    expect(await lands(field(page, "perc_main").getByRole("link", { name: /syntax/ })))
       .toBe(`${grammar}#2-percussion-tokens-perc-main-perc-interrupters-chord-interrupters`);
   });
 
@@ -947,7 +946,7 @@ test.describe("web instrument", () => {
     });
     expect(await spec()).toEqual({ keys: "A::min9, F::maj7", bpm: 84 });
     await page.locator(".tabbar .tab", { hasText: "Editor" }).click();
-    await expect(page.locator(".param", { has: page.locator(".param-label").getByText("keys", { exact: true }) }).locator("textarea"))
+    await expect(control(page, "keys").locator("textarea"))
       .toHaveValue("A::min9, F::maj7");
 
     // Once: opening again copies nothing, and ChordBuilder's own list is as it was.
@@ -1062,7 +1061,7 @@ test.describe("web instrument", () => {
     expect(questions).toHaveLength(1);
 
     await openTab(page, "Editor"); // a control
-    const order = page.locator(".param", { has: page.locator(".param-label").getByText("chords order", { exact: true }) });
+    const order = control(page, "chords_order");
     await order.getByRole("button", { name: "random", exact: true }).click();
     await page.getByRole("button", { name: "+ New" }).click();
     await expect.poll(() => questions.length).toBe(2);
@@ -1230,20 +1229,20 @@ test.describe("web instrument", () => {
       })),
     });
     await page.locator(".tabbar .tab", { hasText: "Editor" }).click();
-    const param = (name) => page.locator(".param", { has: page.locator(".param-label").getByText(name, { exact: true }) });
-    await expect(param("bass step")).toHaveClass(/\bidle\b/);
-    await expect(param("bass step")).toHaveAttribute("title", "Does nothing while the bass style is follow.");
-    await expect(param("chords order")).toHaveAttribute("title", /^Does nothing when every chord is spelled out/);
-    await expect(param("bass style")).not.toHaveClass(/\bidle\b/);
+    const param = (name) => control(page, name);
+    await expect(param("bass_step")).toHaveClass(/\bidle\b/);
+    await expect(param("bass_step")).toHaveAttribute("title", "Does nothing while the bass style is follow.");
+    await expect(param("chords_order")).toHaveAttribute("title", /^Does nothing when every chord is spelled out/);
+    await expect(param("bass_style")).not.toHaveClass(/\bidle\b/);
     // Said by greying out, not by a toast.
     await expect(status(page)).toHaveText("ready");
     await noWarning(page);
 
     // It can still be changed, and it wakes up once what it needs is there.
-    await expect(param("bass step").locator("> fieldset")).toBeEnabled();
-    await param("bass style").locator("select").selectOption("walking");
-    await expect(param("bass step")).not.toHaveClass(/\bidle\b/);
-    await expect(param("bass step")).not.toHaveAttribute("title");
+    await expect(param("bass_step").locator("> fieldset")).toBeEnabled();
+    await param("bass_style").locator("select").selectOption("walking");
+    await expect(param("bass_step")).not.toHaveClass(/\bidle\b/);
+    await expect(param("bass_step")).not.toHaveAttribute("title");
   });
 });
 
@@ -1254,7 +1253,7 @@ test.describe("where ChordBuilder was", () => {
     await page.locator("#mg-engine-splash").waitFor({ state: "detached", timeout: 150_000 });
     await expect(page.locator(".tabbar .tab.on")).toContainText(/Editor/i);
     await expect.poll(() => new URL(page.url()).hash).toBe(""); // a reload opens as usual
-    const keys = page.locator(".param", { has: page.locator(".param-label").getByText("keys", { exact: true }) }).locator("> fieldset");
+    const keys = control(page, "keys").locator("> fieldset");
     await expect(keys.locator(".hm.on")).toHaveText("build");
     await expect(keys.getByRole("button", { name: "+ chord", exact: true })).toBeVisible();
   });
@@ -1336,7 +1335,7 @@ test.describe("the demos", () => {
     await pad(page, "Colours").locator(".pad-open").click();
     await expect(page.locator(".tabbar .tab.on")).toContainText("Editor");
     const colours = demos.find((d) => d.title === "Colours").groove;
-    await expect(page.locator(".param", { has: page.locator(".param-label").getByText("keys", { exact: true }) })
+    await expect(control(page, "keys")
       .locator("textarea")).toHaveValue(colours.keys);
     await page.locator(".tabbar .tab", { hasText: "Listen" }).click();
     await pad(page, "Home and away").locator(".pad-open").click();
@@ -1347,8 +1346,7 @@ test.describe("the demos", () => {
   test("a changed demo is saved as your own, and the demo stays as it was", async ({ page }) => {
     await bootApp(page, "/app/");
     await pad(page, "Colours").locator(".pad-open").click();
-    const bpm = page.locator(".param", { has: page.locator(".param-label").getByText("bpm", { exact: true }) });
-    await bpm.locator("input[type=range]").fill("90");
+    await page.locator(".transport-bpm input[type=range]").fill("90"); // tempo is on the top bar
     await page.locator(".song-actions").getByRole("button", { name: "Save" }).click();
     await page.getByPlaceholder("My Cool Groove").fill("My Colours");
     await page.locator(".modal-actions").getByRole("button", { name: "Save" }).click();
@@ -1359,14 +1357,13 @@ test.describe("the demos", () => {
     await expect(page.locator(".lib-row", { hasText: "My Colours" })).toBeVisible();
     await page.locator(".tabbar .tab", { hasText: "Listen" }).click();
     await pad(page, "Colours").locator(".pad-open").click();
-    await expect(bpm.locator(".slider-val")).toHaveText(String(demos.find((d) => d.title === "Colours").groove.bpm));
+    await expect(page.locator(".transport-bpm .slider-val")).toHaveText(String(demos.find((d) => d.title === "Colours").groove.bpm));
   });
 
   test("a demo doesn't replace unsaved changes without asking", async ({ page }) => {
     await bootApp(page, "/app/");
     await page.locator(".tabbar .tab", { hasText: "Editor" }).click();
-    const bpm = page.locator(".param", { has: page.locator(".param-label").getByText("bpm", { exact: true }) });
-    await bpm.locator("input[type=range]").fill("90");
+    await page.locator(".transport-bpm input[type=range]").fill("90"); // tempo is on the top bar
     await page.locator(".tabbar .tab", { hasText: "Listen" }).click();
     let asked = "";
     page.once("dialog", (d) => { asked = d.message(); d.dismiss(); });
@@ -1400,5 +1397,98 @@ test.describe("the demos", () => {
     await expect(page.locator(".lib-row", { hasText: "Leaving Home" })).toHaveCount(1);
     await first.locator(".lib-row", { hasText: "A groove with a feel" }).click();
     await expect(page.locator(".song-current")).toHaveText("A groove with a feel");
+  });
+});
+
+test.describe("the Editor", () => {
+  const drumNotes = (page) => player(page).evaluate((el) => el.notes.filter((n) => n.drum).length);
+  const newTake = async (page, change) => {
+    const before = await player(page).evaluate((el) => el.src);
+    await change();
+    await expect.poll(() => player(page).evaluate((el) => el.src)).not.toBe(before);
+  };
+  const editor = async (page) => {
+    await bootApp(page, "/app/");
+    await page.locator(".tabbar .tab", { hasText: "Editor" }).click();
+  };
+
+  test("every setting has one place: a module, or the top bar", async ({ page }) => {
+    await editor(page);
+    const names = await page.evaluate(async () => (await (await fetch("/api/schema")).json()).params.map((p) => p.name));
+    const placed = await page.locator("[data-param]").evaluateAll((els) => els.map((e) => e.dataset.param));
+    expect(new Set(placed).size, "a setting is placed twice").toBe(placed.length);
+    // Pattern stands for the library groove and stages too, Fills for fills from a groove;
+    // tempo is on the top bar.
+    const elsewhere = ["perc_main_key", "perc_stages", "perc_intr_keys", "bpm"];
+    expect([...placed, ...elsewhere].filter((n) => n !== "feel").sort()).toEqual([...names].sort());
+    await expect(page.locator(".transport-bpm input[type=range]")).toBeVisible();
+  });
+
+  test("its controls have musical names, and it fits on about a screen and a half", async ({ page }) => {
+    await editor(page);
+    await expect(page.locator(".module-name")).toHaveText(["Chords", "Drums", "Voices", "Bass", "Drums", "Feel", "Time", "Output"]);
+    for (const [name, label] of [["counterpoint_suspension_prob", "Suspensions"], ["satb_style", "Motion"],
+      ["perc_ghost_rate", "Ghosts"], ["chord_interrupters", "Chord rhythms"], ["split_stems", "Separate tracks"]]) {
+      await expect(page.locator(`[data-param="${name}"] > .cell-label > span`).first()).toHaveText(label);
+    }
+    await expect(page.locator(".cell-label")).not.toContainText(["perc", "prob", "satb style"]);
+    // Its help gives the names a song file and the command line use.
+    await expect(page.locator('[data-param="bass_style"] .info')).toHaveAttribute("data-tip",
+      /In a song file: bass\.style · Command line: --bass-style$/);
+    // It was four screens; now it's a score and a strip, nothing folded or hidden.
+    const height = await page.locator("main.modules").evaluate((el) => el.getBoundingClientRect().height);
+    expect(height).toBeLessThan(1350);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(1280);
+  });
+
+  test("Pattern plays the lit one of its three, and choosing one turns the stronger ones off", async ({ page }) => {
+    await editor(page);
+    await page.getByRole("button", { name: "+ New" }).click(); // a groove with a drum pattern
+    const pattern = control(page, "perc_main");
+    const lit = pattern.locator(".sources .seg.on");
+    const source = (name) => pattern.locator(".sources").getByRole("button", { name, exact: true });
+    await expect(lit).toHaveText("pattern");
+    await expect.poll(() => drumNotes(page)).toBeGreaterThan(0);
+
+    await newTake(page, () => source("library groove").click());
+    await expect(lit).toHaveText("library groove");
+    await pattern.locator("select").selectOption("funk:4/4:med");
+    await newTake(page, () => source("stages").click());
+    await expect(lit).toHaveText("stages");
+    await expect(pattern.locator(".tag code")).toHaveText(["16:qb, eg, qc, eg"]); // the pattern, as a first stage
+
+    // Back to the pattern: the library groove and the stages are off, so the pattern plays.
+    await newTake(page, () => source("pattern").click());
+    await expect(lit).toHaveText("pattern");
+    await expect.poll(() => drumNotes(page)).toBeGreaterThan(0);
+    // ... and choosing the library groove again brings back the one it had.
+    await source("library groove").click();
+    await expect(pattern.locator("select")).toHaveValue("funk:4/4:med");
+    await noWarning(page);
+  });
+
+  test("the drums' switch on its module silences them, and the module greys out", async ({ page }) => {
+    await editor(page);
+    await page.getByRole("button", { name: "+ New" }).click();
+    await expect.poll(() => drumNotes(page)).toBeGreaterThan(0);
+    const drums = page.locator(".module.in-score", { has: page.locator(".module-name", { hasText: "Drums" }) });
+    await newTake(page, () => drums.getByRole("switch", { name: "drums" }).click());
+    await expect.poll(() => drumNotes(page)).toBe(0);
+    await expect(drums).toHaveClass(/\boff\b/);
+    await newTake(page, () => drums.getByRole("switch", { name: "drums" }).click());
+    await expect.poll(() => drumNotes(page)).toBeGreaterThan(0);
+    await expect(drums).not.toHaveClass(/\boff\b/);
+  });
+
+  test("fills come from your own motifs and from library grooves, in one list", async ({ page }) => {
+    await editor(page);
+    await page.getByRole("button", { name: "+ New" }).click();
+    const fills = control(page, "perc_interrupters");
+    await newTake(page, () => fills.getByLabel("add fills from a groove").selectOption("rock:4/4:med"));
+    await expect(fills.locator(".tag.from-groove code")).toHaveText(["fills from rock:4/4:med"]);
+    await expect(fills.getByLabel("add fills from a groove").locator("option", { hasText: "rock:4/4:med" })).toHaveCount(0);
+    await newTake(page, () => fills.getByRole("button", { name: "remove fills from rock:4/4:med" }).click());
+    await expect(fills.locator(".tag.from-groove")).toHaveCount(0);
+    await noWarning(page);
   });
 });

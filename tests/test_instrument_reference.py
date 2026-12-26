@@ -34,16 +34,31 @@ def test_the_page_has_every_control_the_instrument_shows():
     from musicgen.web.param_schema import parameter_schema
 
     assert [instrument_reference.label(s) for s in instrument_reference.controls()] == [
-        p["name"].replace("_", " ") for p in parameter_schema()]
+        p["label"] for p in parameter_schema()]
+
+
+def test_every_control_has_a_name_of_its_own_in_its_module():
+    by_module = {}
+    for setting in instrument_reference.controls():
+        assert setting.rack.label, f"{setting.name} has no label"
+        by_module.setdefault(setting.rack.panel, []).append(setting.rack.label)
+    for module, labels in by_module.items():
+        assert len(labels) == len(set(labels)), f"two controls share a name in {module}: {labels}"
+
+
+def test_the_top_bar_is_where_the_page_says():
+    source = (FRONTEND / "EditorRack.jsx").read_text(encoding="utf-8")
+    block = re.search(r"export const TOP_BAR = \[(.*?)\];", source, re.S).group(1)
+    assert list(instrument_reference.TOP_BAR) == re.findall(r'"([^"]+)"', block)
 
 
 def test_every_control_has_its_own_heading():
     page = instrument_reference.PAGE.read_text(encoding="utf-8")
     headings = re.findall(r"^### (.+)$", page, re.M)
     assert sorted(headings) == sorted(
-        ["feel"] + [instrument_reference.label(s) for s in instrument_reference.controls()])
+        ["Feel"] + [instrument_reference.label(s) for s in instrument_reference.controls()])
 
 
 def test_the_feel_buttons_are_where_the_page_says():
     rack = (ROOT / "webapp/frontend/src/EditorRack.jsx").read_text(encoding="utf-8")
-    assert f'p.name === "{instrument_reference.FEEL_BEFORE}" && <FeelRow' in rack
+    assert f'["feel"], ["{instrument_reference.FEEL_BEFORE}"]' in rack

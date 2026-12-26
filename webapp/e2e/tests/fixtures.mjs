@@ -61,3 +61,7 @@ export async function openFromLibrary(page, title) {
   // By its title: a description may have the same words.
   await page.locator(".lib-row", { has: page.locator(".lib-row-title").getByText(title, { exact: true }) }).click();
 }
+
+/** A control in the Editor, by the setting it sets (its name in the engine, as
+ *  `bass_step`): its label can change, this can't. */
+export const control = (page, name) => page.locator(`[data-param="${name}"]`);

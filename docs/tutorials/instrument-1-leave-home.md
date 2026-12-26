@@ -22,14 +22,15 @@ anything, press **⌂ Home** first.
 ![The Listen tab: the player, and the demos under it](pictures/leave-home-1-start.png)
 
 Now set two things, so that what you hear is exactly what the home page plays. Open the
-**Editor** tab. In the **Engine** group at the top:
+**Editor** tab. Its big modules at the top are the chords and the drums; the row of small
+ones under them shapes the sound. In **Time**, in that row:
 
-- Type **7** into **seed**. The seed decides every choice left to chance, so the same seed
+- Type **7** into **Seed**. The seed decides every choice left to chance, so the same seed
   and the same settings always play the same take. The home page's music was made with 7.
-- Drag **seconds** to **32**, the length of the home page's longest stop. It moves in
-  steps of 2; click it and use the arrow keys to land exactly.
+- Set **Length** to **32** seconds, the length of the home page's longest stop: click the
+  number under the knob, type it, and press **Enter**.
 
-![The Engine group: seconds at 32, seed 7](pictures/leave-home-2-engine.png)
+![The Time module: length 32 seconds, seed 7](pictures/leave-home-2-time.png)
 
 Play it. One chord, C major 7 on an electric piano, in straight eighths at 120 beats a
 minute, going nowhere. That's home: every setting starts here, and everything else is
@@ -37,16 +38,16 @@ leaving it and coming back. ([Hear it on the home page](https://galenspikes.gith
 
 ## 2. Walk away with chords
 
-In the **Harmony** group, type this into **keys**, then click outside the box (or press
+In the **Chords** module, type this into **Chart**, then click outside the box (or press
 **Tab**) so it takes:
 
 ```text
 C::maj7, A::min9, D::min7, G::13
 ```
 
-![The keys field with the four chords](pictures/leave-home-3-chords.png)
+![The chart with the four chords](pictures/leave-home-3-chords.png)
 
-Then set **chord len**, back in **Engine**, to **w**: each chord rings for a whole bar.
+Then set **Chord length**, just under it, to **w**: each chord rings for a whole bar.
 
 Play it. Four voices move from each chord to the next by the shortest path that still
 sounds good. Each chord is a root and a recipe: `A::min9` is A with a minor ninth chord
@@ -55,8 +56,8 @@ built on it. **build** shows the same chords as cards you can tap.
 
 ## 3. Give it legs
 
-In the **Percussion** group, type the groove into **perc main**, then click outside the
-box:
+In the **Drums** module, **Pattern** shows the groove as a step grid. Press **code** to type
+it instead, type this, then click outside the box:
 
 ```text
 eb,eg,ec,eg,ebg,eg,ec,eg
@@ -64,11 +65,11 @@ eb,eg,ec,eg,ebg,eg,ec,eg
 
 Each token is a length and the drums it hits: `eb` is an eighth-note kick (**b**, bass
 drum), `eg` a closed hi-hat, `ec` a snare, and `ebg` kick and hi-hat together. Press
-**grid** to see it as steps you can click. **? letters** lists every drum.
+**grid** to see it as steps again, and click a step to change it. **? letters** lists every drum.
 
 ![The groove on the step grid](pictures/leave-home-4-drums.png)
 
-In the **Bass** group, set **bass style** to **octaves**: the bass leaves the chords and
+In the **Bass** module, set **Style** to **octaves**: the bass leaves the chords and
 plays a line of its own.
 
 Play it. ([Hear it](https://galenspikes.github.io/music-generator/#drums))
@@ -78,7 +79,7 @@ Play it. ([Hear it](https://galenspikes.github.io/music-generator/#drums))
 A groove wants to keep going. An interrupter breaks in for a moment, and then the groove
 comes back.
 
-In **Percussion**, press **+ motif** under **perc interrupters** and type the first fill;
+In the **Drums** module, press **+ motif** under **Fills** and type the first fill;
 press **+ motif** again for the second. Click outside each box when you've typed it.
 
 ```text
@@ -86,8 +87,8 @@ sc,sc,sc,sc,eb,ec,ebg,eg,qc
 eb,ei,ec,sb,sb,ss,ss,st,su,ec,ei
 ```
 
-Then set **perc fill rate** to **0.5**: click the number under the knob, type it, and
-press **Enter**. It's how often a fill takes the groove's place: near 0 the groove is
+Then set **Fill rate**, in the small **Drums** module below, to **0.5**: click the number
+under the knob, type it, and press **Enter**. It's how often a fill takes the groove's place: near 0 the groove is
 locked and hypnotic, and by 0.5 it never settles.
 
 Play it. ([Hear it](https://galenspikes.github.io/music-generator/#interrupt))
@@ -96,14 +97,13 @@ Play it. ([Hear it](https://galenspikes.github.io/music-generator/#interrupt))
 
 Three changes:
 
-- **Bass › bass style**: **walking**.
-- **Voicing › satb style**: **counterpoint**. Each voice gets a line of its own.
-- **Dynamics › swing**: **0.3**, typed under the knob as before. The off-beats lean late.
+- **Bass › Style**: **walking**.
+- **Voices › Motion**: **counterpoint**. Each voice gets a line of its own.
+- **Feel › Swing**: **0.3**, typed under the knob as before. The off-beats lean late.
 
 Play it on the **Listen** tab and watch the voices go their own ways. Some hang on too
 long into the next chord, some arrive early: suspensions and anticipations.
-**counterpoint suspension prob** and **counterpoint anticipation prob** set how likely
-each one is. ([Hear it](https://galenspikes.github.io/music-generator/#voices))
+**Voices › Suspensions** and **Anticipations** set how likely each one is. ([Hear it](https://galenspikes.github.io/music-generator/#voices))
 
 ![The player with the take from step 5](pictures/leave-home-5-player.png)
 

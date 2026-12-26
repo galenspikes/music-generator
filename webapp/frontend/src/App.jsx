@@ -49,7 +49,7 @@ export default function App() {
   const [showHelp, setShowHelp] = useState(false);
   // Kept here rather than in the tabs, so they survive switching tabs.
   const [libraryFilter, setLibraryFilter] = useState("");
-  const [rackView, setRackView] = useState({ collapsed: {}, module: "Harmony" });
+  const [rackView, setRackView] = useState({ module: "Chords" });
 
   // How long the last take runs. Not part of the patch: changing the patch
   // renders it again, which would stop the player.

@@ -176,7 +176,7 @@ def test_a_section_that_starts_mid_beat_swings_from_its_first_whole_beat():
 def test_api_schema_exposes_swing_and_pan():
     from musicgen.web import param_schema
     schema = {p["name"]: p for p in param_schema.parameter_schema()}
-    assert schema["swing"]["group"] == "Dynamics"
+    assert schema["swing"]["group"] == "Feel"
     assert schema["swing"]["control"] == "knob"
     assert schema["pan_spread"]["max"] == 1
 

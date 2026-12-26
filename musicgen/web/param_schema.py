@@ -78,7 +78,9 @@ def parameter_schema() -> list[dict]:
         kind, control = _kind_and_control(setting)
         entry = {
             "name": setting.name,
+            "label": rack.label,
             "flag": setting.option,
+            "song": setting.song,
             "kind": kind,
             "choices": list(getattr(setting.kind, "names", ())) or None,
             "default": setting.default,

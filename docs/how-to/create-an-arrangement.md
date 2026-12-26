@@ -21,12 +21,12 @@ to every section:
 
 - **key** and **mode**, which a melody's scale degrees are counted in. Left empty, they come
   from the chords.
-- **instrument**, the sound, as in **Voicing › instrument**.
+- **instrument**, the sound, as in **Voices › Sound** on the Editor.
 - **voicing**, how the voices move: `block`, `static`, `counterpoint` or `arpeggio`, as in
-  **Voicing › satb style**.
-- **chord len**, how long each chord lasts, as in **Engine › chord len**.
+  **Voices › Motion**.
+- **chord len**, how long each chord lasts, as in **Chords › Chord length**.
 - **feel**, where the groove sits: `tight`, `laidback`, `swing` or `funk`. Each is a set of
-  values for **Dynamics › swing**, the ghost notes and pocket under **Percussion**, and
+  values for **Feel › Swing**, the ghosts and pocket under **Drums**, and
   whether the bass locks to the kick ([Feel presets](#feel-presets)). Left empty, the song
   has none.
 
@@ -38,7 +38,7 @@ Each section has a name, **×** for how many times it plays, and **♩** for a t
 own (empty: the song's). **↑ ↓** move it, **⧉** copies it just below, and **✕** deletes it
 (a song keeps at least one). **+ Add section** adds one at the end.
 
-- **chords** are written as in **Harmony › keys**
+- **chords** are written as in **Chords › Chart**
   ([Write chord progressions](write-chord-progressions.md)).
 - **melody** is a tune in scale degrees: `q1 e2 e3 h5` is a quarter on the first degree,
   two eighths on the second and third, and a half on the fifth. It takes the place of the
@@ -47,8 +47,8 @@ own (empty: the song's). **↑ ↓** move it, **⧉** copies it just below, and 
   [melody grammar](../reference/token-grammar.md) has accidentals, octaves and rests.
 - **groove** opens the section's drums: a **feel** of its own (left empty, the song's,
   which the box shows in grey); the **perc pattern**, written as in
-  **Percussion › perc main** ([Build percussion patterns](build-percussion-patterns.md));
-  **fill patterns**, edited as in **Percussion › perc interrupters**, with **+ motif**; and
+  **Drums › Pattern** ([Build percussion patterns](build-percussion-patterns.md));
+  **fill patterns**, edited as in **Drums › Fills**, with **+ motif**; and
   the **fill rate**, from 0 to 1, how often one of them plays in the main pattern's place.
 - At the bottom of the groove, two ways to lead into the next section: **fill at the end**,
   the section's last bars (`1`, or `0.5` for the last two beats) given to one of its fill
@@ -65,10 +65,9 @@ they're greyed out.
 replacing a song with the same title.
 
 The **Editor** shapes the whole song's sound: a control changed there replaces the song's
-own setting, except in a section that sets its own (**Percussion › no perc** silences
-every section). **keys**, **random roots**,
-**full progression**, **seconds** and **split stems** are greyed out while a song is open,
-because the song decides them.
+own setting, except in a section that sets its own (the **Drums** switch silences every
+section). **Chart**, **Shuffle roots**, **Play once**, **Length** and **Separate tracks** are
+greyed out while a song is open, because the song decides them.
 
 ### A song that leaves home and comes back
 

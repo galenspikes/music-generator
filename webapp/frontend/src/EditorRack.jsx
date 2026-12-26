@@ -1,41 +1,124 @@
 // Music Generator — Copyright (c) 2026 Galen Spikes. MIT License.
 import React, { useMemo } from "react";
-import { Segmented } from "./controls.jsx";
-import Param, { ParamLabel } from "./Param.jsx";
+import { Segmented, Toggle } from "./controls.jsx";
+import { Cell, helpFor, ParamControl } from "./Param.jsx";
+import { FillsControl, PatternControl } from "./PercEditor.jsx";
 import { useMediaQuery } from "./hooks/useMediaQuery.js";
 
-const GROUP_ORDER = [
-  "Engine", "Harmony", "Voicing", "Bass", "Melody",
-  "Percussion", "Dynamics", "Render", "More",
+// The modules, in the order a phone's module picker and the controls reference page
+// list them (tools/instrument_reference.py; a test keeps the two the same).
+const GROUP_ORDER = ["Chords", "Drums", "Voices", "Bass", "Feel", "Time", "Output"];
+
+// The Editor: what you write sits on top, side by side (the score), and every knob is
+// in one strip below. Each module is rows of controls, each a setting's name, or one of
+// the controls below that stand for a few. Every setting on the rack is placed once:
+// here, on a module's head (HEAD) or on the top bar (TOP_BAR). A browser test checks.
+const SCORE = [
+  ["Chords", [["keys"], ["chord_len", "velocity_mode_chords", "random_roots", "full_progression"],
+    ["chords", "chords_order"], ["chord_interrupters", "chord_fill_rate"]]],
+  ["Drums", [["pattern"], ["fills"]]],
 ];
+const STRIP = [
+  ["Voices", [["instrument"], ["voice_instrument"], ["satb_style", "voicing"],
+    ["counterpoint_step", "counterpoint_suspension_prob", "counterpoint_anticipation_prob"]]],
+  ["Bass", [["bass_style"], ["bass_step"], ["bass_lock_kick"]]],
+  ["Drums", [["perc_fill_rate", "perc_fill_curve", "perc_ghost_rate"], ["perc_ghost_note", "velocity_mode_drums"],
+    ["perc_pocket"]]],
+  ["Feel", [["feel"], ["swing"]]],
+  ["Time", [["seconds"], ["seed"]]],
+  ["Output", [["pan_spread"], ["split_stems"]]],
+];
+// The drums' switch: lit is drums, off is no_perc.
+const HEAD = { Drums: "no_perc" };
+export const TOP_BAR = ["bpm"];
 
-// Patchbay-style accent per rack module.
-const GROUP_ACCENT = {
-  Engine: "#46e0d0", Harmony: "#a98cff", Voicing: "#6aa8ff", Bass: "#ffb454",
-  Melody: "#5ad17f", Percussion: "#ff6b9d", Dynamics: "#46c8e0",
-  Render: "#9aa4b8", More: "#9aa4b8",
+// Controls that stand for a few settings, and the ones that span their module.
+const COMBINED = {
+  pattern: {
+    names: ["perc_main", "perc_main_key", "perc_stages"], label: "Pattern",
+    help: "Where the drums come from: a pattern you write or draw on the grid, a groove from the "
+      + "percussion library, or stages that change as the piece goes. The lit one plays; stages win "
+      + "over a library groove, which wins over the pattern.\n\nIn a song file: perc.main, "
+      + "perc.main_key, perc.stages · Command line: --perc-main, --perc-main-key, --perc-stages",
+  },
+  fills: {
+    names: ["perc_interrupters", "perc_intr_keys"], label: "Fills",
+    help: "Motifs that now and then take the pattern's place: your own, and the fills of library "
+      + "grooves. How often is the fill rate.\n\nIn a song file: perc.interrupters, "
+      + "perc.interrupter_keys · Command line: --perc-interrupters, --perc-intr-keys",
+  },
 };
+const FEEL = {
+  label: "Feel",
+  help: "Sets swing, ghosts, the pocket and whether the bass locks to the kick to one feel's "
+    + "values. The feel they match is lit; turn one and it goes out.\n\nIn a song file: feel",
+};
+const WIDE = new Set(["keys", "pattern", "fills", "instrument", "voice_instrument", "chords",
+  "chord_interrupters", "bass_style", "perc_pocket"]);
 
-/** The Editor tab: every parameter, in one rack panel per group. On phones
- *  only the picked group's panel shows, with a module picker to switch.
+/** The Editor tab: every setting, in modules. On phones one module shows at a time, with
+ *  a module picker to switch.
  *
- *  `view` = { collapsed: {group: bool}, module } is kept by the caller, so it
- *  survives switching tabs. While a song is loaded (`isSong`), the parameters
- *  that don't apply to songs are greyed out and can't be changed. In a groove,
- *  `idle` = {name: why} greys out the ones that can't change the last take; they
- *  can still be changed. `ctx` carries what the special editors need:
+ *  `view` = { module } is kept by the caller, so it survives switching tabs. While a song
+ *  is loaded (`isSong`), the settings that don't apply to songs are greyed out and can't
+ *  be changed. In a groove, `idle` = {name: why} greys out the ones that can't change the
+ *  last take; they can still be changed. `ctx` carries what the special editors need:
  *  { vocab, preview, strike, strikeError, buildFirst }. */
 export default function EditorRack({ params, spec, isSong, idle, setField, view, onViewChange, ctx }) {
   const isPhone = useMediaQuery("(max-width: 640px)");
-  const grouped = useMemo(() => {
-    const by = {};
-    for (const p of params) (by[p.group] ||= []).push(p);
-    return GROUP_ORDER.filter((g) => by[g]).map((g) => [g, by[g]]);
-  }, [params]);
+  const byName = useMemo(() => Object.fromEntries(params.map((p) => [p.name, p])), [params]);
 
-  const toggle = (group) =>
-    onViewChange((v) => ({ ...v, collapsed: { ...v.collapsed, [group]: !v.collapsed[group] } }));
-  const pick = (group) => onViewChange((v) => ({ ...v, module: group }));
+  const cell = (name) => {
+    if (name === "feel") {
+      return (
+        <Cell key={name} name="feel" label={FEEL.label} help={FEEL.help}>
+          <FeelButtons feels={ctx.vocab.feels} spec={spec} setField={setField} />
+        </Cell>
+      );
+    }
+    const combined = COMBINED[name];
+    const names = combined ? combined.names : [name];
+    const ps = names.map((n) => byName[n]).filter(Boolean);
+    if (!ps.length) return null;
+    const off = isSong && ps.every((p) => !p.applies_to_songs);
+    const why = names.map((n) => idle[n]).filter(Boolean);
+    const props = {
+      key: name, name: names[0], wide: WIDE.has(name), off,
+      idle: why.length === names.length ? why[0] : undefined,
+      label: combined ? combined.label : ps[0].label, help: combined ? combined.help : helpFor(ps[0]),
+    };
+    if (name === "pattern") return <Cell {...props}><PatternControl spec={spec} setField={setField} vocab={ctx.vocab} /></Cell>;
+    if (name === "fills") return <Cell {...props}><FillsControl spec={spec} setField={setField} vocab={ctx.vocab} /></Cell>;
+    return (
+      <Cell {...props}>
+        <ParamControl param={ps[0]} value={spec[name]} onChange={setField(name)} ctx={ctx} />
+      </Cell>
+    );
+  };
+
+  const head = (group) => {
+    const name = HEAD[group];
+    if (!name || !byName[name]) return null;
+    return (
+      <span className="module-switch" data-param={name} title={spec[name] ? "Drums are off" : "Drums are on"}>
+        <Toggle value={!spec[name]} onChange={(on) => setField(name)(!on)} label="drums" />
+      </span>
+    );
+  };
+
+  const module = (group, rows, { where, withHead }) => (
+    <Module key={`${where}-${group}`} group={group} where={where}
+      head={withHead ? head(group) : null} off={(group === "Drums") && !!spec.no_perc}>
+      {rows.map((row, i) => <div className="module-row" key={i}>{row.map(cell)}</div>)}
+    </Module>
+  );
+
+  // A phone shows one module at a time: its rows from the score and the strip together.
+  const phoneModule = () => {
+    const group = GROUP_ORDER.includes(view.module) ? view.module : GROUP_ORDER[0];
+    const rows = [...SCORE, ...STRIP].filter(([g]) => g === group).flatMap(([, r]) => r);
+    return module(group, rows, { where: "phone", withHead: true });
+  };
 
   return (
     <>
@@ -45,30 +128,24 @@ export default function EditorRack({ params, spec, isSong, idle, setField, view,
           controls don't apply. Press + New to start a groove, where they all do.
         </p>
       )}
-      <main className="modules">
-        {grouped.filter(([group]) => !isPhone || group === view.module).map(([group, ps]) => (
-          <Panel key={group} group={group} accent={GROUP_ACCENT[group] || "#9aa4b8"}
-            collapsed={!!view.collapsed[group]} onToggle={() => toggle(group)}>
-            {ps.map((p) => (
-              <React.Fragment key={p.name}>
-                {p.name === "swing" && <FeelRow feels={ctx.vocab.feels} spec={spec} setField={setField} />}
-                <Param param={p} value={spec[p.name]} onChange={setField(p.name)}
-                  off={isSong && !p.applies_to_songs} idle={idle[p.name]} ctx={ctx} />
-              </React.Fragment>
-            ))}
-          </Panel>
-        ))}
-      </main>
+      {isPhone ? (
+        <main className="modules phone">{phoneModule()}</main>
+      ) : (
+        <main className="modules">
+          <section className="score">{SCORE.map(([g, rows]) => module(g, rows, { where: "score", withHead: true }))}</section>
+          <section className="strip">{STRIP.map(([g, rows]) => module(g, rows, { where: "strip", withHead: false }))}</section>
+        </main>
+      )}
 
       {isPhone && (
         <div className="module-picker">
           <div className="module-picker-handle" />
           <div className="module-picker-grid">
-            {grouped.map(([group]) => (
+            {GROUP_ORDER.map((group) => (
               <button
                 key={group}
                 className={`module-picker-btn ${view.module === group ? "active" : ""}`}
-                onClick={() => pick(group)}
+                onClick={() => onViewChange((v) => ({ ...v, module: group }))}
               >
                 {group}
               </button>
@@ -80,11 +157,6 @@ export default function EditorRack({ params, spec, isSong, idle, setField, view,
   );
 }
 
-const FEEL = {
-  name: "feel",
-  help: "Sets swing, the ghost rate, the pocket and whether the bass locks to the kick to "
-    + "one feel's values. The feel they match is lit; turn one and it goes out.",
-};
 // Two values of a control are the same: both empty, or equal (numbers to a hair).
 const same = (a, b) => {
   if ((a ?? "") === "" || (b ?? "") === "") return (a ?? "") === (b ?? "");
@@ -94,31 +166,31 @@ const same = (a, b) => {
 
 /** The feels (tight, laidback, swing, funk), each the values of the controls it sets,
  *  from the engine (/api/vocab). Pressing one sets them; nothing else is kept. */
-function FeelRow({ feels, spec, setField }) {
+function FeelButtons({ feels, spec, setField }) {
   const names = Object.keys(feels);
   const lit = names.find((name) => Object.entries(feels[name]).every(([k, v]) => same(spec[k], v)));
   const press = (name) => {
     for (const [control, value] of Object.entries(feels[name])) setField(control)(value);
   };
-  return (
-    <div className="param">
-      <ParamLabel param={FEEL} />
-      <fieldset className="param-field param-control">
-        <Segmented value={lit} options={names} onChange={press} label="feel" />
-      </fieldset>
-    </div>
-  );
+  return <Segmented value={lit} options={names} onChange={press} label="feel" />;
 }
 
-function Panel({ group, accent, collapsed, onToggle, children }) {
+// Patchbay-style accent per module.
+const ACCENT = {
+  Chords: "#a98cff", Drums: "#ff6b9d", Voices: "#6aa8ff", Bass: "#ffb454",
+  Feel: "#46c8e0", Time: "#46e0d0", Output: "#9aa4b8",
+};
+
+function Module({ group, where, head, off, children }) {
   return (
-    <section className="panel" style={{ "--accent": accent }}>
-      <div className="panel-head" onClick={onToggle}>
-        <span className="panel-led" />
-        <span className="panel-name">{group}</span>
-        <span className="panel-chevron">{collapsed ? "▸" : "▾"}</span>
+    <section className={`module in-${where}` + (off ? " off" : "")} style={{ "--accent": ACCENT[group] }}
+      aria-label={group}>
+      <div className="module-head">
+        <span className="module-led" />
+        <span className="module-name">{group}</span>
+        {head}
       </div>
-      {!collapsed && <div className="panel-body">{children}</div>}
+      <div className="module-body">{children}</div>
     </section>
   );
 }

@@ -2,6 +2,7 @@
 // https://github.com/galenspikes/music-generator
 import React, { useEffect, useId, useRef, useState } from "react";
 import { parsePerc } from "@shared/backend.js";
+import { Knob, TagList } from "./controls.jsx";
 import { fitsGrid, patternBeats, readPattern, toggleHit, withLength, writePattern } from "./percPattern.js";
 
 // The engine's percussion grammar, on the docs site.
@@ -116,12 +117,12 @@ function PercSequencer({ value, onChange, drums, lengths }) {
 }
 
 /* A single percussion / interrupter motif. kind = "drums" | "chord".
-   Drums get a code/grid mode toggle (the step sequencer). `vocab` is the
+   Drums get a code/grid mode toggle (the step sequencer), starting in `startIn`. `vocab` is the
    engine's: drum names, step lengths, and the library grooves whose `part`
    ("main" or "interrupters") the field suggests. */
-export function PercField({ value, onChange, kind = "drums", placeholder, vocab, part = "main" }) {
+export function PercField({ value, onChange, kind = "drums", placeholder, vocab, part = "main", startIn = "code" }) {
   const [parsed, setParsed] = useState({ ok: true, tokens: [] });
-  const [mode, setMode] = useState("code");
+  const [mode, setMode] = useState(startIn);
   const [showLegend, setShowLegend] = useState(false);
   const debounce = useRef(null);
   const listId = useId(); // unique per field so multiple motifs don't collide
@@ -190,7 +191,8 @@ export function PercField({ value, onChange, kind = "drums", placeholder, vocab,
       )}
 
       {!parsed.ok && parsed.error && <div className="perc-err">⚠ {parsed.error}</div>}
-      {parsed.tokens.length > 0 && (
+      {/* what each token plays, while typing them: the grid shows it itself */}
+      {parsed.tokens.length > 0 && !(mode === "grid" && kind === "drums") && (
         <div className="perc-strip">
           {parsed.tokens.map((t, i) =>
             t.ok ? (
@@ -210,35 +212,108 @@ export function PercField({ value, onChange, kind = "drums", placeholder, vocab,
 
 const bpmLabel = (b) => (Array.isArray(b) && b.length === 2 ? ` · ${b[0]}–${b[1]} bpm` : "");
 
-/* Pick a preset groove by name (perc_main_key). */
-export function GrooveSelect({ value, grooves = [], onChange }) {
+/* ---- Pattern: one control for the three ways to choose the drums ---- */
+// Stages win over a library groove, which wins over the pattern (the engine's order:
+// musicgen/arrangement.py). The one lit plays. Choosing one turns the stronger ones off,
+// as a song section does; they come back if chosen again while the Editor is open.
+const SOURCES = [["pattern", "pattern"], ["library", "library groove"], ["stages", "stages"]];
+export const patternSource = (spec) =>
+  ((spec.perc_stages || []).length ? "stages" : spec.perc_main_key ? "library" : "pattern");
+
+export function PatternControl({ spec, setField, vocab }) {
+  const kept = useRef({});
+  const source = patternSource(spec);
+  const choose = (next) => {
+    if (next === source) return;
+    const stronger = { pattern: ["perc_main_key", "perc_stages"], library: ["perc_stages"], stages: [] }[next];
+    for (const name of stronger) {
+      if ((spec[name] || []).length) kept.current[name] = spec[name];
+      setField(name)(null);
+    }
+    if (next === "library") setField("perc_main_key")(kept.current.perc_main_key || vocab.grooves?.[0]?.name);
+    // A first stage is the pattern you have, for sixteen beats.
+    if (next === "stages") setField("perc_stages")(kept.current.perc_stages || [`16:${spec.perc_main || "qb, eg, qc, eg"}`]);
+  };
   return (
-    <select className="dropdown" value={value || ""}
-      onChange={(e) => onChange(e.target.value || null)}>
-      <option value="">(none — use perc main)</option>
-      {grooves.map((g) => (
-        <option key={g.name} value={g.name}>{g.name}{bpmLabel(g.bpm)}</option>
-      ))}
-    </select>
+    <div className="pattern">
+      <div className="segmented sources" role="group" aria-label="where the drums come from">
+        {SOURCES.map(([key, label]) => (
+          <button key={key} type="button" className={"seg" + (key === source ? " on" : "")}
+            aria-pressed={key === source} onClick={() => choose(key)}>
+            <i className="lamp" />{label}
+          </button>
+        ))}
+      </div>
+      {source === "pattern" && (
+        <PercField value={spec.perc_main || ""} kind="drums" vocab={vocab} startIn="grid"
+          onChange={setField("perc_main")} />
+      )}
+      {source === "library" && (
+        <select className="dropdown" value={spec.perc_main_key || ""} aria-label="library groove"
+          onChange={(e) => setField("perc_main_key")(e.target.value)}>
+          {(vocab.grooves || []).map((g) => (
+            <option key={g.name} value={g.name}>{g.name}{bpmLabel(g.bpm)}</option>
+          ))}
+        </select>
+      )}
+      {source === "stages" && (
+        <TagList value={spec.perc_stages || []} onChange={setField("perc_stages")}
+          placeholder="beats:pattern|fill, then Enter (@name for a library groove)" />
+      )}
+    </div>
   );
 }
 
-/* Multi-select preset grooves to borrow fills from (perc_intr_keys). */
-export function GrooveMulti({ value = [], grooves = [], onChange }) {
-  const set = new Set(value || []);
-  const flip = (n) => {
-    const s = new Set(set);
-    s.has(n) ? s.delete(n) : s.add(n);
-    onChange([...s]);
+/* ---- Fills: your own motifs, and fills from library grooves, in one list ---- */
+export function FillsControl({ spec, setField, vocab }) {
+  const fromGrooves = spec.perc_intr_keys || [];
+  const offered = (vocab.grooves || []).filter((g) => (g.interrupters || []).length && !fromGrooves.includes(g.name));
+  const setGrooves = setField("perc_intr_keys");
+  return (
+    <div className="fills">
+      <PercList value={spec.perc_interrupters || []} kind="drums" vocab={vocab}
+        onChange={(v) => setField("perc_interrupters")(v)} />
+      {fromGrooves.length > 0 && (
+        <div className="tags">
+          {fromGrooves.map((name) => (
+            <span key={name} className="tag from-groove">
+              <code>fills from {name}</code>
+              <button type="button" aria-label={`remove fills from ${name}`}
+                onClick={() => setGrooves(fromGrooves.filter((g) => g !== name))}>×</button>
+            </span>
+          ))}
+        </div>
+      )}
+      <select className="dropdown add-fills" value="" aria-label="add fills from a groove"
+        onChange={(e) => e.target.value && setGrooves([...fromGrooves, e.target.value])}>
+        <option value="">+ fills from a groove…</option>
+        {offered.map((g) => <option key={g.name} value={g.name}>{g.name}</option>)}
+      </select>
+    </div>
+  );
+}
+
+/* ---- Fill ramp: two dials, the fill rate at the start and at the end ---- */
+const parseRamp = (text) => {
+  const parts = String(text || "").split(":").map(Number);
+  return parts.length === 2 && parts.every((n) => !Number.isNaN(n)) ? parts : null;
+};
+export function FillRamp({ value, onChange }) {
+  const ramp = parseRamp(value);
+  const put = (i) => (v) => {
+    const next = [...(ramp || [0, 0])];
+    next[i] = v;
+    onChange(next.map((n) => n.toFixed(2)).join(":"));
   };
   return (
-    <div className="chips">
-      {grooves.map((g) => (
-        <button key={g.name} className={"tchip" + (set.has(g.name) ? " on" : "")}
-          title={`fills from ${g.name}`} onClick={() => flip(g.name)}>
-          {g.name}
-        </button>
+    <div className={"ramp" + (ramp ? "" : " unset")}>
+      {["start", "end"].map((end, i) => (
+        <div className="ramp-dial" key={end}>
+          <Knob value={ramp ? ramp[i] : 0} min={0} max={1} step={0.05} onChange={put(i)} />
+          <small>{end}</small>
+        </div>
       ))}
+      {ramp && <button type="button" className="ramp-off" title="no ramp" onClick={() => onChange(null)}>×</button>}
     </div>
   );
 }

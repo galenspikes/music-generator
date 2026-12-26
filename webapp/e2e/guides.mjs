@@ -30,7 +30,7 @@ export const CHORD_CARDS = {
     await setCard(page, cards.nth(1), "A", "min9");
     await setCard(page, cards.nth(2), "D", "min7");
     await setCard(page, cards.nth(3), "G", "13");
-    await param(page, "chord len").getByRole("button", { name: "w", exact: true }).click();
+    await param(page, "chord_len").getByRole("button", { name: "w", exact: true }).click();
   },
   async made(page) {
     const keys = param(page, "keys");
@@ -44,11 +44,11 @@ export const CHORD_CARDS = {
 /** docs/how-to/build-percussion-patterns.md: the home page's beat, on the grid. */
 export const DRUM_GRID = {
   page: "docs/how-to/build-percussion-patterns.md",
-  field: "perc main",
+  field: "perc_main",
   makes: "eb, eg, ec, eg, ebg, eg, ec, eg",
   async do(page) {
     await tab(page, "Editor");
-    const drums = param(page, "perc main");
+    const drums = param(page, "perc_main");
     await drums.getByRole("button", { name: "grid", exact: true }).click();
     const bar = drums.locator(".seq-bar");
     await bar.getByRole("button", { name: "8th", exact: true }).click();
@@ -61,9 +61,9 @@ export const DRUM_GRID = {
     }
   },
   async made(page) {
-    const drums = param(page, "perc main");
+    const drums = param(page, "perc_main");
     await drums.getByRole("button", { name: "code", exact: true }).click();
-    const text = await drums.locator("input").first().inputValue();
+    const text = await drums.locator(".perc-text").inputValue();
     await drums.getByRole("button", { name: "grid", exact: true }).click();
     return text;
   },

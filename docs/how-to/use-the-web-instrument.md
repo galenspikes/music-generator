@@ -30,13 +30,13 @@ Across the top: **Listen · Library · Song · Editor · Docs.**
   groove. **+ Add section** adds one. **▸ Generate & Play** makes a take of the song and
   plays it; **Save** keeps it in the Library. With no song loaded, it starts a new one: a
   single section on a starter chart. [Create an arrangement](create-an-arrangement.md) shows how.
-- **Editor** — every control, grouped into modules (Harmony, Voicing, Bass,
-  Percussion, …). This is where you *shape* the sound.
+- **Editor** — every control, in modules: Chords and Drums on top, then Voices, Bass,
+  Feel, Time and Output. This is where you *shape* the sound.
 - **Docs** — this documentation, in-app.
 
 ## The transport (top bar)
 
-- **BPM** — tempo. Drag right for faster.
+- **Tempo** — beats a minute. Drag right for faster.
 - **SoundFont** — the sounds it plays with. It starts with *MuseScore General*. Choose
   **Open a SoundFont…** to play through an `.sf2` or `.sf3` file of your own. The file stays
   on your computer and in this browser, and nothing is uploaded; **×** removes it. If you run
@@ -47,24 +47,29 @@ Across the top: **Listen · Library · Song · Editor · Docs.**
 
 ## Where to start in the Editor
 
+The Editor is a score over a strip. At the top, the two big modules are what plays:
+**Chords** and **Drums**. Under them, a row of small modules shapes how it's played:
+**Voices**, **Bass**, **Drums** (fills, ghosts, pocket), **Feel**, **Time** and **Output**.
+The tempo is on the top bar, on every tab.
+
 You don't need to know every control. Each has a **?**: hold the pointer over it, or tap
 it on a phone, for what it does. [The instrument's controls](../reference/instrument-controls.md)
 lists them all, with what each takes and where it starts. The ones worth reaching for first:
 
-- **Harmony › keys**: the chord progression itself, e.g.
+- **Chords › Chart**: the chord progression itself, e.g.
   `C::maj7, A::min9, D::min7, G::13`. This is the heart of the piece.
   [Write chord progressions](write-chord-progressions.md) explains how to write one. Or
   press **build** and put it together as cards: tap a root, a quality, an inversion or a
   bass note, set how many times each repeats, gather chords into a repeating group, and
   press **▸** on a card to hear it. The home page's **Just chords** opens the instrument here.
-- **Voicing › voicing**: *satb* is clean four-part harmony. Switch to *dense* and every
+- **Voices › Voicing**: *satb* is clean four-part harmony. Switch to *dense* and every
   chord tone sounds across the register.
-- **Voicing › satb style**: *block* voices each chord afresh on every hit. Switch to
-  *counterpoint* and the voices move as independent lines; **Voicing › counterpoint step**
-  sets how fast they move.
-- **Percussion › perc fill rate**: at 0 the groove repeats exactly; turn it up and the
+- **Voices › Motion**: *block* voices each chord afresh on every hit. Switch to
+  *counterpoint* and the voices move as independent lines; **Line speed** sets how fast
+  they move.
+- **Drums › Fill rate**: at 0 the groove repeats exactly; turn it up and the
   drums break into fills more often.
-- **Bass › bass style**: *follow* stays with the harmony; try *walking*, or *none* to
+- **Bass › Style**: *follow* stays with the harmony; try *walking*, or *none* to
   hear the harmony bare.
 
 Change anything and a new take is ready in a moment; press **▶** to hear it. The fastest
@@ -83,7 +88,7 @@ The instrument opens at home: one held Cmaj7 and nothing else (see
 [Stasis and function](../explanation/stasis-and-function.md)). **+ New** starts from a
 groove instead, and **⌂ Home** brings every control back home.
 
-1. Change the **keys** to your own progression.
+1. Change the **Chart** to your own progression.
 2. Move one thing at a time away from home: the **voicing**, the **percussion**, the
    **tempo**. Use **⚄ new take** when you're close but not quite there.
 3. **Save** it as a preset. **⤓ WAV** gives you exactly what you hear. **⤓ MIDI** gives

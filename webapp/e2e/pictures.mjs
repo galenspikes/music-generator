@@ -13,7 +13,7 @@ const OUT = new URL("../../docs/tutorials/pictures/", import.meta.url).pathname;
 const GUIDES = new URL("../../docs/how-to/pictures/", import.meta.url).pathname;
 const server = spawn("node", [new URL("../serve.mjs", import.meta.url).pathname, String(PORT)],
                      { stdio: "ignore" });
-const panel = (page, name) => page.locator(".panel", { has: page.locator(".panel-name", { hasText: name }) });
+const module = (page, name) => page.locator(".module", { has: page.locator(".module-name", { hasText: name }) });
 // A change makes a new take a moment later: wait until the player has it.
 const src = (page) => page.locator("song-player").first().evaluate((el) => el.src);
 // A picture of a settled screen: the pointer out of the way and no fade or hover half
@@ -49,12 +49,12 @@ try {
   await takeIsIn(page);
   await shot(page.locator(".deck"), "1-start");
   await step(page, home);
-  await shot(panel(page, "Engine"), "2-engine");
+  await shot(module(page, "Time"), "2-time");
   await step(page, chords);
   await shot(param(page, "keys"), "3-chords");
   await step(page, drums);
-  await param(page, "perc main").getByRole("button", { name: "grid", exact: true }).click();
-  await shot(param(page, "perc main"), "4-drums");
+  await param(page, "perc_main").getByRole("button", { name: "grid", exact: true }).click();
+  await shot(param(page, "perc_main"), "4-drums");
   await step(page, interrupters);
   await step(page, voices);
   await page.locator(".tabbar .tab", { hasText: "Listen" }).click();
@@ -77,7 +77,7 @@ try {
   }
   const voicing = await fromHome();
   await voicing.locator(".tabbar .tab", { hasText: "Editor" }).click();
-  await picture(panel(voicing, "Voicing"), `${GUIDES}voicing.png`);
+  await picture(module(voicing, "Voices"), `${GUIDES}voicing.png`);
   const song = await fromHome();
   await SONG_TAB.do(song);
   await picture(song.locator(".song-editor"), `${GUIDES}song-tab.png`);

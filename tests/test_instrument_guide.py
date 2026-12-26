@@ -47,17 +47,22 @@ def test_everything_it_does_has_every_tab_and_every_control():
     flat = " ".join(page.split())
     groups = {p["group"] for p in params}
     assert [g for g in sorted(groups) if f"**{g}.**" not in flat] == []
-    named = [p["name"] for p in params if f"**{p['name'].replace('_', ' ')}**" not in flat]
+    named = [p["label"] for p in params if f"**{shown(p['label'])}**" not in flat]
     assert named == []
 
 
+def shown(label):
+    """A control's name as the Editor shows it: "Touch (Drums)" is Touch in the drums'
+    module, and "Pattern: stages" is a source under Pattern."""
+    return re.sub(r" \(.*\)$|:.*$", "", label)
+
+
 def test_the_guides_name_controls_as_the_instrument_shows_them():
-    """`**Group › name**` in a how-to guide, where Group is one of the Editor's, is a
-    control in that group, spelled as its label reads. (`**Library › Songs**` is a folder.)"""
+    """`**Module › name**` in a how-to guide, where Module is one of the Editor's, is a
+    control in that module, spelled as its label reads. (`**Library › Songs**` is a folder.)"""
     from musicgen.web.param_schema import parameter_schema
 
-    controls = {(p["group"], p["name"].replace("_", " ")) for p in parameter_schema()}
-    controls.add(("Dynamics", "feel"))  # the feel buttons: a shortcut, not a setting
+    controls = {(p["group"], shown(p["label"])) for p in parameter_schema()}
     groups = {group for group, _ in controls}
     named = {page.name: re.findall(r"\*\*(\w+) › ([^*]+)\*\*", page.read_text(encoding="utf-8"))
              for page in sorted((ROOT / "docs/how-to").glob("*.md"))}

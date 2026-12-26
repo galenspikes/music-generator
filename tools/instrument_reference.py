@@ -17,16 +17,18 @@ from musicgen.settings import SETTINGS, Choice, Flag, ListOf, Number, Setting, f
 
 PAGE = Path(__file__).resolve().parents[1] / "docs" / "reference" / "instrument-controls.md"
 
-# The Editor's groups, in the order it shows them (GROUP_ORDER in
+# The Editor's modules, in the order a phone's module picker lists them (GROUP_ORDER in
 # webapp/frontend/src/EditorRack.jsx; a test keeps the two the same).
-GROUPS = ["Engine", "Harmony", "Voicing", "Bass", "Melody", "Percussion", "Dynamics",
-          "Render", "More"]
+GROUPS = ["Chords", "Drums", "Voices", "Bass", "Feel", "Time", "Output"]
+# The controls on the top bar, on every tab, instead of in a module (TOP_BAR in
+# EditorRack.jsx; a test keeps the two the same).
+TOP_BAR = ("bpm",)
 # Where the instrument starts that the engine leaves open: a fixed seed, so one change
 # at a time is heard against the same take (FIRST_SEED in webapp/frontend/src/hooks/
 # usePatch.js; a test keeps the two the same).
 INSTRUMENT_STARTS = {"seed": 42}
-# The feel buttons sit just before this control (FeelRow in EditorRack.jsx; a test
-# keeps the two the same). They're a shortcut, not a setting.
+# The feel buttons sit just before this control (the Feel module in EditorRack.jsx; a
+# test keeps the two the same). They're a shortcut, not a setting.
 FEEL_BEFORE = "swing"
 
 
@@ -37,7 +39,7 @@ def controls() -> list[Setting]:
 
 def label(setting: Setting) -> str:
     """A control's name as the instrument shows it."""
-    return setting.name.replace("_", " ")
+    return setting.rack.label
 
 
 def _number(value) -> str:
@@ -79,7 +81,7 @@ def _feel() -> list[str]:
     names = [f"`{name}`" for name in FEEL_PRESETS]
     sets = [f"**{label(setting)}**" for setting in feel_settings()]
     return [
-        "", "### feel", "",
+        "", "### Feel", "",
         f"Sets {', '.join(sets[:-1])} and {sets[-1]} to one feel's values. The feel they "
         "match is lit; turn one of them and it goes out.",
         "",
@@ -101,9 +103,10 @@ def render() -> str:
         "# The instrument's controls",
         "",
         "*Reference — every control in the [instrument](https://galenspikes.github.io/music-generator/app/)'s",
-        "**Editor** tab, in the groups it shows them, with what each does, what it takes and",
-        "where it starts. The **?** beside a control in the instrument says the same. For a tour",
-        "of the instrument, see [Use the web instrument](../how-to/use-the-web-instrument.md).*",
+        "**Editor** tab, in its modules, with what each does, what it takes, where it starts and",
+        "its names in a song file and on the command line. The **?** beside a control in the",
+        "instrument says the same. For a tour of the instrument, see",
+        "[Use the web instrument](../how-to/use-the-web-instrument.md).*",
         "",
         "A number the engine can't take plays at the nearest one it can, and a warning says so.",
         "Controls marked *not in songs* are greyed out while a song is open: the song sets",
@@ -122,6 +125,10 @@ def render() -> str:
             facts.append(f"**Starts at:** {_starts(param)}.")
             if not param.applies_to_songs:
                 facts.append("*Not in songs.*")
+            if param.name in TOP_BAR:
+                facts.append("*On the top bar, on every tab.*")
+            if param.song:
+                facts.append(f"**In a song file:** `{param.song}`.")
             facts.append(f"**Command line:** `{param.option}`.")
             out += ["", f"### {label(param)}", "", param.help, "", " ".join(facts)]
     return "\n".join(out) + "\n"

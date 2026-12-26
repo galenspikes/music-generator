@@ -456,96 +456,62 @@ song-player .say:empty { display: none; }
 @media (max-width: 900px) { .shelf-pads { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 420px) { .shelf-pads { grid-template-columns: 1fr; } .pad-play { min-height: 0; } }
 
-/* ---- modules grid ---- */
-.modules {
-  display: grid; gap: 16px;
-  grid-template-columns: 1fr;
-  align-items: start;
+/* ---- the Editor: what you write on top (the score), every knob in one strip below ---- */
+.modules { display: flex; flex-direction: column; gap: 10px; }
+.score { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); gap: 10px; align-items: stretch; }
+.strip {
+  display: grid; gap: 10px; align-items: stretch;
+  grid-template-columns: minmax(0, 2.7fr) minmax(0, .9fr) minmax(0, 2fr) minmax(0, 1.1fr) minmax(0, .85fr) minmax(0, .85fr);
 }
-.panel {
+.module {
   position: relative;
+  min-width: 0;
   border-radius: 7px;
   background:
-    radial-gradient(circle at 13px 13px, #4a515a 0 1.5px, #14161a 1.5px 3.3px, transparent 3.6px),
-    radial-gradient(circle at calc(100% - 13px) 13px, #4a515a 0 1.5px, #14161a 1.5px 3.3px, transparent 3.6px),
-    radial-gradient(circle at 13px calc(100% - 13px), #4a515a 0 1.5px, #14161a 1.5px 3.3px, transparent 3.6px),
-    radial-gradient(circle at calc(100% - 13px) calc(100% - 13px), #4a515a 0 1.5px, #14161a 1.5px 3.3px, transparent 3.6px),
+    radial-gradient(circle at 11px 11px, #4a515a 0 1.5px, #14161a 1.5px 3.3px, transparent 3.6px),
+    radial-gradient(circle at calc(100% - 11px) 11px, #4a515a 0 1.5px, #14161a 1.5px 3.3px, transparent 3.6px),
+    radial-gradient(circle at 11px calc(100% - 11px), #4a515a 0 1.5px, #14161a 1.5px 3.3px, transparent 3.6px),
+    radial-gradient(circle at calc(100% - 11px) calc(100% - 11px), #4a515a 0 1.5px, #14161a 1.5px 3.3px, transparent 3.6px),
     linear-gradient(180deg, var(--metal-hi) 0%, var(--metal) 12%, var(--metal-lo) 100%);
   border: 1px solid var(--edge);
-  box-shadow:
-    inset 0 1px 0 var(--bevel),
-    inset 0 -3px 8px rgba(0,0,0,0.55),
-    0 3px 10px rgba(0,0,0,0.5);
-  padding: 34px 22px 22px;
-  overflow: visible;
+  box-shadow: inset 0 1px 0 var(--bevel), inset 0 -3px 8px rgba(0,0,0,0.55), 0 3px 10px rgba(0,0,0,0.5);
+  padding: 0 16px 18px;
 }
-.panel-head {
-  position: absolute;
-  top: 11px;
-  left: 34px;
-  right: 34px;
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  cursor: pointer;
-  user-select: none;
-  font-family: var(--mono);
-  font-size: 0.62rem;
-  font-weight: 600;
-  letter-spacing: 0.24em;
-  text-transform: uppercase;
-  color: var(--engrave);
-  text-shadow: 0 1px 0 rgba(0,0,0,0.7), 0 -1px 0 rgba(255,255,255,0.04);
+.module-head {
+  display: flex; align-items: center; gap: 9px;
+  height: 32px; margin: 0 -16px 12px; padding: 0 26px;
   border-bottom: 1px solid rgba(0,0,0,0.4);
-  padding-bottom: 9px;
+  font-family: var(--mono); font-size: 0.62rem; font-weight: 600; letter-spacing: 0.24em;
+  text-transform: uppercase; color: var(--engrave);
+  text-shadow: 0 1px 0 rgba(0,0,0,0.7), 0 -1px 0 rgba(255,255,255,0.04);
+  user-select: none;
 }
-.panel-led {
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: var(--accent);
-  box-shadow: 0 0 8px var(--accent);
-  flex-shrink: 0;
+.module-led {
+  width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0;
+  background: var(--accent); box-shadow: 0 0 8px var(--accent);
 }
-.panel-name {
-  flex: 1;
-  font-family: var(--mono);
-  font-size: 0.62rem;
-  font-weight: 600;
-  letter-spacing: 0.24em;
-  text-transform: uppercase;
-  color: var(--engrave);
-}
-.panel-chevron {
-  color: var(--engrave-dim);
-  font-size: 0.62rem;
-  flex-shrink: 0;
-}
-.panel-body {
-  padding: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 13px;
-}
+.module-name { flex: 1; }
+.module-switch .toggle { transform: scale(0.85); transform-origin: right center; }
+.module.off .module-led { background: var(--line-hi); box-shadow: none; }
+.module.off .module-body { opacity: 0.35; filter: grayscale(1); }
+.module-body { display: flex; flex-direction: column; gap: 14px; }
+.module-row { display: flex; flex-wrap: wrap; gap: 12px 18px; align-items: flex-start; }
+.strip .module-row { justify-content: center; }
 
-/* ---- a single parameter row ---- */
-.param { display: grid; grid-template-columns: 130px 1fr; align-items: center; gap: 12px; }
-.param.wide { grid-template-columns: 1fr; gap: 8px; }
-.param-label {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  font-family: var(--mono);
-  font-size: 0.68rem;
-  font-weight: 600;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-  color: var(--engrave-dim);
+/* ---- one control and its name: under a knob, switch or row of buttons, above a wide one ---- */
+.cell { display: flex; flex-direction: column; align-items: center; gap: 6px; min-width: 0; }
+.cell.wide { flex: 1 1 100%; align-items: stretch; }
+.cell-field { min-width: 0; margin: 0; padding: 0; border: 0; display: flex; justify-content: center; }
+.cell.wide .cell-field { display: block; }
+.cell-label {
+  display: flex; align-items: center; gap: 5px;
+  font-family: var(--mono); font-size: 0.6rem; font-weight: 600; letter-spacing: 0.12em;
+  text-transform: uppercase; color: var(--engrave-dim); white-space: nowrap;
 }
-.param.wide .param-label {
-  color: var(--engrave);
-  font-weight: 600;
-}
+.cell.wide .cell-label { color: var(--engrave); }
+.cell .knob { gap: 4px; }
+.cell .knob-svg { width: 44px; height: 44px; }
+.cell .knob-svg::before { top: 6px; height: 10px; }
 .info {
   position: relative;
   display: inline-grid; place-items: center; width: 16px; height: 16px; border-radius: 50%;
@@ -576,25 +542,46 @@ song-player .say:empty { display: none; }
   width: 260px;
   white-space: normal;
   pointer-events: none;
-  opacity: 0;
-  transition: opacity .12s;
+  display: none; /* drawn only while open: a hidden one still widened the page */
   z-index: 500;
   box-shadow: 0 8px 28px rgba(0,0,0,0.55);
   text-transform: none;
   letter-spacing: 0;
 }
-.info[data-tip]:hover::after { opacity: 1; }
-.param-field { min-width: 0; margin: 0; padding: 0; border: 0; }
-.param-control { min-width: 0; display: flex; justify-content: flex-end; }
+.info[data-tip]:hover::after { display: block; }
 /* plays no part in what's loaded; its help stays readable */
-.param.off .param-field { opacity: 0.35; filter: grayscale(1); pointer-events: none; }
-.param.off .param-label > span:first-child { opacity: 0.5; }
+.cell.off .cell-field { opacity: 0.35; filter: grayscale(1); pointer-events: none; }
+.cell.off .cell-label > span:first-child { opacity: 0.5; }
 /* Can't change this take (the title says why), but can still be changed. */
-.param.idle .param-field { opacity: 0.4; filter: grayscale(1); transition: opacity .12s; }
-.param.idle:hover .param-field, .param.idle:focus-within .param-field { opacity: 0.75; }
-.param.idle .param-label > span:first-child { opacity: 0.5; }
+.cell.idle .cell-field { opacity: 0.4; filter: grayscale(1); transition: opacity .12s; }
+.cell.idle:hover .cell-field, .cell.idle:focus-within .cell-field { opacity: 0.75; }
+.cell.idle .cell-label > span:first-child { opacity: 0.5; }
+/* on the right-hand side, help opens leftwards */
+.score .module + .module .info[data-tip]::after,
+.strip .module:nth-child(n+4) .info[data-tip]::after { left: auto; right: 0; }
 .rack-note { margin: 0 0 14px; font-size: 13px; line-height: 1.5; color: var(--muted); }
-.param.wide .param-control { justify-content: stretch; }
+
+/* the drums: where they come from (the lit one plays), fills, the fill ramp's two dials */
+.pattern { display: flex; flex-direction: column; gap: 10px; }
+.sources { align-self: flex-start; }
+.sources .seg { display: inline-flex; align-items: center; gap: 6px; }
+.sources .lamp { width: 6px; height: 6px; border-radius: 50%; background: var(--line-hi); }
+.sources .seg.on .lamp { background: var(--accent); box-shadow: 0 0 6px var(--accent); }
+.fills { display: flex; flex-direction: column; gap: 6px; }
+.tag.from-groove code { color: color-mix(in srgb, var(--accent) 75%, #fff); }
+.ramp { display: flex; align-items: flex-start; gap: 6px; }
+.ramp-dial { display: flex; flex-direction: column; align-items: center; }
+.ramp-dial small { font-family: var(--mono); font-size: 9px; color: var(--muted); }
+.cell .ramp .knob-svg { width: 32px; height: 32px; }
+.cell .ramp .knob-svg::before { top: 4px; height: 8px; }
+.ramp.unset .knob-val { opacity: 0.45; }
+.ramp-off { border: 0; background: none; color: var(--muted); cursor: pointer; padding: 2px 3px; }
+.ramp-off:hover { color: #ff8f8f; }
+
+@media (max-width: 1100px) {
+  .score { grid-template-columns: 1fr; }
+  .strip { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
 
 /* ---- knob (realistic metallic style from chord player) ---- */
 .knob {
@@ -984,10 +971,12 @@ song-player .say:empty { display: none; }
 .ichip-play { color: var(--accent); cursor: pointer; }
 .instrument-empty { color: var(--muted); font-size: 12px; padding: 6px 0; }
 
-.voice-instruments { display: flex; flex-direction: column; gap: 6px; width: 100%; }
-.voice-row { display: flex; align-items: center; gap: 7px; }
-.voice-name { font-family: var(--mono); font-size: 11px; color: var(--muted); width: 60px; flex-shrink: 0; text-transform: capitalize; }
-.voice-row .textfield { flex: 1; min-width: 0; }
+/* the voices' own sounds, side by side */
+.voice-instruments { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; width: 100%; }
+.voice-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 3px 4px; align-items: stretch; }
+.voice-name { grid-column: 1 / -1; font-family: var(--mono); font-size: 10px; color: var(--muted); text-transform: capitalize; }
+.voice-row .textfield { min-width: 0; font-size: 11px; padding: 5px 7px; }
+.voice-row .preview-btn { padding: 0 7px; font-size: 11px; }
 
 .footer { margin-top: 24px; color: var(--muted); font-family: var(--mono); font-size: 11px; text-align: center; }
 .footer a { color: var(--accent); text-decoration: none; }
@@ -1163,16 +1152,12 @@ kbd {
   .song-current { flex-basis: 100%; order: 3; }
 
   /* ---- modules: one at a time on mobile ---- */
-  .modules { display: flex; flex-direction: column; gap: 0; }
-  .panel { border-radius: 0; margin: 0; }
-  .panel-body { padding: 16px 14px; }
-
-  /* ---- param rows stack: label over a full-width control ---- */
-  .param, .param.wide { grid-template-columns: 1fr; gap: 8px; }
-  .param-control { justify-content: flex-start; }
-  .param-control > * { width: 100%; }
+  .modules { gap: 0; }
+  .module { border-radius: 0; margin: 0; padding: 0 14px 16px; }
+  .module-head { margin: 0 -14px 12px; }
   .knob { width: auto; }
-  .knob-svg { width: 56px; height: 56px; }
+  .cell .knob-svg { width: 56px; height: 56px; }
+  .voice-instruments { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .segmented { width: 100%; }
   .segmented .seg { flex: 1; text-align: center; }
 
@@ -1215,9 +1200,9 @@ kbd {
   /* ---- tap-to-reveal help (hover doesn't exist on touch) ---- */
   .info { width: 22px; height: 22px; font-size: 11px; }
   .info[data-tip]:focus { outline: none; border-color: var(--accent); color: var(--accent); }
-  .info[data-tip]:focus::after { opacity: 1; }
+  .info[data-tip]:focus::after { display: block; }
   /* as wide as the label, not hanging off the "?": that slid the page sideways */
-  .param-label, .soundfont { position: relative; }
+  .cell-label, .soundfont { position: relative; }
   .info { position: static; }
   .info[data-tip]::after { width: auto; right: 0; }
 
@@ -1393,3 +1378,8 @@ kbd {
   .lib-row { grid-template-columns: 1fr auto auto; }
   .lib-row-desc { display: none; }
 }
+
+/* In the Editor's modules, a drum field's token readout keeps to two lines, scrolling. */
+.module .perc-strip { max-height: 58px; overflow-y: auto; padding-right: 2px; }
+/* a narrow module's names wrap under their control instead of spilling out */
+.strip .cell:not(.wide) .cell-label { white-space: normal; text-align: center; justify-content: center; }

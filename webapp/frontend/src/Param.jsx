@@ -1,25 +1,18 @@
 // Music Generator — Copyright (c) 2026 Galen Spikes. MIT License.
 import React from "react";
-import { Control } from "./controls.jsx";
+import { Control, Dropdown } from "./controls.jsx";
 import HarmonyEditor from "./HarmonyEditor.jsx";
 import { InstrumentPicker, VoiceInstrumentPicker } from "./InstrumentPicker.jsx";
-import { GrooveMulti, GrooveSelect, PercField, PercList } from "./PercEditor.jsx";
-import { pretty } from "./util.js";
+import { FillRamp, PercList } from "./PercEditor.jsx";
 
-// Parameters with an editor of their own instead of the generic control.
-// `render(value, onChange, ctx)`; `boxed` ones sit in a .param-control box at
-// normal width, the rest span the panel.
+// Settings with an editor of their own instead of the generic control:
+// `render(value, onChange, ctx)`.
 const EDITORS = {
   keys: {
     render: (v, oc, { strike, strikeError, buildFirst }) =>
       <HarmonyEditor value={v} onChange={oc} strike={strike} strikeError={strikeError} buildFirst={buildFirst} />,
   },
-  perc_main: { render: (v, oc, { vocab }) => <PercField value={v} kind="drums" onChange={oc} vocab={vocab} /> },
-  perc_interrupters: { render: (v, oc, { vocab }) => <PercList value={v} kind="drums" onChange={oc} vocab={vocab} /> },
   chord_interrupters: { render: (v, oc, { vocab }) => <PercList value={v} kind="chord" onChange={oc} vocab={vocab} /> },
-  // Preset grooves: discoverable dropdowns/chips instead of blank text fields.
-  perc_main_key: { boxed: true, render: (v, oc, { vocab }) => <GrooveSelect value={v} grooves={vocab.grooves} onChange={oc} /> },
-  perc_intr_keys: { render: (v, oc, { vocab }) => <GrooveMulti value={v} grooves={vocab.grooves} onChange={oc} /> },
   instrument: {
     render: (v, oc, { vocab, preview }) => (
       <InstrumentPicker value={v} instruments={vocab.instruments} catalog={vocab.instrumentCatalog}
@@ -32,41 +25,48 @@ const EDITORS = {
         onChange={oc} onPreview={preview.preview} />
     ),
   },
+  perc_ghost_note: {
+    render: (v, oc, { vocab }) => <Dropdown value={v} onChange={oc}
+      options={Object.entries(vocab.drums || {}).map(([letter, d]) => ({ value: letter, label: `${letter} · ${d.label.toLowerCase()}` }))} />,
+  },
+  perc_fill_curve: { render: (v, oc) => <FillRamp value={v} onChange={oc} /> },
 };
 
-/** One parameter in a rack panel: its label (with the help tooltip) and its
- *  control. `off` greys it out and locks it: a song decides it. `idle`, the
- *  engine's reason it can't change this take ("does nothing while ..."), greys
- *  it out and says why on hover; it can still be changed. `ctx` =
- *  { vocab, preview, strike, strikeError, buildFirst } for the special editors. */
-export default function Param({ param, value, onChange, off = false, idle, ctx }) {
-  const editor = EDITORS[param.name];
+/** What a setting's ? says: its help, and its names in a song file and on the command line. */
+export const helpFor = (param) =>
+  `${param.help}\n\nIn a song file: ${param.song || "not in song files"} · Command line: ${param.flag}`;
+
+/** One control in its module, with its name: under a knob, switch or row of buttons,
+ *  above a wide one. `names` are the settings it shows (one, or a few for Pattern and
+ *  Fills); `data-param` is the first, for finding it.
+ *
+ *  `off` greys it out and locks it: a song decides it. `idle`, the engine's reason it
+ *  can't change this take ("does nothing while ..."), greys it out and says why on
+ *  hover; it can still be changed. */
+export function Cell({ name, label, help, wide = false, off = false, idle, children }) {
   const why = !off && idle ? `${idle[0].toUpperCase()}${idle.slice(1)}.` : undefined;
-  const state = (off ? " off" : "") + (why ? " idle" : "");
-  if (editor && !editor.boxed) {
-    return (
-      <div className={"param wide" + state} title={why}>
-        <ParamLabel param={param} />
-        <fieldset className="param-field" disabled={off}>{editor.render(value, onChange, ctx)}</fieldset>
-      </div>
-    );
-  }
-  const wide = !editor && (["text", "taglist", "chips"].includes(param.control) || param.multiline);
+  const state = (wide ? " wide" : "") + (off ? " off" : "") + (why ? " idle" : "");
+  const name_ = <CellLabel label={label} help={help} />;
   return (
-    <div className={"param" + (wide ? " wide" : "") + state} title={why}>
-      <ParamLabel param={param} />
-      <fieldset className="param-field param-control" disabled={off}>
-        {editor ? editor.render(value, onChange, ctx) : <Control param={param} value={value} onChange={onChange} />}
-      </fieldset>
+    <div className={"cell" + state} data-param={name} title={why}>
+      {wide && name_}
+      <fieldset className="cell-field" disabled={off}>{children}</fieldset>
+      {!wide && name_}
     </div>
   );
 }
 
-export function ParamLabel({ param }) {
+export function CellLabel({ label, help }) {
   return (
-    <div className="param-label">
-      <span>{pretty(param.name)}</span>
-      {param.help && <span className="info" data-tip={param.help} tabIndex={0} role="button" aria-label={param.help}>?</span>}
+    <div className="cell-label">
+      <span>{label}</span>
+      {help && <span className="info" data-tip={help} tabIndex={0} role="button" aria-label={help}>?</span>}
     </div>
   );
+}
+
+/** A single setting's control: its own editor, or the generic one for its kind. */
+export function ParamControl({ param, value, onChange, ctx }) {
+  const editor = EDITORS[param.name];
+  return editor ? editor.render(value, onChange, ctx) : <Control param={param} value={value} onChange={onChange} />;
 }
