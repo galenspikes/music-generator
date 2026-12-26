@@ -14,7 +14,11 @@ nothing you make leaves your device. New to it? Start with the tutorial
 - **⤓ WAV** downloads exactly what you hear. **⤓ MIDI** downloads the notes and the mix,
   which whatever opens it plays with its own sounds.
   ([Save and export](../how-to/save-and-export.md))
-- Starting points for the chords, one click each.
+- **Demos**, under the player: short pieces that each show one thing it does, from four
+  voices in counterpoint to drums that build from nothing, and the song *Leaving Home*.
+  One press plays a demo and the next stops it; **open ›** takes it to the rack or the
+  Song tab, to see how it's made. **▾ Demos** folds them away, and they stay folded in
+  this browser.
 - **BPM**, in the bar at the top, sets the tempo.
 - **Open a SoundFont…** plays everything with sounds from your computer; it stays until you
   remove it. MuseScore General is the default.
@@ -23,7 +27,8 @@ nothing you make leaves your device. New to it? Start with the tutorial
 
 ([Save and export](../how-to/save-and-export.md))
 
-- **Leaving Home**, a song to hear and take apart.
+- **Demos**, the same ones as on the Listen tab, first. Change one and **Save** keeps your
+  own copy; the demo stays as it was.
 - Your saved presets and songs. Click one to open it; it sounds the same whatever was open
   before. Filter them by name, delete them, or make one your home, the preset the instrument
   opens with.

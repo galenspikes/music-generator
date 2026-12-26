@@ -108,7 +108,8 @@ What the web backend builds on, one module per job. Nothing else in
   the classifier that adds a code and a suggestion to every failure.
 - **`token_inspect`** → chord_tokens, percussion. `parse_keys` / `parse_perc`:
   tokens described for the editors' chip strips.
-- **`storage`** → params, paths, param_schema. Songs and presets on disk.
+- **`storage`** → arrangement, params, paths, param_schema. Songs and presets on disk, and
+  the demos (`library/demos.json`).
 
 ### Front ends (outside the package)
 - **`music_generator.py`** → params, groove, arrangement, sound. The **CLI**:
@@ -143,8 +144,8 @@ Run each from the repository root as a module (`python -m tools.<name>`).
   `usePatch` (the spec, every way to load or reset it, and the Song editor's
   draft of its song), `useLibrary`,
   `useGeneration` (rendering takes into the player), `useSoundBank`,
-  `useInstrumentPreview` and the shortcut/welcome hooks. Each tab is its own
-  component (`ListenDeck`, `LibraryPage`, `EditorRack` → `Param`,
+  `useInstrumentPreview` and the shortcut hook. Each tab is its own
+  component (`ListenDeck` with its `DemoShelf`, `LibraryPage`, `EditorRack` → `Param`,
   `SongEditor`, `Docs`), and the token editors are `HarmonyEditor.jsx`,
   `PercEditor.jsx` and `controls.jsx`. Every call to `/api` goes through
   `webapp/shared/backend.js`, and chord charts are read and written through

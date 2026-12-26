@@ -17,8 +17,8 @@ something else asks first if you have changes that aren't saved.
 
 ### Find it again
 
-The **Library** tab lists **My Songs**, the **Songs** that come with the instrument and your
-**Presets**; the box at the top filters them. Click one to open it. On a preset, **⌂** makes
+The **Library** tab lists the **Demos**, **My Songs**, any other **Songs** that come with the
+instrument, and your **Presets**; the box at the top filters them. Click one to open it. On a preset, **⌂** makes
 it the home preset and **×** deletes it, after asking.
 
 What you save stays in this browser, on this device. **⤓ Export** writes the current

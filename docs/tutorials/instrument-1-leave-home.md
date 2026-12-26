@@ -14,10 +14,12 @@ take a few seconds to load.
 ## 1. Start at home
 
 Open the [instrument](https://galenspikes.github.io/music-generator/app/). The first visit
-takes a few seconds while the engine and the sounds load, and then it welcomes you. Press
-**▸ Start at home**.
+takes a few seconds while the engine and the sounds load. It opens at home, with its demos
+under the player: each one shows something it can do, and you can come back to them any
+time. This lesson starts from home, so leave them be. If you've played one, or changed
+anything, press **⌂ Home** first.
 
-![The welcome, with Start at home and Start with a groove](pictures/leave-home-1-welcome.png)
+![The Listen tab: the player, and the demos under it](pictures/leave-home-1-start.png)
 
 Now set two things, so that what you hear is exactly what the home page plays. Open the
 **Editor** tab. In the **Engine** group at the top:

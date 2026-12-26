@@ -7,8 +7,8 @@ Open the hosted instrument: **<https://galenspikes.github.io/music-generator/app
 (the landing page at <https://galenspikes.github.io/music-generator/> links to it too).
 The music engine runs inside your browser, so there's nothing to install and
 nothing is sent to a server. The first visit takes a few seconds to load the
-engine and the sounds (about 55 MB, then cached). It opens with one chord, held:
-press **▶** on the player and you're off.
+engine and the sounds (about 55 MB, then cached). It opens at home, one chord held, with
+its demos under the player: press one to hear what it can do, and press it again to stop.
 
 New to it? The tutorial [Leave home](../tutorials/instrument-1-leave-home.md) takes you
 through it step by step.
@@ -20,9 +20,11 @@ your settings to another device, use **Export** and **Import**.
 
 Across the top: **Listen · Library · Song · Editor · Docs.**
 
-- **Listen** — the player, a piano-roll of what's playing, and quick chord presets.
-  This is where you *hear* the current patch.
-- **Library** — **your saved songs and presets**. Clicking one loads it and jumps back to Listen.
+- **Listen** — the player, a piano-roll of what's playing, and the demos. This is where
+  you *hear* the current patch. A demo's **open ›** shows how it's made: a groove on the
+  Editor's controls, a song in the Song tab. Change it and **Save** keeps your own copy.
+- **Library** — the demos, then **your saved songs and presets**. Clicking one loads it and
+  jumps back to Listen.
 - **Song** — the piece as a song: a title, a tempo, defaults (key, mode, instrument,
   voicing, chord length, feel) and a list of sections, each with its own chords, melody and
   groove. **+ Add section** adds one. **▸ Generate & Play** makes a take of the song and
@@ -50,8 +52,7 @@ it on a phone, for what it does. [The instrument's controls](../reference/instru
 lists them all, with what each takes and where it starts. The ones worth reaching for first:
 
 - **Harmony › keys**: the chord progression itself, e.g.
-  `C::maj7, A::min9, D::min7, G::13`. This is the heart of the piece. The chord presets
-  on the Listen tab give you starting points, and
+  `C::maj7, A::min9, D::min7, G::13`. This is the heart of the piece.
   [Write chord progressions](write-chord-progressions.md) explains how to write one. Or
   press **build** and put it together as cards: tap a root, a quality, an inversion or a
   bass note, set how many times each repeats, gather chords into a repeating group, and
