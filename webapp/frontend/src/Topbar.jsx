@@ -2,26 +2,16 @@
 import React, { useRef } from "react";
 import { Slider } from "./controls.jsx";
 
-/** The header: brand, site links, and the transport (tempo, SoundFont, new
- *  take, the status lamp, help). */
+/** The header: the name and who made it, and the transport (tempo, SoundFont,
+ *  new take, the status lamp, help). The site's links are in the footer. */
 export default function Topbar({ bpm, onBpmChange, soundFont, onNewTake, status, elapsed, onHelp }) {
   return (
     <header className="topbar">
       <div className="brand">
         <span className="logo">◇</span>
-        <div>
-          <h1>CAPRICORN</h1>
-          <p>chords, grooves and songs · every knob exposed</p>
-          <p className="byline">
-            by <a href="https://github.com/galenspikes">Galen Spikes</a>
-          </p>
-        </div>
+        <h1>CAPRICORN</h1>
+        <p className="byline">by <a href="https://github.com/galenspikes">Galen Spikes</a></p>
       </div>
-      <nav className="topnav">
-        <a href="../" target="_blank" rel="noreferrer">Home</a>
-        <a href="../chords.html" target="_blank" rel="noreferrer">Chords</a>
-        <a href="https://github.com/galenspikes/music-generator" target="_blank" rel="noreferrer">GitHub</a>
-      </nav>
       <div className="transport">
         <div className="transport-bpm" title="Tempo">
           <span className="transport-bpm-label">Tempo</span>

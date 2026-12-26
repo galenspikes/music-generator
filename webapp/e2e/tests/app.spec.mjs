@@ -1579,3 +1579,28 @@ test.describe("the Docs tab", () => {
     await expect(nav(page).locator(".docs-navitem.on")).toHaveCount(0);
   });
 });
+
+test.describe("the header", () => {
+  test("is the name, who made it and the transport; the site's links are in the footer, once", async ({ page }) => {
+    await bootApp(page, "/app/");
+    const header = page.locator(".topbar");
+    await expect(header.locator("h1")).toHaveText("CAPRICORN");
+    await expect(header.locator(".byline")).toHaveText("by Galen Spikes");
+    await expect(header).not.toContainText("every knob");
+    await expect(header.locator("a")).toHaveCount(1); // the byline's
+    for (const href of ["../", "../chords.html", "../docs/", "https://github.com/galenspikes/music-generator"]) {
+      await expect(page.locator(`a[href="${href}"]`), href).toHaveCount(1);
+      await expect(page.locator(`.footer a[href="${href}"]`), href).toHaveCount(1);
+    }
+    // The tabs come up the page (they were 157 px down at 1280x900).
+    expect(await page.locator(".tabbar").evaluate((el) => el.getBoundingClientRect().top)).toBeLessThan(130);
+  });
+
+  test("the bar of New, Save, Home, Export and Import isn't on the Docs tab", async ({ page }) => {
+    await bootApp(page, "/app/");
+    for (const [tab, shown] of [["Listen", true], ["Library", true], ["Song", true], ["Editor", true], ["Docs", false]]) {
+      await page.locator(".tabbar .tab", { hasText: tab }).click();
+      await expect(page.locator(".songbar"), tab).toHaveCount(shown ? 1 : 0);
+    }
+  });
+});

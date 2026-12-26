@@ -28,7 +28,7 @@ body {
   display: flex; align-items: center; justify-content: space-between;
   gap: 16px; flex-wrap: wrap; margin-bottom: 16px;
 }
-.brand { display: flex; align-items: center; gap: 14px; }
+.brand { display: flex; align-items: baseline; gap: 14px; }
 .logo {
   font-size: 26px; color: var(--accent);
   filter: drop-shadow(0 0 10px color-mix(in srgb, var(--accent) 60%, transparent));
@@ -39,19 +39,9 @@ body {
   color: var(--engrave);
   text-shadow: 0 1px 0 rgba(0,0,0,0.8), 0 -1px 0 rgba(255,255,255,0.05);
 }
-.brand p { margin: 2px 0 0; color: var(--muted); font-size: 12px; }
-.brand .byline { font-family: var(--mono); font-size: 11px; letter-spacing: 0.04em; }
+.brand .byline { margin: 0; color: var(--muted); font-family: var(--mono); font-size: 11px; letter-spacing: 0.04em; }
 .brand .byline a { color: color-mix(in srgb, var(--accent) 75%, #fff); text-decoration: none; }
 .brand .byline a:hover { text-decoration: underline; }
-
-/* Cross-surface nav — outbound links not otherwise reachable in-app. Player is
-   this app; Docs is the ❐ tab, so both are omitted (see ecosystem-navigation-plan). */
-.topnav { display: flex; align-items: center; gap: 18px; flex-wrap: wrap; }
-.topnav a {
-  font-family: var(--mono); font-size: 12px; letter-spacing: 0.04em;
-  color: var(--muted); text-decoration: none;
-}
-.topnav a:hover { color: var(--accent); }
 
 /* A row of its own, or the page would jump as the status text changes length. */
 .transport { display: flex; align-items: center; gap: 12px; flex-basis: 100%; }

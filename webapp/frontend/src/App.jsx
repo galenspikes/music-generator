@@ -170,10 +170,13 @@ export default function App() {
 
       <TabBar tab={tab} onTab={openTab} />
 
-      {/* The Song tab has its own Save, the song's: one Save on a screen. */}
-      <SongBar title={patch.title} onNew={patch.newPatch} onSave={tab === "song" ? null : () => setShowSave(true)}
-        onHome={patch.goHome} onExport={patch.exportSettings}
-        onImport={patch.importSettings} />
+      {/* Not on the Docs tab, which has nothing to save. The Song tab has its own
+          Save, the song's: one Save on a screen. */}
+      {tab !== "docs" && (
+        <SongBar title={patch.title} onNew={patch.newPatch} onSave={tab === "song" ? null : () => setShowSave(true)}
+          onHome={patch.goHome} onExport={patch.exportSettings}
+          onImport={patch.importSettings} />
+      )}
 
       <ListenDeck hidden={tab !== "listen"} generation={generation} demos={library.demos}
         currentDemo={patch.currentDemo} onPlayDemo={playDemo} onOpenDemo={openDemo} onHome={patch.goHome} />
