@@ -368,7 +368,7 @@ def render_html(catalog: dict, *, full_document: bool) -> str:
   <meta property="og:image:height" content="630" />
   <meta property="og:image:alt" content="Capricorn: make chord progressions and grooves in your browser" />
   <meta name="twitter:card" content="summary_large_image" />
-  <meta name="theme-color" content="#101215" />
+  <meta name="theme-color" content="{_THEME_COLOR}" />
   <style>{_PAGE_CSS}</style>
 </head>
 <body>
@@ -446,8 +446,10 @@ def main() -> int:
 # inlined at build time so the generated pages stay self-contained, the one
 # palette (webapp/shared/theme.css) first. Its fonts load from fonts/ beside the page.
 _ASSETS = REPO / "site"
-_PAGE_CSS = ((REPO / "webapp" / "shared" / "theme.css").read_text(encoding="utf-8")
-             + (_ASSETS / "_chords.css").read_text(encoding="utf-8"))
+_THEME = (REPO / "webapp" / "shared" / "theme.css").read_text(encoding="utf-8")
+_PAGE_CSS = _THEME + (_ASSETS / "_chords.css").read_text(encoding="utf-8")
+# The browser's own bar takes the rack's color; a <meta> can't read the stylesheet.
+_THEME_COLOR = re.search(r"--rack:\s*(#[0-9a-fA-F]{6});", _THEME)[1]
 _PAGE_JS = (_ASSETS / "_chords.js").read_text(encoding="utf-8")
 
 if __name__ == "__main__":

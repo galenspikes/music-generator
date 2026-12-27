@@ -5,7 +5,7 @@
 html { scroll-behavior: smooth; background: var(--rack); }
 body {
   margin: 0;
-  background: radial-gradient(120% 60vh at 50% -10%, #22272e, var(--rack) 65%) no-repeat;
+  background: radial-gradient(120% 60vh at 50% -10%, var(--metal-lo), var(--rack) 65%) no-repeat;
   color: var(--ink);
   font: 17px/1.6 var(--sans);
   -webkit-font-smoothing: antialiased;
@@ -24,7 +24,7 @@ a:hover { text-decoration: underline; text-underline-offset: 3px; }
 a:focus-visible, button:focus-visible, summary:focus-visible {
   outline: 2px solid var(--amber); outline-offset: 3px; border-radius: 4px;
 }
-code { font: 0.86em var(--mono); color: #ffd08a; }
+code { font: 0.86em var(--mono); color: var(--amber-hi); }
 p code { padding: 2px 6px; background: var(--screen); border-radius: 4px; }
 summary { width: fit-content; cursor: pointer; color: var(--amber); font: 600 13.5px var(--mono); }
 details[open] summary { margin-bottom: 10px; }
@@ -50,7 +50,7 @@ footer .build:empty { display: none; }
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.07), 0 3px 8px rgba(0, 0, 0, 0.45);
   color: var(--ink); font: 600 14px var(--mono);
 }
-.btn-go { background: linear-gradient(#ffc877, var(--amber)); color: #1b1204; }
+.btn-go { background: linear-gradient(var(--amber-hi), var(--amber)); color: var(--on-amber); }
 .btn:hover { text-decoration: none; filter: brightness(1.1); }
 #sound-problem { color: var(--red); }
 
@@ -72,13 +72,13 @@ footer .build:empty { display: none; }
 .play {
   display: grid; place-items: center; padding: 0; cursor: pointer;
   border: 1px solid var(--edge);
-  background: radial-gradient(circle at 35% 28%, #4b525b, var(--metal-lo) 70%);
+  background: radial-gradient(circle at 35% 28%, var(--metal-glint), var(--metal-lo) 70%);
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.11), 0 4px 12px rgba(0, 0, 0, 0.6);
 }
 .play:focus-visible { border-radius: 50%; }
 .play:hover { filter: brightness(1.15); }
 .play::before { content: ""; width: 18px; height: 20px; margin-left: 4px; background: var(--amber); clip-path: polygon(0 0, 100% 50%, 0 100%); }
-.play:is([data-state="loading"], [data-state="playing"]) { box-shadow: 0 0 0 3px var(--amber), 0 0 24px rgba(255, 180, 77, 0.4); }
+.play:is([data-state="loading"], [data-state="playing"]) { box-shadow: 0 0 0 3px var(--amber), 0 0 24px color-mix(in srgb, var(--amber) 40%, transparent); }
 .play:is([data-state="loading"], [data-state="playing"])::before { width: 17px; height: 17px; margin: 0; clip-path: none; border-radius: 2px; }
 .play[data-state="loading"] { animation: waiting 0.9s ease-in-out infinite alternate; }
 @keyframes waiting { to { filter: brightness(0.6); } }
