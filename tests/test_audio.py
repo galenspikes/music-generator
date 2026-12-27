@@ -194,16 +194,30 @@ def test_without_audio_flags_no_tool_is_asked_for(run):
     assert run.calls == []
 
 
-def test_wav_is_written_beside_the_take_and_recorded(run):
+def test_wav_is_written_beside_the_take_normalized_and_recorded(run):
     record = run("--wav")
     take = Path(record["midi"]).stem
-    assert run.calls == ["fluidsynth?", ("render", f"{take}.mid", f"{take}.wav", "default.sf3")]
-    assert record["audio"] == {"wav": [str(run.audio / f"{take}.wav")], "soundfont": "default.sf3"}
+    assert run.calls == ["fluidsynth?", "ffmpeg?", ("render", f"{take}.mid", f"{take}.wav", "default.sf3"),
+                         ("volume", f"{take}.wav", 6.0)]
+    assert record["audio"] == {"wav": [str(run.audio / f"{take}.wav")], "soundfont": "default.sf3",
+                               "normalized_db": 6.0}
     assert (run.audio / f"{take}.wav").is_file()
 
 
-def test_normalize_implies_wav_and_gives_the_stems_the_mixs_change(run):
-    record = run("--normalize", "--stems", "--sf2", "mine.sf2")
+def test_no_normalize_keeps_the_instruments_level_and_needs_no_ffmpeg(run):
+    record = run("--wav", "--no-normalize")
+    take = Path(record["midi"]).stem
+    assert run.calls == ["fluidsynth?", ("render", f"{take}.mid", f"{take}.wav", "default.sf3")]
+    assert record["audio"] == {"wav": [str(run.audio / f"{take}.wav")], "soundfont": "default.sf3"}
+
+
+def test_normalize_alone_writes_no_audio_it_is_the_default(run):
+    assert "audio" not in run("--normalize")
+    assert run.calls == []
+
+
+def test_normalizing_gives_the_stems_the_mixs_change(run):
+    record = run("--wav", "--stems", "--sf2", "mine.sf2")
     wavs = [Path(w).name for w in record["audio"]["wav"]]
     assert len(wavs) > 2 and wavs[0] == Path(record["midi"]).with_suffix(".wav").name
     assert [c for c in run.calls if c[0] == "volume"] == [("volume", w, 6.0) for w in wavs]
@@ -214,7 +228,7 @@ def test_normalize_implies_wav_and_gives_the_stems_the_mixs_change(run):
 def test_a_missing_tool_stops_it_before_anything_is_written(run, tmp_path, monkeypatch):
     monkeypatch.setattr(sound, "find_ffmpeg", lambda: (_ for _ in ()).throw(SystemExit("no ffmpeg")))
     with pytest.raises(SystemExit, match="no ffmpeg"):
-        run("--normalize")
+        run("--wav")
     assert not (tmp_path / "midi").exists()
 
 
@@ -228,5 +242,6 @@ def test_a_songs_own_soundfont_and_a_warning_when_it_isnt_here(run, tmp_path, mo
     song.write_text("soundfont: x\nsections:\n  - name: A\n    keys: C::maj7\n    bars: 1\n")
     monkeypatch.setattr(sys, "argv", ["music_generator.py", "--song", str(song), "--wav"])
     mg.main()
-    assert run.calls[-1][0] == "render" and run.calls[-1][3] == "x"
+    render, = [c for c in run.calls if c[0] == "render"]
+    assert render[3] == "x"
     assert "WARNING: the song's soundfont x isn't here" in caplog.text

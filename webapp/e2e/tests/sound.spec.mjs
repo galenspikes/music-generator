@@ -101,6 +101,9 @@ test.describe("what it plays", () => {
       "--seed", "42", "--wav", "--out", "_e2e_every"], { cwd: REPO });
     const wav = stdout.match(/^Wrote (.+\.wav)$/m)[1];
     const rendered = samples(await readFile(wav));
+    // A WAV is normalized: one volume change for the whole piece, which it reports.
+    // Taken back out, the render is as loud as the instrument, moment by moment.
+    const gain = Number(stdout.match(/^Normalized to .+ LUFS \(([-+][\d.]+) dB\)$/m)[1]);
     for (const kind of ["audio", "midi"]) await rm(`${REPO}output/${kind}/_e2e_every`, { recursive: true });
 
     // Quarter by quarter of a second: how loud, on which side, and for how long.
@@ -108,7 +111,8 @@ test.describe("what it plays", () => {
     const apart = [];
     for (const side of ["left", "right"]) {
       for (let at = 0; at < length; at += 0.25) {
-        const [here, there] = [played, rendered].map((take) => Math.max(level(take[side], at, at + 0.25), -60));
+        const [here, there] = [[played, 0], [rendered, gain]].map(
+          ([take, db]) => Math.max(level(take[side], at, at + 0.25) - db, -60));
         if (Math.abs(here - there) > 1) {
           apart.push(`${doc.sections[Math.floor(at / 4)].name} ${side} ${at}s: ${here.toFixed(1)} / ${there.toFixed(1)} dB`);
         }

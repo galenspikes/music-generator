@@ -401,12 +401,14 @@ SETTINGS: tuple[Setting, ...] = (
             "music; change it for a fresh variation.",
             Rack("Time", "int", low=0, high=999999, label="Seed"), with_song=True),
     Setting("wav", Flag(), False,
-            "Also write the take as audio, output/audio/NAME/<take>.wav, sounding as "
-            "the web instrument plays it (needs FluidSynth)."),
-    Setting("normalize", Flag(), False,
-            "Write the audio at -14 LUFS, with one volume change for the whole piece "
-            "so its quiet and loud parts keep their distance (needs ffmpeg). "
-            "Implies --wav."),
+            "Also write the take as audio, output/audio/NAME/<take>.wav: the web "
+            "instrument's sound, made louder by --normalize unless --no-normalize "
+            "(needs FluidSynth)."),
+    Setting("normalize", Flag(), True,
+            "Write --wav's audio at -14 LUFS, or as near as its peaks allow, with one "
+            "volume change for the whole piece so its quiet and loud parts keep their "
+            "distance (needs ffmpeg). On by default; --no-normalize writes it as loud "
+            "as the web instrument plays it."),
     Setting("play", Flag(), False,
             "Play the take when it's made, the way the web instrument does."),
     Setting("sf2", Text(), None,

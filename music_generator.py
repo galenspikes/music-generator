@@ -126,11 +126,11 @@ def _run(ap, args):
     if args.stems and not stems:
         log.warning("--stems has no effect without split stems "
                     "(all voices share one channel); ignoring.")
-    wav = args.wav or args.normalize
+    wav = args.wav
     font = None
     if wav or args.play:  # before anything is written, so a missing tool stops it
         sound.find_fluidsynth()
-        if args.normalize:
+        if wav and args.normalize:
             sound.find_ffmpeg()
         font, problem = sound.choose_font(args.sf2, piece.soundfont)
         if problem:

@@ -58,8 +58,8 @@ usage: music_generator.py [-h] [--song SONG] [--keys KEYS] [--random-roots]
                           [--velocity-mode-drums {uniform,random,human}]
                           [--chord-fill-rate CHORD_FILL_RATE]
                           [--seconds SECONDS] [--out OUT] [--seed SEED]
-                          [--wav] [--normalize] [--play] [--sf2 SF2]
-                          [--mix PART.SEND=VALUE] [--split-stems]
+                          [--wav] [--normalize] [--no-normalize] [--play]
+                          [--sf2 SF2] [--mix PART.SEND=VALUE] [--split-stems]
                           [--no-split-stems] [--swing SWING]
                           [--pan-spread PAN_SPREAD] [--stems]
 
@@ -212,11 +212,15 @@ options:
   --seed SEED           The random seed. Same seed + same settings replays the
                         exact same music; change it for a fresh variation.
   --wav                 Also write the take as audio,
-                        output/audio/NAME/<take>.wav, sounding as the web
-                        instrument plays it (needs FluidSynth).
-  --normalize           Write the audio at -14 LUFS, with one volume change
-                        for the whole piece so its quiet and loud parts keep
-                        their distance (needs ffmpeg). Implies --wav.
+                        output/audio/NAME/<take>.wav: the web instrument's
+                        sound, made louder by --normalize unless
+                        --no-normalize (needs FluidSynth).
+  --normalize           Write --wav's audio at -14 LUFS, or as near as its
+                        peaks allow, with one volume change for the whole
+                        piece so its quiet and loud parts keep their distance
+                        (needs ffmpeg). On by default; --no-normalize writes
+                        it as loud as the web instrument plays it.
+  --no-normalize        Turn off --normalize.
   --play                Play the take when it's made, the way the web
                         instrument does.
   --sf2 SF2             The SoundFont for --wav and --play: a path, or a name

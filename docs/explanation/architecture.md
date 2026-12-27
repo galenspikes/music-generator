@@ -241,8 +241,8 @@ isolation.
 5. **Assemble.** Voices, percussion, and any melody/lead are merged into one event
    timeline sized to `--seconds` (or the section/song length).
 6. **Write MIDI.** The timeline is written to `output/midi/<slug>/…`.
-7. **Audio (optional).** With `--wav`, `sound.py` runs FluidSynth to a WAV, and with
-   `--normalize` ffmpeg changes its volume. Output lands under `output/{midi,audio}/<slug>/`.
+7. **Audio (optional).** With `--wav`, `sound.py` runs FluidSynth to a WAV, and ffmpeg
+   brings it to −14 LUFS unless `--no-normalize`. Output lands under `output/{midi,audio}/<slug>/`.
 
 ## Root selection (where it plugs in)
 

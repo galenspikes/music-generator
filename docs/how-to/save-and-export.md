@@ -42,7 +42,7 @@ The generator writes MIDI; `--wav` also writes the audio, and `--play` plays it.
 ### Prerequisites
 
 ```bash
-brew install fluidsynth ffmpeg     # ffmpeg only for --normalize
+brew install fluidsynth ffmpeg     # ffmpeg brings a WAV to −14 LUFS
 ```
 
 FluidSynth has to be 2.6.2 or newer. The SoundFont, MuseScore General (40 MB), downloads
@@ -53,7 +53,10 @@ the first time you render.
 A render has the same sound as the web instrument: FluidSynth with MuseScore General, at the
 settings in
 [settings.json](https://github.com/galenspikes/music-generator/blob/main/webapp/shared/sound/settings.json),
-which both read. To hear another SoundFont, put the `.sf2` or `.sf3` file in `SoundFonts/`
+which both read. Only its level differs: the WAV is brought to −14 LUFS, or as near as
+its peaks allow, with one volume change for the whole piece, so its quiet and loud parts
+keep their distance. Pieces with drums or loud peaks stop short of −14. `--no-normalize`
+keeps the instrument's level. To hear another SoundFont, put the `.sf2` or `.sf3` file in `SoundFonts/`
 (git ignores it) and name it: `--sf2 arachno`. A name that isn't there is an error that
 lists the ones that are.
 
@@ -68,8 +71,8 @@ venv/bin/python music_generator.py --wav \
 
 | Flag | Effect |
 |---|---|
-| `--wav` | also write the take as a WAV |
-| `--normalize` | the WAV at −14 LUFS, or as near as its peaks allow, with one volume change for the whole piece; implies `--wav` |
+| `--wav` | also write the take as a WAV, at −14 LUFS (below) |
+| `--no-normalize` | write the WAV as loud as the web instrument plays it, about −26 LUFS, without ffmpeg |
 | `--play` | play the take when it's made |
 | `--sf2 NAME` | the SoundFont: a path, or a name in `SoundFonts/`; without it, the song file's own `soundfont`, then MuseScore General |
 | `--stems` | also write each voice and the drums as its own MIDI file, and with `--wav` its own WAV |
@@ -98,8 +101,8 @@ venv/bin/python music_generator.py --wav --stems \
 ```
 
 Beside the mix (`my_take_<time>.wav`) this writes `my_take_<time>_soprano.wav`, `_alto`,
-`_tenor`, `_bass` and `_drums`. With `--normalize` every stem gets the mix's volume
-change, so they keep the balance they have in it. Works with `--song` arrangements too.
+`_tenor`, `_bass` and `_drums`. Every stem gets the mix's volume change, so they keep
+the balance they have in it. Works with `--song` arrangements too.
 
 ## See also
 [CLI reference](../reference/cli-reference.md) · [Use the web instrument](use-the-web-instrument.md)
