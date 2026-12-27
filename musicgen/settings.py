@@ -232,7 +232,7 @@ SETTINGS: tuple[Setting, ...] = (
             Rack("Voices", label="Sound"), song="instrument"),
     Setting("voice_instrument", ListOf(repeats=True), [],
             "A voice's own instrument, e.g. bass=slapbass. Voices: soprano, alto, "
-            "tenor, bass; the rest use the main instrument. Needs {split_stems}.",
+            "tenor, bass; one left out plays {instrument}. Needs {split_stems}.",
             Rack("Voices", label="S · A · T · B"), song="voices", metavar="VOICE=NAME",
             needs=(_SPLIT,)),
     Setting("bass_style", Choice(BASS_STYLES), HOME.bass_style,

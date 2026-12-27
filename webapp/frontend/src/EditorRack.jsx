@@ -71,7 +71,7 @@ const WIDE = new Set(["keys", "pattern", "fills", "instrument", "voice_instrumen
  *  is loaded (`isSong`), the settings that don't apply to songs are greyed out and can't
  *  be changed. In a groove, `idle` = {name: why} greys out the ones that can't change the
  *  last take; they can still be changed. `ctx` carries what the special editors need:
- *  { vocab, preview, strike, strikeError, buildFirst }. */
+ *  { vocab, preview, strike, strikeError, buildFirst }, and the `spec`. */
 export default function EditorRack({ params, spec, isSong, idle, setField, view, onViewChange, ctx }) {
   const isPhone = useMediaQuery("(max-width: 640px)");
   const byName = useMemo(() => Object.fromEntries(params.map((p) => [p.name, p])), [params]);
@@ -107,7 +107,7 @@ export default function EditorRack({ params, spec, isSong, idle, setField, view,
     }
     return (
       <Cell {...props}>
-        <ParamControl param={ps[0]} value={spec[name]} onChange={setField(name)} ctx={ctx} />
+        <ParamControl param={ps[0]} value={spec[name]} onChange={setField(name)} ctx={{ ...ctx, spec }} />
       </Cell>
     );
   };

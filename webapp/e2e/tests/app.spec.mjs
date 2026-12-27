@@ -1551,14 +1551,17 @@ test.describe("the Editor", () => {
 
   test("with a song open, the S·A·T·B boxes are its voices: one emptied plays the Sound", async ({ page }) => {
     await bootApp(page, "/app/");
+    // At home, the empty boxes show the Sound that plays them.
+    await page.locator(".tabbar .tab", { hasText: "Editor" }).click();
+    await expect(control(page, "voice_instrument").locator("input").first()).toHaveAttribute("placeholder", "epiano");
     await openFromLibrary(page, "Additive melody"); // a flute over organ, set song-wide
     await expect.poll(() => firstSounds(page)).toEqual([73, 16, 16, 16]);
     await page.locator(".tabbar .tab", { hasText: "Editor" }).click();
     const soprano = control(page, "voice_instrument").locator("input").first();
     await expect(soprano).toHaveValue("73");
-    // Emptied, the box says the Sound plays the soprano: the song's organ, then.
+    // Emptied, the box shows in grey the Sound that plays the soprano: the song's organ.
     await newTake(page, () => soprano.fill(""));
-    await expect(soprano).toHaveAttribute("placeholder", "(same as main)");
+    await expect(soprano).toHaveAttribute("placeholder", "organ");
     await expect.poll(() => firstSounds(page)).toEqual([16, 16, 16, 16]);
   });
 

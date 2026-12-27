@@ -18,7 +18,7 @@ see what it's waiting for.
   `strings`, `piano`) or a General MIDI number from 0 to 127, or press **browse ▾** for all
   128 General MIDI instruments by family, with a filter. **▶** lets you hear it.
 - **Voices › S · A · T · B** gives a voice a sound of its own: type one in the
-  **Soprano**, **Alto**, **Tenor** or **Bass** box. An empty box uses the main instrument.
+  **Soprano**, **Alto**, **Tenor** or **Bass** box. An empty box plays the **Sound**, and shows it in grey.
   With a song open, the boxes hold the song's own voices, for every section; a section
   that gives a voice its own sound in the song file still plays it.
 
@@ -37,7 +37,7 @@ the chance a voice holds its note into the next chord, and **Voices › Anticipa
 chance it moves to the next chord early.
 
 **Voices › Voicing** is `satb`, four voices, or `dense`, which sounds every note of the
-chord across the register on the main instrument. Large chords (elevenths, thirteenths,
+chord across the register on the **Sound**. Large chords (elevenths, thirteenths,
 clusters) ring out whole in `dense`, which has no motion of its own.
 
 ### The bass

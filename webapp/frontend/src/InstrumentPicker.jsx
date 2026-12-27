@@ -84,9 +84,10 @@ export function InstrumentPicker({ value, instruments, catalog = [], onChange,
 
 const VOICES = ["soprano", "alto", "tenor", "bass"];
 
-/* Per-voice instrument override (--voice-instrument VOICE=NAME), as four
-   compact pickers instead of the generic "type VOICE=NAME, hit enter" taglist. */
-export function VoiceInstrumentPicker({ value = [], instruments, onChange, onPreview }) {
+/** S·A·T·B (--voice-instrument VOICE=NAME): a voice's own sound, as four compact pickers
+ *  instead of the generic "type VOICE=NAME, hit enter" taglist. An empty box shows in grey
+ *  the sound that plays that voice, `sound` (the Sound control's). */
+export function VoiceInstrumentPicker({ value = [], instruments, sound, onChange, onPreview }) {
   const map = {};
   for (const entry of value || []) {
     const s = String(entry);
@@ -108,7 +109,7 @@ export function VoiceInstrumentPicker({ value = [], instruments, onChange, onPre
           <input
             className="textfield mono" list="instrument-list"
             value={map[voice] || ""} spellCheck={false}
-            placeholder="(same as main)"
+            placeholder={sound}
             onChange={(e) => setVoice(voice, e.target.value)}
           />
           {map[voice] && (

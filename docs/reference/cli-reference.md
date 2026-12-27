@@ -99,8 +99,8 @@ options:
                         0-127.
   --voice-instrument VOICE=NAME
                         A voice's own instrument, e.g. bass=slapbass. Voices:
-                        soprano, alto, tenor, bass; the rest use the main
-                        instrument. Needs --split-stems.
+                        soprano, alto, tenor, bass; one left out plays
+                        --instrument. Needs --split-stems.
   --bass-style {follow,none,root,octaves,fifths,walking,arp}
                         How the bass line is built: 'follow' is the voicing's
                         own lowest voice, usually the chord's root; root,

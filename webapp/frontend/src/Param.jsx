@@ -22,8 +22,8 @@ const EDITORS = {
   instrument: { render: (v, oc, ctx) => soundPicker(v, oc, ctx) },
   lead_instrument: { render: (v, oc, ctx) => soundPicker(v, oc, ctx) },
   voice_instrument: {
-    render: (v, oc, { vocab, preview }) => (
-      <VoiceInstrumentPicker value={v} instruments={vocab.instruments}
+    render: (v, oc, { vocab, preview, spec }) => (
+      <VoiceInstrumentPicker value={v} instruments={vocab.instruments} sound={spec.instrument}
         onChange={oc} onPreview={preview.preview} />
     ),
   },

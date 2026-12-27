@@ -153,7 +153,7 @@ The sound for the harmony: a short name like 'epiano' or 'strings', a General MI
 
 ### S · A · T · B
 
-A voice's own instrument, e.g. bass=slapbass. Voices: soprano, alto, tenor, bass; the rest use the main instrument. Needs Separate tracks.
+A voice's own instrument, e.g. bass=slapbass. Voices: soprano, alto, tenor, bass; one left out plays Sound. Needs Separate tracks.
 
 **Starts at:** empty. **In a song file:** `voices`. **Command line:** `--voice-instrument`.
 
