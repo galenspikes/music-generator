@@ -11,8 +11,8 @@ name: Nightly build of the site
 # group and the last one wins. To add another surface, assemble it into this
 # artifact under a subpath too.
 #
-# The public site is a nightly build of `main`. Merging a pull request doesn't publish
-# it: each night this checks whether `main` has changed since the build that's live (the
+# The public site is a nightly build of `main`. Pushing to `main` doesn't publish it:
+# once a day this checks whether `main` has changed since the build that's live (the
 # commit in its build.json), runs the CI checks on it (ci.yml), and publishes only if
 # they pass. A failed night leaves yesterday's site up, and GitHub emails the failure.
 # "Run workflow" on the Actions tab publishes `main` now, changed or not, still after the
@@ -20,10 +20,15 @@ name: Nightly build of the site
 # "Development build" where the site says which nightly it is (webapp/shared/build.js).
 # GitHub pauses scheduled workflows in a repository with no activity for 60 days; the
 # Actions tab turns it back on.
+#
+# When it runs: the schedule asks for 09:17 UTC (4:17 a.m. Eastern, 5:17 in summer), but
+# GitHub starts scheduled runs when it has room. In December 2026 they started about
+# 7 hours late, around 16:30 UTC (11:30 a.m. Eastern), so expect it late morning
+# Eastern; `gh run list --workflow pages.yml` shows when it really ran.
 
 on:
   schedule:
-    - cron: "17 9 * * *" # 09:17 UTC: 1:17 a.m. Pacific in winter, 2:17 in summer
+    - cron: "17 9 * * *" # asks for 09:17 UTC; it starts later (above)
   workflow_dispatch:
 
 permissions:
