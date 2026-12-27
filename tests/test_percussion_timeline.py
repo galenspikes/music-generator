@@ -202,9 +202,9 @@ class TestPlan:
 
     def test_a_library_groove_replaces_main_and_adds_its_fills(self):
         p = plan_percussion({"main": "qb", "main_key": "funk:4/4:med", "interrupters": ["qc"]})
-        assert p.main == pattern("ekh,er,skh,er,ekh,er,skh,er")
-        assert p.interrupters == [pattern("qc"), pattern("sh,er,skh,sh,er,skh"),
-                                  pattern("skh,er,sh,er,sh")]
+        assert p.main == pattern("ebg,er,sbg,er,ebg,er,sbg,er")
+        assert p.interrupters == [pattern("qc"), pattern("sg,er,sbg,sg,er,sbg"),
+                                  pattern("sbg,er,sg,er,sg")]
 
     @pytest.mark.parametrize("perc", [
         {"main_key": "funk:4/4:mde"}, {"interrupter_keys": ["funk:4/4:mde"]},
@@ -223,7 +223,7 @@ class TestPlan:
         first, second = p.stages
         assert (first.beats, first.main, first.fills) == (8.0, pattern("qb,qc"),
                                                           (pattern("qr,qc"),))
-        assert (second.beats, second.main) == (4.0, pattern("ekh,er,skh,er,ekh,er,skh,er"))
+        assert (second.beats, second.main) == (4.0, pattern("ebg,er,sbg,er,ebg,er,sbg,er"))
         assert len(second.fills) == 2
 
     @pytest.mark.parametrize("stage", ["qb", "x:qb", "0:qb", "nan:qb", "4:", "4:@fills:4/4:tomrim"])

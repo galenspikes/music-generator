@@ -82,7 +82,7 @@ A groove that never changes is hypnotic; fills are how it takes a breath.
 ### A groove that changes as it goes
 
 **Pattern**'s **stages** play one groove after another: each stage is how many beats it
-lasts, then its groove and fills, as in `16:sh,sh,skh,sh|qk,er,qs,er`, or `16:@funk:4/4:med`
+lasts, then its groove and fills, as in `16:sg,sg,sbg,sg|qb,er,qc,er`, or `16:@funk:4/4:med`
 for a library groove. Choosing **stages** starts them with your pattern as the first.
 **Drums › Fill ramp** takes the fill rate from its **start** dial to its **end** dial
 across them; **×** turns the ramp off.

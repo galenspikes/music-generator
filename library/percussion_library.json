@@ -110,15 +110,15 @@
         126
       ],
       "main": [
-        "ekh,eh,esh,eh,ekh,eh,esh,eh",
-        "qk,eh,esh,eh,qk,eh,esh,eh",
-        "ekh,eh,eh,eh,ekh,eh,esh,eh"
+        "ebg,eg,ecg,eg,ebg,eg,ecg,eg",
+        "qb,eg,ecg,eg,qb,eg,ecg,eg",
+        "ebg,eg,eg,eg,ebg,eg,ecg,eg"
       ],
       "interrupters": [
-        "sh,sh,skh,sh,ssh,sh,sh,sh",
-        "sh,skh,sh,sh,ssh,sh,skh,sh",
-        "ek,er,ek,esh",
-        "qsh,er,ek"
+        "sg,sg,sbg,sg,scg,sg,sg,sg",
+        "sg,sbg,sg,sg,scg,sg,sbg,sg",
+        "eb,er,eb,ecg",
+        "qcg,er,eb"
       ]
     },
     "rock:4/4:fast": {
@@ -127,13 +127,13 @@
         150
       ],
       "main": [
-        "ekh,ekh,esh,eh,ekh,eh,esh,ekh",
-        "eh,eh,esh,eh,ekh,eh,esh,eh"
+        "ebg,ebg,ecg,eg,ebg,eg,ecg,ebg",
+        "eg,eg,ecg,eg,ebg,eg,ecg,eg"
       ],
       "interrupters": [
-        "sh,sh,sh,skh,sh,sh,ssh,sh,sh,skh,sh,sh",
-        "skh,sh,sh,skh,sh,ssh,sh,sh",
-        "tsh,tsh,skh,er,ek"
+        "sg,sg,sg,sbg,sg,sg,scg,sg,sg,sbg,sg,sg",
+        "sbg,sg,sg,sbg,sg,scg,sg,sg",
+        "tcg,tcg,sbg,er,eb"
       ]
     },
     "rock:4/4:halftime": {
@@ -142,12 +142,12 @@
         116
       ],
       "main": [
-        "eh,esh,eh,eh,ekh,eh,esh,eh",
-        "eh,er,esh,eh,ekh,eh,eh,eh"
+        "eg,ecg,eg,eg,ebg,eg,ecg,eg",
+        "eg,er,ecg,eg,ebg,eg,eg,eg"
       ],
       "interrupters": [
-        "sh,sh,sh,ssh,sh,sh,skh,sh",
-        "qsh,er,ek"
+        "sg,sg,sg,scg,sg,sg,sbg,sg",
+        "qcg,er,eb"
       ]
     },
     "blues:4/4:shuffle": {
@@ -156,12 +156,12 @@
         120
       ],
       "main": [
-        "eh,sh,eh,sh,eh,sh,eh,sh",
-        "eh,eh,sh,eh,eh,sh,eh,eh"
+        "eg,sg,eg,sg,eg,sg,eg,sg",
+        "eg,eg,sg,eg,eg,sg,eg,eg"
       ],
       "interrupters": [
-        "sh,er,sh,er,skh",
-        "er,ek,er,esh"
+        "sg,er,sg,er,sbg",
+        "er,eb,er,ecg"
       ]
     },
     "jazz:4/4:swing": {
@@ -170,12 +170,12 @@
         200
       ],
       "main": [
-        "qh,er,eh,er,qh,er,eh,er",
-        "qh,er,er,eh,qh,er,eh,er"
+        "qg,er,eg,er,qg,er,eg,er",
+        "qg,er,er,eg,qg,er,eg,er"
       ],
       "interrupters": [
-        "sh,er,sh,er,skh,er,sh",
-        "er,skh,er,sh,er,sh"
+        "sg,er,sg,er,sbg,er,sg",
+        "er,sbg,er,sg,er,sg"
       ]
     },
     "funk:4/4:med": {
@@ -184,12 +184,12 @@
         110
       ],
       "main": [
-        "ekh,er,skh,er,ekh,er,skh,er",
-        "ekh,er,esh,er,ekh,er,esh,er"
+        "ebg,er,sbg,er,ebg,er,sbg,er",
+        "ebg,er,ecg,er,ebg,er,ecg,er"
       ],
       "interrupters": [
-        "sh,er,skh,sh,er,skh",
-        "skh,er,sh,er,sh"
+        "sg,er,sbg,sg,er,sbg",
+        "sbg,er,sg,er,sg"
       ]
     },
     "salsa:4/4:clave-3-2": {
@@ -198,12 +198,12 @@
         120
       ],
       "main": [
-        "qw,ew,er,qw,er,ew,qw,er",
-        "eh,er,eh,er,eh,er,eh,er"
+        "qx,ex,er,qx,er,ex,qx,er",
+        "eg,er,eg,er,eg,er,eg,er"
       ],
       "interrupters": [
-        "sh,sh,er,sh,sh,er,qw",
-        "er,ew,er,sh,er,ew"
+        "sg,sg,er,sg,sg,er,qx",
+        "er,ex,er,sg,er,ex"
       ]
     },
     "bossa:4/4:med": {
@@ -212,12 +212,12 @@
         140
       ],
       "main": [
-        "eh,er,eh,er,eh,er,eh,er",
-        "eh,er,ekh,er,eh,er,ekh,er"
+        "eg,er,eg,er,eg,er,eg,er",
+        "eg,er,ebg,er,eg,er,ebg,er"
       ],
       "interrupters": [
-        "sh,er,sh,er",
-        "qsh"
+        "sg,er,sg,er",
+        "qcg"
       ]
     },
     "afro:12/8:med": {
@@ -226,11 +226,11 @@
         120
       ],
       "main": [
-        "sh,th,th,sh,th,th,sh,th,th,sh,th,th"
+        "sg,tg,tg,sg,tg,tg,sg,tg,tg,sg,tg,tg"
       ],
       "interrupters": [
-        "sh,sh,sh,er,sh,sh,sh",
-        "skh,er,sh,sh,skh"
+        "sg,sg,sg,er,sg,sg,sg",
+        "sbg,er,sg,sg,sbg"
       ]
     },
     "metal:4/4:blast-lite": {
@@ -239,12 +239,12 @@
         190
       ],
       "main": [
-        "sh,sh,sh,sh,skh,sh,sh,sh,sh,ssh,sh,sh,sh,skh,sh,sh",
-        "sh,sh,skh,sh,sh,ssh,sh,sh,sh,skh,sh,sh"
+        "sg,sg,sg,sg,sbg,sg,sg,sg,sg,scg,sg,sg,sg,sbg,sg,sg",
+        "sg,sg,sbg,sg,sg,scg,sg,sg,sg,sbg,sg,sg"
       ],
       "interrupters": [
-        "qc,er,sh,sh,skh,sh,ssh",
-        "sh,skh,sh,sh,ssh"
+        "qj,er,sg,sg,sbg,sg,scg",
+        "sg,sbg,sg,sg,scg"
       ]
     },
     "accents:4/4:openhat": {
@@ -254,9 +254,9 @@
       ],
       "main": [],
       "interrupters": [
-        "so,so,er,so",
-        "qo,er,so,so",
-        "so,er,so,er,qo"
+        "si,si,er,si",
+        "qi,er,si,si",
+        "si,er,si,er,qi"
       ]
     },
     "accents:4/4:cowbell": {
@@ -266,9 +266,9 @@
       ],
       "main": [],
       "interrupters": [
-        "qw,er,sw,sw",
-        "sw,sw,sw,sw",
-        "ew,er,ew,er"
+        "qx,er,sx,sx",
+        "sx,sx,sx,sx",
+        "ex,er,ex,er"
       ]
     },
     "fills:4/4:tomrim": {
@@ -278,9 +278,9 @@
       ],
       "main": [],
       "interrupters": [
-        "sm,sm,st,st",
-        "em,em,et,et",
-        "tm,tm,tm,er,st,st"
+        "se,se,st,st",
+        "ee,ee,et,et",
+        "te,te,te,er,st,st"
       ]
     },
     "accents:4/4:clap": {
@@ -290,9 +290,9 @@
       ],
       "main": [],
       "interrupters": [
-        "sp,sp,sp,sp",
-        "qp,er,sp,sp",
-        "ep,ep,er,sp"
+        "sf,sf,sf,sf",
+        "qf,er,sf,sf",
+        "ef,ef,er,sf"
       ]
     },
     "jazz:5/4:takefive": {
@@ -301,15 +301,15 @@
         180
       ],
       "main": [
-        "qh,eh,eh,eh,eh",
-        "qk,er,er,er,ek",
-        "qr,qs,qr,qr,qr"
+        "qg,eg,eg,eg,eg",
+        "qb,er,er,er,eb",
+        "qr,qc,qr,qr,qr"
       ],
       "interrupters": [
-        "sh,sh,sh,sh,sh",
-        "qk,qs,qh,qr,ek",
-        "eh,er,eh,er,eh",
-        "ek,er,es,es,eq"
+        "sg,sg,sg,sg,sg",
+        "qb,qc,qg,qr,eb",
+        "eg,er,eg,er,eg",
+        "eb,er,ec,ec,eq"
       ]
     }
   }

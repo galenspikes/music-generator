@@ -76,3 +76,42 @@ def test_set_active_drum_map_changes_what_get_drum_map_returns(tmp_path, restore
     path.write_text(json.dumps({"drum_map": {"b": 99}}))
     assert set_active_drum_map(path)["b"] == 99
     assert get_drum_map()["b"] == 99
+
+
+# A library groove plays the drums its name says. They were once written as if `k` were
+# the kick, `s` the snare and `h` the hi-hat, which the map plays as ride, low tom and
+# pedal hi-hat.
+KICK, SNARE, CLOSED_HAT, OPEN_HAT, SIDE_STICK, CLAP, COWBELL = 36, 38, 42, 46, 37, 39, 56
+
+
+def _drums(*patterns: str) -> set[int]:
+    from musicgen.percussion.tokens import parse_pattern
+    mapping = load_drum_map_from(DEFAULT_PERC_LIB)
+    return {hit.note for p in patterns for _beats, hits in parse_pattern(p, mapping) for hit in hits}
+
+
+def _groups() -> dict:
+    return json.loads(DEFAULT_PERC_LIB.read_text())["groups"]
+
+
+@pytest.mark.parametrize("name", ["rock:4/4:med", "rock:4/4:fast", "rock:4/4:halftime",
+                                  "funk:4/4:med", "metal:4/4:blast-lite"])
+def test_a_backbeat_groove_plays_kick_snare_and_hi_hat(name):
+    assert {KICK, SNARE, CLOSED_HAT} <= _drums(*_groups()[name]["main"])
+
+
+@pytest.mark.parametrize("name, drum", [("accents:4/4:openhat", OPEN_HAT),
+                                        ("accents:4/4:cowbell", COWBELL),
+                                        ("accents:4/4:clap", CLAP)])
+def test_an_accent_plays_the_drum_it_is_named_for(name, drum):
+    assert _drums(*_groups()[name]["interrupters"]) == {drum}
+
+
+def test_the_tom_and_rim_fill_plays_a_tom_and_the_rim():
+    assert _drums(*_groups()["fills:4/4:tomrim"]["interrupters"]) == {SIDE_STICK, 47}
+
+
+def test_the_new_groove_fill_plays_the_beat_s_own_drums():
+    from musicgen.ground import new_groove
+    groove = new_groove()
+    assert _drums(*groove["perc_interrupters"]) <= _drums(groove["perc_main"])

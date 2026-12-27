@@ -163,7 +163,7 @@ options:
                         Empty for no drums.
   --no-perc             Silence the drums, whatever else is set.
   --perc-interrupters [PERC_INTERRUPTERS ...]
-                        Fill motifs like 'sh,sh,skh,sh' that now and then
+                        Fill motifs like 'sg,sg,sbg,sg' that now and then
                         break up the main pattern; --perc-fill-rate sets how
                         often.
   --perc-lib PERC_LIB   Path to a percussion library (JSON) to use instead of
@@ -177,7 +177,7 @@ options:
                         --perc-interrupters (e.g. funk:4/4:med).
   --perc-stages [PERC_STAGES ...]
                         Percussion that changes as the piece goes: stages like
-                        '16:sh,sh,skh,sh|qk,er,qs,er' (beats:groove|fill) or
+                        '16:sg,sg,sbg,sg|qb,er,qc,er' (beats:groove|fill) or
                         '16:@funk:4/4:med' (a library groove).
   --perc-fill-curve PERC_FILL_CURVE
                         --perc-fill-rate, ramped from a start to an end (0-1

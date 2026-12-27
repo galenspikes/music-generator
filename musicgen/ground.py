@@ -50,7 +50,7 @@ def new_groove() -> dict:
         "chord_len": "q",
         "bass_style": "root",
         "perc_main": "qb, eg, qc, eg",
-        "perc_interrupters": ["qk,er,qs,er"],
+        "perc_interrupters": ["qb,er,qc,er"],
         "perc_fill_rate": 0.2,
     }
 

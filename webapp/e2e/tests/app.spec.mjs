@@ -824,10 +824,10 @@ test.describe("web instrument", () => {
     // The pattern opens on the grid; its suggestions are for typing, in code.
     await field(page, "perc_main").getByRole("button", { name: "code", exact: true }).click();
     const main = await options(field(page, "perc_main"));
-    expect(main).toContainEqual(["ekh,eh,esh,eh,ekh,eh,esh,eh", "rock:4/4:med"]);
+    expect(main).toContainEqual(["ebg,eg,ecg,eg,ebg,eg,ecg,eg", "rock:4/4:med"]);
     expect(main.map(([v]) => v)).not.toContain("qb, qc, qb, qc"); // the old list's
     const motif = await options(field(page, "perc_interrupters"));
-    expect(motif).toContainEqual(["sh,sh,skh,sh,ssh,sh,sh,sh", "rock:4/4:med"]);
+    expect(motif).toContainEqual(["sg,sg,sbg,sg,scg,sg,sg,sg", "rock:4/4:med"]);
 
     const drums = field(page, "perc_main");
     await drums.getByRole("button", { name: "grid" }).click();

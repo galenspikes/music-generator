@@ -324,7 +324,7 @@ SETTINGS: tuple[Setting, ...] = (
             "Silence the drums, whatever else is set.",
             Rack("Drums", label="Drums switch"), with_song=True),
     Setting("perc_interrupters", ListOf(), None,
-            "Fill motifs like 'sh,sh,skh,sh' that now and then break up the main "
+            "Fill motifs like 'sg,sg,sbg,sg' that now and then break up the main "
             "pattern; {perc_fill_rate} sets how often.",
             Rack("Drums", label="Fills"), song="perc.interrupters",
             needs=(_DRUMS, _FILL_RATE)),
@@ -345,7 +345,7 @@ SETTINGS: tuple[Setting, ...] = (
             needs=(_DRUMS, _FILL_RATE)),
     Setting("perc_stages", ListOf(), None,
             "Percussion that changes as the piece goes: stages like "
-            "'16:sh,sh,skh,sh|qk,er,qs,er' (beats:groove|fill) or '16:@funk:4/4:med' (a library groove).",
+            "'16:sg,sg,sbg,sg|qb,er,qc,er' (beats:groove|fill) or '16:@funk:4/4:med' (a library groove).",
             Rack("Drums", label="Pattern: stages"), song="perc.stages"),
     Setting("perc_fill_curve", Text(_SHARE), None,
             "{perc_fill_rate}, ramped from a start to an end (0-1 each, written "

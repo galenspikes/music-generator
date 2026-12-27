@@ -85,7 +85,7 @@ Silence the drums, whatever else is set.
 
 ### Fills
 
-Fill motifs like 'sh,sh,skh,sh' that now and then break up the main pattern; Fill rate sets how often.
+Fill motifs like 'sg,sg,sbg,sg' that now and then break up the main pattern; Fill rate sets how often.
 
 **Starts at:** empty. **In a song file:** `perc.interrupters`. **Command line:** `--perc-interrupters`.
 
@@ -103,7 +103,7 @@ Percussion-library grooves whose fills join Fills (e.g. funk:4/4:med).
 
 ### Pattern: stages
 
-Percussion that changes as the piece goes: stages like '16:sh,sh,skh,sh|qk,er,qs,er' (beats:groove|fill) or '16:@funk:4/4:med' (a library groove).
+Percussion that changes as the piece goes: stages like '16:sg,sg,sbg,sg|qb,er,qc,er' (beats:groove|fill) or '16:@funk:4/4:med' (a library groove).
 
 **Starts at:** empty. **In a song file:** `perc.stages`. **Command line:** `--perc-stages`.
 
