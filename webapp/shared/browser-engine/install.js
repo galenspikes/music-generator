@@ -12,8 +12,8 @@ function splash(text, { error = false } = {}) {
     el.id = SPLASH_ID;
     el.style.cssText =
       "position:fixed;inset:0;z-index:9999;display:flex;flex-direction:column;" +
-      "align-items:center;justify-content:center;gap:.6rem;background:#101215;" +
-      "color:#e8e2d4;font:15px/1.5 system-ui,sans-serif;text-align:center;padding:2rem";
+      "align-items:center;justify-content:center;gap:.6rem;background:var(--rack);" +
+      "color:var(--ink);font:15px/1.5 system-ui,sans-serif;text-align:center;padding:2rem";
     el.innerHTML =
       '<div data-k="t" role="status" style="font-size:1.1rem"></div>' +
       '<div data-k="s" style="opacity:.6;max-width:28rem"></div>';

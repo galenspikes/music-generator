@@ -206,14 +206,9 @@ function FeelButtons({ feels, spec, setField }) {
 }
 
 // Patchbay-style accent per module.
-const ACCENT = {
-  Chords: "#a98cff", Drums: "#ff6b9d", Voices: "#6aa8ff", Bass: "#ffb454", Lead: "#9be36b",
-  Feel: "#46c8e0", Time: "#46e0d0", Mix: "#9aa4b8",
-};
-
 function Module({ group, where, head, off, children }) {
   return (
-    <section className={`module in-${where}` + (off ? " off" : "")} style={{ "--accent": ACCENT[group] }}
+    <section className={`module in-${where}` + (off ? " off" : "")} style={{ "--accent": `var(--module-${group.toLowerCase()})` }}
       aria-label={group}>
       <div className="module-head">
         <span className="module-led" />

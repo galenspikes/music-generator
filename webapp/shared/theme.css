@@ -33,21 +33,54 @@
   --bevel: rgba(255, 255, 255, 0.07);
   --line: #262c38;
   --line-hi: #333b4a;
+  --metal-glint: #4a515a;   /* a screw's highlight, a dim placeholder */
+  --knob-top: #565d67;      /* the light on a knob */
 
   /* Text, brightest first, and engraved labels */
+  --ink-bright: #eef1f5;    /* a title */
   --ink: #d6dbe2;
   --ink-2: #b9c0ca;
   --ink-dim: #9aa1ab;
   --muted: #8089a0;
   --engrave: #aeb4be;
   --engrave-dim: #79808b;
+  --on-amber: #1b1204;      /* dark text on amber */
 
   /* Lamps */
+  --amber-hi: #ffcf8a;      /* lit amber text, the top of an amber button */
   --amber: #ffb44d;
   --amber-dim: #c07d2c;
   --green: #5fe08a;
   --red: #ff6a4d;
   --blue: #4aa3e0;
+  --slate: #5a6478;         /* a lamp that's idle or loading */
+  --slate-hi: #6a7488;      /* a switch's knob when off */
+
+  /* Errors */
+  --error: #ff6b6b;         /* an error's border and glow */
+  --error-text: #ff8f8f;    /* error text, a delete button's hover */
+
+  /* The Editor's modules, by name */
+  --module-chords: #a98cff;
+  --module-drums: #ff6b9d;
+  --module-voices: #6aa8ff;
+  --module-bass: var(--amber);
+  --module-lead: #9be36b;
+  --module-feel: #46c8e0;
+  --module-time: #46e0d0;
+  --module-mix: #9aa4b8;
+
+  /* The chord reference's keyboard and its pressed buttons, under a light */
+  --key-ivory: #e9e7df;
+  --key-ivory-lo: #c8c5ba;
+  --key-lit-hi: #ffe6ab;
+  --key-lit: #f4ad3c;
+  --key-lit-lo: #b96d1c;
+  --key-label: #5a4212;
+  --key-label-lo: #3a2a08;
+  --button-lit-hi: #ffc667;
+  --button-lit: #e2922f;
+  --button-lit-edge: #7a4110;
 
   --sans: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   --mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
