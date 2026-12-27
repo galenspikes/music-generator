@@ -1,5 +1,5 @@
 // Music Generator — Copyright (c) 2026 Galen Spikes. MIT License.
-// Says which build a page is. The public site is rebuilt each night from main, and
+// Says which build a page is. The public site is rebuilt once a day from main, and
 // .github/workflows/pages.yml writes build.json beside its pages; ./start-webapp answers
 // build.json itself (webapp/serve.mjs), as the development build. The instrument imports
 // this; on the static pages it fills each element with a data-build attribute, which

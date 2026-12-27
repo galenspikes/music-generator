@@ -47,10 +47,10 @@ http://localhost:8753/, the instrument at `/app/`, the docs at `/docs/`. Its foo
 `./start-webapp --watch`: it stays in the terminal and rebuilds on every save, so reloading
 the page is enough. Ctrl-C stops watching; the server keeps running.
 
-The public site is a **nightly build** of `main`. Merging a pull request does not publish
-it. Each night `.github/workflows/pages.yml` checks whether `main` has changed since the
+The public site is a **nightly build** of `main`. Pushing to `main` does not publish it.
+Once a day `.github/workflows/pages.yml` checks whether `main` has changed since the
 build that is live, runs the full CI suite on it, and publishes only if every check passes.
-A failed night leaves the previous build in place. The footers of the public site name the
+A failed run leaves the previous build in place. The footers of the public site name the
 build they come from, for example *Nightly build · 24 Dec 2026 · 16ebbe1*. To publish `main`
 sooner, run the workflow by hand from the repository's Actions tab; the checks still run
 first.
