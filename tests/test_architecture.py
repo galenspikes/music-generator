@@ -26,7 +26,7 @@ BROWSER_ENGINE = REPO / "webapp" / "shared" / "browser-engine"
 FRONT_ENDS = {
     "music_generator": set(),                   # the CLI is the top of the graph
     "musicgen.web.generator_api": {"app", "inproc"},  # the API seam
-    "app": {"inproc"},                          # the FastAPI app, driven in-process
+    "app": {"inproc"},                          # the calls, answered in-process
     "inproc": set(),
 }
 

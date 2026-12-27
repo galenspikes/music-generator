@@ -1,7 +1,7 @@
 // Music Generator — Copyright (c) 2026 Galen Spikes. MIT License.
 // CI smoke test for the browser build: load a built engine.zip + engine.json
 // into Pyodide (under Node, the same runtime the page's worker uses) and
-// drive the API through inproc.handle, as the worker does.
+// answer calls through inproc.handle, as the worker does.
 //
 // Usage: node smoke.mjs DIST_DIR PYODIDE_PACKAGE_DIR
 //   DIST_DIR             a dist folder (holds engine.zip, engine.json)
@@ -36,32 +36,27 @@ logging.disable(logging.CRITICAL)
 sys.path[:0] = ["/engine", "/engine/webapp/backend", "/engine/${manifest.vendor}"]
 os.chdir("/engine")
 import inproc
-inproc.use_inline_threadpool()
 inproc.configure_storage("/data")
 
-async def call(method, path, payload=None):
-    body = json.dumps(payload).encode() if payload is not None else b""
-    hdrs = [("content-type", "application/json")] if payload is not None else []
-    return await inproc.handle(method, path, "", hdrs, body)
-
 checks = {}
-async def check(name, method, path, payload=None, want=200):
-    status, _h, body = await call(method, path, payload)
+def check(name, method, path, payload=None, want=200):
+    body = json.dumps(payload).encode() if payload is not None else b""
+    status, _h, body = inproc.handle(method, path, body)
     checks[name] = status
     assert status == want, f"{name}: HTTP {status} {body[:300]!r}"
     return body
 
 assert "micropip" not in sys.modules, "micropip must not be needed at startup"
-await check("health", "GET", "/api/health")
-await check("schema", "GET", "/api/schema")
-await check("generate", "POST", "/api/generate", {"spec": {"vamp": "C::maj7", "seconds": 4}})
-await check("bad chord -> 422", "POST", "/api/generate", {"spec": {"keys": "Q::zz"}}, want=422)
-await check("save song", "POST", "/api/songs/smoke", {"song": {"sections": [{"keys": "C::maj7"}]}})
-await check("song", "GET", "/api/songs/smoke")
+check("health", "GET", "/api/health")
+check("schema", "GET", "/api/schema")
+check("generate", "POST", "/api/generate", {"spec": {"vamp": "C::maj7", "seconds": 4}})
+check("bad chord -> 422", "POST", "/api/generate", {"spec": {"keys": "Q::zz"}}, want=422)
+check("save song", "POST", "/api/songs/smoke", {"song": {"sections": [{"keys": "C::maj7"}]}})
+check("song", "GET", "/api/songs/smoke")
 
-await check("save preset", "POST", "/api/presets/smoke", {"spec": {"keys": "C::maj7"}})
-assert "smoke" in (await check("list presets", "GET", "/api/presets")).decode()
-await check("docs", "GET", "/api/docs")
+check("save preset", "POST", "/api/presets/smoke", {"spec": {"keys": "C::maj7"}})
+assert "smoke" in (check("list presets", "GET", "/api/presets")).decode()
+check("docs", "GET", "/api/docs")
 json.dumps(checks)
 `);
 } catch (err) {

@@ -5,7 +5,8 @@ a "digital music box" that exposes every engine parameter as a tactile control
 (knobs, switches, chips, token fields) in a modular-synth-style rack. Edit a
 chord or percussion token, turn a knob, and press ▶ to hear the new take.
 
-- **`backend/`** — the FastAPI app over `musicgen/web/generator_api.py` (the in-process seam).
+- **`backend/`** — the calls the instrument makes to the engine, plain functions over
+  `musicgen/web/generator_api.py` (the in-process seam), listed by method and address.
   It runs in the page, not on a server (see [the engine in the page](#the-engine-in-the-page)).
   Generation happens in memory; the API returns MIDI plus structured stem info.
 - **`frontend/`** — React + Vite. The control surface is generated from the
@@ -54,12 +55,13 @@ How it works (`shared/browser-engine/`):
   packages. The pure-Python PyPI dependency, mido, is vendored into the zip,
   so startup never touches PyPI.
 - `engine-worker.js` (a Web Worker) loads Pyodide from the jsDelivr CDN, unpacks
-  the engine and serves requests through `backend/inproc.py`, which drives the
-  FastAPI app in-process: the same `app.py`, endpoints and error envelopes that
-  `tests/test_webapp_api.py` tests.
+  the engine and serves requests through `backend/inproc.py`, which answers each
+  call in-process with `app.py`'s own function: the same addresses, answers and
+  error envelopes that `tests/test_webapp_api.py` tests.
 - `install.js` routes the page's same-origin `fetch("/api/...")` calls to the
-  worker and shows a loading screen while it starts (about 3–4 s; the first
-  visit downloads about 15 MB, cached after that). The console logs how long
+  worker and shows a loading screen while it starts (a few seconds the first
+  time, about 1.5 s after that; the first visit downloads about 7 MB, cached
+  after that). The console logs how long
   each startup phase took (`[engine] ready …`).
 - User data (presets, saved songs) lives in the browser's IndexedDB, per
   device, and every open tab shares it: the worker loads it before

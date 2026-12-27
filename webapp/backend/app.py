@@ -1,16 +1,16 @@
 # Music Generator — Copyright (c) 2026 Galen Spikes. MIT License.
 # https://github.com/galenspikes/music-generator
-"""FastAPI backend for the Capricorn web instrument. It runs in the page, in the
-browser build's Web Worker (``inproc.py``); there is no server.
+"""The calls the Capricorn web instrument makes to the engine, by address. It runs in
+the page, in the browser build's Web Worker (``inproc.py`` answers each call); there is
+no server.
 
-Thin HTTP layer over ``musicgen.web.generator_api`` — the in-process seam. The engine is
-driven through a typed call (spec in, structured result out), not a subprocess
-or a ``sys.argv`` hack. Endpoints:
+Each call is a plain function over ``musicgen.web`` (``generator_api`` is the
+in-process seam), listed in ``ROUTES`` by method and path. ``inproc.handle`` finds
+the function, gives it the path's names and the JSON body's fields, and sends back
+what it returns as JSON, or an ``ApiError``'s status and ``{"detail": ...}``. Among them:
 
-    GET  /api/health
     GET  /api/vocab     chord recipes, drum letters, step lengths, grooves (editor hints)
     GET  /api/schema    every control on the rack, from the settings table
-    POST /api/validate  does this spec parse? (inline editor feedback)
     POST /api/generate  spec -> { midi (base64), tracks, duration, warnings, idle }
     POST /api/song/open  spec of a song -> its document, for the Song editor
     POST /api/song/emit  an edited document -> the song_yaml of a spec
@@ -26,9 +26,7 @@ import base64
 import json
 import pathlib
 import sys
-
-from fastapi import FastAPI, HTTPException
-from pydantic import BaseModel
+from collections.abc import Callable
 
 REPO_ROOT = pathlib.Path(__file__).resolve().parents[2]
 if str(REPO_ROOT) not in sys.path:
@@ -44,19 +42,34 @@ from musicgen.song_schema import check_song  # noqa: E402
 from musicgen.web import generator_api, param_schema, storage, token_inspect  # noqa: E402
 from musicgen.web.generation_errors import GenerationError, classified_exc  # noqa: E402
 
-app = FastAPI(title="Capricorn", version="0.2.0")
+# Every call, as (method, path, function), in the order they're matched. A path's
+# {name} takes one part of the path, {name:path} the rest of it. The function gets
+# those by name, and the request's JSON body's fields as its other arguments.
+ROUTES: list[tuple[str, str, Callable[..., dict]]] = []
 
 
-class SpecRequest(BaseModel):
-    spec: dict
+def route(method: str, path: str):
+    """List the function below as the answer to ``method path``."""
+    def add(fn):
+        ROUTES.append((method, path, fn))
+        return fn
+    return add
 
 
-@app.get("/api/health")
+class ApiError(Exception):
+    """A call that can't be answered: its status, and the ``detail`` the page reads."""
+
+    def __init__(self, status: int, detail):
+        super().__init__(detail)
+        self.status, self.detail = status, detail
+
+
+@route("GET", "/api/health")
 def health() -> dict:
     return {"ok": True}
 
 
-@app.get("/api/vocab")
+@route("GET", "/api/vocab")
 def vocab() -> dict:
     recipes = sorted(CHORD_RECIPES)
     drums, grooves = {}, []
@@ -81,140 +94,104 @@ def vocab() -> dict:
             "instrument_catalog": list(GM_CATALOG)}
 
 
-@app.get("/api/schema")
+@route("GET", "/api/schema")
 def schema() -> dict:
     """The controls, and where "+ New" and a new song start (musicgen/ground.py)."""
     return {"params": param_schema.parameter_schema(),
             "starts": {"groove": ground.new_groove(), "song": ground.blank_song()}}
 
 
-@app.post("/api/validate")
-def validate(req: SpecRequest) -> dict:
-    return generator_api.validate(req.spec).as_dict()
+@route("POST", "/api/parse-keys")
+def parse_keys(keys: str = "") -> dict:
+    return token_inspect.parse_keys(keys)
 
 
-class ParseKeysRequest(BaseModel):
-    keys: str = ""
+@route("POST", "/api/parse-perc")
+def parse_perc(pattern: str = "", kind: str = "drums") -> dict:  # kind: "drums" | "chord"
+    return token_inspect.parse_perc(pattern, kind)
 
 
-@app.post("/api/parse-keys")
-def parse_keys(req: ParseKeysRequest) -> dict:
-    return token_inspect.parse_keys(req.keys)
-
-
-class ParsePercRequest(BaseModel):
-    pattern: str = ""
-    kind: str = "drums"  # "drums" | "chord"
-
-
-@app.post("/api/parse-perc")
-def parse_perc(req: ParsePercRequest) -> dict:
-    return token_inspect.parse_perc(req.pattern, req.kind)
-
-
-@app.post("/api/generate")
-def generate(req: SpecRequest) -> dict:
+@route("POST", "/api/generate")
+def generate(spec: dict) -> dict:
     try:
-        result = generator_api.generate(req.spec)
+        result = generator_api.generate(spec)
     except GenerationError as exc:
         # Structured detail ({error_type, message, suggestion, code}) so the UI
-        # can show an actionable hint, not just a bare string. FastAPI wraps it
-        # as {"detail": {...}}; older string-only clients still read .message.
-        raise HTTPException(status_code=422, detail=exc.as_dict()) from exc
+        # can show an actionable hint, not just a bare string.
+        raise ApiError(422, exc.as_dict()) from exc
     return {
         "midi": base64.b64encode(result.midi).decode("ascii"),
         **result.as_dict(),
     }
 
 
-@app.get("/api/songs")
+@route("GET", "/api/songs")
 def list_songs() -> dict:
     """List all available songs."""
     return {"songs": storage.list_songs()}
 
 
-@app.get("/api/songs/{name}")
+@route("GET", "/api/songs/{name}")
 def load_song(name: str) -> dict:
     """Load a song and return the (flattened) play spec for it."""
     try:
         spec = storage.load_song(name)
     except storage.StorageError as exc:
-        raise HTTPException(status_code=404, detail=str(exc)) from exc
+        raise ApiError(404, str(exc)) from exc
     return {"spec": spec, "name": name}
 
 
-@app.get("/api/songs/{name}/raw")
+@route("GET", "/api/songs/{name}/raw")
 def load_song_raw(name: str) -> dict:
     """Load a song's full arrangement document (defaults + sections) for the
     Song editor."""
     try:
         return {"name": name, "song": storage.load_song_raw(name)}
     except storage.StorageError as exc:
-        raise HTTPException(status_code=404, detail=str(exc)) from exc
+        raise ApiError(404, str(exc)) from exc
 
 
-class SongRequest(BaseModel):
-    song: dict
-
-
-class SaveSongRequest(SongRequest):
-    replace: str | None = None  # the saved song it may take the place of
-
-
-def _title_taken(exc: storage.TitleTakenError) -> HTTPException:
-    return HTTPException(status_code=409, detail={
+def _title_taken(exc: storage.TitleTakenError) -> ApiError:
+    return ApiError(409, {
         "error_type": "title_taken", "message": str(exc), "name": exc.name})
 
 
-@app.post("/api/songs")
-def save_song_as_titled(req: SaveSongRequest) -> dict:
-    """Save a song under its title; 409 if another one has it."""
+@route("POST", "/api/songs")
+def save_song_as_titled(song: dict, replace: str | None = None) -> dict:
+    """Save a song under its title; 409 if another one has it, unless ``replace``
+    names the saved song that has it."""
     try:
-        return storage.save_song_as_titled(req.song, req.replace)
+        return storage.save_song_as_titled(song, replace)
     except storage.TitleTakenError as exc:
         raise _title_taken(exc) from exc
     except storage.StorageError as exc:
-        raise HTTPException(status_code=422, detail=str(exc)) from exc
+        raise ApiError(422, str(exc)) from exc
 
 
-@app.post("/api/generate-song")
-def generate_song(req: SongRequest) -> dict:
-    """Render an in-memory song document (defaults + sections) to MIDI."""
-    try:
-        result = generator_api.generate_song(req.song)
-    except GenerationError as exc:
-        # Structured detail, same shape as /api/generate (see there).
-        raise HTTPException(status_code=422, detail=exc.as_dict()) from exc
-    return {
-        "midi": base64.b64encode(result.midi).decode("ascii"),
-        **result.as_dict(),
-    }
-
-
-@app.post("/api/songs/{name}")
-def save_song(name: str, req: SongRequest) -> dict:
+@route("POST", "/api/songs/{name}")
+def save_song(name: str, song: dict) -> dict:
     """Save a song document as a user song (songs/user/<slug>.yml)."""
     try:
-        return storage.save_user_song(name, req.song)
+        return storage.save_user_song(name, song)
     except storage.StorageError as exc:
-        raise HTTPException(status_code=422, detail=str(exc)) from exc
+        raise ApiError(422, str(exc)) from exc
 
 
-@app.post("/api/song/open")
-def open_song(req: SpecRequest) -> dict:
+@route("POST", "/api/song/open")
+def open_song(spec: dict) -> dict:
     """The document of the song a spec plays, for the Song editor, and what it
     gives the rack's controls."""
     try:
-        song = storage.song_document(req.spec)
+        song = storage.song_document(spec)
     except storage.StorageError as exc:
-        raise HTTPException(status_code=404, detail=str(exc)) from exc
+        raise ApiError(404, str(exc)) from exc
     return {"song": song, "song_spec": _song_spec(song)}
 
 
-@app.post("/api/song/emit")
-def emit_song(req: SongRequest) -> dict:
+@route("POST", "/api/song/emit")
+def emit_song(song: dict) -> dict:
     """An edited song document as the ``song_yaml`` of a spec that plays it."""
-    return {"song_yaml": storage.song_text(req.song), "song_spec": _song_spec(req.song)}
+    return {"song_yaml": storage.song_text(song), "song_spec": _song_spec(song)}
 
 
 def _song_spec(song: dict) -> dict:
@@ -222,78 +199,70 @@ def _song_spec(song: dict) -> dict:
         check_song(song)  # says what's wrong in words
         return storage.song_spec(song)
     except SpecError as exc:
-        raise HTTPException(status_code=422, detail=classified_exc(exc).as_dict()) from exc
+        raise ApiError(422, classified_exc(exc).as_dict()) from exc
     except (AttributeError, TypeError, ValueError) as exc:
-        raise HTTPException(status_code=422, detail=f"Couldn't read that song: {exc}") from exc
+        raise ApiError(422, f"Couldn't read that song: {exc}") from exc
 
 
-@app.get("/api/demos")
+@route("GET", "/api/demos")
 def list_demos() -> dict:
     """The Listen tab's demos, in order."""
     try:
         return {"demos": storage.list_demos()}
     except storage.StorageError as exc:
-        raise HTTPException(status_code=500, detail=str(exc)) from exc
+        raise ApiError(500, str(exc)) from exc
 
 
-@app.get("/api/demos/{name}")
+@route("GET", "/api/demos/{name}")
 def load_demo(name: str) -> dict:
     """A groove demo's spec. A song demo opens through /api/songs/{name}."""
     try:
         spec = storage.load_demo(name)
     except storage.StorageError as exc:
-        raise HTTPException(status_code=404, detail=str(exc)) from exc
+        raise ApiError(404, str(exc)) from exc
     return {"spec": spec, "name": name}
 
 
-@app.get("/api/presets")
+@route("GET", "/api/presets")
 def list_presets() -> dict:
     """List user presets."""
     return {"presets": storage.list_presets()}
 
 
-@app.get("/api/presets/{name}")
+@route("GET", "/api/presets/{name}")
 def load_preset(name: str) -> dict:
     """Load a user preset."""
     try:
         spec = storage.load_preset(name)
     except storage.StorageError as exc:
-        raise HTTPException(status_code=404, detail=str(exc)) from exc
+        raise ApiError(404, str(exc)) from exc
     return {"spec": spec, "name": name}
 
 
-class SavePresetRequest(BaseModel):
-    spec: dict
-    title: str = ""
-    description: str = ""
-
-
-class SavePresetAsTitledRequest(SavePresetRequest):
-    replace: str | None = None  # the saved preset it may take the place of
-
-
-@app.post("/api/presets")
-def save_preset_as_titled(req: SavePresetAsTitledRequest) -> dict:
-    """Save a preset under its title; 409 if another one has it."""
+@route("POST", "/api/presets")
+def save_preset_as_titled(spec: dict, title: str = "", description: str = "",
+                          replace: str | None = None) -> dict:
+    """Save a preset under its title; 409 if another one has it, unless ``replace``
+    names the saved preset that has it."""
     try:
-        return storage.save_preset_as_titled(req.title, req.spec, req.description, req.replace)
+        return storage.save_preset_as_titled(title, spec, description, replace)
     except storage.TitleTakenError as exc:
         raise _title_taken(exc) from exc
     except storage.StorageError as exc:
-        raise HTTPException(status_code=422, detail=str(exc)) from exc
+        raise ApiError(422, str(exc)) from exc
 
 
-@app.post("/api/presets/{name}")
-def save_preset(name: str, req: SavePresetRequest) -> dict:
+@route("POST", "/api/presets/{name}")
+def save_preset(name: str, spec: dict, title: str = "", description: str = "") -> dict:
     """Save a user preset."""
     try:
-        data = storage.save_preset(name, req.spec, req.title, req.description)
+        data = storage.save_preset(name, spec, title, description)
     except storage.StorageError as exc:
-        raise HTTPException(status_code=422, detail=str(exc)) from exc
+        raise ApiError(422, str(exc)) from exc
     return data
 
 
-@app.delete("/api/presets/{name}")
+@route("DELETE", "/api/presets/{name}")
 def delete_preset(name: str) -> dict:
     """Delete a user preset (idempotent: deleting a missing preset is not an error)."""
     storage.delete_preset(name)
@@ -349,22 +318,22 @@ def _resolve_doc(slug: str) -> pathlib.Path | None:
     return path if path.is_file() else None
 
 
-@app.get("/api/docs")
+@route("GET", "/api/docs")
 def list_docs() -> dict:
     return {"sections": [{"section": label, "docs": [{"slug": slug, "title": name} for slug, name in pages]}
                          for label, pages in DOCS_TAB]}
 
 
-@app.get("/api/docs/{slug:path}")
+@route("GET", "/api/docs/{slug:path}")
 def get_doc(slug: str) -> dict:
     path = _resolve_doc(slug)
     if path is None:
-        raise HTTPException(status_code=404, detail="Doc not found")
+        raise ApiError(404, "Doc not found")
     text = path.read_text()
     return {"slug": slug, "title": _doc_title(text, slug), "content": text}
 
 
-@app.get("/api/recipes")
+@route("GET", "/api/recipes")
 def recipes() -> dict:
     return {"recipes": recipe_catalog()}
 

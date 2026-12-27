@@ -1,17 +1,14 @@
 # Music Generator — Copyright (c) 2026 Galen Spikes. MIT License.
 # https://github.com/galenspikes/music-generator
-"""Serve the FastAPI app in-process: no socket, no server, no threads.
+"""Answer the page's calls to the engine in-process: no socket, no server.
 
-This is how the web apps reach the engine (running under Pyodide in a Web
+This is how the web app reaches the engine (running under Pyodide in a Web
 Worker, see webapp/shared/browser-engine/). The page's ``fetch("/api/...")``
-calls are forwarded to the worker, which calls :func:`handle` — so the apps get
-the *same* ``app.py`` endpoints, validation and error envelopes that
-``tests/test_webapp_api.py`` tests, not a re-implementation.
+calls are forwarded to the worker, which calls :func:`handle`, so the app gets
+``app.py``'s own answers and error envelopes, the ones the tests check.
 
-- :func:`handle` drives one HTTP request through the ASGI app and returns
-  ``(status, headers, body)``.
-- :func:`use_inline_threadpool` makes sync endpoints run inline (Starlette
-  would hand them to a thread pool; Pyodide has no threads).
+- :func:`handle` answers one call: it finds the function in ``app.ROUTES``, checks
+  the body's fields against its arguments and returns ``(status, headers, body)``.
 - :func:`configure_storage` points user data (presets and saved
   songs) at a per-device directory and seeds it on first use.
 - :func:`saves_user_data` says which requests change that data, so the worker
@@ -20,28 +17,92 @@ the *same* ``app.py`` endpoints, validation and error envelopes that
 
 from __future__ import annotations
 
+import inspect
+import json
+import re
+import typing
 from pathlib import Path
 from urllib.parse import unquote
 
 import app as backend
 from musicgen.web import storage
 
+JSON = [("content-type", "application/json")]
+_MISSING = object()
+_KINDS = {dict: "an object", str: "text"}
 
-def use_inline_threadpool() -> None:
-    """Run sync endpoints on the event loop instead of a worker thread.
-    Fine when there is one caller at a time (a browser tab); required where
-    threads don't exist (Pyodide)."""
-    import fastapi.dependencies.utils
-    import fastapi.routing
-    import starlette.concurrency
 
-    async def run_inline(func, *args, **kwargs):
-        return func(*args, **kwargs)
+def _pattern(path: str) -> re.Pattern:
+    """``/api/songs/{name}`` as a regular expression: ``{name}`` takes one part of
+    the path, ``{name:path}`` the rest of it."""
+    out, end = "", 0
+    for m in re.finditer(r"\{(\w+)(:path)?\}", path):
+        out += re.escape(path[end:m.start()]) + f"(?P<{m[1]}>{'.+' if m[2] else '[^/]+'})"
+        end = m.end()
+    return re.compile(out + re.escape(path[end:]))
 
-    for module in (starlette.concurrency, fastapi.routing,
-                   fastapi.dependencies.utils):
-        if hasattr(module, "run_in_threadpool"):
-            module.run_in_threadpool = run_inline
+
+# Each route: method, its path as a pattern, the function, and the function's
+# arguments with their types (body fields are checked against these).
+_ROUTES = [(method, _pattern(path), fn, inspect.signature(fn).parameters,
+            typing.get_type_hints(fn))
+           for method, path, fn in backend.ROUTES]
+
+
+def _kind(hint) -> str:
+    return " or ".join("null" if t is type(None) else _KINDS[t]
+                       for t in typing.get_args(hint) or (hint,))
+
+
+def _arguments(params, hints, names: dict, body: dict) -> dict:
+    """The function's arguments: the path's names, then the body's fields, each
+    present unless it has a default and of the type it says."""
+    args = dict(names)
+    for name, param in params.items():
+        if name in names:
+            continue
+        value = body.get(name, _MISSING)
+        if value is _MISSING:
+            if param.default is inspect.Parameter.empty:
+                raise backend.ApiError(422, f"{name} is missing")
+            continue
+        if not isinstance(value, hints[name]):
+            raise backend.ApiError(422, f"{name} must be {_kind(hints[name])}")
+        args[name] = value
+    return args
+
+
+def _reply(status: int, content) -> tuple[int, list[tuple[str, str]], bytes]:
+    return status, JSON, json.dumps(content, ensure_ascii=False, allow_nan=False,
+                                    separators=(",", ":")).encode()
+
+
+def handle(method: str, path: str,
+           body: bytes = b"") -> tuple[int, list[tuple[str, str]], bytes]:
+    """Answer one call; return (status, headers, body). ``path`` is the URL path
+    (``/api/...``) as it is in the URL, where a space is ``%20``; ``body`` the
+    request's JSON, or nothing."""
+    path, method = unquote(path), method.upper()
+    found = False
+    for route_method, pattern, fn, params, hints in _ROUTES:
+        match = pattern.fullmatch(path)
+        if not match:
+            continue
+        found = True
+        if route_method != method:
+            continue
+        try:
+            fields = json.loads(body) if body else {}
+        except json.JSONDecodeError:
+            fields = None
+        try:
+            if not isinstance(fields, dict):
+                raise backend.ApiError(422, "The request's body must be a JSON object")
+            return _reply(200, fn(**_arguments(params, hints, match.groupdict(), fields)))
+        except backend.ApiError as exc:
+            return _reply(exc.status, {"detail": exc.detail})
+    return _reply(405, {"detail": "Method Not Allowed"}) if found else \
+        _reply(404, {"detail": "Not Found"})
 
 
 def configure_storage(data_dir: str | Path) -> None:
@@ -53,44 +114,5 @@ def configure_storage(data_dir: str | Path) -> None:
 def saves_user_data(method: str, path: str) -> bool:
     """Whether a request can change what's under the storage directory. The
     worker stores the directory after these requests only."""
-    return (method.upper() not in ("GET", "HEAD")
+    return (method.upper() != "GET"
             and path.startswith(("/api/presets", "/api/songs")))
-
-
-async def handle(method: str, path: str, query: str = "",
-                 headers: list[tuple[str, str]] | None = None,
-                 body: bytes = b"") -> tuple[int, list[tuple[str, str]], bytes]:
-    """Run one HTTP request through the ASGI app; return (status, headers,
-    body). ``path`` is the URL path (``/api/...``) as it is in the URL, where a
-    space is ``%20``; ``query`` the raw query string without the ``?``."""
-    raw_headers = [(k.lower().encode("latin-1"), v.encode("latin-1"))
-                   for k, v in (headers or [])]
-    if not any(k == b"content-length" for k, _ in raw_headers):
-        raw_headers.append((b"content-length", str(len(body)).encode()))
-    scope = {
-        "type": "http", "asgi": {"version": "3.0", "spec_version": "2.3"},
-        "http_version": "1.1", "method": method.upper(), "scheme": "http",
-        "path": unquote(path), "raw_path": path.encode("utf-8"),
-        "query_string": query.encode("latin-1"), "root_path": "",
-        "headers": raw_headers, "client": ("browser", 0),
-        "server": ("browser", 80),
-    }
-    pending = [{"type": "http.request", "body": body, "more_body": False}]
-    status = 500
-    out_headers: list[tuple[str, str]] = []
-    chunks: list[bytes] = []
-
-    async def receive():
-        return pending.pop(0) if pending else {"type": "http.disconnect"}
-
-    async def send(message):
-        nonlocal status, out_headers
-        if message["type"] == "http.response.start":
-            status = message["status"]
-            out_headers = [(k.decode("latin-1"), v.decode("latin-1"))
-                           for k, v in message.get("headers", [])]
-        elif message["type"] == "http.response.body":
-            chunks.append(message.get("body", b""))
-
-    await backend.app(scope, receive, send)
-    return status, out_headers, b"".join(chunks)

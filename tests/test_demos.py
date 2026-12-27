@@ -5,6 +5,7 @@ music as a whole never settles into one bar played over and over, as the old qui
 charts did (the home's eighth-note chords cycling a four-chord chart every two beats).
 """
 
+import json
 import pathlib
 import sys
 from io import BytesIO
@@ -15,16 +16,11 @@ import pytest
 from musicgen.web import generator_api, storage
 from musicgen.web.param_schema import parameter_schema
 
-pytest.importorskip("fastapi")
-pytest.importorskip("httpx2")
-from fastapi.testclient import TestClient  # noqa: E402
-
 BACKEND = pathlib.Path(__file__).resolve().parents[1] / "webapp" / "backend"
 if str(BACKEND) not in sys.path:
     sys.path.insert(0, str(BACKEND))
-from app import app  # noqa: E402
+import inproc  # noqa: E402
 
-client = TestClient(app)
 DEMOS = storage.list_demos()
 ONE_BAR = 4.0  # beats
 
@@ -100,8 +96,11 @@ def test_an_unknown_demo_or_a_song_is_not_a_groove_demo():
 
 
 def test_the_api_lists_the_demos_in_order_and_opens_a_groove():
-    listed = client.get("/api/demos").json()["demos"]
+    def get(path):
+        status, _headers, body = inproc.handle("GET", path)
+        return status, json.loads(body)
+    listed = get("/api/demos")[1]["demos"]
     assert [d["name"] for d in listed] == [d["name"] for d in DEMOS]
     assert listed[-1]["name"] == "leaving-home"
-    assert client.get("/api/demos/colours").json()["spec"]["instrument"] == "strings"
-    assert client.get("/api/demos/nope").status_code == 404
+    assert get("/api/demos/colours")[1]["spec"]["instrument"] == "strings"
+    assert get("/api/demos/nope")[0] == 404

@@ -1,6 +1,6 @@
 // Music Generator — Copyright (c) 2026 Galen Spikes. MIT License.
 // The engine in a Web Worker: Pyodide runs the repo's own Python (the
-// FastAPI app in webapp/backend/app.py, via inproc.py), so the page's /api/*
+// calls in webapp/backend/app.py, answered by inproc.py), so the page's /api/*
 // calls get app.py's own answers. See ./install.js for the
 // page side and ./build_engine.py for what engine.zip / engine.json hold.
 
@@ -65,12 +65,10 @@ os.chdir("/engine")
 logging.getLogger().setLevel(logging.WARNING)
 import inproc
 from pyodide.ffi import to_js
-inproc.use_inline_threadpool()
 
-async def _handle(method, path, query, headers, body):
-    status, hdrs, out = await inproc.handle(
-        method, path, query, [tuple(h) for h in headers.to_py()],
-        bytes(body.to_py()) if body is not None else b"")
+def _handle(method, path, body):
+    status, hdrs, out = inproc.handle(
+        method, path, bytes(body.to_py()) if body is not None else b"")
     return to_js([status, [list(h) for h in hdrs], memoryview(out)])
 `);
   handlePy = py.globals.get("_handle");
@@ -84,10 +82,10 @@ async def _handle(method, path, query, headers, body):
   mark("ready");
 }
 
-async function serve({ method, path, query, headers, body }) {
+async function serve({ method, path, body }) {
   await ready;
   const handle = async () => {
-    const res = await handlePy(method, path, query, headers, body ?? undefined); // undefined -> None
+    const res = handlePy(method, path, body ?? undefined); // undefined -> None
     const [code, hdrs, view] = res;
     return { status: code, headers: hdrs, body: new Uint8Array(view) }; // copy out of the Python heap
   };

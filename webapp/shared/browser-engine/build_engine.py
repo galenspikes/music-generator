@@ -3,8 +3,8 @@
 
 Writes into OUT_DIR (a built frontend's dist folder):
 
-- ``engine.zip`` — the engine package (``musicgen/``), the FastAPI app and
-  the data they read (chord library, songs, docs for the Docs tab). The CLI and the developer tools stay out.
+- ``engine.zip`` — the engine package (``musicgen/``), the calls in
+  ``webapp/backend/`` and the data they read (chord library, songs, docs for the Docs tab). The CLI and the developer tools stay out.
   Taken from ``git ls-files``, so untracked files (personal presets,
   SoundFonts, output) never ship. The pure-Python PyPI dependencies are
   vendored in under ``_vendor/`` (downloaded here at build time), so starting
@@ -29,7 +29,7 @@ REPO = Path(__file__).resolve().parents[3]
 
 PYODIDE = "314.0.8"
 # Shipped with Pyodide, loaded at startup (their dependencies come along).
-PACKAGES = ["pyyaml", "packaging", "fastapi", "pydantic", "starlette"]
+PACKAGES = ["pyyaml", "packaging"]
 # Pure-Python wheels from PyPI, pinned, bundled into engine.zip under _vendor/.
 VENDOR = ["mido==1.3.3"]
 VENDOR_DIR = "_vendor"

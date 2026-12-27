@@ -121,8 +121,10 @@ What the web backend builds on, one module per job. Nothing else in
   with ffmpeg, plays. Its settings are the browser's too
   (`webapp/shared/sound/settings.json`). Standard library only, because the web builds
   use it too.
-- **`webapp/backend/`** — the FastAPI app (`app.py`) over `musicgen.web`;
-  `inproc.py` drives the same app in-process for the browser build.
+- **`webapp/backend/`** — the web instrument's calls to the engine (`app.py`): plain
+  functions over `musicgen.web`, listed by method and address. `inproc.py` answers each
+  call in-process for the browser build: it finds the function, checks the request's
+  fields and replies in JSON.
 
 ### Developer tools (`tools/`, never shipped)
 Run each from the repository root as a module (`python -m tools.<name>`).

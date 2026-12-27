@@ -24,7 +24,7 @@ function splash(text, { error = false } = {}) {
   el.querySelector('[data-k="t"]').textContent = text;
   el.querySelector('[data-k="s"]').textContent = error
     ? "Reload to try again. The engine needs a recent browser with WebAssembly."
-    : "The music engine runs in your browser. The first visit downloads it, about 15 MB; later visits load from cache.";
+    : "The music engine runs in your browser. The first visit downloads it, about 7 MB; later visits load from cache.";
 }
 
 export function installBrowserEngine() {
@@ -67,8 +67,7 @@ export function installBrowserEngine() {
     const id = nextId++;
     const reply = new Promise((resolve) => pending.set(id, resolve));
     worker.postMessage(
-      { type: "request", id, method: req.method, path: url.pathname,
-        query: url.search.slice(1), headers: [...req.headers], body },
+      { type: "request", id, method: req.method, path: url.pathname, body },
       body ? [body.buffer] : [],
     );
     return reply;
