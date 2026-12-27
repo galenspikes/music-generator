@@ -46,6 +46,5 @@ def test_melody_replaces_arpeggio_not_augments():
 
 def test_no_melody_leaves_soprano_untouched():
     spec = _spec({"name": "a", "repeat": 1, "keys": "C::maj, F::maj"})
-    # Which voice an arpeggio gives a step to is random; this seed gives the soprano some.
     sop = _sop(arr.build_events(spec, rng=random.Random(1))[0])
     assert sop, "arpeggio should still produce a soprano line when no melody set"

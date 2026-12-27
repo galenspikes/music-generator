@@ -53,27 +53,6 @@ def _decorative_step(note: int, voice: str) -> int:
     return clamp_to_range(note, lo, hi)
 
 
-def _fit_arpeggio_pitch(note: int, voice: str, previous: int | None) -> int:
-    """Map chord tone to voice range with gentle contrary-motion bias."""
-
-    lo, hi = VOICE_RANGE_MAP[voice]
-    base = nearest_in_register(note, lo, hi)
-    candidates = [p for p in (base - 12, base, base + 12) if lo <= p <= hi]
-    if not candidates:
-        return clamp_to_range(base, lo, hi)
-    if previous is None:
-        return min(candidates, key=lambda p: abs(p - base))
-
-    best = min(candidates, key=lambda p: abs(p - previous))
-    # encourage motion by nudging off repeated notes when possible
-    if abs(best - previous) < 1 and len(candidates) > 1:
-        motion = min((p for p in candidates if abs(p - previous) >= 1),
-                     key=lambda p: abs(p - previous),
-                     default=best)
-        best = motion
-    return best
-
-
 def _counterpoint_sequence(start: int,
                            target: int,
                            pcs: set[int],
@@ -263,78 +242,35 @@ def build_counterpoint_lines(
 def build_arpeggio_events(
         chord_tl: list[tuple[float, float, tuple[int, int, int, int]]],
         step: float,
-        pattern_cycle: tuple[tuple[str, ...], ...] | None = None,
-        rng=None
+        voices: tuple[str, ...] = VOICE_ORDER,
 ) -> list[tuple[str, float, float, int]]:
-    """Render arpeggiated SATB events with varied motion and light randomness."""
-
-    default_patterns: tuple[tuple[str, ...], ...] = (
-        VOICE_ORDER,
-        tuple(reversed(VOICE_ORDER)),
-        ("soprano", "tenor", "alto", "bass"),
-        ("alto", "soprano", "tenor", "bass"),
-        ("tenor", "alto", "soprano", "bass"),
-    )
-
-    if pattern_cycle is None:
-        pattern_cycle = default_patterns
-
+    """Arpeggiate the chords as one figure: the ``voices`` in turn from the lowest
+    to the highest, each on the note its chord voiced it to, one every ``step``
+    beats. A chord with room for the whole figure starts it again from the
+    lowest voice, so it sounds the same on every chord; a shorter one carries it
+    on from where it stopped, so short chords still reach the top. ``voices`` are
+    the ones free to take part (a bass style or a melody has the others), so the
+    figure has no silent turns."""
     step = max(0.05, float(step or 0.25))
+    figure = [voice for voice in reversed(VOICE_ORDER) if voice in voices]
     events: list[tuple[str, float, float, int]] = []
-    if not chord_tl:
+    if not figure:
         return events
-
-    r = rng or random
-    last_pitch: dict[str, int | None] = {voice: None for voice in VOICE_ORDER}
-
-    for chord_index, (when, dur, notes) in enumerate(chord_tl):
+    turn = 0
+    for when, dur, notes in chord_tl:
         if dur <= 0.0:
             continue
-
-        total = dur
-        steps = max(1, int(round(total / step)))
-
-        patterns = list(pattern_cycle)
-        r.shuffle(patterns)
-
-        pattern_seq: list[str] = []
-        while len(pattern_seq) < steps:
-            pattern = r.choice(patterns)
-            if chord_index % 2 and r.random() < 0.5:
-                pattern = tuple(reversed(pattern))
-            pattern_seq.extend(pattern)
-        pattern_seq = pattern_seq[:steps]
-
-        prev_voice: str | None = None
+        steps = max(1, int(round(dur / step)))
+        if steps >= len(figure):
+            turn = 0
         for idx in range(steps):
             start = when + idx * step
-            if start >= when + total:
+            if start >= when + dur:
                 break
-            end = min(start + step, when + total)
-            seg_len = max(1e-6, end - start)
-
-            voice = pattern_seq[idx]
-            if voice == prev_voice:
-                alternatives = [v for v in VOICE_ORDER if v != voice]
-                voice = r.choice(alternatives)
-            prev_voice = voice
-
-            try:
-                chord_index_for_voice = VOICE_ORDER.index(voice)
-            except ValueError:
-                continue
-            note = notes[chord_index_for_voice]
-
-            fitted = _fit_arpeggio_pitch(note, voice, last_pitch[voice])
-            last_pitch[voice] = fitted
-
-            jitter = (r.random() - 0.5) * step * 0.15
-            start_jittered = min(max(when, start + jitter), when + total)
-            end_jittered = min(start_jittered + seg_len, when + total)
-            seg_len = max(1e-6, end_jittered - start_jittered)
-
-            events.append((voice, start_jittered, seg_len, fitted))
-
+            voice = figure[turn % len(figure)]
+            turn += 1
+            events.append((voice, start, min(step, when + dur - start),
+                           notes[VOICE_ORDER.index(voice)]))
     return events
 
 

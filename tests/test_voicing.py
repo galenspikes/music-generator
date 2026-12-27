@@ -65,39 +65,6 @@ class TestDecorativeStep:
         assert BASS_RANGE[0] <= result <= BASS_RANGE[1]
 
 
-class TestFitArpeggioPitch:
-    """Test arpeggio pitch fitting."""
-
-    def test_fit_arpeggio_no_previous(self):
-        """Without previous note, finds close candidate."""
-        result = V._fit_arpeggio_pitch(72, "soprano", None)
-        assert SOP_RANGE[0] <= result <= SOP_RANGE[1]
-
-    def test_fit_arpeggio_with_previous(self):
-        """With previous note, considers smooth motion."""
-        result = V._fit_arpeggio_pitch(72, "soprano", 60)
-        assert SOP_RANGE[0] <= result <= SOP_RANGE[1]
-
-    def test_fit_arpeggio_all_voices(self):
-        """Works for all voices."""
-        for voice in VOICE_ORDER:
-            result = V._fit_arpeggio_pitch(50, voice, None)
-            lo, hi = VOICE_RANGE_MAP[voice]
-            assert lo <= result <= hi
-
-    def test_fit_arpeggio_encourages_motion(self):
-        """Tends to avoid repeating previous note."""
-        # Test many times to see probability
-        prev = 72
-        different_count = 0
-        for _ in range(20):
-            result = V._fit_arpeggio_pitch(72, "soprano", prev)
-            if result != prev:
-                different_count += 1
-        # Should encourage motion most of the time
-        assert different_count > 5
-
-
 class TestCounterpointSequence:
     """Test counterpoint line generation."""
 
@@ -503,6 +470,38 @@ class TestBuildArpeggioEvents:
         """Empty timeline returns empty list."""
         result = V.build_arpeggio_events([], 0.25)
         assert result == []
+
+    def test_one_figure_rises_through_the_voices_on_every_chord(self):
+        """The order once changed on every chord and a voice jumped an octave when it
+        came back: no figure to hear."""
+        timeline = [(0.0, 4.0, (64, 55, 59, 48)), (4.0, 4.0, (69, 60, 64, 53))]
+        result = V.build_arpeggio_events(timeline, 0.5)
+        assert [voice[0] for voice, *_ in result] == list("btas" * 4)
+        assert [note for *_, note in result] == [48, 59, 55, 64] * 2 + [53, 64, 60, 69] * 2
+        assert [when for _, when, _, _ in result] == [i * 0.5 for i in range(16)]
+
+    def test_a_chord_long_enough_starts_the_figure_again(self):
+        # Three free voices over two half-note chords of eight steps: each chord
+        # starts again from the tenor, not where the last one stopped.
+        timeline = [(0.0, 2.0, (64, 55, 59, 48)), (2.0, 2.0, (65, 57, 60, 53))]
+        result = V.build_arpeggio_events(timeline, 0.25, ("soprano", "alto", "tenor"))
+        assert "".join(voice[0] for voice, *_ in result) == "tastastatastasta"
+
+    def test_the_figure_runs_through_the_free_voices_without_a_gap(self):
+        """With the bass or the soprano taken by a bass style or a melody, their turns
+        once went silent."""
+        timeline = [(0.0, 2.0, (64, 55, 59, 48))]
+        upper = V.build_arpeggio_events(timeline, 0.5, ("soprano", "alto", "tenor"))
+        assert [voice for voice, *_ in upper] == ["tenor", "alto", "soprano", "tenor"]
+        assert [when for _, when, _, _ in upper] == [0.0, 0.5, 1.0, 1.5]
+
+    def test_short_chords_carry_the_figure_on(self):
+        # Quarter-note chords have room for two steps each: the figure carries on
+        # across them, so every voice is heard.
+        chords = [(i * 1.0, 1.0, (64 + i, 55, 59, 48)) for i in range(8)]
+        result = V.build_arpeggio_events(chords, 0.5)
+        assert "".join(voice[0] for voice, *_ in result) == "btas" * 4
+        assert [note for voice, _, _, note in result if voice == "soprano"] == [65, 67, 69, 71]
 
     def test_build_arpeggio_events_notes_in_voice_ranges(self):
         """Notes stay in their voice ranges."""

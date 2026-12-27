@@ -192,7 +192,7 @@ setting and what it accepts.
 A section can carry a real tune on top of the harmony. Set `melody` to a line in
 the [scale-degree grammar](../reference/token-grammar.md) (`q1 e2 e3 q5 …`); it
 plays on the **soprano** channel and replaces the SATB soprano for that section,
-so the top line is the melody rather than an arpeggio. Give it its own patch with
+so the top line is the melody; an arpeggio runs on through the other three voices. Give it its own patch with
 `voices: { soprano: … }`.
 
 ```yaml

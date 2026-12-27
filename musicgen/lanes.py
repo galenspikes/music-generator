@@ -206,6 +206,7 @@ def _harmony(section: Section, built: Built, start: float, rng) -> list[Event]:
         split_stems=section.split_stems,
         when_offset=start,
         end_beats=section.beats,
+        arpeggio_voices=VOICE_ORDER[1:] if section.melody else VOICE_ORDER,
         logger=log,
         rng=rng)
     if section.block_chords and not section.melody:

@@ -10,7 +10,7 @@ import random
 
 from musicgen.errors import SpecError
 from musicgen.events import CHORDS, BlockChord, Event, Note, lane_rests
-from musicgen.notes import ChordDef, parse_key_name
+from musicgen.notes import VOICE_ORDER, ChordDef, parse_key_name
 from musicgen.suggest import not_one_of
 from musicgen.chord_tokens import parse_colon_key_token
 from musicgen.voicing import (
@@ -385,10 +385,14 @@ def build_harmony_events(
         split_stems: bool = True,
         when_offset: float = 0.0,
         end_beats: float | None = None,
+        arpeggio_voices: tuple[str, ...] = VOICE_ORDER,
         logger=None,
         rng=None,
 ) -> list[Event]:
     """Turn a chord timeline into playable harmony + bass events.
+
+    `arpeggio_voices` are the voices an arpeggio runs through (a melody takes the
+    soprano's; a custom bass style takes the bass's).
 
     `when_offset` shifts every event in time so a section can be placed on a
     global timeline. Each silence in the chord timeline (a written ``r`` in a
@@ -424,10 +428,11 @@ def build_harmony_events(
             events += [Note(when + off, dur, voice, note)
                        for when, dur, note in parts if dur > 0.0]
     elif satb_style == "arpeggio":
+        free = tuple(v for v in arpeggio_voices if not (custom_bass and v == "bass"))
         events += [Note(start + off, dur, voice, note)
                    for voice, start, dur, note in build_arpeggio_events(
-                       chord_tl, counterpoint_step, rng=rng)
-                   if dur > 0.0 and not (custom_bass and voice == "bass")]
+                       chord_tl, counterpoint_step, free)
+                   if dur > 0.0]
     elif custom_bass:
         # block upper voices as per-voice events so the SATB bass is omitted
         for when, dur, (s, a, t, _b) in chord_tl:
