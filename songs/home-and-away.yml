@@ -12,6 +12,12 @@ defaults:
   mode: major
   instrument: epiano
   pan_spread: 0.6
+  mix:
+    soprano: { vol: 102 }
+    alto: { vol: 102 }
+    tenor: { vol: 102 }
+    bass: { vol: 102 }
+    drums: { vol: 126 }
 
 sections:
   - name: home

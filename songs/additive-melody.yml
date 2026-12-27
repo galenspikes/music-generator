@@ -16,6 +16,7 @@ defaults:
   satb: static
   chord_length: w
   pan_spread: 0.4
+  mix: { soprano: { vol: 120 }, alto: { vol: 120 }, tenor: { vol: 120 }, bass: { vol: 120 } }
   bass:
     style: arp
     step: 0.5

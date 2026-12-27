@@ -37,7 +37,13 @@
         "satb_style": "arpeggio",
         "counterpoint_step": 0.5,
         "instrument": "17",
-        "pan_spread": 0.3
+        "pan_spread": 0.3,
+        "mix": [
+          "soprano.vol=124",
+          "alto.vol=124",
+          "tenor.vol=124",
+          "bass.vol=124"
+        ]
       }
     },
     {
@@ -69,7 +75,14 @@
         ],
         "perc_main": "suz,sr,svz,su,sze,sv,stz,sr,suz,sr,svz,st,sze,sv,ssz,sr",
         "velocity_mode_drums": "human",
-        "pan_spread": 0.4
+        "pan_spread": 0.4,
+        "mix": [
+          "soprano.vol=103",
+          "alto.vol=103",
+          "tenor.vol=103",
+          "bass.vol=103",
+          "drums.vol=127"
+        ]
       }
     },
     {
@@ -101,7 +114,14 @@
         "swing": 0.12,
         "velocity_mode_drums": "human",
         "velocity_mode_chords": "human",
-        "pan_spread": 0.4
+        "pan_spread": 0.4,
+        "mix": [
+          "soprano.vol=88",
+          "alto.vol=88",
+          "tenor.vol=88",
+          "bass.vol=88",
+          "drums.vol=108"
+        ]
       }
     },
     {
