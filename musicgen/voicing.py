@@ -528,7 +528,10 @@ def realize_SATB(prev_sop: int | None,
     """
     Voice a chord into SATB with:
       - bass at/near the root (or provided bass_pc) in BASS_RANGE
-      - tenor/alto from other chord pcs in their ranges
+      - tenor/alto from other chord pcs in their ranges; over an inversion (a
+        slash bass that's another of the chord's notes) the root is one of
+        them, after the third and seventh. Over a pedal (a bass from outside
+        the chord) the upper voices leave the root for last, as over the root.
       - soprano picked via anti-stagnation helper
     `bass_anchor` is the MIDI center the bass octave is chosen nearest to
     (default ~G2); pass the previous chord's realized bass note to keep the
@@ -591,7 +594,12 @@ def realize_SATB(prev_sop: int | None,
     broot = bass_pc if bass_pc is not None else root_pc
     bass = nearest_in_register(mid_note_for(broot, bass_anchor), *BASS_RANGE)
 
-    satisfied_pcs = {sop_choice % 12, root_pc}
+    # The bass's note is covered. In an inversion that isn't the root, so the
+    # root is wanted above it, right after the guide tones. (Over a pedal the
+    # upper voices are an upper structure, and stay as over the root.)
+    inversion = bass_pc is not None and bass_pc % 12 != root_pc and bass_pc % 12 in pcs_set
+    satisfied_pcs = {sop_choice % 12, bass_pc % 12 if inversion else root_pc}
+    wanted_root = [root_pc] if inversion else []
 
     def pop_best_for_pc(target_pc: int | None, center: int) -> int:
         if not available:
@@ -618,7 +626,8 @@ def realize_SATB(prev_sop: int | None,
     def sort_by_interval(pcs: set[int]) -> list[int]:
         return sorted(pcs, key=lambda pc: ((pc - root_pc) % 12))
 
-    desired_sequence = sort_by_interval(guide_pcs) + sort_by_interval(color_pcs)
+    desired_sequence = (sort_by_interval(guide_pcs) + wanted_root
+                        + sort_by_interval(color_pcs))
     if fifth_pc is not None:
         desired_sequence.append(fifth_pc)
     desired_sequence.append(root_pc)
@@ -628,8 +637,8 @@ def realize_SATB(prev_sop: int | None,
     satisfied_pcs.add(tenor % 12)
 
     # rebuild desired sequence for alto with updated satisfied
-    desired_sequence_alt = sort_by_interval(guide_pcs) + sort_by_interval(
-        color_pcs)
+    desired_sequence_alt = (sort_by_interval(guide_pcs) + wanted_root
+                            + sort_by_interval(color_pcs))
     if fifth_pc is not None:
         desired_sequence_alt.append(fifth_pc)
     desired_sequence_alt.append(root_pc)

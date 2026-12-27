@@ -43,6 +43,13 @@ states it, and doubling it on top wastes a voice that could carry color. This is
 the engine can voice a `maj13` without sounding cluttered: it prioritizes guide
 tones, spends remaining voices on color, and drops the root and fifth when crowded.
 
+In an inversion the bass states another of the chord's notes, so the roles swap:
+that note counts as covered, and the root is wanted in the upper voices, right after
+the guide tones. `F::maj7/A` is voiced F, C, E over A, and still sounds as F major 7
+rather than A minor. Over a pedal, a slash bass from outside the chord, the upper
+voices are an upper structure and are chosen as over the root: `F::minadd6/G` keeps
+A♭, C and D over G, the C a fourth above the bass, ready to fall to B.
+
 ## The soprano scorer: `pick_soprano`
 
 The top voice is chosen by minimizing a small weighted cost function over the

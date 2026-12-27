@@ -332,6 +332,39 @@ class TestRealizeSATB:
         # Bass note should reflect the bass_pc choice
         assert BASS_RANGE[0] <= bass <= BASS_RANGE[1]
 
+    def test_over_an_inversion_the_upper_voices_keep_the_root(self):
+        """F::maj7/A once sounded as A minor, C::maj7/E as E minor, G::7/B as a
+        diminished chord and D::7/C without its D: the upper voices took the root
+        as already played, though the bass had another of the chord's notes."""
+        from musicgen.chord_tokens import parse_colon_key_token
+        for token, root in (("F::maj7/A", 5), ("C::maj7/E", 0), ("G::7/B", 7),
+                            ("C:1:maj7", 0), ("A::min/C", 9), ("F::maj/A", 5),
+                            ("D::7/C", 2)):
+            chord = parse_colon_key_token(token)
+            sop, alto, tenor, bass = V.realize_SATB(None, chord.root_pc, list(chord.pcs),
+                                                    bass_pc=chord.bass_pc)
+            assert bass % 12 == chord.bass_pc, token
+            assert root in {sop % 12, alto % 12, tenor % 12}, token
+            assert {sop % 12, alto % 12, tenor % 12} <= set(chord.pcs), token
+
+    def test_over_a_pedal_the_upper_voices_are_an_upper_structure(self):
+        # A bass from outside the chord: the voice-leading skill's suspensions
+        # need the upper voices as they were, F::minadd6/G with its C (the 4 over
+        # G) and G::7b9/C with its Ab (the flat 9 that falls to G).
+        from musicgen.chord_tokens import parse_colon_key_token
+        names = "C Db D Eb E F Gb G Ab A Bb B".split()
+        for token, upper in (("F::minadd6/G", {"Ab", "C", "D"}),
+                             ("G::7b9/C", {"F", "Ab", "B"})):
+            chord = parse_colon_key_token(token)
+            notes = V.realize_SATB(None, chord.root_pc, list(chord.pcs), bass_pc=chord.bass_pc)
+            assert {names[n % 12] for n in notes[:3]} == upper, token
+
+    def test_a_root_in_the_bass_is_voiced_as_before(self):
+        # Without a slash the root is the bass's, and the upper voices take the
+        # third, the seventh and the fifth.
+        assert V.realize_SATB(None, 5, [5, 9, 0, 4]) == (64, 60, 57, 41)
+        assert V.realize_SATB(None, 5, [5, 9, 0, 4], bass_pc=5) == (64, 60, 57, 41)
+
     def test_realize_satb_minor_chord(self):
         """Works with minor chords."""
         # A minor: A, C, E (pitch classes 9, 0, 4)

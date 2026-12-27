@@ -960,9 +960,9 @@ test.describe("web instrument", () => {
     await expect.poll(asked).toHaveLength(1);
     expect((await asked())[0]).toMatchObject(
       { keys: "D::7/C", chord_len: "h", seconds: 1, bpm: 120, voicing: "satb", instrument: "epiano" });
-    // Its own player has the engine's four voices, once.
+    // Its own player has the engine's four voices, once: D7 over C, with its D.
     const struck = () => page.locator("song-player[hidden]").last().evaluate((el) => el.notes.map((n) => n.pitch).sort((a, b) => a - b));
-    await expect.poll(struck).toEqual([48, 54, 60, 69]);
+    await expect.poll(struck).toEqual([48, 54, 62, 69]);
 
     await keys.locator(".cc-group").getByRole("button", { name: "Play group once" }).click();
     await expect.poll(asked).toHaveLength(2);
