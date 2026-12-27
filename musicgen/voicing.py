@@ -662,17 +662,27 @@ def realize_dense(root_pc: int,
                   pcs: list[int],
                   bass_pc: int | None = None,
                   lo: int = 36,
-                  hi: int = 88) -> list[int]:
+                  hi: int = 88,
+                  stack: tuple[int, ...] = ()) -> list[int]:
     """Voice ALL chord tones as a wide spread stack across [lo,hi].
 
     Unlike 4-voice SATB (which discards tones), this sounds every pitch class in
     the chord — full 11ths/13ths, quartal stacks, mystic/messiaen sets, clusters
-    — for dense, colorful harmony. Root (or slash bass) at the bottom, remaining
-    tones stacked strictly upward, with a high doubling for shimmer if there's
-    room.
+    — for dense, colorful harmony. Root (or slash bass) at the bottom. Given the
+    recipe's ``stack`` (semitones above the root, as written), the chord is built
+    from the root up as written, so fourths stay fourths and a 13th spreads
+    upward; without it, the remaining tones are stacked strictly upward in the
+    order they lie above the root. A high doubling for shimmer if there's room.
     """
-    ordered = sorted({p % 12 for p in pcs}, key=lambda pc: (pc - root_pc) % 12)
     broot = (bass_pc if bass_pc is not None else root_pc) % 12
+    if stack:
+        bottom = clamp_to_range(broot, lo, lo + 11)
+        root = bottom + (root_pc - broot) % 12
+        notes = [bottom] + [root + i for i in stack if root + i <= hi]
+        if notes[-1] + 12 <= hi:
+            notes.append(notes[-1] + 12)  # shimmer: the top tone an octave up
+        return sorted(set(notes))
+    ordered = sorted({p % 12 for p in pcs}, key=lambda pc: (pc - root_pc) % 12)
     notes = [clamp_to_range(broot, lo, lo + 11)]
     cur = notes[0]
     for pc in ordered:

@@ -420,6 +420,20 @@ class TestRealizeDense:
         # Bass note should be the lowest
         assert result[0] % 12 == 7
 
+    def test_a_chord_stacks_as_its_recipe_is_written(self):
+        """Fourths stay fourths and a 13th spreads upward: dense voicing once
+        packed every tone into one octave over the bass (D::quartal7 played D F G C)."""
+        from musicgen.chord_tokens import parse_colon_key_token
+        from musicgen.composition import voice_dense
+        names = "C Db D Eb E F Gb G Ab A Bb B".split()
+
+        def dense(token):
+            [(_, _, notes)] = voice_dense([(0.0, 4.0, parse_colon_key_token(token))])
+            return [names[n % 12] + str(n // 12 - 1) for n in notes]
+        assert dense("D::quartal7") == ["D2", "G2", "C3", "F3", "F4"]
+        assert dense("C::13")[:6] == ["C2", "E2", "G2", "Bb2", "D3", "A3"]
+        assert dense("C:1:maj7") == ["E2", "C3", "E3", "G3", "B3", "B4"]  # over its bass
+
     def test_realize_dense_different_roots(self):
         """Works with different chord roots."""
         for root_pc in [0, 7, 2]:  # C, G, D

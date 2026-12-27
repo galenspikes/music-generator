@@ -92,7 +92,8 @@ def parse_colon_key_token(token: str) -> ChordDef | None:
     if slash_bass_pc is not None:
         bass_pc = slash_bass_pc  # explicit slash bass overrides inversion
 
-    return ChordDef(root_pc=root_pc, pcs=pcs, bass_pc=bass_pc, label=token.strip())
+    return ChordDef(root_pc=root_pc, pcs=pcs, bass_pc=bass_pc, label=token.strip(),
+                    stack=tuple(sorted(set(recipe))))
 
 
 def parse_repetition_token(token: str) -> tuple[str, int]:

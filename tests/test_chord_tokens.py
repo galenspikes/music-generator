@@ -51,7 +51,16 @@ CIRCLE = ["C", "G", "D", "A", "E", "B", "Gb", "Db", "Ab", "Eb", "Bb", "F"]
     (" C :: maj / G ", C, (C, E, G), G),
 ])
 def test_a_colon_token_is_a_chord(token, root, pcs, bass):
-    assert parse_colon_key_token(token) == ChordDef(root_pc=root, pcs=pcs, bass_pc=bass, label=token.strip())
+    chord = parse_colon_key_token(token)
+    assert chord == ChordDef(root_pc=root, pcs=pcs, bass_pc=bass, label=token.strip(),
+                             stack=chord.stack)
+
+
+def test_a_chord_keeps_its_recipe_as_written():
+    # dense voicing stacks it: fourths stay fourths, a 13th spreads upward
+    assert parse_colon_key_token("D::quartal7").stack == (0, 5, 10, 15)
+    assert parse_colon_key_token("C::13").stack == (0, 4, 7, 10, 14, 21)
+    assert parse_colon_key_token("Gb:1:maj7/D").stack == (0, 4, 7, 11)
 
 
 @pytest.mark.parametrize("token", ["C", "Am", "F#m", ""])

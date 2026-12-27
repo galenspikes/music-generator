@@ -18,6 +18,9 @@ class ChordDef:
     pcs: tuple[int, ...]
     bass_pc: int | None = None
     label: str | None = None
+    # The recipe's semitones above the root, as written (``so_what`` stacks
+    # fourths); dense voicing stacks them. Empty for a chord family's chords.
+    stack: tuple[int, ...] = ()
 
 
 # Channel constants

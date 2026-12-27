@@ -350,7 +350,8 @@ def voice_chords(
 def voice_dense(placed: list[tuple[float, float, ChordDef]]
                 ) -> list[tuple[float, float, list[int]]]:
     """Placed chords (:func:`place_chords`) with every tone voiced."""
-    return [(when, dur, realize_dense(chord.root_pc, list(chord.pcs), chord.bass_pc))
+    return [(when, dur, realize_dense(chord.root_pc, list(chord.pcs), chord.bass_pc,
+                                      stack=chord.stack))
             for when, dur, chord in placed]
 
 

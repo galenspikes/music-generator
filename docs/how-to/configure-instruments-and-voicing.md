@@ -37,7 +37,8 @@ the chance a voice holds its note into the next chord, and **Voices › Anticipa
 chance it moves to the next chord early.
 
 **Voices › Voicing** is `satb`, four voices, or `dense`, which sounds every note of the
-chord across the register on the **Sound**. Large chords (elevenths, thirteenths,
+chord across the register on the **Sound**, stacked as its recipe is written: fourths
+as fourths, a thirteenth spread upward. Large chords (elevenths, thirteenths,
 clusters) ring out whole in `dense`, which has no motion of its own.
 
 ### The bass

@@ -114,7 +114,9 @@ time:
 - **counterpoint** (`build_counterpoint_lines`) — voices move as semi-independent
   lines between chord targets, for contrapuntal texture.
 - **dense** — sounds *every* chord tone on an ensemble channel (no SATB reduction);
-  used when you want the full, thick voicing.
+  used when you want the full, thick voicing. A named chord is stacked from the
+  bass up as its recipe is written, so `D::quartal7` sounds as stacked fourths and a
+  13th spreads upward in thirds.
 
 The **bass is decoupled** from all of these (`--bass-style`): it can pulse, leap in
 octaves, alternate root/fifth, walk, or arpeggiate independently of the upper-voice
