@@ -7,9 +7,13 @@
 
 export const ROOTS = ["C", "Db", "D", "Eb", "E", "F", "Gb", "G", "Ab", "A", "Bb", "B"];
 
-/** The recipe of a bare root (`C`, no colon): the engine picks its quality from
- *  the chord families. */
+/** The recipe of a bare root (`C`, no colon): the engine picks its chord from
+ *  the chord families. A bare minor root (`Cm`) draws their minor chords. */
 export const BARE = "(bare)";
+export const BARE_MINOR = "(bare minor)";
+export const isBare = (recipe) => recipe === BARE || recipe === BARE_MINOR;
+/** The recipe a chord plays with colons: a bare root's plain triad, or itself. */
+export const plainRecipe = (recipe) => ({ [BARE]: "maj", [BARE_MINOR]: "min" })[recipe] || recipe;
 
 // A stable id per block (not part of the grammar), so state kept per chord, like
 // which one is ringing, survives reordering instead of following an array index.
@@ -64,8 +68,9 @@ function parseChordToken(text) {
     kind: "chord",
     id: makeId(),
     root: m[1][0].toUpperCase() + (m[1][1] || ""),
-    // With colons and no recipe it's the plain triad; a bare root is BARE.
-    recipe: recipe || (m[2] ? "min" : seg.length > 1 ? "maj" : BARE),
+    // With colons and no recipe it's the plain triad; a bare root is BARE, or
+    // BARE_MINOR with its m.
+    recipe: recipe || (seg.length > 1 ? (m[2] ? "min" : "maj") : m[2] ? BARE_MINOR : BARE),
     inv: (seg[1] || "").trim(),
     bass: bass || "",
     rep,
@@ -100,8 +105,8 @@ export function serializeToken(b) {
   }
   // A bare root can't have an inversion or a bass note: those need the colons,
   // which make it a chord with a quality, a plain triad.
-  const bare = b.recipe === BARE && b.inv === "" && !b.bass;
-  let s = bare ? b.root : `${b.root}:${b.inv}:${b.recipe === BARE ? "maj" : b.recipe}`;
+  const bare = isBare(b.recipe) && b.inv === "" && !b.bass;
+  let s = bare ? b.root + (b.recipe === BARE_MINOR ? "m" : "") : `${b.root}:${b.inv}:${plainRecipe(b.recipe)}`;
   if (b.bass) s += `/${b.bass}`;
   if (b.rep && b.rep > 1) s += `*${b.rep}`;
   return s;

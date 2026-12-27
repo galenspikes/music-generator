@@ -3,7 +3,7 @@
 // note from a grid, a quality from the recipes, an inversion, a ×N stepper, and
 // a dice that a lock keeps from rerolling by accident.
 import React, { useMemo, useState } from "react";
-import { BARE, ROOTS } from "@shared/chordTokens.js";
+import { BARE, BARE_MINOR, ROOTS } from "@shared/chordTokens.js";
 import { Segmented } from "../controls.jsx";
 import { Modal } from "../dialogs.jsx";
 
@@ -74,7 +74,8 @@ export function RecipePicker({ value, recipes, onChange }) {
   }, [recipes, search]);
 
   return (
-    <Chip label="Quality" value={value === BARE ? "from the chords setting" : value} className="cc-recipe">
+    <Chip label="Quality" className="cc-recipe" value={
+      { [BARE]: "from the chords setting", [BARE_MINOR]: "from the chords setting, minor" }[value] || value}>
       {(close) => {
         const choose = (name) => { onChange(name); setSearch(""); close(); };
         return (
@@ -84,7 +85,11 @@ export function RecipePicker({ value, recipes, onChange }) {
             <div className="cc-recipes">
               <button className={"cc-recipe-btn" + (value === BARE ? " on" : "")} onClick={() => choose(BARE)}>
                 <code>{BARE}</code>
-                <span>the root alone: the chords setting picks the quality</span>
+                <span>the root alone: the chords setting picks the chord</span>
+              </button>
+              <button className={"cc-recipe-btn" + (value === BARE_MINOR ? " on" : "")} onClick={() => choose(BARE_MINOR)}>
+                <code>{BARE_MINOR}</code>
+                <span>the root alone, minor: the chords setting picks a minor chord</span>
               </button>
             </div>
             {grouped.map(([category, items]) => (

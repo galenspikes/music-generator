@@ -60,7 +60,7 @@ def _describe_token(tok: str) -> dict:
         pc, is_minor = parse_key_name(t)
         return {
             "token": t, "label": _PCN[pc] + ("m" if is_minor else ""),
-            "root": _PCN[pc], "recipe": "min" if is_minor else None,
+            "root": _PCN[pc], "recipe": None,
             "inversion": None, "bass": None, "notes": [], "bare": True,
             "root_pc": pc, "pcs": [], "bass_pc": None,
         }

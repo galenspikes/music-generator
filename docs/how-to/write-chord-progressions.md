@@ -19,8 +19,9 @@ one, holding Cmaj7. Each card has:
 - **▸**, which plays the chord as the patch voices it, with its instrument.
 - **Root**: tap it and choose one of the twelve notes.
 - **Quality**: tap it for every chord recipe, by family, each with its notes. Type in
-  **search…** to find one (`min9`, `quartal`, `sus`). **(bare)** leaves the quality to
-  **Chords › Families** ([below](#let-the-engine-choose)).
+  **search…** to find one (`min9`, `quartal`, `sus`). **(bare)** leaves the chord to
+  **Chords › Families** ([below](#let-the-engine-choose)); **(bare minor)** does too, and
+  they choose a minor one.
 - **Inv**: **root** position, or which chord tone is lowest (**1** is the first inversion).
 - **Bass**: a note under the chord, a chord tone or not, for a slash chord or a pedal.
   **—** is none.
@@ -54,7 +55,7 @@ text are the same chart, written two ways.
 | `G::maj/C` | a G chord over a C in the bass |
 | `C::maj7*4` | the chord four times in a row |
 | `[D::min7, G::7]*2` | a group, played twice |
-| `C, G, Am` | bare roots: the quality comes from **Chords › Families** |
+| `C, G, Am` | bare roots: the chord comes from **Chords › Families**, a minor one for `Am` |
 
 **syntax ↗** opens the full [chord grammar](../reference/token-grammar.md); the
 [chord recipes](../reference/chord-recipes.md) list every quality.
@@ -70,7 +71,8 @@ text are the same chart, written two ways.
 
 - **Chords › Families** picks the chord families a bare root draws from: triads, sevenths,
   ninths, quartal and more. With several on, **Family order** takes them at random or in
-  turn.
+  turn. A minor root, such as `Am`, draws a family's minor chords: A minor, Am7. Quartal,
+  sus, add6 and lyd-dom have none, so for them `Am` plays as `A`.
 - **Chords › Shuffle roots** ignores the chart and shuffles a circle of fifths instead,
   different every take.
 

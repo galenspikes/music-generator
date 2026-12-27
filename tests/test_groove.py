@@ -76,6 +76,20 @@ def test_bare_roots_choose_a_family_on_every_pass():
     assert len({tuple(played[i:i + 3]) for i in range(0, len(played), 3)}) > 3
 
 
+@pytest.mark.parametrize("family, minor_chords", [
+    ("triads", {frozenset({9, 0, 4})}),                                   # A minor
+    ("sevenths", {frozenset({9, 0, 4, 7}), frozenset({9, 0, 4, 8})}),     # Am7, Am(maj7)
+])
+def test_a_bare_minor_root_draws_the_family_s_minor_chords(family, minor_chords):
+    played = chords(events(keys="Am", chords=[family], chord_len="q", seconds=8)[0])
+    assert played and set(played) <= minor_chords
+
+
+def test_a_bare_root_without_m_draws_the_major_ones():
+    assert set(chords(events(keys="A", chords=["triads"], chord_len="q", seconds=2)[0])) == {
+        frozenset({9, 1, 4})}
+
+
 def test_drum_hits_last_as_long_as_they_are_written():
     assert drum_hits(events(perc_main="qb, ec, er", seconds=1)[0]) == [
         (0.0, 1.0, (36,)), (1.0, 0.5, (38,))]

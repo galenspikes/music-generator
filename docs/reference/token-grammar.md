@@ -28,11 +28,14 @@ With no `--keys` at all, the engine holds the home chord (`C::maj7`, see
 `musicgen/ground.py`).
 
 ### 1a. Bare roots
-A plain note name, optionally minor. Quality comes from `--chords`/`--chords-order`,
+A plain note name, optionally minor. The chord comes from `--chords`/`--chords-order`,
 chosen again each time the progression comes round (in songs too).
 - `C`, `G`, `Bb`, `F#`
-- Minor marker (`m`/`min`) is **stripped** to a root; sharps are normalized to
-  flats: `C#` → `Db`, `F#m` → `Gb`, `Gm` → `G`.
+- A minor marker (`m`/`min`) makes it a minor root: the families draw their minor
+  chords (`triads` plays A minor for `Am`, `sevenths` Am7 or Am(maj7)). Quartal, sus, add6
+  and lyd-dom have no minor chords, so for them `Am` plays as `A`. An uppercase `M` is no
+  minor marker: `F#M` is `F#`.
+- Sharps are normalized to flats: `C#` → `Db`, `F#m` → `Gbm`, `Ebmin` → `Ebm`.
 
 ### 1b. Colon tokens — `root[:inversion][:recipe][/bass]`
 Full control over a single chord's quality, inversion, and bass.

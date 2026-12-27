@@ -886,6 +886,18 @@ test.describe("web instrument", () => {
     expect(await code()).toBe("C::maj/G, F");
   });
 
+  test("the chord editor keeps a bare minor root bare: Am stays Am", async ({ page }) => {
+    const { keys, card, choose, code } = await buildMode(page, "C, Am, F::min7");
+    await expect(card(1).getByRole("button", { name: /^Quality/ })).toContainText("minor");
+    await expect(card(1).locator(".cc-label")).toHaveText("Am");
+    await choose(card(2), "Quality", "maj7"); // touching another chord leaves it alone
+    expect(await code()).toBe("C, Am, F::maj7");
+    await choose(card(0), "Quality", "(bare minor)");
+    await choose(card(1), "Quality", "(bare)");
+    expect(await code()).toBe("Cm, A, F::maj7");
+    await expect(keys.locator(".harm-err")).toHaveCount(0);
+  });
+
   test("the chord editor: cards for groups, inversions, repeats and tokens it can't place", async ({ page }) => {
     const { keys, card, choose, code } = await buildMode(page, "[A, G]*2, C, Xq");
     const group = keys.locator(".cc-group");

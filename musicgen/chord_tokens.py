@@ -173,14 +173,17 @@ def _normalize_key_token(base_token: str) -> str:
     """Validate one key token and return its canonical form.
 
     Colon tokens (e.g. ``C::maj7``) are validated and returned as-is. Bare roots
-    are unicode-normalized, have minor markers stripped, and sharps folded to the
-    project's flat spelling. Raises ValueError on an unknown key.
+    are unicode-normalized and sharps folded to the project's flat spelling; a
+    minor one (``m`` or ``min``) is written with ``m``, so the chord families draw
+    its minor chords. ``M`` is no minor marker: ``F#M`` is the root alone. Raises
+    ValueError on an unknown key.
     """
     if ":" in base_token:
         parse_colon_key_token(base_token)  # validate early; keep original token
         return base_token
     t = base_token.replace("♭", "b").replace("♯", "#")
     low = t.lower()
+    minor = low.endswith("min") or t.endswith("m")
     if low.endswith("min"):
         t = t[:-3]
     elif low.endswith("m"):
@@ -191,7 +194,7 @@ def _normalize_key_token(base_token: str) -> str:
     t = _KEY_SHARP_TO_FLAT.get(t, t)
     if t not in NOTE_TO_PC:
         raise InvalidKeyError(f"Bad key '{base_token}'")
-    return t
+    return t + "m" if minor else t
 
 
 CIRCLE_OF_FIFTHS = ("C", "G", "D", "A", "E", "B", "Gb", "Db", "Ab", "Eb", "Bb", "F")

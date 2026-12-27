@@ -4,7 +4,7 @@
 // repeats them; anything else stays as the text it was. ▸ plays a card the way
 // the patch voices it (`strike`). What each card is called comes from the engine.
 import React from "react";
-import { BARE, ROOTS, segmentsById, serializeToken } from "@shared/chordTokens.js";
+import { ROOTS, isBare, plainRecipe, segmentsById, serializeToken } from "@shared/chordTokens.js";
 import { Dice, InversionPicker, NotePicker, RecipePicker, Stepper } from "./pickers.jsx";
 
 /** A chord card's text, played once: its ×N is for the chart, not the tap. */
@@ -64,7 +64,7 @@ function ChordCard({ block, recipes, parsed, strike, onChange, arrange }) {
     );
   }
   // A bare root's inversions are those of the plain triad it becomes.
-  const recipe = recipes.find((r) => r.name === (block.recipe === BARE ? "maj" : block.recipe));
+  const recipe = recipes.find((r) => r.name === plainRecipe(block.recipe));
   return (
     <div className="cc-card">
       <div className="cc-top">
@@ -75,7 +75,7 @@ function ChordCard({ block, recipes, parsed, strike, onChange, arrange }) {
       <div className="cc-fields">
         <NotePicker label="Root" value={block.root} onChange={(root) => onChange({ root })} />
         <RecipePicker value={block.recipe} recipes={recipes}
-          onChange={(name) => onChange(name === BARE ? { recipe: BARE, inv: "", bass: "" } : { recipe: name, inv: "" })} />
+          onChange={(name) => onChange(isBare(name) ? { recipe: name, inv: "", bass: "" } : { recipe: name, inv: "" })} />
         <InversionPicker value={block.inv} maxInversion={recipe ? recipe.intervals.length - 1 : 3}
           onChange={(inv) => onChange({ inv })} />
         <NotePicker label="Bass" value={block.bass} allowNone onChange={(bass) => onChange({ bass })} />

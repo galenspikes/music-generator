@@ -143,10 +143,10 @@ def test_malformed_chains_raise(bad, error, match):
     ("C", ["C"]),
     ("C,F,G", ["C", "F", "G"]),
     (" C , ,F ", ["C", "F"]),                                  # blanks are skipped
-    ("C,Am*3,G", ["C", "A", "A", "A", "G"]),
-    ("[C,G]*2,Am", ["C", "G", "C", "G", "A"]),
+    ("C,Am*3,G", ["C", "Am", "Am", "Am", "G"]),
+    ("[C,G]*2,Am", ["C", "G", "C", "G", "Am"]),
     ("[C,G*2]*2", ["C", "G", "G", "C", "G", "G"]),             # repetition inside a chain
-    ("[C,F]*2,[G,Am]*1,D*2", ["C", "F", "C", "F", "G", "A", "D", "D"]),
+    ("[C,F]*2,[G,Am]*1,D*2", ["C", "F", "C", "F", "G", "Am", "D", "D"]),
     # colon tokens are validated and kept verbatim
     ("C::maj7,Bbm:1:min7", ["C::maj7", "Bbm:1:min7"]),
     ("[C::maj7,G::7]*2", ["C::maj7", "G::7", "C::maj7", "G::7"]),
@@ -157,13 +157,14 @@ def test_key_roots_expands_repetitions_and_chains(keys, expected):
 
 @pytest.mark.parametrize("keys, expected", [
     ("C#,D#,F#,G#,A#", ["Db", "Eb", "Gb", "Ab", "Bb"]),  # sharps to the project's flats
-    ("Gm,F#m,Ebmin", ["G", "Gb", "Eb"]),                 # the minor marker is dropped
+    ("Gm,F#m,Ebmin", ["Gm", "Gbm", "Ebm"]),              # minor stays minor, written m
     ("C♯,G♭", ["Db", "Gb"]),                             # unicode accidentals
     ("c,bb,f#", ["C", "Bb", "Gb"]),                      # any case
-    ("GBm,Gbm,F#M", ["Gb", "Gb", "Gb"]),                 # an uppercase accidental too
+    ("GBm,Gbm,F#m", ["Gbm", "Gbm", "Gbm"]),              # an uppercase accidental too
+    ("F#M,CM", ["Gb", "C"]),                             # M is no minor: the root alone
 ])
 def test_key_roots_normalizes_bare_roots(keys, expected):
-    # Bare roots carry no quality: that comes from --chords.
+    # A bare root's chord comes from --chords; a minor one draws the minor chords.
     assert key_roots(keys) == expected
 
 

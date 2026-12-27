@@ -42,7 +42,7 @@ def test_pitch_classes_are_exposed_for_client_side_audio():
 
 
 @pytest.mark.parametrize("token, label, recipe, root_pc", [
-    ("C", "C", None, 0), ("Gm", "G", None, 7), ("Bb", "Bb", None, 10)])
+    ("C", "C", None, 0), ("Gm", "Gm", None, 7), ("F#m", "Gbm", None, 6), ("Bb", "Bb", None, 10)])
 def test_a_bare_root_has_no_notes_its_quality_comes_from_the_chord_families(
         token, label, recipe, root_pc):
     c = chord(token)
