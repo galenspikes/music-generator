@@ -121,3 +121,32 @@ def test_kick_times_empty_list_behaves_like_none():
     line_default = build_bass_line(TL, "root", step=0.5)
     line_empty_kicks = build_bass_line(TL, "root", step=0.5, kick_times=[])
     assert line_default == line_empty_kicks
+
+
+# --- a chord struck again carries the line on ------------------------------------------
+
+# One C major struck every eighth for two bars, like the home.
+HELD = [(i * 0.5, 0.5, (72, 64, 55, 48)) for i in range(16)]
+
+
+def test_a_chord_struck_again_carries_the_line_on():
+    pitches = [p for _t, _d, p in build_bass_line(HELD, "octaves", step=0.5)]
+    assert pitches[:4] == [48, 36, 48, 36]
+    assert [p for _t, _d, p in build_bass_line(HELD, "arp", step=0.5)][:4] == [48, 40, 43, 48]
+
+
+def test_the_carried_line_starts_again_on_the_root_each_bar():
+    walk = [p for _t, _d, p in build_bass_line(HELD, "walking", step=0.5)]
+    assert walk[0] == walk[8] == 48
+    assert len(set(walk[:8])) > 1
+
+
+def test_a_new_chord_still_starts_the_line_again():
+    # Two chords, each one step long: each is its own root.
+    tl = [(0.0, 0.5, (72, 64, 55, 48)), (0.5, 0.5, (74, 67, 59, 43))]
+    assert [p for _t, _d, p in build_bass_line(tl, "octaves", step=0.5)] == [48, 43]
+
+
+def test_a_rest_between_strikes_starts_it_again():
+    tl = [(0.0, 0.5, (72, 64, 55, 48)), (1.0, 0.5, (72, 64, 55, 48))]
+    assert [p for _t, _d, p in build_bass_line(tl, "octaves", step=0.5)] == [48, 48]

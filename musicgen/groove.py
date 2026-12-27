@@ -10,12 +10,12 @@ from __future__ import annotations
 
 import random
 
-from musicgen.arrangement import BEATS_PER_BAR, SongSpec
+from musicgen.arrangement import SongSpec
 from musicgen.chord_tokens import CIRCLE_OF_FIFTHS, key_roots
 from musicgen.composition import build_progression, next_mode_picker
 from musicgen.errors import SpecError
 from musicgen.ground import HOME
-from musicgen.notes import DUR_MAP, VOICE_ORDER
+from musicgen.notes import BEATS_PER_BAR, DUR_MAP, VOICE_ORDER
 from musicgen.settings import MAX_SECONDS, SETTINGS, out_of_range
 from musicgen.song_schema import to_song
 

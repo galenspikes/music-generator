@@ -10,7 +10,7 @@ import math
 import random
 
 from musicgen.notes import (
-    ALTO_RANGE, BASS_RANGE, SOP_RANGE, TENOR_RANGE, VOICE_ORDER, VOICE_RANGE_MAP, clamp_to_range,
+    ALTO_RANGE, BASS_RANGE, BEATS_PER_BAR, SOP_RANGE, TENOR_RANGE, VOICE_ORDER, VOICE_RANGE_MAP, clamp_to_range,
     nearest_in_register)
 
 __all__ = [
@@ -398,6 +398,24 @@ def _color_tones(pcs: list[int], root: int, lo: int, hi: int) -> list[int]:
     return color
 
 
+def _held_runs(chord_tl):
+    """The chord timeline with each chord struck again straight after itself
+    joined into one span, up to the next bar line: a bass line carries on over
+    a held chord, and starts again on the root each bar."""
+    runs = []
+    for when, dur, notes in chord_tl:
+        if dur <= 0.0:
+            continue
+        if runs:
+            w, d, prev = runs[-1]
+            if (w + d == when and when % BEATS_PER_BAR != 0.0 and prev[3] == notes[3]
+                    and {x % 12 for x in prev} == {x % 12 for x in notes}):
+                runs[-1] = (w, d + dur, prev)
+                continue
+        runs.append((when, dur, notes))
+    return runs
+
+
 def build_bass_line(
         chord_tl: list[tuple[float, float, tuple[int, int, int, int]]],
         style: str = "root",
@@ -416,19 +434,20 @@ def build_bass_line(
     instead of the even `step` subdivision — the pitch pattern for `style`
     is unchanged, just re-indexed by kick number. Falls back to the
     step-based timing for any chord with no kick hits in its span. Where no
-    chord sounds, the bass rests, kick or not.
+    chord sounds, the bass rests, kick or not. A chord struck again straight
+    after itself doesn't start the pattern over: the line carries on, and starts
+    again on the root at the next bar.
     """
     if not chord_tl or style in ("follow", "none", None):
         return []
 
     lo, hi = BASS_RANGE
+    chord_tl = _held_runs(chord_tl)
     n = len(chord_tl)
 
     out: list[tuple[float, float, int]] = []
 
     for i, (when, dur, notes) in enumerate(chord_tl):
-        if dur <= 0.0:
-            continue
         root = notes[3]  # realized bass note (pedal-aware)
         pcs = sorted({x % 12 for x in notes})
         nxt = chord_tl[(i + 1) % n][2][3] if n > 1 else root

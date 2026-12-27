@@ -35,14 +35,13 @@ from musicgen.instruments import resolve_instrument
 from musicgen.lanes import Drums, Lead, Melody, Section, VoiceLeading, build_section
 from musicgen.lead import LEAD_DEFAULTS
 from musicgen.midiout import MidiOut
-from musicgen.notes import DUR_MAP, MIX_CONTROLS, VOICE_ORDER, ChordDef
+from musicgen.notes import BEATS_PER_BAR, DUR_MAP, MIX_CONTROLS, VOICE_ORDER, ChordDef
 from musicgen.percussion.drum_map import drum_note, get_drum_map, load_drum_map_from
 from musicgen.percussion.timeline import plan_percussion
 from musicgen.percussion.tokens import PercHit, parse_chord_interrupters, parse_pocket_spec
 from musicgen.settings import SETTINGS, clamp
 from musicgen.song_schema import check_song, to_song
 
-BEATS_PER_BAR = 4.0  # v1 assumes 4/4 for `bars`-based section lengths
 _TEMPO = next(s.kind for s in SETTINGS if s.name == "bpm")  # its limits
 
 
