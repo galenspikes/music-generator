@@ -1,7 +1,12 @@
 """One palette: webapp/shared/theme.css defines every color and the fonts, and every
-page reads it."""
+page reads it, the docs included."""
+import os
 import re
+import subprocess
+import sys
 from pathlib import Path
+
+import pytest
 
 REPO = Path(__file__).resolve().parents[1]
 THEME = REPO / "webapp" / "shared" / "theme.css"
@@ -36,16 +41,40 @@ def test_every_page_reads_the_theme():
 
 
 def test_no_page_fetches_fonts_from_elsewhere():
-    # The docs still do (Material loads Roboto by default); the plan's third PR moves them.
     pages = [REPO / "site/index.html", REPO / "site/chords.html", REPO / "webapp/frontend/index.html",
-             REPO / "tools/chord_reference.py"]
+             REPO / "tools/chord_reference.py", REPO / "mkdocs.yml"]
     assert [p.name for p in pages if "fonts.googleapis" in p.read_text()] == []
+
+
+def test_the_docs_wear_the_theme():
+    """Dark only, the theme's fonts rather than Google's, and the theme read from its one file."""
+    config = (REPO / "mkdocs.yml").read_text()
+    assert re.search(r"palette:\n\s+scheme: slate\n", config)  # one scheme, no light one or toggle
+    assert "scheme: default" not in config and "toggle:" not in config
+    assert re.search(r"\n  font: false\n", config)  # Material fetches Roboto unless told not to
+    assert "  - tools/mkdocs_theme.py" in config
+    assert "  - assets/capricorn/theme.css\n  - stylesheets/capricorn.css" in config
+    # The repository box asked GitHub for its counts on every visit.
+    assert "repo_url" not in config
+
+
+def test_the_docs_build_gets_the_theme_and_its_fonts(tmp_path):
+    pytest.importorskip("mkdocs")  # CI's Python tests don't install it; the nightly's docs build runs it
+    built = subprocess.run([sys.executable, "-m", "mkdocs", "build", "--strict", "-q", "-d", str(tmp_path)],
+                           cwd=REPO, capture_output=True, text=True, env={**os.environ, "NO_MKDOCS_2_WARNING": "1"})
+    assert built.returncode == 0, built.stderr
+    assert (tmp_path / "assets/capricorn/theme.css").read_text() == THEME.read_text()
+    fonts = re.findall(r'url\("(fonts/[^"]+)"\)', THEME.read_text())
+    assert [f for f in fonts if not (tmp_path / "assets/capricorn" / f).is_file()] == []
+    page = (tmp_path / "index.html").read_text()
+    assert "assets/capricorn/theme.css" in page and "stylesheets/capricorn.css" in page
+    assert "fonts.googleapis" not in page
 
 
 # Every page's own files: what's written in them is a theme name, not a color.
 PAGE_FILES = sorted(
     p for p in (*REPO.glob("webapp/frontend/src/**/*"), *REPO.glob("webapp/shared/**/*"),
-                *REPO.glob("site/*"), *REPO.glob("site/chordbuilder/*"),
+                *REPO.glob("site/*"), *REPO.glob("site/chordbuilder/*"), *REPO.glob("docs/stylesheets/*"),
                 REPO / "webapp/frontend/index.html", REPO / "tools/chord_reference.py")
     if p.suffix in {".css", ".js", ".mjs", ".jsx", ".html", ".py"} and p != THEME
     and p.name != "chords.html")  # made by make chords, from the files here
@@ -61,7 +90,8 @@ THEME_COLOR = re.compile(r'<meta name="theme-color" content="([^"]*)"')
 def test_the_page_files_are_found():
     names = {p.relative_to(REPO).as_posix() for p in PAGE_FILES}
     assert {"webapp/frontend/src/styles.css", "webapp/frontend/src/EditorRack.jsx", "site/style.css",
-            "site/_chords.css", "webapp/shared/browser-engine/install.js"} <= names
+            "site/_chords.css", "webapp/shared/browser-engine/install.js",
+            "docs/stylesheets/capricorn.css"} <= names
 
 
 def test_no_color_is_written_in_place():
