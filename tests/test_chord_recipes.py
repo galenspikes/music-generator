@@ -43,3 +43,17 @@ def test_the_instrument_and_the_chord_reference_name_the_same_families():
     families = list(dict.fromkeys(r["category"] for r in recipe_catalog()))
     assert families == [c["title"] for c in reference["categories"]]
     assert picker["lyd-dom"] == "Colours & utilities"
+
+
+def _pcs(intervals, root=0):
+    return {(root + i) % 12 for i in intervals}
+
+
+def test_the_famous_chords_are_their_namesakes():
+    # So What: three fourths capped by a major third, from the root up.
+    so_what = CHORD_RECIPES["so_what"]
+    assert [b - a for a, b in zip(so_what, so_what[1:])] == [5, 5, 5, 4]
+    # Petrushka: C major and F-sharp major, a tritone apart.
+    assert _pcs(CHORD_RECIPES["petrushka"]) == _pcs([0, 4, 7]) | _pcs([0, 4, 7], root=6)
+    # The Augurs of Spring: E-flat 7 over an E (F-flat) major triad.
+    assert _pcs(CHORD_RECIPES["augurs"]) == _pcs([0, 4, 7]) | _pcs([0, 4, 7, 10], root=11)

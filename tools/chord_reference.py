@@ -106,8 +106,8 @@ CURATED: dict[str, str] = {
     "augurs": (
         "The pounding chord of the &ldquo;Augurs of Spring&rdquo; from "
         "<em>The Rite of Spring</em>" + cite("rite") +
-        ": an E&flat; dominant seventh over an F&flat;-major triad, reduced here "
-        "to its clashing core."),
+        ": an E&flat; dominant seventh over an F&flat;-major triad, written "
+        "here on E."),
     "whole_tone": (
         "A segment of the whole-tone scale &mdash; Messiaen&rsquo;s first mode of "
         "limited transposition" + cite("messiaen") +

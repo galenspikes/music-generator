@@ -117,7 +117,7 @@ Columns: **recipe**, semitone **offsets**, **notes** on C, **prime form**, **For
 | `quartal` | 0 5 10 | C F B♭ | [0 2 7] | 3-9 | 010020 |
 | `quartal7` | 0 5 10 15 | C F B♭ D♯ | [0 2 5 7] | 4-23 | 021030 |
 | `quintal` | 0 7 14 | C G D | [0 2 7] | 3-9 | 010020 |
-| `so_what` | 0 5 10 15 20 | C F B♭ D♯ A♭ | [0 2 4 7 9] | 5-35 | 032140 |
+| `so_what` | 0 5 10 15 19 | C F B♭ D♯ G | [0 2 4 7 9] | 5-35 | 032140 |
 | `lydian_stack` | 0 4 6 11 | C E G♭ B | [0 1 5 7] | 4-16 | 110121 |
 
 ## Famous & iconic
@@ -127,8 +127,8 @@ Columns: **recipe**, semitone **offsets**, **notes** on C, **prime form**, **For
 | `tristan` | 0 6 10 15 | C G♭ B♭ D♯ | [0 2 5 8] | 4-27 | 012111 |
 | `mystic` | 0 2 4 6 9 10 | C D E G♭ A B♭ | [0 1 3 5 7 9] | 6-34 | 142422 |
 | `whole_tone` | 0 2 4 6 8 10 | C D E G♭ G♯ B♭ | [0 2 4 6 8 10] | 6-35 | 060603 |
-| `petrushka` | 0 1 4 7 | C D♭ E G | [0 1 4 7] | 4-18 | 102111 |
-| `augurs` | 0 1 7 8 | C D♭ G G♯ | [0 1 5 6] | 4-8 | 200121 |
+| `petrushka` | 0 4 7 18 22 25 | C E G F♯ A♯ D♭ | [0 1 3 6 7 9] | 6-30 | 224223 |
+| `augurs` | 0 4 7 11 15 18 21 | C E G B D♯ F♯ A | [0 1 3 4 6 8 9] | 7-32 | 335442 |
 
 ## Messiaen-inspired
 

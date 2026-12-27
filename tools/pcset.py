@@ -51,7 +51,7 @@ _DEGREE = {
     19: ("♯12", 4), 20: ("♭13", 5), 21: ("13", 5), 22: ("♯13", 5),
 }
 
-# Forte number for every set class that appears in the catalogue (42 total).
+# Forte number for every set class that appears in the catalogue (44 total).
 # Keyed by prime form (Rahn). Values validated against known anchors in tests.
 SET_CLASSES: dict[tuple[int, ...], str] = {
     (0, 5): "2-5",
@@ -69,8 +69,8 @@ SET_CLASSES: dict[tuple[int, ...], str] = {
     (0, 2, 4, 6, 9): "5-34", (0, 2, 4, 7, 9): "5-35",
     (0, 1, 3, 5, 6, 8): "6-Z25", (0, 1, 3, 5, 7, 9): "6-34",
     (0, 2, 3, 5, 7, 9): "6-33", (0, 2, 4, 5, 7, 9): "6-32",
-    (0, 2, 4, 6, 8, 10): "6-35",
-    (0, 1, 3, 4, 6, 8, 10): "7-34",
+    (0, 2, 4, 6, 8, 10): "6-35", (0, 1, 3, 6, 7, 9): "6-30",
+    (0, 1, 3, 4, 6, 8, 9): "7-32", (0, 1, 3, 4, 6, 8, 10): "7-34",
 }
 
 _OCTATONIC = [

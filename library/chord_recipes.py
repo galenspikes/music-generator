@@ -79,14 +79,14 @@ CHORD_RECIPES: dict[str, list[int]] = {
     "quartal": [0, 5, 10],  # Stacked fourths
     "quartal7": [0, 5, 10, 15],  # Four stacked fourths
     "quintal": [0, 7, 14],  # Stacked fifths
-    "so_what": [0, 5, 10, 15, 20],  # "So What" quartal voicing
+    "so_what": [0, 5, 10, 15, 19],  # "So What": three fourths capped by a major third
     "lydian_stack": [0, 4, 6, 11],  # Lydian-flavoured maj7(#11)
 
     "tristan": [0, 6, 10, 15],  # Wagner Tristan chord (enharmonic set)
     "mystic": [0, 2, 4, 6, 9, 10],  # Scriabin mystical hexachord
     "whole_tone": [0, 2, 4, 6, 8, 10],  # Whole-tone scale segment
-    "petrushka": [0, 1, 4, 7],  # Stravinsky bitonal crunch
-    "augurs": [0, 1, 7, 8],  # Stravinsky "Augurs of Spring" clash
+    "petrushka": [0, 4, 7, 18, 22, 25],  # Stravinsky: C major under F# major
+    "augurs": [0, 4, 7, 11, 15, 18, 21],  # Stravinsky "Augurs of Spring": Eb7 over Fb (E) major
 
     "messiaen_resonance": [0, 4, 7, 10, 14, 18,
                            21],  # Resonance chord (prior to mod-12)
