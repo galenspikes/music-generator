@@ -334,14 +334,18 @@ def _color_tones(pcs: list[int], root: int, lo: int, hi: int) -> list[int]:
     return color
 
 
-def _held_runs(chord_tl):
-    """The chord timeline with each chord struck again straight after itself
-    joined into one span, up to the next bar line: a bass line carries on over
-    a held chord, and starts again on the root each bar."""
+def _held_runs(chord_tl, until: float | None = None):
+    """The chord timeline as the bass hears it: each chord lasts until the next
+    one starts (the last until ``until``, if that's later), so the bass plays on
+    through the chords' rests; and a chord struck again after itself joins it in
+    one span, up to the next bar line, so the line carries on over a held chord
+    and starts again on the root each bar."""
+    chords = [entry for entry in chord_tl if entry[1] > 0.0]
+    filled = [(when, (chords[i + 1][0] if i + 1 < len(chords)
+                      else max(when + dur, until or 0.0)) - when, notes)
+              for i, (when, dur, notes) in enumerate(chords)]
     runs = []
-    for when, dur, notes in chord_tl:
-        if dur <= 0.0:
-            continue
+    for when, dur, notes in filled:
         if runs:
             w, d, prev = runs[-1]
             if (w + d == when and when % BEATS_PER_BAR != 0.0 and prev[3] == notes[3]
@@ -357,6 +361,7 @@ def build_bass_line(
         style: str = "root",
         step: float = 0.5,
         kick_times: list[float] | None = None,
+        until: float | None = None,
 ) -> list[tuple[float, float, int]]:
     """Generate an independent bass line from the realized chord timeline.
 
@@ -369,16 +374,17 @@ def build_bass_line(
     :func:`percussion.kick_onsets`) locks the bass's *timing* to the kick
     instead of the even `step` subdivision — the pitch pattern for `style`
     is unchanged, just re-indexed by kick number. Falls back to the
-    step-based timing for any chord with no kick hits in its span. Where no
-    chord sounds, the bass rests, kick or not. A chord struck again straight
-    after itself doesn't start the pattern over: the line carries on, and starts
-    again on the root at the next bar.
+    step-based timing for any chord with no kick hits in its span. Through a
+    rest between chords (a chord interrupter's ``r``) the bass plays on, on the
+    chord before it, and after the last chord up to ``until`` (the section's
+    end). A chord struck again after itself doesn't start the pattern over: the
+    line carries on, and starts again on the root at the next bar.
     """
     if not chord_tl or style in ("follow", "none", None):
         return []
 
     lo, hi = BASS_RANGE
-    chord_tl = _held_runs(chord_tl)
+    chord_tl = _held_runs(chord_tl, until)
     n = len(chord_tl)
 
     out: list[tuple[float, float, int]] = []

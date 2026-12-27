@@ -108,13 +108,11 @@ def test_kick_times_falls_back_to_step_for_uncovered_chords():
     assert 2.0 in whens and 3.0 in whens   # step-based fallback in chord 2
 
 
-def test_a_kick_where_no_chord_sounds_plays_no_bass():
-    gap = [(0.0, 2.0, TL[0][2]), (3.0, 1.0, TL[1][2])]   # silent from 2 to 3
+def test_a_kick_in_the_chords_rest_plays_the_bass_on_the_chord_before():
+    gap = [(0.0, 2.0, TL[0][2]), (3.0, 1.0, TL[1][2])]   # the chords rest from 2 to 3
     line = build_bass_line(gap, "root", kick_times=[0.0, 1.0, 2.0, 2.5, 3.5])
-    assert [(when, dur) for when, dur, _ in line] == [(0.0, 1.0), (1.0, 1.0), (3.5, 0.5)]
-    # a kick only in the gap leaves both chords to the even steps
-    assert build_bass_line(gap, "root", step=1.0, kick_times=[2.5]) == build_bass_line(
-        gap, "root", step=1.0)
+    assert [(when, dur, note) for when, dur, note in line] == [
+        (0.0, 1.0, 48), (1.0, 1.0, 48), (2.0, 0.5, 48), (2.5, 0.5, 48), (3.5, 0.5, 43)]
 
 
 def test_kick_times_empty_list_behaves_like_none():
@@ -147,6 +145,20 @@ def test_a_new_chord_still_starts_the_line_again():
     assert [p for _t, _d, p in build_bass_line(tl, "octaves", step=0.5)] == [48, 43]
 
 
-def test_a_rest_between_strikes_starts_it_again():
+def test_a_rest_between_strikes_carries_the_line_on_through_it():
     tl = [(0.0, 0.5, (72, 64, 55, 48)), (1.0, 0.5, (72, 64, 55, 48))]
-    assert [p for _t, _d, p in build_bass_line(tl, "octaves", step=0.5)] == [48, 48]
+    assert [p for _t, _d, p in build_bass_line(tl, "octaves", step=0.5)] == [48, 36, 48]
+
+
+# --- the bass plays on through the chords' rests ----------------------------------------
+
+def test_a_bass_style_walks_on_while_the_chords_rest():
+    # A chord interrupter like "qc,qr,hr": each chord struck for a beat, then
+    # three beats' rest. The bass once stopped with the chords.
+    struck = [(0.0, 1.0, (72, 64, 55, 48)), (4.0, 1.0, (74, 67, 59, 43))]
+    events = build_harmony_events(struck, satb_style="block", bass_style="walking",
+                                  bass_step=1.0, end_beats=8.0)
+    bass = sorted((e.when, e.dur) for e in events if isinstance(e, Note) and e.voice == "bass")
+    assert bass == [(float(beat), 1.0) for beat in range(8)]
+    # the first bar walks on C, the second on G
+    assert [e.pitch for e in events if isinstance(e, Note) and e.voice == "bass"][::4] == [48, 43]

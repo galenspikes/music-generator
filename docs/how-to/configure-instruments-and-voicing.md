@@ -52,7 +52,8 @@ clusters) ring out whole in `dense`, which has no motion of its own.
   A chord struck again straight after itself doesn't start the line over: it carries on,
   and starts again on the root each bar. On home's Cmaj7 in eighths, `octaves` leaps
   between two Cs and `arp` climbs C, E, G, B. Different chords shorter than a step each
-  play their root.
+  play their root. When the chords rest (an `r` in a chord rhythm), a bass line of its
+  own plays on through the rest, on the chord before it; `follow` rests with them.
 - **Bass › Lock to kick** times the bass line to the kick drum instead, when there are
   drums.
 

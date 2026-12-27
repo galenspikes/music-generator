@@ -442,14 +442,16 @@ def build_harmony_events(
     else:
         events += [BlockChord(when + off, dur, notes) for when, dur, notes in chord_tl]
 
-    # a custom bass replaces the SATB bass ("none" drops it: no bass at all)
+    if end_beats is None:
+        end_beats = max((when + dur for when, dur, _n in chord_tl), default=0.0)
+
+    # a custom bass replaces the SATB bass ("none" drops it: no bass at all), and
+    # plays on through the chords' rests to the end
     if custom_bass and bass_style != "none":
         events += [Note(when + off, dur, "bass", note)
                    for when, dur, note in build_bass_line(
-                       chord_tl, bass_style, bass_step, kick_times=bass_kick_times)]
-
-    if end_beats is None:
-        end_beats = max((when + dur for when, dur, _n in chord_tl), default=0.0)
+                       chord_tl, bass_style, bass_step, kick_times=bass_kick_times,
+                       until=end_beats)]
     events += lane_rests([(when + off, dur) for when, dur, _n in chord_tl],
                          CHORDS, off, end_beats + off)
     return events
