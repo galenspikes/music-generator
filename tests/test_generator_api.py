@@ -1,7 +1,6 @@
 """generator_api: the web layer's generation seam. ``generate(spec)`` turns a
-JSON spec into MIDI in memory, ``validate(spec)`` reports whether it would,
-and ``generate_song(doc)`` renders an in-memory song document. Every failure
-leaves as a classified GenerationError.
+JSON spec into MIDI in memory, a song document included (``song_yaml``). Every
+failure leaves as a classified GenerationError.
 
 Its neighbours have their own files: test_param_schema.py (spec ↔ flags),
 test_results.py (the result types), test_errors.py (classification),
@@ -263,7 +262,6 @@ class TestGenerateSong:
         lambda song: api.generate({"song_yaml": yaml.safe_dump(song)}),
         # as the rack posts it, with the song's own (limited) values
         lambda song: api.generate({**song_values(song), "song_yaml": yaml.safe_dump(song)}),
-        api.generate_song,
     ])
     def test_an_out_of_range_number_warns_once(self, generate):
         result = generate({"defaults": {"swing": 5}, "sections": [{"name": "A", "keys": "C"}]})
@@ -375,34 +373,17 @@ class TestGenerateErrors:
         assert f"spec={api._spec_hash({'keys': 'ZZ'})}" in record.getMessage()
 
 
-# --- validate ---------------------------------------------------------------------
+# --- a song document, sent as song_yaml --------------------------------------------
 
-class TestValidate:
-    def test_a_good_spec_is_ok(self):
-        assert api.validate({"keys": "C::maj7", "seconds": 4}).as_dict() == {
-            "ok": True, "error": None, "suggestion": None, "error_type": None}
-
-    def test_a_bad_spec_says_what_is_wrong(self):
-        v = api.validate({"keys": "ZZ::maj7"})
-        assert (v.ok, v.error_type) == (False, "invalid_chord")
-        assert "ZZ" in v.error and v.suggestion
-
-
-# --- generate_song: an in-memory document -------------------------------------------
-
-class TestGenerateSongDocument:
+class TestSongDocument:
     def test_a_document_renders_without_a_file(self):
-        r = api.generate_song({"title": "Doc", "tempo": 100,
-                               "sections": [{"name": "A", "keys": "C::maj7, F::maj7"}]})
+        r = api.generate({"song_yaml": yaml.safe_dump(
+            {"title": "Doc", "tempo": 100,
+             "sections": [{"name": "A", "keys": "C::maj7, F::maj7"}]})})
         assert r.mode == "song" and notes(r.midi)
 
-    @pytest.mark.parametrize("doc", [{}, {"sections": []}, "not a song"])
-    def test_a_document_needs_a_section(self, doc):
-        with pytest.raises(GenerationError) as info:
-            api.generate_song(doc)
-        assert info.value.code == "ERR_SONG_001"
-
     @pytest.mark.parametrize("sections, error_type", [
+        ([], "invalid_song"),
         ([{"name": "A", "keys": "C::bogus"}], "invalid_recipe"),   # typed
         ([{"name": "A", "keys": "C", "satb": "broken"}], "invalid_song"),
         (["not a section"], "invalid_song"),
@@ -410,5 +391,5 @@ class TestGenerateSongDocument:
     ])
     def test_failures_are_classified(self, sections, error_type):
         with pytest.raises(GenerationError) as info:
-            api.generate_song({"sections": sections})
+            api.generate({"song_yaml": yaml.safe_dump({"sections": sections})})
         assert info.value.error_type == error_type

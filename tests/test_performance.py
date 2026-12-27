@@ -40,13 +40,6 @@ class TestGenerationPerformance:
             f"flat generation regressed: median {med:.3f}s "
             f"exceeds {MEDIAN_BUDGET_S}s budget")
 
-    def test_validate_is_not_slower_than_generate(self):
-        """validate() is generate() minus serialization — it must stay in the
-        same league, since the editor calls it on every edit."""
-        med = _median_seconds(lambda: api.validate(FLAT_SPEC))
-        print(f"\nvalidate median: {med * 1000:.1f}ms")
-        assert med < MEDIAN_BUDGET_S
-
     def test_parameter_schema_is_fast(self):
         """The UI fetches the schema at boot; keep it well under a frame
         budget's worth of work."""

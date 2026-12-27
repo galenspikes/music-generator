@@ -19,15 +19,13 @@ files under `output/` are touched. Import each name from its module.
 | Module | Name | Contract |
 |---|---|---|
 | `generator_api` | `generate(spec) -> GenerationResult` | spec dict (CLI flag names as keys) → MIDI bytes + track info + warnings + envelope. Raises `GenerationError`. |
-| `generator_api` | `validate(spec) -> ValidationResult` | Can this spec generate? Failure message/suggestion, never raises. |
-| `generator_api` | `generate_song(doc) -> GenerationResult` | Render an in-memory song document (defaults + sections). Raises `GenerationError`. |
 | `param_schema` | `parameter_schema() -> list[dict]` | Every setting on the web rack, from the `settings` table. |
 | `param_schema` | `namespace_from_spec(spec)` | A JSON spec → the `argparse.Namespace` the engine takes. |
 | `token_inspect` | `parse_keys(keys) -> dict` | Chord chart → structured chips/segments for editors. Never raises. |
 | `token_inspect` | `parse_perc(pattern, kind) -> dict` | Percussion / interrupter motif → per-token structured info. Never raises. |
 | `generation_errors` | `GenerationError` | Structured failure: `.error_type`, `.suggestion`, `.code`, `.as_dict()`. |
 | `generation_errors` | `classify_exception(exc)` / `classify_error(msg)` | Error → `(error_type, suggestion, code)`. See [docs/reference/error-codes.md](docs/reference/error-codes.md). |
-| `results` | `GenerationResult`, `ValidationResult`, `TrackInfo` | Result value objects (`.as_dict()` shapes are the web API's JSON). |
+| `results` | `GenerationResult`, `TrackInfo` | Result value objects (`.as_dict()` shapes are the web API's JSON). |
 | `results` | `envelope_from_bytes(data, duration, buckets)` | MIDI bytes → note-density envelope for waveform visuals. |
 | `storage` | `list_songs()` / `load_song(name)` / `load_song_raw(name)` / `save_user_song(name, doc)` | Song catalog (`songs/*.yml`, user songs shadowing built-ins). Raises `StorageError`. |
 | `storage` | `song_document(spec)` / `song_spec(doc)` / `song_text(doc)` | The document of the song a spec plays; what a document gives the rack's controls; a document as YAML. |

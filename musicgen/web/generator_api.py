@@ -4,8 +4,6 @@
 memory. The seam the web backend (``webapp/backend/app.py``) builds on:
 
     generate(spec)       -> GenerationResult   (midi bytes + tracks + warnings)
-    validate(spec)       -> ValidationResult   (does this parse? what's wrong?)
-    generate_song(doc)   -> GenerationResult   (an in-memory song document)
 
 It drives the same shared, disk-free builders as the CLI, one code path per
 way to say what to play: ``groove_spec`` for a groove, ``build_spec`` for a song
@@ -42,8 +40,7 @@ from musicgen.percussion.drum_map import load_drum_map_from
 from musicgen.settings import clamp_settings, idle_reasons
 from musicgen.song_schema import check_song
 from musicgen.web.storage import StorageError, song_file
-from musicgen.web.results import (
-    GenerationResult, ValidationResult, result_from_bytes)
+from musicgen.web.results import GenerationResult, result_from_bytes
 
 
 _LOG = logging.getLogger(__name__)
@@ -191,40 +188,3 @@ def _render(piece: arrangement.SongSpec, mode: str, warnings: list[str],
     result.warnings.extend(piece.warnings + warnings)
     result.idle = idle
     return result
-
-
-def validate(spec: dict) -> ValidationResult:
-    """Cheap check: can this spec be generated? Returns the failure message if
-    not, so the editor can show inline feedback instead of a dead player."""
-    try:
-        generate(spec)
-        return ValidationResult(ok=True)
-    except GenerationError as exc:
-        return ValidationResult(ok=False, error=str(exc),
-                                suggestion=exc.suggestion or None,
-                                error_type=exc.error_type)
-
-
-def generate_song(raw: dict) -> GenerationResult:
-    """Render an in-memory song document (defaults + sections) straight to MIDI,
-    without a durable file. Powers the Song editor's Generate & Play.
-
-    Unlike ``generate({"song_yaml": ...})`` this applies no UI overrides — the
-    document's own defaults are the whole story. Hermetic like ``generate``:
-    a per-request drum map, and errors come back classified/structured.
-    """
-    if not isinstance(raw, dict) or not raw.get("sections"):
-        raise GenerationError("A song needs at least one section.",
-                              error_type="invalid_song",
-                              suggestion="Add a section with some chords.",
-                              code="ERR_SONG_001")
-    try:
-        piece = arrangement.build_spec(
-            raw, vel_mode_chords="human", vel_mode_drums="human")
-        return _render(piece, "song", [], None, load_drum_map_from(None), {})
-    except GenerationError:
-        raise
-    except (errors.TokenSyntaxError, SpecError) as exc:
-        raise classified_exc(exc) from exc
-    except Exception as exc:
-        raise classified(f"{type(exc).__name__}: {exc}") from exc

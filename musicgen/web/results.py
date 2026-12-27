@@ -1,8 +1,8 @@
 # Music Generator — Copyright (c) 2026 Galen Spikes. MIT License.
 # https://github.com/galenspikes/music-generator
 """What a generation returns: the result types the web API hands back
-(:class:`GenerationResult`, :class:`TrackInfo`, :class:`ValidationResult`)
-and the :class:`ResultSerializer` that builds them from rendered MIDI.
+(:class:`GenerationResult`, :class:`TrackInfo`) and the :class:`ResultSerializer`
+that builds them from rendered MIDI.
 """
 
 from __future__ import annotations
@@ -51,19 +51,6 @@ class GenerationResult:
             "envelope": self.envelope,
             "idle": self.idle,
         }
-
-
-@dataclass
-class ValidationResult:
-    ok: bool
-    error: str | None = None
-    suggestion: str | None = None
-    error_type: str | None = None
-
-    def as_dict(self) -> dict:
-        return {"ok": self.ok, "error": self.error,
-                "suggestion": self.suggestion, "error_type": self.error_type}
-
 
 
 class ResultSerializer:

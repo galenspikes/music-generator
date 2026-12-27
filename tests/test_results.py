@@ -1,5 +1,5 @@
-"""results: what a generation returns (GenerationResult, TrackInfo,
-ValidationResult) and the ResultSerializer that builds them from MIDI: the
+"""results: what a generation returns (GenerationResult, TrackInfo) and the
+ResultSerializer that builds them from MIDI: the
 per-track summary, and the note-density envelope behind the waveform."""
 
 import io
@@ -8,7 +8,7 @@ import mido
 import pytest
 
 from musicgen.web.results import (
-    GenerationResult, ResultSerializer, TrackInfo, ValidationResult, envelope_from_bytes,
+    GenerationResult, ResultSerializer, TrackInfo, envelope_from_bytes,
     result_from_bytes)
 
 
@@ -104,11 +104,6 @@ class TestResults:
             "tracks": [{"index": 0, "name": "bass", "program": 32, "channel": 3, "notes": 5}],
             "duration_seconds": 2.0, "mode": "song", "warnings": ["w"], "envelope": [1.0],
             "idle": {"swing": "does nothing"}}
-
-    def test_a_validation_result(self):
-        assert ValidationResult(ok=False, error="bad", suggestion="fix",
-                                error_type="invalid_chord").as_dict() == {
-            "ok": False, "error": "bad", "suggestion": "fix", "error_type": "invalid_chord"}
 
 
 def test_a_songs_lead_is_called_lead():

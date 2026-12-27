@@ -98,8 +98,8 @@ Key entry points:
 What the web backend builds on, one module per job. Nothing else in
 `musicgen` imports it.
 - **`generator_api`** → params, groove, arrangement and the modules
-  below. The **API seam**: `generate(spec)` / `validate(spec)` /
-  `generate_song(doc)`, in memory, sharing one render path with the CLI.
+  below. The **API seam**: `generate(spec)`, in memory, sharing one render path
+  with the CLI. A song document comes in as the spec's `song_yaml`.
 - **`param_schema`** → settings, params, arrangement. A JSON spec → the engine's
   namespace, a song's own value for each setting (`song_values`), and
   the UI's parameter list (every setting with a place on the rack).
