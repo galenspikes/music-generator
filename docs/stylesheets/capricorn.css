@@ -1,0 +1,89 @@
+/* Music Generator — Copyright (c) 2026 Galen Spikes. MIT License.
+   The docs in the look of every other page: Material's settings given the colors and fonts
+   of webapp/shared/theme.css (put into the build by tools/mkdocs_theme.py). Like every
+   page's own stylesheet, it gives colors a role and defines none. */
+
+body[data-md-color-scheme][data-md-color-primary] {
+  --md-text-font: "IBM Plex Sans";
+  --md-code-font: "IBM Plex Mono";
+
+  /* The page and its text */
+  --md-default-bg-color: var(--rack);
+  --md-default-bg-color--light: color-mix(in srgb, var(--rack) 54%, transparent);
+  --md-default-bg-color--lighter: color-mix(in srgb, var(--rack) 26%, transparent);
+  --md-default-bg-color--lightest: color-mix(in srgb, var(--rack) 7%, transparent);
+  --md-default-fg-color: var(--ink);
+  --md-default-fg-color--light: var(--ink-dim);
+  --md-default-fg-color--lighter: color-mix(in srgb, var(--ink) 32%, transparent);
+  --md-default-fg-color--lightest: color-mix(in srgb, var(--ink) 12%, transparent);
+  --md-typeset-color: var(--ink);
+
+  /* The bar along the top, and the amber of links and the current page */
+  --md-primary-fg-color: var(--rack);
+  --md-primary-fg-color--light: var(--rack2);
+  --md-primary-fg-color--dark: var(--edge);
+  --md-primary-bg-color: var(--ink);
+  --md-primary-bg-color--light: var(--ink-dim);
+  --md-accent-fg-color: var(--amber);
+  --md-accent-fg-color--transparent: color-mix(in srgb, var(--amber) 10%, transparent);
+  --md-accent-bg-color: var(--on-amber);
+  --md-accent-bg-color--light: color-mix(in srgb, var(--on-amber) 70%, transparent);
+  --md-typeset-a-color: var(--amber);
+  --md-typeset-mark-color: color-mix(in srgb, var(--amber) 30%, transparent);
+
+  /* Code, on the slot color, highlighted in the lamps' colors */
+  --md-code-bg-color: var(--slot);
+  --md-code-bg-color--light: color-mix(in srgb, var(--slot) 90%, transparent);
+  --md-code-bg-color--lighter: color-mix(in srgb, var(--slot) 54%, transparent);
+  --md-code-fg-color: var(--ink-2);
+  --md-code-hl-color: var(--amber);
+  --md-code-hl-color--light: color-mix(in srgb, var(--amber) 10%, transparent);
+  --md-code-hl-number-color: var(--amber);
+  --md-code-hl-special-color: var(--red);
+  --md-code-hl-function-color: var(--amber-hi);
+  --md-code-hl-constant-color: var(--amber);
+  --md-code-hl-keyword-color: var(--blue);
+  --md-code-hl-string-color: var(--green);
+  --md-code-hl-name-color: var(--ink-2);
+  --md-code-hl-operator-color: var(--ink-dim);
+  --md-code-hl-punctuation-color: var(--ink-dim);
+  --md-code-hl-comment-color: var(--engrave-dim);
+  --md-code-hl-generic-color: var(--ink-dim);
+  --md-code-hl-variable-color: var(--ink-2);
+
+  /* Tables, keys and the footer */
+  --md-typeset-table-color: var(--line);
+  --md-typeset-table-color--light: color-mix(in srgb, var(--line) 50%, transparent);
+  --md-typeset-kbd-color: var(--metal);
+  --md-typeset-kbd-accent-color: var(--metal-hi);
+  --md-typeset-kbd-border-color: var(--edge);
+  --md-footer-fg-color: var(--ink);
+  --md-footer-fg-color--light: var(--ink-dim);
+  --md-footer-fg-color--lighter: var(--engrave-dim);
+  --md-footer-bg-color: var(--rack2);
+  --md-footer-bg-color--dark: var(--rack);
+}
+
+/* Headings in the home page's weights: the theme's Plex has no light 300. */
+.md-typeset h1 { font-weight: 700; color: var(--ink-bright); }
+.md-typeset h2, .md-typeset h3 { font-weight: 600; }
+
+/* The header as the site's: the rack, a line under it, and "◇ CAPRICORN docs" in its
+   spaced capitals. Material's book icon gives way to the ◇. */
+.md-header { box-shadow: 0 1px 0 var(--line); }
+.md-header[data-md-state="shadow"], .md-header--shadow { box-shadow: 0 1px 0 var(--line); }
+.md-header__button.md-logo { display: none; }
+.md-header__title .md-header__topic:first-child {
+  font-family: var(--sans); font-size: 15px; font-weight: 600;
+  letter-spacing: 0.18em; text-transform: uppercase;
+}
+.md-header__title .md-header__topic:first-child .md-ellipsis::before { content: "◇ "; color: var(--amber); }
+
+/* Search in a field like the instrument's */
+.md-search__form { background: var(--slot); border: 1px solid var(--line-hi); border-radius: 6px; }
+.md-search__form:hover { background: var(--slot); border-color: var(--metal-hi); }
+.md-search__input { color: var(--ink); font-family: var(--mono); font-size: 13px; }
+.md-search__input::placeholder { color: var(--ink-dim); }
+
+/* The left column's section names, engraved as the instrument's labels are */
+.md-nav__item--section > .md-nav__link, .md-nav__title { color: var(--engrave); }

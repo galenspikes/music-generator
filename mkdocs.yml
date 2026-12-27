@@ -3,9 +3,6 @@ site_description: >-
   How to make chord progressions, grooves and songs with Capricorn: tutorials,
   how-to guides, the notation for chords, drums and melody, and why it works this way.
 site_url: https://galenspikes.github.io/music-generator/docs/
-repo_url: https://github.com/galenspikes/music-generator
-repo_name: galenspikes/music-generator
-edit_uri: edit/main/docs/
 copyright: >-
   Capricorn · MIT licensed · Galen Spikes ·
   <a href="https://github.com/galenspikes/music-generator/discussions/categories/show-and-tell">Tell me what you made</a><br>
@@ -14,6 +11,14 @@ copyright: >-
 extra_javascript:
   - path: /music-generator/visits.js
     type: module
+
+# The look of every other page: the one palette and the fonts (webapp/shared/theme.css,
+# put into the build by the hook), and Material's settings given them.
+hooks:
+  - tools/mkdocs_theme.py
+extra_css:
+  - assets/capricorn/theme.css
+  - stylesheets/capricorn.css
 
 # Published to GitHub Pages under /docs/ by .github/workflows/pages.yml, which
 # builds into a staging dir. site_dir here is deliberately NOT "site" (that's the
@@ -29,17 +34,11 @@ theme:
     - navigation.indexes
     - content.code.copy
     - toc.follow
+  # Dark only, like every other page; capricorn.css gives it the theme's colors.
   palette:
-    - media: "(prefers-color-scheme: light)"
-      scheme: default
-      toggle:
-        icon: material/weather-night
-        name: Switch to dark mode
-    - media: "(prefers-color-scheme: dark)"
-      scheme: slate
-      toggle:
-        icon: material/weather-sunny
-        name: Switch to light mode
+    scheme: slate
+  # The fonts come with the theme, not from Google.
+  font: false
 
 markdown_extensions:
   - admonition

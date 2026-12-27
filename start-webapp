@@ -74,8 +74,10 @@ needs_build() {
 # The docs site, built as pages.yml builds it (strictly: a warning fails the nightly too).
 DOCS_BUILT=_site_docs/index.html
 MKDOCS=venv/bin/mkdocs
+# The docs, and what the docs build puts in them: the theme and its fonts (tools/mkdocs_theme.py).
 docs_changed_since() {
-    [ -n "$(find docs mkdocs.yml -newer "$1" 2>/dev/null | head -1)" ]
+    [ -n "$(find docs mkdocs.yml tools/mkdocs_theme.py webapp/shared/theme.css webapp/shared/fonts \
+            -newer "$1" 2>/dev/null | head -1)" ]
 }
 docs_need_build() {
     [ -f "$DOCS_BUILT" ] || return 0
