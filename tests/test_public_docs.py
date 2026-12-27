@@ -29,7 +29,7 @@ def test_public_pages_hold_no_working_notes():
 # What was removed is gone from the pages for people using it: the fugue and process modes
 # (July 2026), the progression-only PWA, and ChordBuilder as an app of its own (December
 # 2026). webapp/README.md is for developers, and names the code that still handles them.
-GONE = re.compile(r"PWA|ChordBuilder|fugue generators|with fugal transforms|process mode", re.I)
+GONE = re.compile(r"\b(?:PWAs?|ChordBuilder|fugue generators|with fugal transforms|process mode)\b", re.I)
 
 
 def test_the_docs_dont_describe_what_was_removed():
