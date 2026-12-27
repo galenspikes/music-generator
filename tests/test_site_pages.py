@@ -41,6 +41,13 @@ def test_page_says_what_it_is(address):
     assert size == (1200, 630)
 
 
+def test_make_pictures_retakes_every_preview():
+    """A preview nothing retakes goes out of date unseen, as the instrument's once did."""
+    previews = sorted(p.name for p in (ROOT / "site/assets/previews").glob("*.png"))
+    script = (ROOT / "webapp/e2e/pictures.mjs").read_text(encoding="utf-8")
+    assert previews and [p for p in previews if f"${{PREVIEWS}}{p}" not in script] == []
+
+
 @pytest.mark.parametrize("source", ["site/index.html", "site/chords.html", "mkdocs.yml"])
 def test_page_counts_visits_and_says_so(source):
     """The apps take both from visits.js; the static pages have their own copy."""

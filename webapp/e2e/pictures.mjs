@@ -1,7 +1,8 @@
 // Music Generator — Copyright (c) 2026 Galen Spikes. MIT License.
 // Retakes the docs' pictures from the instrument's build: `make pictures`, after
 // `npm run build` in ../frontend. Tutorial 1's go in docs/tutorials/pictures/, the how-to
-// guides' in docs/how-to/pictures/.
+// guides' in docs/how-to/pictures/, and the pictures a link to the home page or the
+// instrument shows on other sites in site/assets/previews/.
 import { spawn } from "node:child_process";
 import { mkdir } from "node:fs/promises";
 import { chromium } from "@playwright/test";
@@ -11,16 +12,18 @@ import { param, STEPS } from "./tutorial-1.mjs";
 const PORT = 4174;
 const OUT = new URL("../../docs/tutorials/pictures/", import.meta.url).pathname;
 const GUIDES = new URL("../../docs/how-to/pictures/", import.meta.url).pathname;
+const PREVIEWS = new URL("../../site/assets/previews/", import.meta.url).pathname;
 const server = spawn("node", [new URL("../serve.mjs", import.meta.url).pathname, String(PORT)],
                      { stdio: "ignore" });
 const module = (page, name) => page.locator(".module", { has: page.locator(".module-name", { hasText: name }) });
 // A change makes a new take a moment later: wait until the player has it.
 const src = (page) => page.locator("song-player").first().evaluate((el) => el.src);
 // A picture of a settled screen: the pointer out of the way and no fade or hover half
-// done, so a retake changes only what changed.
-async function picture(locator, path) {
-  await locator.page().mouse.move(0, 0);
-  await locator.screenshot({ path, animations: "disabled" });
+// done, so a retake changes only what changed. Of a part of the page, or of the whole
+// window; with no path it only gives the picture back.
+async function picture(target, path) {
+  await (target.page?.() ?? target).mouse.move(0, 0);
+  return target.screenshot({ path, animations: "disabled" });
 }
 // The take is in: the player has it and the engine is idle.
 async function takeIsIn(page) {
@@ -81,6 +84,34 @@ try {
   const song = await fromHome();
   await SONG_TAB.do(song);
   await picture(song.locator(".song-editor"), `${GUIDES}song-tab.png`);
+
+  // The previews, 1200 by 630. The home page's is its top.
+  const site = await browser.newPage({ viewport: { width: 1200, height: 630 } });
+  await site.goto(`http://127.0.0.1:${PORT}/`);
+  await site.evaluate(() => document.fonts.ready);
+  await picture(site, `${PREVIEWS}home.png`);
+  // The instrument's is its name over the drum grid with the guide's groove: the Drums
+  // module at its widest, taken at twice the pixels so it stays sharp drawn larger.
+  const wide = await browser.newPage({ viewport: { width: 2000, height: 1000 }, deviceScaleFactor: 2 });
+  await wide.goto(`http://127.0.0.1:${PORT}/app/`);
+  await wide.locator(".pad").first().waitFor({ timeout: 150_000 });
+  await takeIsIn(wide);
+  await DRUM_GRID.do(wide);
+  await wide.waitForTimeout(500);
+  const grid = await picture(module(wide, /^Drums$/).first());
+  await site.setContent(`<!DOCTYPE html><link rel="stylesheet" href="http://127.0.0.1:${PORT}/theme.css">
+<style>
+  body { margin: 0; height: 630px; overflow: hidden; font-family: var(--sans);
+         background: linear-gradient(180deg, var(--rack2), var(--rack)); }
+  h1 { position: absolute; left: 60px; top: 38px; margin: 0; font-size: 80px; color: var(--amber); }
+  p { position: absolute; left: 60px; top: 140px; margin: 0; font-size: 32px; color: var(--ink); }
+  img { position: absolute; left: 60px; top: 214px; width: 1080px; border-radius: 8px;
+        box-shadow: 0 12px 40px rgba(0, 0, 0, 0.6); }
+</style>
+<h1>Capricorn</h1><p>Chords, bass, drums and melody, out as MIDI</p>
+<img src="data:image/png;base64,${grid.toString("base64")}">`);
+  await site.evaluate(() => document.fonts.ready);
+  await picture(site, `${PREVIEWS}app.png`);
   await browser.close();
 } finally {
   server.kill();
