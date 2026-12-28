@@ -137,6 +137,19 @@ It plays the same as with `--song`, and it's kept once you press **Save song**. 
 `soundfont:` in the file is for the command line: the instrument plays the SoundFont chosen
 in its top bar, and the Song tab says so.
 
+To take a song back out, press **⤓ .yml** on the Song tab. It writes the song as it plays:
+whatever you changed on the Editor's controls is written into its `defaults` (a section's
+own setting still wins, and a new tempo scales each section's own), and a form is written
+out as its sections. A song file can't hold the seed, the touch or the drums switch, so the
+first lines say how to play this same take:
+
+```text
+# This take: venv/bin/python music_generator.py --song night-drive.yml --seed 417 --velocity-mode-chords uniform --velocity-mode-drums uniform
+```
+
+Changes in the Song tab that haven't played yet aren't in it: press **▸ Generate & Play**
+first. Comments in a file you imported aren't kept.
+
 ## In a song file
 
 ### Render a song

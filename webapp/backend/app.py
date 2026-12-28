@@ -14,6 +14,7 @@ what it returns as JSON, or an ``ApiError``'s status and ``{"detail": ...}``. Am
     POST /api/generate  spec -> { midi (base64), tracks, duration, warnings, idle }
     POST /api/song/open  spec of a song -> its document, for the Song editor
     POST /api/song/emit  an edited document -> the song_yaml of a spec
+    POST /api/song/export  spec of a song -> a song file that plays as it does
     GET  /api/docs      the docs/ tree (Diátaxis sections) for the Docs tab
     GET  /api/docs/{slug}  one doc's raw markdown (slug = path under docs/)
     GET  /api/recipes   chord-recipe catalog (category, intervals, notes) for
@@ -200,6 +201,20 @@ def open_song(spec: dict) -> dict:
 def emit_song(song: dict) -> dict:
     """An edited song document as the ``song_yaml`` of a spec that plays it."""
     return {"song_yaml": storage.song_text(song), "song_spec": _song_spec(song)}
+
+
+@route("POST", "/api/song/export")
+def export_song(spec: dict, title: str | None = None, soundfont: str | None = None) -> dict:
+    """The song a spec plays, as a song file that plays the same on the command
+    line, the rack's changes written in. ``title`` names a song that has none;
+    ``soundfont`` is the one it was heard with, if not the default."""
+    try:
+        file_name, text = generator_api.song_as_it_plays(spec, title, soundfont)
+    except GenerationError as exc:
+        raise ApiError(422, exc.as_dict()) from exc
+    except (SpecError, ValueError) as exc:
+        raise ApiError(422, classified_exc(exc).as_dict()) from exc
+    return {"file_name": file_name, "text": text}
 
 
 def _song_spec(song: dict) -> dict:

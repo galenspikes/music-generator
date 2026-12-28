@@ -482,3 +482,131 @@ def test_list_songs_reads_block_scalar_description(tmp_path, monkeypatch):
         "First line of the description, continued on a second line.")
     assert by_name["broken"]["title"] == "broken"  # still listed, by filename
 
+
+
+# --- a song out of the instrument as a song file -------------------------------------
+
+def _schema_defaults():
+    return {p["name"]: p["default"] for p in client.get("/api/schema").json()["params"]}
+
+
+def _as_the_instrument_plays(text, changes):
+    """The spec the instrument plays a song file with, after ``changes`` on the rack."""
+    opened = client.post("/api/song/open", json={"spec": {"song_yaml": text}}).json()
+    return {**_schema_defaults(), "seed": 3, **opened["song_spec"], "song_yaml": text, **changes}
+
+
+def _events(data):
+    return [msg for track in mido.MidiFile(file=io.BytesIO(data)).tracks for msg in track
+            if not msg.is_meta]
+
+
+def _exported_take(spec, tmp_path, monkeypatch, **extra):
+    """The song exported from ``spec``, written where its comment says, and played by
+    the command that comment gives: (its text, the take's MIDI)."""
+    import shlex
+
+    import music_generator as mg
+    r = client.post("/api/song/export", json={"spec": spec, **extra})
+    assert r.status_code == 200, r.text
+    file_name, text = r.json()["file_name"], r.json()["text"]
+    (tmp_path / file_name).write_text(text)
+    command = next(line.removeprefix("# This take: ") for line in text.splitlines()
+                   if line.startswith("# This take: "))
+    argv = shlex.split(command)
+    assert argv[:4] == ["venv/bin/python", "music_generator.py", "--song", file_name]
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setattr(mg, "MIDI_DIR", tmp_path / "midi")
+    monkeypatch.setattr(sys, "argv", argv[1:])
+    mg.main()
+    take, = (tmp_path / "midi").rglob("*.mid")
+    midi = take.read_bytes()
+    import shutil
+    shutil.rmtree(tmp_path / "midi")
+    return text, midi
+
+
+def _rack_feel(name):
+    from musicgen.web.param_schema import feel_controls
+    return feel_controls()[name]
+
+
+RACK_CHANGES = [
+    {},
+    {"bpm": 90},
+    {"swing": 0.3},
+    _rack_feel("funk"),
+    {"bass_style": "walking"},
+    {"voice_instrument": ["bass=slapbass"]},
+    {"mix": ["drums.vol=90", "bass.pan=20"]},
+    {"no_perc": True},
+    {"velocity_mode_chords": "random", "velocity_mode_drums": "human"},
+    {"seed": 99},
+    {"perc_main": "qb,eg,qc,eg", "perc_fill_rate": 0.3, "perc_interrupters": ["sc,sc,sc,sc"]},
+]
+ALL_AT_ONCE = {"bpm": 90, "swing": 0.3, "voice_instrument": ["alto=sax"],
+               "mix": ["drums.vol=90"], "velocity_mode_chords": "random", "seed": 11}
+
+
+def _songs_to_export():
+    import re as re_
+    repo = BACKEND.parents[1]
+    songs = [(p.name, p.read_text()) for p in sorted((repo / "songs").glob("*.yml"))]
+    how_to = (repo / "docs/how-to/create-an-arrangement.md").read_text()
+    grooves = next(b for b in re_.findall(r"```yaml\n(.*?)```", how_to, re_.S) if "main_key" in b)
+    return songs + [("how-to library grooves", "title: Grooves\n" + grooves)]
+
+
+# a form song, with an occurrence at its own tempo, and with drums and fills
+FORM_WITH_DRUMS = FORM_SONG + (
+    'defaults: {perc: {main: "qb,eg,qc,eg", interrupters: ["sc,sc,sc,sc"], fill_rate: 0.3}}\n')
+
+
+@pytest.mark.parametrize("song", [FORM_SONG, FORM_WITH_DRUMS])
+@pytest.mark.parametrize("changes", RACK_CHANGES)
+def test_an_exported_song_plays_on_the_command_line_as_it_played_here(song, changes, tmp_path, monkeypatch):
+    spec = _as_the_instrument_plays(song, changes)
+    played = client.post("/api/generate", json={"spec": spec})
+    assert played.status_code == 200, played.text
+    _text, midi = _exported_take(spec, tmp_path, monkeypatch)
+    heard = _events(base64.b64decode(played.json()["midi"]))
+    assert heard and _events(midi) == heard
+
+
+@pytest.mark.parametrize("name, text", _songs_to_export())
+@pytest.mark.parametrize("changes", [{}, ALL_AT_ONCE])
+def test_every_song_exports_as_it_plays(name, text, changes, tmp_path, monkeypatch):
+    spec = _as_the_instrument_plays(text, changes)
+    played = client.post("/api/generate", json={"spec": spec})
+    assert played.status_code == 200, played.text
+    _text, midi = _exported_take(spec, tmp_path, monkeypatch)
+    heard = _events(base64.b64decode(played.json()["midi"]))
+    assert heard and _events(midi) == heard
+
+
+def test_an_exported_song_writes_only_what_changed_and_says_how_to_play_it(tmp_path, monkeypatch):
+    import yaml
+    from musicgen import arrangement
+    text, _midi = _exported_take(_as_the_instrument_plays(FORM_SONG, {}), tmp_path, monkeypatch)
+    assert yaml.safe_load(text) == arrangement.form_as_sections(yaml.safe_load(FORM_SONG))
+    first, command = text.splitlines()[:2]
+    assert first.startswith("# Written by Capricorn's web instrument, ")
+    assert command == ("# This take: venv/bin/python music_generator.py --song form.yml --seed 3 "
+                       "--velocity-mode-chords uniform --velocity-mode-drums uniform")
+
+    changed, _midi = _exported_take(_as_the_instrument_plays(FORM_SONG, {"bpm": 150, "swing": 0.2}),
+                                    tmp_path, monkeypatch)
+    song = yaml.safe_load(changed)
+    assert song["tempo"] == 150 and song["defaults"] == {"swing": 0.2}
+    tempo_only, _midi = _exported_take(_as_the_instrument_plays(FORM_SONG, {"bpm": 150}), tmp_path, monkeypatch)
+    assert "defaults" not in yaml.safe_load(tempo_only)
+    assert [s.get("tempo") for s in song["sections"]] == [None, None, 195]
+
+
+def test_an_exported_song_names_its_title_and_the_soundfont_it_was_heard_with(tmp_path, monkeypatch):
+    untitled = "sections:\n  - {name: A, keys: 'C::maj7', bars: 1}\n"
+    text, _midi = _exported_take(_as_the_instrument_plays(untitled, {}), tmp_path, monkeypatch,
+                                 title="Night Drive", soundfont="Their Font.sf2")
+    assert "--song night-drive.yml" in text and "\ntitle: Night Drive\n" in text
+    assert ("# Heard with the SoundFont Their Font.sf2; the command line plays MuseScore "
+            "General unless given --sf2.") in text

@@ -37,6 +37,10 @@ Under the player on the **Listen** tab:
   MuseScore). Whatever opens it plays it with its own sounds, so it won't sound quite the
   same.
 
+On the **Song** tab, **⤓ .yml** writes the song that plays as a song file, for the command
+line or to keep with your other songs: [Create an arrangement](create-an-arrangement.md#what-only-a-song-file-can-do)
+says what goes in it.
+
 ## On the command line
 
 The generator writes MIDI; `--wav` also writes the audio, and `--play` plays it.

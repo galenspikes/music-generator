@@ -25,6 +25,7 @@ import { useKeyboardShortcuts } from "./hooks/useKeyboardShortcuts.js";
 import { useLibrary } from "./hooks/useLibrary.js";
 import { usePatch } from "./hooks/usePatch.js";
 import { useSoundFont } from "./hooks/useSoundFont.js";
+import { DEFAULT_FONT } from "@shared/sound/sound.js";
 import { HOME_PRESET, isSongSpec } from "./util.js";
 
 const EMPTY_VOCAB = { grooves: [], drums: {}, lengths: {}, instruments: [], instrumentCatalog: [], feels: {},
@@ -211,6 +212,7 @@ export default function App() {
           rackMix={{ mix: spec.mix, panSpread: spec.pan_spread }}
           onPlay={playSong}
           onSave={patch.saveDraft}
+          onExport={() => patch.exportSongFile(soundFont.font.id === DEFAULT_FONT.id ? null : soundFont.font.label)}
         />
       )}
 

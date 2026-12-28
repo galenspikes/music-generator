@@ -22,10 +22,13 @@ types), :mod:`generation_errors` (error classification), :mod:`token_inspect`
 
 from __future__ import annotations
 
+import argparse
 import hashlib
 import json
 import logging
 import random
+import shlex
+from datetime import datetime
 
 
 from musicgen import arrangement
@@ -37,9 +40,9 @@ from musicgen.web.param_schema import namespace_from_spec, song_values
 from musicgen.params import (
     apply_arg_normalization, apply_vamp, song_overrides_from_args)
 from musicgen.percussion.drum_map import load_drum_map_from
-from musicgen.settings import clamp_settings, idle_reasons
+from musicgen.settings import SETTINGS, clamp_settings, idle_reasons
 from musicgen.song_schema import check_song
-from musicgen.web.storage import StorageError, song_file
+from musicgen.web.storage import StorageError, slugify, song_file, song_text
 from musicgen.web.results import GenerationResult, result_from_bytes
 
 
@@ -114,6 +117,70 @@ def _song_text(ref: str) -> str:
             suggestion="Load a song from the Library, or press + New to start a groove.") from exc
 
 
+def _settled(spec: dict) -> tuple[argparse.Namespace, list[str], dict[str, str]]:
+    """A spec's settings as the engine reads them, every number inside its limits:
+    (the settings, a warning for each number moved, why each control of a groove
+    can't change it). Settings that can't change a groove are greyed out in the
+    instrument, not warned about; a song's are left out, since the instrument greys
+    out what a song decides itself."""
+    args = namespace_from_spec(spec)
+    # --vamp: the literal "hold this chord" shorthand. A flag counts as set
+    # when the caller put it in the spec (the webapp hides vamp, so this is
+    # for API callers sending e.g. {"vamp": "C::maj7"}).
+    apply_vamp(args, lambda dest: dest in spec)
+    warnings = clamp_settings(args)
+    idle = {} if (args.song or spec.get("song_yaml")) else idle_reasons(args)
+    apply_arg_normalization(args)
+    return args, warnings, idle
+
+
+def _rack_changes(spec: dict, args: argparse.Namespace, raw: dict) -> dict:
+    """What the rack changes of the song ``raw``, in a song's terms: every control
+    set to something other than what the song itself sets it to. The instrument
+    posts every control on every render, so being in the spec doesn't mean the
+    user touched it."""
+    own = namespace_from_spec(song_values(raw))
+
+    def changed(dest: str) -> bool:
+        return dest in spec and getattr(args, dest) != getattr(own, dest)
+    return song_overrides_from_args(args, changed)
+
+
+def song_as_it_plays(spec: dict, title: str | None = None,
+                     heard_with: str | None = None) -> tuple[str, str]:
+    """The song a spec plays, as a song file that plays the same on the command line:
+    ``(file name, text)``.
+
+    The rack's changes are written into it (:func:`arrangement.with_overrides`) and a
+    form is written out as its sections, as the Song tab shows it. What a song file
+    can't hold, the settings that change a song from outside it (the seed, the
+    touch, the drums switch), is in a comment at the top: the command that plays
+    this take. ``title`` names a song that has none; ``heard_with`` is a SoundFont
+    other than the default, which the comment then names.
+    """
+    args, _warnings, _idle = _settled(spec)
+    raw = arrangement.parse_song(spec.get("song_yaml") or _song_text(args.song))
+    check_song(raw, args.perc_lib)
+    song = arrangement.form_as_sections(arrangement.with_overrides(raw, _rack_changes(spec, args, raw)))
+    if not song.get("title"):
+        song = {"title": title or "Untitled song", **song}
+    song = {**{k: v for k, v in song.items() if k != "sections"}, "sections": song["sections"]}
+    file_name = f"{slugify(str(song['title'])) or 'song'}.yml"
+    flags = []
+    # those a song file can't hold, as they are now, the seed first
+    for setting in sorted(SETTINGS, key=lambda setting: setting.name != "seed"):
+        value = getattr(args, setting.name, None)
+        if setting.with_song and value not in (None, False):
+            flags.append(setting.option if value is True else f"{setting.option} {shlex.quote(str(value))}")
+    day = datetime.now()
+    lines = [f"# Written by Capricorn's web instrument, {day:%B} {day.day}, {day.year}, as it played there.",
+             f"# This take: venv/bin/python music_generator.py --song {file_name} {' '.join(flags)}"]
+    if heard_with:
+        lines.append(f"# Heard with the SoundFont {heard_with}; the command line plays "
+                     "MuseScore General unless given --sf2.")
+    return file_name, "\n".join(lines) + "\n" + song_text(song)
+
+
 def _generate_impl(spec: dict) -> GenerationResult:
     """The generation pipeline behind :func:`generate` (which owns error
     classification and boundary logging): spec → argparse namespace →
@@ -130,20 +197,7 @@ def _generate_impl(spec: dict) -> GenerationResult:
     # song anywhere durable. Not an argparse flag, so pulled from the raw
     # spec dict directly rather than through namespace_from_spec.
     song_yaml_text = spec.get("song_yaml")
-    args = namespace_from_spec(spec)
-    # --vamp: the literal "hold this chord" shorthand. A flag counts as set
-    # when the caller put it in the spec (the webapp hides vamp, so this is
-    # for API callers sending e.g. {"vamp": "C::maj7"}).
-    apply_vamp(args, lambda dest: dest in spec)
-
-
-    # Settings that can't change a groove are greyed out in the instrument, not
-    # warned about. A song's are left out: the instrument greys out what a song
-    # decides itself.
-    song = bool(args.song or song_yaml_text)
-    warnings = clamp_settings(args)
-    idle = {} if song else idle_reasons(args)
-    apply_arg_normalization(args)
+    args, warnings, idle = _settled(spec)
     # Per-request context: a private drum map and (when seeded) a private
     # Random. random.Random(seed) yields the same stream random.seed(seed)
     # did, so seeded output is byte-identical to the old global-seeding path.
@@ -152,20 +206,12 @@ def _generate_impl(spec: dict) -> GenerationResult:
 
     # ----- a song -----
     if args.song or song_yaml_text:
-        # The UI posts every control on every render, so being in the spec
-        # doesn't mean the user touched it: only a value that differs from the
-        # song's own overrides it.
         raw = arrangement.parse_song(song_yaml_text or _song_text(args.song))
         check_song(raw, args.perc_lib)  # before reading its values
-        own = namespace_from_spec(song_values(raw))
-
-        def changed(dest: str) -> bool:
-            return dest in spec and getattr(args, dest) != getattr(own, dest)
-
         piece = arrangement.build_spec(
             raw, vel_mode_chords=args.velocity_mode_chords,
             vel_mode_drums=args.velocity_mode_drums,
-            overrides=song_overrides_from_args(args, changed),
+            overrides=_rack_changes(spec, args, raw),
             no_perc=args.no_perc,
             library=args.perc_lib)
         return _render(piece, "song", warnings, rng, drum_map, idle)

@@ -1360,6 +1360,56 @@ test.describe("web instrument", () => {
     await expect(page.locator(".song-title-input")).toHaveValue("night-drive");
   });
 
+  test("a song leaves as a .yml as it plays, the rack's changes in it, and comes back the same take", async ({ page }) => {
+    await bootApp(page, "/app/");
+    const takeBytes = () => player(page).evaluate(async (el) =>
+      Array.from(new Uint8Array(await (await fetch(el.src)).arrayBuffer())).join(","));
+    await openTab(page, "Song");
+    await expect(page.getByRole("button", { name: "⤓ .yml" })).toBeDisabled(); // a groove plays
+
+    // A song file, played with the tempo and the bass's sound changed on the rack.
+    const song = ["title: Out and Back", "tempo: 100", "sections:",
+      "  - {name: A, keys: 'A::min7, D::7', bars: 2}", "  - {name: B, keys: 'F::maj7, G::7', bars: 2, tempo: 120}", ""].join("\n");
+    await page.locator(".song-actions input[type=file]").setInputFiles({
+      name: "out.json", mimeType: "application/json",
+      buffer: Buffer.from(JSON.stringify({ name: "Out and Back",
+        controls: { song_yaml: song, bpm: 80, voice_instrument: ["bass=organ"] } })),
+    });
+    await expect.poll(() => player(page).evaluate((el) => Math.round(el.bpm))).toBe(80);
+    const heard = await takeBytes();
+
+    await openTab(page, "Song");
+    const downloading = page.waitForEvent("download");
+    await page.getByRole("button", { name: "⤓ .yml" }).click();
+    const file = await downloading;
+    expect(file.suggestedFilename()).toBe("out-and-back.yml");
+    const text = await readFile(await file.path(), "utf8");
+    expect(text).toMatch(/^# This take: venv\/bin\/python music_generator\.py --song out-and-back\.yml --seed \d+ /m);
+    expect(text).toContain("\ntempo: 80\n");
+    expect(text).toContain("tempo: 96"); // B's own tempo, slowed with the song
+    expect(text).toContain("\n  voices:\n    bass: organ\n");
+    expect(text.indexOf("\ndefaults:\n")).toBeLessThan(text.indexOf("\nsections:\n"));
+    await expect(page.locator(".song-savemsg")).toHaveText("wrote out-and-back.yml");
+
+    // Opened again, it plays the same take.
+    await page.locator(".song-actions input[type=file]").setInputFiles({
+      name: "out-and-back.yml", mimeType: "application/x-yaml", buffer: Buffer.from(text) });
+    await expect(page.locator(".toast-success").last()).toHaveText(/Opened: Out and Back/);
+    await expect.poll(takeBytes).toBe(heard);
+  });
+
+  test("a .yml written while the Song tab has unplayed changes says they aren't in it", async ({ page }) => {
+    await bootWith(page);
+    await openFromLibrary(page, "First Tune");
+    await openTab(page, "Song");
+    await page.locator(".song-title-input").fill("First Tune, changed");
+    const downloading = page.waitForEvent("download");
+    await page.getByRole("button", { name: "⤓ .yml" }).click();
+    const text = await readFile(await (await downloading).path(), "utf8");
+    expect(text).not.toContain("First Tune, changed");
+    await expect(page.locator(".song-savemsg")).toContainText("your changes since it last played aren't in it");
+  });
+
   test("an out-of-range setting plays at the nearest limit, and says so", async ({ page }) => {
     await bootApp(page, "/app/");
     await page.locator(".song-actions input[type=file]").setInputFiles({

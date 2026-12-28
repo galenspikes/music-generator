@@ -45,6 +45,11 @@ export const saveSong = (song, replace) => postJson("/api/songs", { song, replac
 export const openSong = ({ song, song_yaml }) => postJson("/api/song/open", { spec: { song, song_yaml } });
 /** An edited document as song_yaml, and what it gives the controls. */
 export const emitSong = (song) => postJson("/api/song/emit", { song });
+/** The song a spec plays as a song file that plays the same on the command line:
+ *  { file_name, text }. `title` names a song without one; `soundfont`, if not the
+ *  default, is the one it was heard with. */
+export const exportSong = (spec, title, soundfont) =>
+  postJson("/api/song/export", { spec, title, soundfont });
 export const listSongs = () => getJson("/api/songs").then((d) => d.songs || []);
 export const listPresets = () => getJson("/api/presets").then((d) => d.presets || []);
 /** The Listen tab's demos, in order: { name, kind: "groove" | "song", title, description, seconds }. */

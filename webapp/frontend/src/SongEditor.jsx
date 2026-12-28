@@ -4,6 +4,7 @@ import React, { useEffect, useMemo, useState } from "react";
 import { Toggle } from "./controls.jsx";
 import { SEND_LABEL, parseMix, startingMix } from "./Mixer.jsx";
 import { PercList } from "./PercEditor.jsx";
+import { friendlyError } from "./util.js";
 
 // The Song editor edits the multi-section *arrangement* — the part of a song
 // that lives in the YAML (defaults + a list of sections, each with its own
@@ -78,7 +79,13 @@ const ownSoundFont = (font) =>
   `This song asks for the SoundFont ${String(font).split(/[\\/]/).pop()}: the instrument `
   + "plays its own, chosen in the top bar.";
 
-export default function SongEditor({ draft, source, onOpen, onEdit, vocab, params, rackMix, onPlay, onSave }) {
+// What ⤓ .yml writes: the song as it plays (usePatch.exportSongFile).
+const NOTHING_PLAYS = "Nothing plays this song yet: ▸ Generate & Play first.";
+const exportedLine = ({ fileName, unplayed }) => unplayed
+  ? `wrote ${fileName} as it plays: your changes since it last played aren't in it (▸ Generate & Play first)`
+  : `wrote ${fileName}`;
+
+export default function SongEditor({ draft, source, onOpen, onEdit, vocab, params, rackMix, onPlay, onSave, onExport }) {
   const [openError, setOpenError] = useState("");
   const [saveMsg, setSaveMsg] = useState("");
   const song = draft?.song;
@@ -180,6 +187,17 @@ export default function SongEditor({ draft, source, onOpen, onEdit, vocab, param
     }
   };
 
+  const exportFile = async () => {
+    setSaveMsg("");
+    try {
+      const exported = await onExport();
+      setSaveMsg(exportedLine(exported));
+      setTimeout(() => setSaveMsg(""), exported.unplayed ? 8000 : 3000);
+    } catch (e) {
+      setSaveMsg(`export failed: ${friendlyError(e.message).message}`);
+    }
+  };
+
   return (
     <section className="song-editor">
       <div className="song-toolbar">
@@ -199,6 +217,9 @@ export default function SongEditor({ draft, source, onOpen, onEdit, vocab, param
         <div className="song-toolbar-actions">
           {saveMsg && <span className="song-savemsg">{saveMsg}</span>}
           <button className="song-btn" onClick={save}>Save song</button>
+          <button className="song-btn" onClick={exportFile} disabled={!draft.inPatch}
+            title={draft.inPatch ? "Download this song as a song file (.yml), as it plays, for the command line"
+              : NOTHING_PLAYS}>⤓ .yml</button>
           <button className="song-btn primary" onClick={onPlay}>▸ Generate & Play</button>
         </div>
         <p className="song-plays">{playsLine(draft)}</p>

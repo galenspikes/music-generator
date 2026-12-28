@@ -117,7 +117,7 @@ def test_requests_that_save_are_known():
               ("POST", "/api/songs/{name}"), ("POST", "/api/songs"), ("POST", "/api/presets")}
     not_saving = {("POST", p) for p in (
         "/api/parse-keys", "/api/parse-perc", "/api/generate", "/api/song/open",
-        "/api/song/emit")}
+        "/api/song/emit", "/api/song/export")}
     routes = {(method, path) for method, path, _fn in inproc.backend.ROUTES}
     assert {r for r in routes if r[0] != "GET"} == saving | not_saving
     assert {r for r in routes if inproc.saves_user_data(*r)} == saving

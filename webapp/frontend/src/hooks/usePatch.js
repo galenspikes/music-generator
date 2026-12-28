@@ -2,7 +2,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import {
-  emitSong, isTitleTaken, loadDemoSpec, loadPresetSpec, loadSongSpec, openSong, saveSong,
+  emitSong, exportSong, isTitleTaken, loadDemoSpec, loadPresetSpec, loadSongSpec, openSong, saveSong,
 } from "@shared/backend.js";
 import { count } from "@shared/visits.js";
 import { downloadAs, friendlyError, isSongSpec, slugify } from "../util.js";
@@ -276,6 +276,19 @@ export function usePatch({ library, pushToast, showTab }) {
     pushToast({ type: "info", message: "Back home: one Cmaj7, held." });
   };
 
+  /** Download the song that plays as a song file (.yml) that plays the same on the
+   *  command line, the rack's changes written in. `heardWith` is the SoundFont it
+   *  plays with here, if not the default. Resolves to the file's name, and whether
+   *  the Song tab has changes that haven't played, which it leaves out. */
+  const exportSongFile = async (heardWith) => {
+    const { spec: playing, draft: shown, title: named } = latest.current;
+    const { file_name: fileName, text } = await exportSong(playing, named, heardWith);
+    const url = URL.createObjectURL(new Blob([text], { type: "application/x-yaml" }));
+    downloadAs(url, fileName);
+    URL.revokeObjectURL(url);
+    return { fileName, unplayed: Boolean(shown?.inPatch && shown.song !== shown.inPatch.song) };
+  };
+
   // Export/import the controls as a portable JSON file, reusable across
   // sessions and shareable. Not a preset (which lives in storage): just the
   // control values, plus a name and timestamp for humans.
@@ -344,6 +357,6 @@ export function usePatch({ library, pushToast, showTab }) {
     spec, setField, currentSong, currentDemo, title,
     markSaved, draft, openDraft, editDraft, playDraft, saveDraft,
     initialize, loadSong, loadPreset, loadDemo,
-    newPatch, goHome, exportSettings, importSettings,
+    newPatch, goHome, exportSettings, importSettings, exportSongFile,
   };
 }
