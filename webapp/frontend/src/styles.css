@@ -1321,6 +1321,8 @@ kbd {
 }
 .song-section-name:focus { outline: none; border-bottom-color: var(--accent); }
 .song-inline-num { display: flex; align-items: center; gap: 3px; color: var(--muted); font-family: var(--mono); font-size: 13px; }
+.song-inline-num.idle input { opacity: 0.4; filter: grayscale(1); transition: opacity .12s; }
+.song-inline-num.idle:hover input, .song-inline-num.idle:focus-within input { opacity: 0.75; }
 .song-inline-num input { width: 52px; background: var(--slot); border: 1px solid var(--line); border-radius: 6px; color: var(--ink); padding: 5px 6px; }
 .song-section-ctrls { display: flex; gap: 4px; margin-left: auto; }
 .song-section-ctrls button {

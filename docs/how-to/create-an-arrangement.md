@@ -36,7 +36,8 @@ An empty box plays what it shows in grey.
 
 ### The sections
 
-Each section has a name, **×** for how many times it plays, and **♩** for a tempo of its
+Each section has a name, **×** for how many times its chords play, **bars** for a length
+in bars instead (while it's set, × is greyed out: bars wins), and **♩** for a tempo of its
 own (empty: the song's). **↑ ↓** move it, **⧉** copies it just below, and **✕** deletes it
 (a song keeps at least one). **+ Add section** adds one at the end.
 

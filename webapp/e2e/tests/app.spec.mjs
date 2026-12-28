@@ -1258,6 +1258,43 @@ test.describe("web instrument", () => {
     await expect.poll(length).toBe(songLength);
   });
 
+  test("a section's bars show in the Song tab, and grey out the × they overrule", async ({ page }) => {
+    await bootApp(page, "/app/");
+    const length = () => player(page).evaluate((el) => Math.round(el.seconds * 10) / 10);
+    const src = () => player(page).evaluate((el) => el.src);
+    await expect.poll(() => playerNotes(page)).toBeGreaterThan(0);
+    const home = await src();
+    await openFromLibrary(page, "Home and away");
+    await expect.poll(src).not.toBe(home); // the song's own take
+    const playEdit = async () => {
+      const before = await src();
+      await page.getByRole("button", { name: /Generate & Play/ }).click();
+      await expect.poll(src).not.toBe(before);
+    };
+    const seconds = await length();
+    await openTab(page, "Song");
+    const first = page.locator(".song-section").first(); // "home", two bars at 120
+    const times = first.locator("label.song-inline-num", { hasText: "×" });
+
+    // × does nothing while the section sets its bars.
+    await times.locator("input").fill("3");
+    await playEdit();
+    expect(await length()).toBe(seconds);
+
+    await openTab(page, "Song");
+    const bars = first.locator(".song-section-bars input");
+    await expect(bars).toHaveValue("2");
+    await expect(times).toHaveClass(/\bidle\b/);
+    await expect(times).toHaveAttribute("title", "Does nothing while bars is set.");
+    await bars.fill("4");
+    await playEdit();
+    expect(await length()).toBe(seconds + 4); // two more bars
+
+    await openTab(page, "Song");
+    await bars.fill("");
+    await expect(times).not.toHaveClass(/\bidle\b/);
+  });
+
   test("a song written with blocks and form opens as its sections, says so, and saves", async ({ page }) => {
     await bootApp(page, "/app/");
     const song = [
