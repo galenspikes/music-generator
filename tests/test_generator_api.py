@@ -337,7 +337,7 @@ class TestGenerateErrors:
     @pytest.mark.parametrize("spec, seconds, warning", [
         # found by fuzzing: seconds=-1.5 used to 'succeed' with a negative duration
         ({"seconds": -1.5}, 1, "seconds: -1.5 is below the minimum, using 1."),
-        ({"seconds": 10**6}, 600, "seconds: 1e+06 is above the maximum, using 600."),
+        ({"seconds": 10**6}, 1800, "seconds: 1e+06 is above the maximum, using 1800."),
         ({"seconds": 4, "bpm": 0}, 4, "bpm: 0 is below the minimum, using 20."),
         ({"seconds": 4, "swing": 5}, 4, "swing: 5 is above the maximum, using 0.75."),
         ({"seconds": 4, "perc_main": "qb,qc", "perc_pocket": "c:-1"}, 4, "perc_pocket: -1 is below the minimum, using 0."),
@@ -349,8 +349,8 @@ class TestGenerateErrors:
         assert (r.duration_seconds, r.warnings) == (seconds, [warning])
 
     def test_the_bounds_themselves_are_allowed(self):
-        assert api.generate({"keys": "C", "seconds": 600, "bpm": 40, "seed": 1}
-                            ).duration_seconds == 600
+        assert api.generate({"keys": "C", "seconds": 1800, "bpm": 40, "seed": 1}
+                            ).duration_seconds == 1800
         assert api.generate({"keys": "C", "seconds": 1, "bpm": 960, "seed": 1}).midi
 
     def test_a_bare_engine_generation_error_is_classified_from_its_message(self, monkeypatch):

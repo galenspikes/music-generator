@@ -78,7 +78,7 @@ options:
   --random-roots        Ignore --keys and shuffle a circle of fifths for the
                         chord roots instead: a new take every run.
   --full-progression    Play --keys through once and stop, however long that
-                        takes up to 600 seconds (with --random-roots: one
+                        takes up to 1800 seconds (with --random-roots: one
                         shuffled circle of fifths).
   --vamp CHORDS         Hold a chord (or a short vamp) literally, e.g. --vamp
                         C::maj7: the home with these chords, the same voicing

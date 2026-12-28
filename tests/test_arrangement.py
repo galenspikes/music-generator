@@ -13,6 +13,7 @@ from musicgen.percussion.drum_map import get_drum_map
 from musicgen.chord_tokens import key_roots
 from musicgen import arrangement as A
 from musicgen import lanes
+from musicgen.settings import MAX_SECONDS
 from musicgen.song_schema import check_song
 
 
@@ -292,6 +293,7 @@ def _two_sections(a: dict, defaults: dict | None = None) -> dict:
      "bass.style does nothing while the voicing is dense, in section a."),
     ({"voicing": "dense", "satb": "counterpoint"},
      "satb does nothing while the voicing is dense, in section a."),
+    ({"repeat": 3}, "repeat does nothing while bars is set, in section a."),
 ])
 def test_a_section_setting_that_does_nothing_says_so(a, warning):
     assert A.build_spec(_two_sections(a)).warnings == [warning]
@@ -439,6 +441,17 @@ def test_length_seconds_loops_and_trims_to_target():
     names = [s["name"] for s in spec.sections]
     assert names == ["a", "b", "a-loop2"]
     assert spec.sections[-1]["bars"] == pytest.approx(1.0)  # 2s @120bpm = 4 beats = 1 bar
+
+
+def test_a_song_in_bars_stops_at_the_longest_take_with_a_warning():
+    # 1000 bars of four beats at 120 is 2000 seconds, past the limit.
+    raw = {"tempo": 120, "sections": [{"name": "a", "keys": "C::maj7", "bars": 600},
+                                      {"name": "b", "keys": "F::maj7", "bars": 400}]}
+    spec = A.build_spec(raw)
+    assert A.song_seconds(spec) == pytest.approx(MAX_SECONDS)
+    assert [sec["bars"] for sec in spec.sections] == [600, 300]
+    assert spec.warnings == ["The song lasts 2000 seconds, above the maximum: it stops at 1800."]
+    assert A.build_spec({**raw, "sections": raw["sections"][:1]}).warnings == []
 
 
 def test_length_seconds_respects_per_section_tempo():

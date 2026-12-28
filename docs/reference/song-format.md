@@ -44,13 +44,16 @@ checks that this page names every setting.
 | `description` | text, shown in the library | none |
 | `tempo` | beats per minute, 20–960 | 120 |
 | `soundfont` | path to an `.sf2` or `.sf3` file, or its name in `SoundFonts/`, for `--wav` and `--play` | MuseScore General |
-| `length` | `{ seconds: N }`: loop the whole song until it lasts this long (`seconds`: 1 to 600; past 600 is moved to 600 with a warning) | play once |
+| `length` | `{ seconds: N }`: loop the whole song until it lasts this long, or stop it there if it's longer (`seconds`: 1 to 1800; past 1800 is moved to 1800 with a warning) | play once |
 | `defaults` | settings for every section (below) | the ground state |
 | `sections` | list of sections, played in order | |
 | `blocks` | named sections, for `form` to play | |
 | `form` | list of block names; `{name: {…}}` changes settings for one occurrence | |
 
 A song has either `sections`, or `blocks` and `form`. `form` wins if both are there.
+
+However it's written, a song plays for half an hour at most: one whose sections add up
+to more stops at 1800 seconds, with a warning.
 
 ## Section settings
 
@@ -63,7 +66,7 @@ wins over the default. `defaults` are laid over the engine's own
 | `name` | text | `section1`, … |
 | `keys` | the chords ([token grammar](token-grammar.md)); every section needs some | |
 | `bars` | length in 4/4 bars, 0.25 (one beat) to 9999; past that is moved to 9999 with a warning | |
-| `repeat` | times through the chords, if `bars` isn't set; 0.25 to 9999 | 1 |
+| `repeat` | times through the chords, if `bars` isn't set (beside `bars` it does nothing, and says so); 0.25 to 9999 | 1 |
 | `tempo` | beats per minute, 20–960 | the song's |
 | `chord_length` | `w` `h` `q` `e` `s` `t`: whole note to 32nd | `e` |
 | `instrument` | short name (`epiano`), General MIDI name, or program 0–127 | `epiano` |

@@ -144,9 +144,13 @@ class TestOutOfRange:
         (section(tempo="5"), "Section 'A': tempo: 5 is below the minimum, using 20."),
         (section(bars=0), "Section 'A': bars: 0 is below the minimum, using 0.25."),
         (section(repeat=-1), "Section 'A': repeat: -1 is below the minimum, using 0.25."),
-        (section(repeat=1e9), "Section 'A': repeat: 1e+09 is above the maximum, using 9999."),
-        (section(bars=1e9), "Section 'A': bars: 1e+09 is above the maximum, using 9999."),
-        (section(bars=float("inf")), "Section 'A': bars: inf is above the maximum, using 9999."),
+        # As many as a section can take is longer than a take: the song stops at the limit too.
+        (section(repeat=1e9), ("Section 'A': repeat: 1e+09 is above the maximum, using 9999.",
+                               "The song lasts 2500 seconds, above the maximum: it stops at 1800.")),
+        (section(bars=1e9), ("Section 'A': bars: 1e+09 is above the maximum, using 9999.",
+                             "The song lasts 19998 seconds, above the maximum: it stops at 1800.")),
+        (section(bars=float("inf")), ("Section 'A': bars: inf is above the maximum, using 9999.",
+                                      "The song lasts 19998 seconds, above the maximum: it stops at 1800.")),
         (section(bass={"style": "root", "step": 0}),
          "Section 'A': bass.step: 0 is below the minimum, using 0.0625."),
         (section(counterpoint={"step": 0}),
@@ -185,13 +189,14 @@ class TestOutOfRange:
          "Form entry 2 (v): tempo: 1 is below the minimum, using 20."),
     ])
     def test_it_warns_and_plays_at_the_limit(self, song, warning):
+        warning, *cut = [warning] if isinstance(warning, str) else warning
         before = copy.deepcopy(song)
         checked, warnings = check_song(song)
         assert warnings == [warning]
         assert song == before  # the caller's document isn't touched
         assert check_song(checked) == (checked, [])  # nothing left to move
         spec = build_spec(song)
-        assert spec.warnings == [warning]
+        assert spec.warnings == [warning, *cut]
         _events, beats = build_events(spec, rng=random.Random(1))
         assert beats > 0
 

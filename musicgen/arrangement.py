@@ -39,7 +39,7 @@ from musicgen.notes import BEATS_PER_BAR, DUR_MAP, MIX_CONTROLS, VOICE_ORDER, Ch
 from musicgen.percussion.drum_map import drum_note, get_drum_map, load_drum_map_from
 from musicgen.percussion.timeline import PercPlan, plan_percussion
 from musicgen.percussion.tokens import PercHit, parse_chord_interrupters, parse_pocket_spec
-from musicgen.settings import SETTINGS, clamp
+from musicgen.settings import MAX_SECONDS, SETTINGS, clamp
 from musicgen.song_schema import check_song, to_song
 
 _TEMPO = next(s.kind for s in SETTINGS if s.name == "bpm")  # its limits
@@ -293,6 +293,10 @@ def build_spec(raw: dict,
     target_seconds = (raw.get("length") or {}).get("seconds")
     if target_seconds:
         sections = _extend_to_length(sections, float(target_seconds))
+    elif (lasts := _seconds(sections)) > MAX_SECONDS + 1e-6:
+        warnings.append(f"The song lasts {lasts:.0f} seconds, above the maximum: "
+                        f"it stops at {MAX_SECONDS:g}.")
+        sections = _extend_to_length(sections, MAX_SECONDS)
 
     return SongSpec(
         title=str(raw.get("title", "untitled")),
@@ -359,6 +363,8 @@ _IDLE: tuple[tuple[str, Callable[[dict], bool], Callable[[dict, Callable], str |
     ("bass.step", lambda sec: (sec.get("bass") or {}).get("step") != BASE_DEFAULTS["bass"]["step"],
      _step_idle),
     ("bass.lock_kick", lambda sec: bool((sec.get("bass") or {}).get("lock_kick")), _lock_idle),
+    ("repeat", lambda sec: sec.get("repeat") is not None,
+     lambda sec, plan: "while bars is set" if sec.get("bars") is not None else None),
 )
 
 
@@ -598,8 +604,12 @@ def _section(sec: dict, spec: SongSpec, drum_map: dict[str, int] | None, rng) ->
 def song_seconds(spec: SongSpec) -> float:
     """How long the song plays, from its sections' lengths and tempos, without
     building it."""
+    return _seconds(spec.sections)
+
+
+def _seconds(sections: list[dict]) -> float:
     return sum(_section_beats(sec, len(key_roots(sec["keys"])), DUR_MAP[sec["chord_length"]])
-               * 60.0 / float(sec["tempo"]) for sec in spec.sections)
+               * 60.0 / float(sec["tempo"]) for sec in sections)
 
 
 def build_events(spec: SongSpec, rng=None,

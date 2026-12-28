@@ -191,8 +191,9 @@ def _share_knob(panel: str, label: str) -> Rack:
     return Rack(panel, low=0, high=1, step=0.01, label=label)
 
 
-# The longest `seconds` anyone can ask for: a longer one is moved here with a warning.
-MAX_SECONDS = 600.0
+# The longest take, half an hour: a groove's `seconds`, a song's `length`, or a song as
+# its sections add up. Longer is cut here, with a warning.
+MAX_SECONDS = 1800.0
 
 SETTINGS: tuple[Setting, ...] = (
     Setting("song", Text(), None,
@@ -211,8 +212,8 @@ SETTINGS: tuple[Setting, ...] = (
             "instead: a new take every run.",
             Rack("Chords", label="Shuffle roots")),
     Setting("full_progression", Flag(), False,
-            "Play {keys} through once and stop, however long that takes up to 600 "
-            "seconds (with {random_roots}: one shuffled circle of fifths).",
+            "Play {keys} through once and stop, however long that takes up to "
+            f"{MAX_SECONDS:g} seconds (with {{random_roots}}: one shuffled circle of fifths).",
             Rack("Chords", label="Play once")),
     Setting("vamp", Text(), None,  # off the rack: shorthand for what it already shows
             "Hold a chord (or a short vamp) literally, e.g. --vamp C::maj7: the home "

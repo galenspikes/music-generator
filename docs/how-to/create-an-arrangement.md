@@ -376,6 +376,9 @@ trimmed (its length re-expressed in `bars`) to land exactly on target rather
 than overshooting by a whole extra pass. Combine with `form`/`blocks` to keep
 a repeating song structure readable at any length.
 
+A target shorter than the song stops it there, partway through if need be. The
+target can be up to 1800 seconds, half an hour, the longest any song or groove plays.
+
 ### Mix / FX per section
 
 Set volume (CC7), pan (CC10), reverb send (CC91), and chorus send (CC93) per

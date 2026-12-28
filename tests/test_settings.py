@@ -95,7 +95,7 @@ def test_a_help_names_other_settings_as_the_place_it_is_read_does():
     assert [name for name, text in {**on_rack, **by_flag}.items() if "{" in text] == []
 
 
-@pytest.mark.parametrize("seconds, used", [(1e9, 600), (float("inf"), 600), (601, 600), (600, 600)])
+@pytest.mark.parametrize("seconds, used", [(1e9, 1800), (float("inf"), 1800), (1801, 1800), (1800, 1800)])
 def test_a_length_is_capped_at_the_limit(seconds, used):
     args = argparse.Namespace(seconds=seconds)
     clamp_settings(args)

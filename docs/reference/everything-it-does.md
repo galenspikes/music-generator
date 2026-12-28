@@ -112,7 +112,7 @@ high. ([Shape the voices and bass](../how-to/configure-instruments-and-voicing.m
 ghosts, the pocket and the bass lock in one press; the one they match stays lit. **Swing**
 delays the off-beats.
 
-**Time.** **Length**, how long a take lasts, up to ten minutes; **Seed**, which take you
+**Time.** **Length**, how long a take lasts, up to half an hour; **Seed**, which take you
 hear.
 
 **Mix.** **Channels**, a strip for each voice, the lead and the drums, with its volume, pan,
