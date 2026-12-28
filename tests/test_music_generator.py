@@ -136,6 +136,16 @@ def test_a_song_and_a_groove_use_the_same_percussion_library(run, tmp_path):
         assert len(drums) > len(plain)
 
 
+def test_stems_print_every_file_written_once(output, monkeypatch, capsys):
+    monkeypatch.setattr(sys, "argv", ["music_generator.py", "--keys", "C", "--seconds", "2",
+                                      "--stems", "--out", "stems"])
+    mg.main()
+    written = sorted(str(p) for p in mg.MIDI_DIR.rglob("*.mid"))
+    printed = [line.removeprefix("Wrote ") for line in capsys.readouterr().out.splitlines()
+               if line.startswith("Wrote ")]
+    assert len(written) > 1 and sorted(printed) == written
+
+
 def test_a_take_that_fails_leaves_nothing_behind(run, output):
     with pytest.raises(SystemExit):
         run("--keys", "C::nope")
@@ -145,10 +155,13 @@ def test_a_take_that_fails_leaves_nothing_behind(run, output):
 # --- settings that change nothing say so -------------------------------------------
 
 @pytest.mark.parametrize("argv, warning", [
-    ((*SONG, "--keys", "C, F"), "keys does nothing with a song: the song file says what to play."),
-    ((*SONG, "--seconds", "30"), "seconds does nothing with a song: the song file says what to play."),
+    # named as typed
+    ((*SONG, "--keys", "C, F"), "--keys does nothing with a song: the song file says what to play."),
+    ((*SONG, "--seconds", "30"), "--seconds does nothing with a song: the song file says what to play."),
     (("--keys", "C", "--seconds", "2", "--bass-step", "0.25"),
-     "bass_step does nothing while the bass style is follow."),
+     "--bass-step does nothing while the bass style is follow."),
+    (("--keys", "C", "--seconds", "2", "--mix", "bass.vol=90", "--no-split-stems"),
+     "--mix bass does nothing while separate tracks is off."),
 ])
 def test_a_setting_that_changes_nothing_says_so(run, caplog, argv, warning):
     run(*argv)

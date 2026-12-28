@@ -139,9 +139,8 @@ def _run(ap, args):
     out_path = new_take(args.out, slug)
     drum_map = load_drum_map_from(args.perc_lib)
     midis = arrangement.render(piece, out_path, stems=stems, rng=rng, drum_map=drum_map)
-    print(f"Wrote {out_path}")
-    if stems:
-        print(f"Wrote stems alongside {out_path}")
+    for midi in midis:  # the mix, then each stem
+        print(f"Wrote {midi}")
     audio = write_audio(midis, font, args.normalize) if wav else None
     write_record(out_path, settings, audio)
     if picked_seed:

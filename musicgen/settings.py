@@ -652,21 +652,22 @@ def idle_settings(args, song: bool = False) -> list[str]:
     music, so it isn't silently ignored: on a song, the ones a song file decides
     for itself; on a groove, the ones missing what they need (:func:`idle_reasons`).
     Read before :func:`params.apply_arg_normalization` settles them. The command
-    line prints them; the web instrument greys the controls out instead.
+    line prints them, naming each by its flag; the web instrument greys the
+    controls out instead.
 
     >>> from musicgen.params import build_parser
     >>> idle_settings(build_parser().parse_args(["--bass-step", "0.25"]))
-    ['bass_step does nothing while the bass style is follow.']
+    ['--bass-step does nothing while the bass style is follow.']
     """
     changed = [setting for setting in SETTINGS if _changed(setting, args)]
     if song:
-        return [f"{setting.name} does nothing with a song: the song file says what to play."
+        return [f"{setting.option} does nothing with a song: the song file says what to play."
                 for setting in changed if setting.rack and not setting.applies_to_songs]
     reasons = idle_reasons(args)
     mixed = {str(entry).split(".", 1)[0].strip().lower() for entry in getattr(args, "mix", None) or []}
-    return [f"{setting.name} {reasons[setting.name]}."
+    return [f"{setting.option} {reasons[setting.name]}."
             for setting in changed if setting.name in reasons] + [
-        f"mix {part} {reasons[f'mix.{part}']}." for part in MIX_PARTS
+        f"{_BY_NAME['mix'].option} {part} {reasons[f'mix.{part}']}." for part in MIX_PARTS
         if part in mixed and f"mix.{part}" in reasons]
 
 
