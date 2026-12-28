@@ -72,6 +72,12 @@ const WRITTEN_OUT = {
     + "Its own sections list, which the form replaces, is left out.",
 };
 
+// A song file can name a SoundFont on the computer it was written on, which the
+// browser can't reach: the instrument plays its own (one-sound.md).
+const ownSoundFont = (font) =>
+  `This song asks for the SoundFont ${String(font).split(/[\\/]/).pop()}: the instrument `
+  + "plays its own, chosen in the top bar.";
+
 export default function SongEditor({ draft, source, onOpen, onEdit, vocab, params, rackMix, onPlay, onSave }) {
   const [openError, setOpenError] = useState("");
   const [saveMsg, setSaveMsg] = useState("");
@@ -197,6 +203,7 @@ export default function SongEditor({ draft, source, onOpen, onEdit, vocab, param
         </div>
         <p className="song-plays">{playsLine(draft)}</p>
         {draft.writtenOut && <p className="song-plays song-written-out">{WRITTEN_OUT[draft.writtenOut]}</p>}
+        {song.soundfont && <p className="song-plays song-own-soundfont">{ownSoundFont(song.soundfont)}</p>}
       </div>
 
       <div className="song-defaults">

@@ -24,7 +24,9 @@ it the home preset and **×** deletes it, after asking.
 
 What you save stays in this browser, on this device. **⤓ Export** writes the current
 settings, with the song if one is open, to a file; **⤒ Import** reads one back, on another
-device or in another browser.
+device or in another browser. **⤒ Import** also opens a song file (`.yml`), as the command
+line plays it: [Create an arrangement](create-an-arrangement.md#what-only-a-song-file-can-do)
+says how.
 
 ### Get it out
 

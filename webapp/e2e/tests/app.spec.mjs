@@ -1316,6 +1316,50 @@ test.describe("web instrument", () => {
     await expect(line).toHaveCount(0);
   });
 
+  const importFile = (page, name, text) => page.locator(".song-actions input[type=file]").setInputFiles({
+    name, mimeType: "application/x-yaml", buffer: Buffer.from(text) });
+
+  test("a song file opens through Import: it plays, shows its sections and the SoundFont it asked for, and saves", async ({ page }) => {
+    await bootApp(page, "/app/");
+    await importFile(page, "file-song.yml", [
+      "title: File Song", "tempo: 100", "soundfont: /Users/someone/SoundFonts/Their Font.sf2",
+      "blocks:", "  verse: {keys: 'A::min7, D::7', bars: 2}", "  chorus: {keys: 'F::maj7, G::7', bars: 2}",
+      "form: [verse, chorus, verse]", ""].join("\n"));
+    await expect(page.locator(".song-current")).toHaveText("File Song");
+    await expect.poll(() => player(page).evaluate((el) => Math.round(el.bpm))).toBe(100);
+    await expect.poll(() => playerNotes(page)).toBeGreaterThan(0);
+
+    await openTab(page, "Song");
+    await expect(page.locator(".song-section-name")).toHaveCount(3);
+    await expect(page.locator(".song-plays").first()).toHaveText("Playing on the Listen tab.");
+    await expect(page.locator(".song-written-out")).toBeVisible();
+    await expect(page.locator(".song-own-soundfont")).toHaveText(
+      "This song asks for the SoundFont Their Font.sf2: the instrument plays its own, chosen in the top bar.");
+    await page.getByRole("button", { name: "Save song" }).click();
+    await expect(page.locator(".song-savemsg")).toHaveText("saved as “File Song”");
+    await openTab(page, "Library");
+    await expect(page.locator(".library-page", { hasText: "File Song" })).toBeVisible();
+  });
+
+  test("a song file with a mistake says where and what, as the command line does, and changes nothing", async ({ page }) => {
+    await bootApp(page, "/app/");
+    const before = await page.locator(".song-current").textContent();
+    await importFile(page, "typo.yml", "title: Typo\nsections:\n  - {name: A, keys: 'A::mni9'}\n");
+    await expect(page.locator(".toast-error")).toContainText(
+      "Section 'A': keys: Unknown chord recipe 'mni9' in token 'A::mni9'. Did you mean 'min9'?");
+    await importFile(page, "broken.yml", "title: Broken\nsections: [\n");
+    await expect(page.locator(".toast-error").last()).toContainText("isn't valid YAML: line 3");
+    await expect(page.locator(".song-current")).toHaveText(before);
+  });
+
+  test("a song file with no title, or ending .yaml, opens under its file's name", async ({ page }) => {
+    await bootApp(page, "/app/");
+    await importFile(page, "night-drive.yaml", "sections:\n  - {name: A, keys: 'C::maj7', bars: 1}\n");
+    await expect(page.locator(".song-current")).toHaveText("night-drive");
+    await openTab(page, "Song");
+    await expect(page.locator(".song-title-input")).toHaveValue("night-drive");
+  });
+
   test("an out-of-range setting plays at the nearest limit, and says so", async ({ page }) => {
     await bootApp(page, "/app/");
     await page.locator(".song-actions input[type=file]").setInputFiles({

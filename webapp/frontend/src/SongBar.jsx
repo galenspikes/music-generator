@@ -15,9 +15,9 @@ export default function SongBar({ title, onNew, onSave, onHome, onExport, onImpo
           onClick={onHome}>⌂ Home</button>
         <button className="btn-ghost" title="Export these settings as a JSON file"
           onClick={onExport}>⤓ Export</button>
-        <button className="btn-ghost" title="Import settings from a JSON file"
+        <button className="btn-ghost" title="Import a settings file (.json), or a song file (.yml)"
           onClick={() => fileRef.current && fileRef.current.click()}>⤒ Import</button>
-        <input ref={fileRef} type="file" accept="application/json,.json"
+        <input ref={fileRef} type="file" accept="application/json,.json,.yml,.yaml"
           style={{ display: "none" }}
           onChange={(e) => { onImport(e.target.files?.[0]); e.target.value = ""; }} />
       </div>

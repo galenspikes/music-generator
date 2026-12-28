@@ -57,6 +57,9 @@ venv/bin/python music_generator.py --song songs/my_first_song.yml --out my_first
 venv/bin/python music_generator.py --wav --song songs/my_first_song.yml --out my_first_song
 ```
 
+To hear it in the web instrument and change it there, open the file with **⤒ Import**:
+it plays the same, and the Song tab shows its sections.
+
 ## The lesson
 
 Notice the four sections share chords but differ in **instrument, `satb` style, and

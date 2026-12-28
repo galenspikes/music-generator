@@ -336,9 +336,39 @@ def test_opening_a_song_that_is_gone_or_broken_says_so():
     def opening(**spec):
         return client.post("/api/song/open", json={"spec": spec})
     assert opening(song="songs/user/gone.yml").status_code == 404
-    assert opening(song_yaml="sections: [").status_code == 404
-    assert opening(song_yaml="- a list").status_code == 404
     assert opening().status_code == 404
+    # a broken song file is read as the command line reads it: where, and what
+    broken = opening(song_yaml="title: x\nsections: [")
+    assert broken.status_code == 422
+    assert "isn't valid YAML: line 2, column" in broken.json()["detail"]["message"]
+    a_list = opening(song_yaml="- a list")
+    assert a_list.status_code == 422
+    assert a_list.json()["detail"]["message"] == "Song file must be a mapping at the top level."
+    typo = opening(song_yaml="sections: [{name: A, keys: 'A::mni9'}]")
+    assert typo.status_code == 422
+    assert "Section 'A': keys: Unknown chord recipe 'mni9'" in typo.json()["detail"]["message"]
+
+
+def test_a_song_file_opened_in_the_instrument_plays_as_on_the_command_line(tmp_path, monkeypatch):
+    import music_generator as mg
+    file = tmp_path / "form.yml"
+    file.write_text(FORM_SONG)
+    monkeypatch.setattr(mg, "MIDI_DIR", tmp_path / "midi")
+    monkeypatch.setattr(sys, "argv", ["music_generator.py", "--song", str(file), "--seed", "3"])
+    mg.main()
+    cli, = (tmp_path / "midi").rglob("*.mid")
+
+    # as Import opens it: the song's values over the rack's defaults, and the file's text
+    opened = client.post("/api/song/open", json={"spec": {"song_yaml": FORM_SONG}}).json()
+    defaults = {p["name"]: p["default"] for p in client.get("/api/schema").json()["params"]}
+    spec = {**defaults, "seed": 3, **opened["song_spec"], "song_yaml": FORM_SONG}
+    r = client.post("/api/generate", json={"spec": spec})
+    assert r.status_code == 200, r.text
+
+    def events(data):
+        return [msg for track in mido.MidiFile(file=io.BytesIO(data)).tracks for msg in track
+                if not msg.is_meta]
+    assert events(base64.b64decode(r.json()["midi"])) == events(cli.read_bytes())
 
 
 FORM_SONG = """title: Form

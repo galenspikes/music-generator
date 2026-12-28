@@ -23,6 +23,7 @@ from pathlib import Path
 import yaml
 
 from musicgen import arrangement, paths
+from musicgen.errors import InvalidSongError
 from musicgen.web.param_schema import song_values
 
 
@@ -193,14 +194,17 @@ def song_spec(song: dict) -> dict:
 
 def song_document(spec: dict) -> dict:
     """The document of the song that ``spec`` plays: the one written out in its
-    ``song_yaml``, or the file its ``song`` names."""
+    ``song_yaml``, or the file its ``song`` names. Read as the command line reads
+    a song file (:func:`arrangement.parse_song`): one that can't be is an
+    :class:`errors.InvalidSongError` saying where, and one that isn't there a
+    :class:`StorageError`."""
     try:
         text = spec.get("song_yaml") or song_file(str(spec.get("song"))).read_text(encoding="utf-8")
-        song = yaml.safe_load(text)
-    except (OSError, yaml.YAMLError) as e:
+    except OSError as e:
         raise StorageError(f"Failed to read the song: {e}") from e
+    song = arrangement.parse_song(text)
     if not isinstance(song, dict):
-        raise StorageError("Failed to read the song: it isn't a song document")
+        raise InvalidSongError("Song file must be a mapping at the top level.")
     return song
 
 

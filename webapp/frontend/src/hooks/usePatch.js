@@ -288,12 +288,38 @@ export function usePatch({ library, pushToast, showTab }) {
     pushToast({ type: "success", message: "Settings exported." });
   };
 
+  /** Open the text of a song file, read and checked by the engine as the command
+   *  line reads it: nothing changes unless it reads. It plays, and the Song tab
+   *  shows it, unsaved, under its title, or the file's name if it has none. */
+  const openSongFile = async (text, fileName, isLast) => {
+    let opened;
+    try {
+      opened = await openSong({ song_yaml: text });
+    } catch (e) {
+      const { message, details } = friendlyError(e.message);
+      pushToast({ type: "error", message: `Couldn't open ${fileName} — ${message}`,
+        hint: e.structured?.suggestion || "", details });
+      return;
+    }
+    if (!isLast()) return;
+    const { song: read, song_spec: songSpec, written_out: writtenOut = null } = opened;
+    const song = read.title ? read : { ...read, title: fileName.replace(/\.ya?ml$/i, "") };
+    if (!open({ ...songSpec, song_yaml: text }, { title: String(song.title) })) return;
+    setDraft({ song, saved: song, name: null, writtenOut, inPatch: { song, spec: songSpec } });
+    pushToast({ type: "success", message: `Opened: ${song.title}` });
+  };
+
+  /** Import a settings file (.json, as Export writes it) or a song file (.yml). */
   const importSettings = (file) => {
     if (!file) return;
     const isLast = ask();
     const reader = new FileReader();
     reader.onload = () => {
       if (!isLast()) return;
+      if (/\.ya?ml$/i.test(file.name)) {
+        openSongFile(String(reader.result), file.name, isLast);
+        return;
+      }
       try {
         const data = JSON.parse(String(reader.result));
         const controls = data.controls || data.spec || data;
@@ -306,7 +332,8 @@ export function usePatch({ library, pushToast, showTab }) {
         if (!open(clean, { title: data.name || "imported settings" })) return;
         pushToast({ type: "success", message: `Imported: ${data.name || file.name}` });
       } catch (e) {
-        pushToast({ type: "error", message: "Couldn't read that settings file.",
+        pushToast({ type: "error",
+          message: "Couldn't read that file: Import takes a settings file (.json) or a song file (.yml).",
           details: String(e.message || e) });
       }
     };

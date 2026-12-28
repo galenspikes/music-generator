@@ -131,6 +131,12 @@ loudness arc, a target length, and each section's own bass and voices. The Song 
 A song written with [`blocks` and `form`](#write-each-section-once-blocks-form) opens there
 as the sections it plays, and is saved that way, as the tab says.
 
+To bring a song file into the instrument, open it with **⤒ Import**. It's read as the command
+line reads it, so a mistake in it gets the same message, and nothing changes until it reads.
+It plays the same as with `--song`, and it's kept once you press **Save song**. A
+`soundfont:` in the file is for the command line: the instrument plays the SoundFont chosen
+in its top bar, and the Song tab says so.
+
 ## In a song file
 
 ### Render a song

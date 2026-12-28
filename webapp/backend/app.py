@@ -185,6 +185,8 @@ def open_song(spec: dict) -> dict:
         song = storage.song_document(spec)
     except storage.StorageError as exc:
         raise ApiError(404, str(exc)) from exc
+    except SpecError as exc:  # it can't be read, as the command line says it
+        raise ApiError(422, classified_exc(exc).as_dict()) from exc
     # A song written with blocks and form opens as the sections it plays, and says so.
     written_out = ("form_over_sections" if song.get("sections") else "form") if song.get("form") else None
     try:
