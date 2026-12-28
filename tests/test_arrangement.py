@@ -13,6 +13,7 @@ from musicgen.percussion.drum_map import get_drum_map
 from musicgen.chord_tokens import key_roots
 from musicgen import arrangement as A
 from musicgen import lanes
+from musicgen.song_schema import check_song
 
 
 RAW = {
@@ -140,6 +141,48 @@ def test_a_form_is_written_out_as_the_sections_it_plays():
 def test_a_song_without_a_form_is_left_as_it_is():
     song = {"sections": [{"name": "A", "keys": "C"}]}
     assert A.form_as_sections(song) is song
+
+
+# --- the rack's changes, written into a song --------------------------------------
+
+def _drums_and_notes(spec):
+    events, beats = A.build_events(spec, rng=random.Random(7))
+    return beats, [(type(e).__name__, getattr(e, "when", None), repr(e)) for e in events]
+
+
+@pytest.mark.parametrize("overrides", [
+    {"tempo": 150},
+    {"swing": 0.3, "bass": {"style": "walking"}},
+    {"voices": {"bass": "organ"}, "mix": {"drums": {"vol": 90}}},
+    {"perc": {"main": "qb,eg,qc,eg", "fill_rate": 0.2, "interrupters": ["sc,sc,sc,sc"]}},
+])
+def test_a_song_with_the_racks_changes_written_in_plays_as_with_them_laid_over(overrides):
+    song = {**FORM_RAW, "title": "Form", "tempo": 100,
+            "defaults": {"voices": {"alto": "sax"}, "perc": {"main_key": "funk:4/4:med"}}}
+    written = A.with_overrides(song, overrides)
+    assert _drums_and_notes(A.build_spec(written)) == _drums_and_notes(A.build_spec(song, overrides=overrides))
+    assert check_song(written)[1] == []  # a song file as good as any
+
+
+def test_writing_in_a_tempo_scales_the_sections_own():
+    song = {"tempo": 100, "sections": [{"name": "a", "keys": "C"}, {"name": "b", "keys": "F", "tempo": 130}]}
+    written = A.with_overrides(song, {"tempo": 150})
+    assert written["tempo"] == 150 and "tempo" not in written.get("defaults", {})
+    assert [s.get("tempo") for s in written["sections"]] == [None, 195]
+    assert song["sections"][1]["tempo"] == 130  # the caller's song isn't touched
+
+
+def test_voices_and_mix_are_written_in_whole():
+    song = {"defaults": {"voices": {"alto": "sax", "bass": "organ"}, "mix": {"bass": {"vol": 80}}},
+            "sections": [{"name": "a", "keys": "C"}]}
+    written = A.with_overrides(song, {"voices": {"bass": "piano"}, "mix": {"drums": {"pan": 20}}})
+    assert written["defaults"]["voices"] == {"bass": "piano"}
+    assert written["defaults"]["mix"] == {"drums": {"pan": 20}}
+
+
+def test_no_changes_leave_the_song_as_it_is():
+    song = {"sections": [{"name": "A", "keys": "C"}]}
+    assert A.with_overrides(song, {}) is song and A.with_overrides(song, None) is song
 
 
 def test_expand_form_unknown_block_errors():

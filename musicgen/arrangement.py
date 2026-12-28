@@ -259,26 +259,15 @@ def build_spec(raw: dict,
     :func:`_extend_to_length`).
     """
     raw, warnings = check_song(raw, library)
+    written = _expand_form(raw) if raw.get("form") else raw.get("sections")
+    written_defaults = raw.get("defaults") or {}  # as the file says, for its warnings
+    raw = with_overrides(raw, overrides)
     defaults = resolve_defaults(raw)
     sections_raw = _expand_form(raw) if raw.get("form") else raw.get("sections")
     if not (sections_raw and isinstance(sections_raw, list)):
         raise errors.InvalidSongError(
             "Song file needs a non-empty 'sections' list (or 'form' + "
             "'blocks').")
-
-    global_tempo = int(raw.get("tempo", BASE_DEFAULTS["tempo"]))
-    if overrides:
-        defaults = _lay_over(defaults, overrides)
-        # Per-part settings come whole, not laid over the song's: a part left out is gone.
-        for key in ("voices", "mix"):
-            if key in overrides:
-                defaults[key] = copy.deepcopy(overrides[key])
-
-    # When the caller overrides tempo, scale per-section explicit tempos
-    # proportionally so the arrangement speeds up/slows down as a whole.
-    tempo_scale = (defaults["tempo"] / global_tempo
-                   if (overrides and "tempo" in overrides and global_tempo > 0)
-                   else 1.0)
 
     sections: list[dict] = []
     for i, sec in enumerate(sections_raw):
@@ -290,8 +279,6 @@ def build_spec(raw: dict,
         if sec.get("feel"):
             sec_base = _deep_merge(defaults, feelmod.expand_feel(sec["feel"]))
         merged = _lay_over(sec_base, sec)
-        if tempo_scale != 1.0 and "tempo" in sec:
-            merged["tempo"] = clamp(_TEMPO, round(sec["tempo"] * tempo_scale))
         merged.setdefault("name", f"section{i + 1}")
         if not merged.get("keys"):
             raise errors.InvalidSongError(
@@ -302,8 +289,7 @@ def build_spec(raw: dict,
             merged |= {"perc": {}, "transition": None}
         sections.append(merged)
 
-    warnings += _settings_that_do_nothing(sections, sections_raw, raw.get("defaults") or {},
-                                          library)
+    warnings += _settings_that_do_nothing(sections, written, written_defaults, library)
     target_seconds = (raw.get("length") or {}).get("seconds")
     if target_seconds:
         sections = _extend_to_length(sections, float(target_seconds))
@@ -383,6 +369,37 @@ def _written(place: str, settings: dict) -> bool:
             return False
         settings = settings[name]
     return True
+
+
+def with_overrides(raw: dict, overrides: dict | None) -> dict:
+    """``raw`` with ``overrides`` (settings in a song's terms, the command line's or
+    the rack's) written in: laid over its ``defaults``, a section's own value still
+    winning, with ``voices`` and ``mix`` taken whole (a part left out is gone). A new
+    tempo goes at the top, and scales every section's own tempo with it, so the
+    song speeds up or slows down as a whole. A form is written out as its sections.
+
+    What :func:`build_spec` plays of ``raw`` with ``overrides``, it plays of this
+    without them. ``raw`` itself isn't changed; with no overrides it is returned.
+    """
+    if not overrides:
+        return raw
+    song = copy.deepcopy(form_as_sections(raw))
+    old_tempo = int(song.get("tempo", BASE_DEFAULTS["tempo"]))
+    defaults = _lay_over(song.get("defaults") or {}, overrides)
+    for key in ("voices", "mix"):
+        if key in overrides:
+            defaults[key] = copy.deepcopy(overrides[key])
+    if "tempo" in overrides:
+        song["tempo"] = defaults.pop("tempo")
+        sections = song.get("sections")
+        for sec in sections if isinstance(sections, list) and old_tempo > 0 else ():
+            if isinstance(sec, dict) and "tempo" in sec:
+                sec["tempo"] = clamp(_TEMPO, round(sec["tempo"] * song["tempo"] / old_tempo))
+    if defaults:
+        song["defaults"] = defaults
+    else:
+        song.pop("defaults", None)
+    return song
 
 
 def _settings_that_do_nothing(sections: list[dict], written: list, defaults: dict,
