@@ -50,7 +50,7 @@ def parse_single_token(tok: str,
                        ) -> tuple[float, list[PercHit]]:
     """
     Token grammar:
-      <len><letters>  e.g., 'qksh' (quarter: kick+snare+hat)
+      <len><letters>  e.g., 'qbcg' (quarter: kick+snare+closed hat)
       <len>r          rest (no hits) e.g., 'er' (eighth rest)
     Letter symbols follow the active drum map (see library/percussion_library.json).
     Modifiers per letter:
@@ -206,7 +206,7 @@ def parse_pattern(text: str,
     """
     Comma-separated percussion tokens -> list of (beats, hits)
     Preserves commas inside [...] modifier blocks (e.g., [vel+10,prob0.5]).
-    Example: "qk,eh,esh[vel+5,prob0.8],er,ek"
+    Example: "qb,eg,ecg[vel+5,prob0.8],er,eb"
     """
     parts = _split_tokens_bracket_aware(text)
     drum_map = drum_map or get_drum_map()
