@@ -11,8 +11,9 @@ import re
 from musicgen.errors import (
     EmptyTokenError, InvalidBassError, InvalidKeyError, InvalidRecipeError, InvalidRepetitionError,
     TokenSyntaxError)
-from musicgen.notes import ChordDef, NOTE_TO_PC, parse_key_name
-from musicgen.recipes import get_chord_recipe
+from musicgen.notes import ChordDef, NOTE_TO_PC, ROOT_HELP, parse_key_name
+from musicgen.recipes import chord_recipe_names, get_chord_recipe
+from musicgen.suggest import did_you_mean
 
 __all__ = [
     "parse_colon_key_token",
@@ -79,7 +80,8 @@ def parse_colon_key_token(token: str) -> ChordDef | None:
     recipe = get_chord_recipe(recipe_name)
     if recipe is None:
         raise InvalidRecipeError(
-            f"Unknown chord recipe '{recipe_name}' in token '{token}'")
+            f"Unknown chord recipe '{recipe_name}' in token '{token}'."
+            f"{did_you_mean(recipe_name, chord_recipe_names())}")
 
     if not recipe:
         raise InvalidRecipeError(f"Chord recipe '{recipe_name}' has no tones")
@@ -194,7 +196,7 @@ def _normalize_key_token(base_token: str) -> str:
     t = (t[0].upper() + t[1:].lower()) if t else t
     t = _KEY_SHARP_TO_FLAT.get(t, t)
     if t not in NOTE_TO_PC:
-        raise InvalidKeyError(f"Bad key '{base_token}'")
+        raise InvalidKeyError(f"Bad key '{base_token}': {ROOT_HELP}")
     return t + "m" if minor else t
 
 

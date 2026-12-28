@@ -10,12 +10,14 @@ limit plays at the nearest one, with a warning:
 defaults.swing: 5 is above the maximum, using 0.75.
 ```
 
-A setting that doesn't exist, or a value it can't take, is an error (`ERR_SONG_002`) that lists
-every problem and where it is:
+A setting that doesn't exist, a value it can't take, or a typo in its chords, melody or
+drums is an error (`ERR_SONG_002`) that lists every problem and where it is:
 
 ```text
 Section 'solo': bass.style: 'wlaking' isn't one of follow, none, root, octaves, fifths, walking, arp. Did you mean 'walking'?
-Section 'solo': intrument isn't a setting. Did you mean 'instrument'? …
+Section 'solo': intrument isn't a setting. Did you mean 'instrument'?
+Section 'solo': keys: Unknown chord recipe 'mni9' in token 'A::mni9'. Did you mean 'min9'?
+Section 'solo': perc.main: Unknown drum letter '!' in token 'q!'. Letters here: …
 ```
 
 Put patterns and `start:end` pairs in quotes: YAML reads a bare `1:0` as the

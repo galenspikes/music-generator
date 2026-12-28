@@ -84,6 +84,13 @@ def test_malformed_colon_tokens_raise(bad, error, match):
         parse_colon_key_token(bad)
 
 
+def test_a_misspelled_recipe_suggests_the_nearest_on_the_command_line_too():
+    with pytest.raises(InvalidRecipeError, match=r"'mni9' in token 'A::mni9'\. Did you mean 'min9'\?"):
+        parse_colon_key_token("A::mni9")
+    with pytest.raises(InvalidKeyError, match=r"Bad key 'Q': a root is a note from A to G"):
+        key_roots("C, Q")
+
+
 def test_colon_token_errors_are_value_errors():
     # Callers (the CLI, the web layer's error classifier) catch ValueError.
     for error in (TokenSyntaxError, InvalidRecipeError, InvalidBassError,

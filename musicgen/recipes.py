@@ -92,3 +92,8 @@ _RECIPE_CACHE = RecipeCache(CHORD_RECIPES_PATH)
 def get_chord_recipe(name: str) -> list[int] | None:
     """Fetch a chord recipe by name (case-insensitive)."""
     return _RECIPE_CACHE.get(name)
+
+
+def chord_recipe_names() -> list[str]:
+    """Every chord recipe's name, as written and lowercased."""
+    return list(_RECIPE_CACHE.load())

@@ -125,7 +125,12 @@ class ErrorClassifier:
     def classify_exception(self, exc: BaseException) -> tuple[str, str, str]:
         """Typed dispatch when possible; message matching otherwise. A new
         exception subclass without its own registry entry inherits the
-        nearest ancestor's suggestion via the MRO walk."""
+        nearest ancestor's suggestion via the MRO walk. A song with one
+        problem, a typo in its tokens, gets that token's hint."""
+        if isinstance(exc, errors.InvalidSongError) and "\n" not in str(exc):
+            typed = self.classify_message(str(exc))
+            if typed[0] != "generation_error":
+                return typed
         if isinstance(exc, (errors.TokenSyntaxError, errors.SpecError)):
             for klass in type(exc).__mro__:
                 fn = self._suggestions.get(klass)
@@ -164,6 +169,10 @@ class ErrorClassifier:
             return ("invalid_syntax",
                     self._suggestions[errors.EmptyTokenError](),
                     "ERR_SYNTAX_002")
+        if re.search(r"[Bb]ad (melody|chord interrupter) token", m):
+            return ("invalid_syntax",
+                    self._suggestions[errors.TokenSyntaxError](),
+                    "ERR_SYNTAX_000")
         return ("generation_error",
                 self._suggestions[errors.TokenSyntaxError](),
                 "ERR_GEN_000")

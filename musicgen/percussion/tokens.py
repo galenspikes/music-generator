@@ -40,6 +40,11 @@ class PercHit:
     timing_offset: float = 0.0
 
 
+def _letters_here(drum_map: dict[str, int]) -> str:
+    """The drum letters ``drum_map`` has, for an error about one it hasn't."""
+    return f"Letters here: {''.join(sorted(drum_map))}."
+
+
 def parse_single_token(tok: str,
                        drum_map: dict[str, int] | None = None
                        ) -> tuple[float, list[PercHit]]:
@@ -59,7 +64,9 @@ def parse_single_token(tok: str,
         raise EmptyTokenError("Empty percussion token")
     ln = tok[0].lower()
     if ln not in DUR_MAP:
-        raise InvalidDurationError(f"Bad duration in token '{tok}'")
+        raise InvalidDurationError(
+            f"Bad duration in token '{tok}': a drum token is a length (w h q e s t), "
+            "then drum letters, or r for a rest, like qb or er.")
     beats = DUR_MAP[ln]
     if len(tok) == 1:
         raise InvalidDurationError(f"Incomplete token '{tok}' (needs instruments or 'r')")
@@ -79,7 +86,8 @@ def parse_single_token(tok: str,
             raise TokenSyntaxError(f"Unexpected '[' in token '{tok}'")
         key = ch.lower()
         if key not in drum_map:
-            raise InvalidDrumLetterError(f"Unknown drum letter '{ch}' in token '{tok}'")
+            raise InvalidDrumLetterError(
+                f"Unknown drum letter '{ch}' in token '{tok}'. {_letters_here(drum_map)}")
         i += 1
         vel_offset = 0
         probability = 1.0
@@ -257,6 +265,7 @@ def parse_pocket_spec(spec: str,
             raise SpecError("The drum pocket should be 'letter:beats', like 'c:0.03', "
                             f"with beats 0 or more, not {part!r}.")
         if letter.lower() not in drum_map:
-            raise InvalidDrumLetterError(f"Unknown drum letter '{letter}' in pocket spec")
+            raise InvalidDrumLetterError(
+                f"Unknown drum letter '{letter}' in pocket spec. {_letters_here(drum_map)}")
         out[drum_map[letter.lower()]] = beats
     return out

@@ -185,8 +185,8 @@ sections:
     keys: "A::min7, D::7, G::min, G::min"
 ```
 
-A misspelled setting or value is an error that says where it is and suggests the
-nearest real name; an out-of-range number plays at the nearest limit, with a
+A misspelled setting or value, or a typo in a section's chords, melody or drums, is an
+error that says where it is and suggests the nearest real name or how to write it; an out-of-range number plays at the nearest limit, with a
 warning. A command-line setting the song decides for itself (`--keys`, `--seconds`)
 is left out, with a warning. The [song format](../reference/song-format.md) lists every
 setting and what it accepts.
@@ -292,8 +292,8 @@ By default sections hard-cut into each other. A section can opt into a
 ```yaml
 sections:
   - name: verse
-    keys: "..."
-    perc: { main: "...", interrupters: ["..."] }
+    keys: "Am, F, C, G"
+    perc: { main: "qb,eg,qc,eg", interrupters: ["sc,sc,sc,sc"] }
     transition: { fill: 1bar, crash: true }
 ```
 
@@ -316,10 +316,10 @@ over time — a quiet verse building into a loud chorus, say:
 ```yaml
 sections:
   - name: verse
-    keys: "..."
+    keys: "Am, F, C, G"
     dynamics: { intensity: 0.6 }
   - name: chorus
-    keys: "..."
+    keys: "F, G, C, Am"
     dynamics: { intensity: 1.1 }
 ```
 
@@ -344,9 +344,9 @@ length: { seconds: 1200 }   # ~20 minutes
 
 sections:
   - name: verse
-    keys: "..."
+    keys: "Am, F, C, G"
   - name: chorus
-    keys: "..."
+    keys: "F, G, C, Am"
 ```
 
 The full section sequence repeats (`verse`, `chorus`, `verse-loop2`,
@@ -366,10 +366,10 @@ widen/narrow it, or add space, all without swapping soundfonts:
 ```yaml
 sections:
   - name: verse
-    keys: "..."
+    keys: "Am, F, C, G"
     mix: { bass: {reverb: 20} }
   - name: solo
-    keys: "..."
+    keys: "Dm, G"
     mix: { soprano: {vol: 110, pan: 90, reverb: 90, chorus: 40},
            bass: {vol: 100, pan: 30},
            drums: {reverb: 40} }
@@ -391,7 +391,7 @@ Two knobs make a section feel more like a real rhythm section:
 ```yaml
 sections:
   - name: groove
-    keys: "..."
+    keys: "C, F"
     bass: { style: root, lock_kick: true }
     perc: { main: "qb,eg,qc,eg", ghost_rate: 0.15, ghost_note: c }
 ```
@@ -468,9 +468,9 @@ defaults:
 
 sections:
   - name: verse
-    keys: "..."
+    keys: "Am, F, C, G"
   - name: solo
-    keys: "..."
+    keys: "Dm, G"
     feel: funk          # this section grooves harder
 ```
 

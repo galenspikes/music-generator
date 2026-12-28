@@ -63,7 +63,9 @@ _TOKEN_RE = re.compile(
 def parse_single_melody_token(tok: str) -> MelodyNote:
     m = _TOKEN_RE.match(tok.strip())
     if not m:
-        raise TokenSyntaxError(f"Bad melody token '{tok}'")
+        raise TokenSyntaxError(
+            f"Bad melody token '{tok}': a note is a length (w h q e s t), then a scale "
+            "degree from 1 to 7, like q1 or e5; r is a rest, like hr.")
     beats = DUR_MAP[m.group("dur")] * (1.5 if m.group("dot") else 1.0)
     if m.group("rest"):
         return MelodyNote(None, 0, 0, beats, True)

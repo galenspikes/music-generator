@@ -13,8 +13,9 @@ wrong with it. A number past its limit is not an error: it moves to the nearest
 one, with a warning. The format is described for people in
 docs/reference/song-format.md.
 
-It checks names, choices and ranges. The token strings inside (``keys``,
-``melody``, drum patterns) are checked by their own parsers when they play.
+It checks names, choices and ranges, and reads the token strings inside
+(``keys``, ``melody``, drum patterns) with their own parsers, so a typo in one is
+reported with where it is.
 
 A check is a function ``(value, where, report)`` that returns the value to use
 and notes in ``report`` each thing wrong or changed; the functions starting with
@@ -27,13 +28,16 @@ import re
 from collections.abc import Callable, Iterable
 from dataclasses import dataclass, field
 
+from musicgen.chord_tokens import key_roots
 from musicgen.errors import InvalidSongError, SpecError
 from musicgen.feel import FEEL_PRESETS
 from musicgen.instruments import resolve_instrument
 from musicgen.lead import LEAD_REGISTERS
-from musicgen.melody import SCALES
+from musicgen.melody import SCALES, parse_melody
 from musicgen.notes import MIX_CONTROLS, MIX_PARTS, VOICE_ORDER, parse_key_name
-from musicgen.percussion.timeline import library_grooves
+from musicgen.percussion.drum_map import drum_note, load_drum_map_from
+from musicgen.percussion.timeline import library_grooves, plan_percussion
+from musicgen.percussion.tokens import parse_chord_interrupters, parse_pattern, parse_pocket_spec
 from musicgen.settings import (
     SETTINGS, Choice, Flag, ListOf, Number, Setting, Text, clamp, clamp_text, mix_entries, mix_of,
     out_of_range)
@@ -50,6 +54,13 @@ class Report:
     problems: list[str] = field(default_factory=list)
     warnings: list[str] = field(default_factory=list)
     library: str | None = None
+    _drum_map: dict[str, int] | None = field(default=None, repr=False)
+
+    def drum_map(self) -> dict[str, int]:
+        """The drum letters the song plays with: its library's."""
+        if self._drum_map is None:
+            self._drum_map = load_drum_map_from(self.library)
+        return self._drum_map
 
 
 Check = Callable[[object, str, Report], object]
@@ -262,11 +273,38 @@ def _group(settings: dict[str, Check]) -> Check:
     return check
 
 
+def _parsed(parse: Callable[[str, Report], object]) -> Check:
+    """Text in one of the token languages, read by ``parse(text, report)``: what
+    it raises is the problem, after where it is."""
+    def check(value, where, report):
+        if not isinstance(value, str):
+            return _text(value, where, report)
+        try:
+            parse(value, report)
+        except (ValueError, SpecError) as exc:
+            report.problems.append(f"{where}: {exc}")
+        return value
+    return check
+
+
+_chords = _parsed(lambda text, r: key_roots(text))
+_melody = _parsed(lambda text, r: parse_melody(text))
+_drums = _parsed(lambda text, r: parse_pattern(text, r.drum_map()))
+_stage = _parsed(lambda text, r: plan_percussion({"stages": [text]}, r.drum_map(), r.library))
+_chord_rhythm = _parsed(lambda text, r: parse_chord_interrupters([text]))
+_drum_letter = _parsed(lambda text, r: drum_note(text, r.drum_map()))
+
+
 def _pocket(value, where, report):
-    if isinstance(value, dict):  # letters are checked against the drum map at render time
+    if isinstance(value, dict):
+        for letter in value:
+            _drum_letter(str(letter), where, report)
         return {letter: _number(0.0)(delay, f"{where}.{letter}", report)
                 for letter, delay in value.items()}
-    return _text_within(Number(0.0))(value, where, report)  # the CLI's spelling: "c:0.03,d:0.02"
+    value = _text_within(Number(0.0))(value, where, report)  # the CLI's spelling: "c:0.03,d:0.02"
+    if isinstance(value, str):
+        _parsed(lambda text, r: parse_pocket_spec(text, r.drum_map()))(value, where, report)
+    return value
 
 
 # --- the format ----------------------------------------------------------------------
@@ -300,6 +338,11 @@ _OWN_FORM: dict[str, Check] = {
     "perc_main_key": _or_blank(_groove),
     "perc_intr_keys": _or_blank(_list_of(_groove)),
     "perc_pocket": _or_blank(_pocket),
+    "perc_main": _or_blank(_drums),
+    "perc_interrupters": _or_blank(_list_of(_drums)),
+    "perc_stages": _or_blank(_list_of(_stage)),
+    "perc_ghost_note": _or_blank(_drum_letter),
+    "chord_interrupters": _or_blank(_list_of(_chord_rhythm)),
 }
 
 # Every shared setting's check, under its place in a song; a group is a dict.
@@ -320,7 +363,7 @@ MAX_BARS = 9999
 # What a section (or a block, or one form entry's overrides) can set.
 SECTION: dict[str, Check] = {
     "name": _label,
-    "keys": _or_none(_text),  # build_spec says which section is missing its chords
+    "keys": _or_none(_chords),  # build_spec says which section is missing its chords
     "bars": _or_none(_number(0.25, MAX_BARS)),
     "repeat": _or_none(_number(0.25, MAX_BARS)),
     **{name: _group(check) if isinstance(check, dict) else check
@@ -329,10 +372,10 @@ SECTION: dict[str, Check] = {
     "feel": _or_blank(_one_of(FEEL_PRESETS, any_case=True)),
     "key": _or_blank(_key),
     "mode": _or_blank(_one_of(SCALES, any_case=True)),
-    "melody": _or_blank(_text),
+    "melody": _or_blank(_melody),
     "melody_relative": _one_of(("key", "chord")),
     "lead": _or_blank(_group({
-        "instrument": _instrument, "motif": _or_blank(_text), "density": _share,
+        "instrument": _instrument, "motif": _or_blank(_melody), "density": _share,
         "rests": _share, "register": _one_of(LEAD_REGISTERS, any_case=True)})),
     "dynamics": _or_none(_group({"intensity": _number(0.0)})),
     "transition": _or_none(_group({"fill": _or_blank(_fill), "crash": _or_none(_flag)})),

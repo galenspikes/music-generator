@@ -53,6 +53,10 @@ VOICE_RANGE_MAP = {
 }
 
 # -------- Key parsing --------
+# What a key or chord root may be, for the error a wrong one raises.
+ROOT_HELP = ("a root is a note from A to G, with b or # if it needs one, and m for minor, "
+             "like Bb or F#m.")
+
 NOTE_TO_PC = {
     "C": 0,
     "B#": 0,
@@ -93,7 +97,7 @@ def parse_key_name(kname: str) -> tuple[int, bool]:
     core = s[:-1] if is_minor else s
     core = core.replace("♭", "b").replace("♯", "#")
     if core not in NOTE_TO_PC:
-        raise InvalidKeyError(f"Bad key '{kname}'")
+        raise InvalidKeyError(f"Bad key '{kname}': {ROOT_HELP}")
     return NOTE_TO_PC[core], is_minor
 
 

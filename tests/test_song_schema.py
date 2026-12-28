@@ -87,6 +87,42 @@ class TestWhatIsWrong:
         (problem,) = problems(song)
         assert problem.startswith(says)
 
+    @pytest.mark.parametrize("song, says", [
+        (section(keys="C::maj7, A::mni9"),
+         "Section 'A': keys: Unknown chord recipe 'mni9' in token 'A::mni9'. Did you mean 'min9'?"),
+        (section(keys="C, Q"), "Section 'A': keys: Bad key 'Q': a root is a note from A to G"),
+        (section(melody="q1 q2 x3"), "Section 'A': melody: Bad melody token 'x3': a note is a length"),
+        (section(lead={"motif": "q1 q9"}), "Section 'A': lead.motif: Bad melody token 'q9'"),
+        (section(perc={"main": "qb,zz"}), "Section 'A': perc.main: Bad duration in token 'zz'"),
+        (section(perc={"main": "qb,q!"}),
+         "Section 'A': perc.main: Unknown drum letter '!' in token 'q!'. Letters here: abc"),
+        (section(perc={"interrupters": ["sc,sc", "qx!"]}), "Section 'A': perc.interrupters #2: Unknown drum letter '!'"),
+        (section(perc={"stages": ["8:qb,qc", "8:qb,zz"]}), "Section 'A': perc.stages #2: Bad duration in token 'zz'"),
+        (section(perc={"stages": ["qb,qc"]}), "Section 'A': perc.stages #1: A percussion stage should be"),
+        (section(perc={"main": "qb", "ghost_note": "!"}), "Section 'A': perc.ghost_note: Unknown drum letter '!'"),
+        (section(perc={"main": "qb", "pocket": {"?": 0.03}}), "Section 'A': perc.pocket: Unknown drum letter '?'"),
+        (section(perc={"main": "qb", "pocket": "c:0.03,?:0.02"}), "Section 'A': perc.pocket: Unknown drum letter '?'"),
+        (section(chord_interrupters=["ec,ex"]), "Section 'A': chord_interrupters #1: Bad chord interrupter token 'ex'"),
+        ({"blocks": {"v": {"keys": "C::mja7"}}, "form": ["v"]},
+         "Block 'v': keys: Unknown chord recipe 'mja7' in token 'C::mja7'. Did you mean 'maj7'?"),
+        ({**section(), "defaults": {"melody": "q1 zz"}}, "defaults.melody: Bad melody token 'zz'"),
+    ])
+    def test_a_typo_in_the_chords_melody_or_drums_says_where_and_what(self, song, says):
+        (problem,) = problems(song)
+        assert problem.startswith(says)
+
+    def test_every_typo_is_listed_with_the_settings(self):
+        song = {"sections": [
+            {"name": "verse", "keys": "C::mja7", "melody": "x1", "satb": "x"},
+            {"name": "solo", "keys": "C::maj7", "perc": {"main": "zz"}}]}
+        assert [p.split(":")[0] for p in problems(song)] == [
+            "Section 'verse'", "Section 'verse'", "Section 'verse'", "Section 'solo'"]
+
+    def test_a_song_without_typos_passes(self):
+        assert not problems(section(melody="q1 e#4' hr", perc={
+            "main": "qb,eg,qc[vel+5],er", "interrupters": ["sc,sc,sc,sc"], "stages": ["8:qb,qc|sc,sc"],
+            "ghost_note": "c", "pocket": {"c": 0.02}}, chord_interrupters=["ec,er"], keys="Am, C::maj7/E, [F, G]*2"))
+
     def test_every_problem_is_listed(self):
         found = problems({**section(satb="x", tempo="fast"), "defaults": {"nope": 1}})
         assert len(found) == 3
