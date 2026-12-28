@@ -175,6 +175,18 @@ test.describe("what it plays", () => {
     await expect(player.locator(".play")).toBeEnabled();
   });
 
+  test("a take that can't play says what to do, not the error", async ({ page }) => {
+    await bootApp(page, "/app/");
+    const player = page.locator("song-player").first();
+    await expect(player.locator(".play")).toBeEnabled({ timeout: 90_000 });
+    await player.evaluate((el) => {
+      window.fetch = () => Promise.reject(new TypeError("Failed to fetch")); // as when offline
+      el.src = "take.mid";
+    });
+    await expect(player.locator(".say")).toHaveText("This take didn't play. Reload the page, then play it again.");
+    await expect(player.locator(".say")).toHaveAttribute("title", /fetch/i);
+  });
+
   // Its MIDI is about 87 KB, past the 64 KB the synth's stack holds.
   test("a ten-minute take plays to the end, and so does the next", async ({ page }) => {
     await bootApp(page, "/app/");

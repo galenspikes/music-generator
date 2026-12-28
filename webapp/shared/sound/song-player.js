@@ -249,11 +249,14 @@ export class SongPlayer extends HTMLElement {
     seek.max = this.#length();
     seek.value = this.currentTime;
     this.querySelector(".time").textContent = `${clock(this.currentTime)} / ${clock(this.seconds)}`;
-    this.querySelector(".say").textContent =
+    const say = this.querySelector(".say");
+    say.textContent =
       state === "failed" ? "The sounds didn't load. Press play to try again."
       : state === "loading" ? loadingText(this.#font)
-      : this.#problem ? `This didn't play: ${this.#problem}`
+      // Whatever went wrong, the synth may be left unable to play: a new page has a new one.
+      : this.#problem ? "This take didn't play. Reload the page, then play it again."
       : "";
+    say.title = this.#problem; // what went wrong, for a bug report
   }
 }
 
