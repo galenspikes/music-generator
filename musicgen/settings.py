@@ -272,7 +272,7 @@ SETTINGS: tuple[Setting, ...] = (
     Setting("satb_style", Choice(SATB_STYLES), HOME.satb_style,
             "How the four voices move. Static = hold one voicing while the chord "
             "stays (no wobble). Block = re-voice every hit. Counterpoint = flowing, "
-            "independent melodic lines. Arpeggio = one figure rising through the voices.",
+            "independent melodic lines. Arpeggio = one figure through the voices, bass to soprano.",
             Rack("Voices", label="Motion"), song="satb",
             needs=(_SATB,)),
     Setting("voicing", Choice(("satb", "dense")), HOME.voicing,

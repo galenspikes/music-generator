@@ -109,8 +109,8 @@ each root. This single column is the project's "flowing" sound made concrete.
 time:
 
 - **block** — homophonic; every voice sounds the chord together.
-- **arpeggio** (`build_arpeggio_events`) — one figure, rising through the voices from
-  the lowest to the highest, each on the note the chord voiced it to. A chord long
+- **arpeggio** (`build_arpeggio_events`) — one figure through the voices, bass to
+  soprano, each on the note the chord voiced it to, so the inner two can cross. A chord long
   enough for the whole figure starts it again, so it sounds the same on every chord;
   shorter chords carry it on. A melody or a bass style takes its voice out of the
   figure, which runs on through the rest without a gap.

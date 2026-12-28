@@ -471,14 +471,27 @@ class TestBuildArpeggioEvents:
         result = V.build_arpeggio_events([], 0.25)
         assert result == []
 
-    def test_one_figure_rises_through_the_voices_on_every_chord(self):
+    def test_one_figure_goes_through_the_voices_bass_to_soprano_on_every_chord(self):
         """The order once changed on every chord and a voice jumped an octave when it
-        came back: no figure to hear."""
+        came back: no figure to hear. Each voice plays its voiced note, so the inner
+        two can cross: here the tenor's B3 comes before the alto's G3."""
         timeline = [(0.0, 4.0, (64, 55, 59, 48)), (4.0, 4.0, (69, 60, 64, 53))]
         result = V.build_arpeggio_events(timeline, 0.5)
         assert [voice[0] for voice, *_ in result] == list("btas" * 4)
         assert [note for *_, note in result] == [48, 59, 55, 64] * 2 + [53, 64, 60, 69] * 2
         assert [when for _, when, _, _ in result] == [i * 0.5 for i in range(16)]
+
+    def test_what_it_is_said_to_play_is_the_order_not_a_rise(self):
+        # the tenor and alto can cross, so the figure doesn't always rise note by note
+        from pathlib import Path
+
+        from musicgen.settings import SETTINGS
+        said = [next(s.help for s in SETTINGS if s.name == "satb_style"),
+                Path("docs/explanation/how-harmony-works.md").read_text(),
+                Path("docs/how-to/configure-instruments-and-voicing.md").read_text()]
+        for text in (" ".join(text.split()) for text in said):
+            arpeggio = text[text.index("rpeggio"):][:300]
+            assert "bass to soprano" in arpeggio and "ris" not in arpeggio
 
     def test_a_chord_long_enough_starts_the_figure_again(self):
         # Three free voices over two half-note chords of eight steps: each chord

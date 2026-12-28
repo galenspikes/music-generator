@@ -159,7 +159,7 @@ A voice's own instrument, e.g. bass=slapbass. Voices: soprano, alto, tenor, bass
 
 ### Motion
 
-How the four voices move. Static = hold one voicing while the chord stays (no wobble). Block = re-voice every hit. Counterpoint = flowing, independent melodic lines. Arpeggio = one figure rising through the voices.
+How the four voices move. Static = hold one voicing while the chord stays (no wobble). Block = re-voice every hit. Counterpoint = flowing, independent melodic lines. Arpeggio = one figure through the voices, bass to soprano.
 
 **Takes:** `block`, `static`, `counterpoint`, `arpeggio`. **Starts at:** `static`. **In a song file:** `satb`. **Command line:** `--satb-style`.
 

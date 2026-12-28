@@ -29,8 +29,9 @@ see what it's waiting for.
 - `static`, home's: the chord is voiced once and held while it stays the same.
 - `block`: the chord is voiced afresh on every strike, so the inner voices shift.
 - `counterpoint`: each voice moves as its own line.
-- `arpeggio`: the voices take turns, one figure rising from the lowest to the highest
-  and starting again on every chord (short chords carry it on). With a bass style,
+- `arpeggio`: the voices take turns, one figure from bass to soprano, each on the note
+  the chord gave it (so the inner two can cross), starting again on every chord (short
+  chords carry it on). With a bass style,
   the bass leaves the figure to the other three.
 
 With `counterpoint` or `arpeggio`, **Voices › Line speed** sets how fast the lines

@@ -124,8 +124,8 @@ options:
                         How the four voices move. Static = hold one voicing
                         while the chord stays (no wobble). Block = re-voice
                         every hit. Counterpoint = flowing, independent melodic
-                        lines. Arpeggio = one figure rising through the
-                        voices.
+                        lines. Arpeggio = one figure through the voices, bass
+                        to soprano.
   --voicing {satb,dense}
                         SATB = clean 4-voice harmony. Dense = sounds every
                         chord tone across the register (lush 11ths/13ths,
