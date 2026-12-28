@@ -174,4 +174,22 @@ test.describe("what it plays", () => {
     await expect(player.locator(".say")).toBeHidden({ timeout: 90_000 });
     await expect(player.locator(".play")).toBeEnabled();
   });
+
+  // Its MIDI is about 87 KB, past the 64 KB the synth's stack holds.
+  test("a ten-minute take plays to the end, and so does the next", async ({ page }) => {
+    await bootApp(page, "/app/");
+    const player = page.locator("song-player").first();
+    for (const seconds of [600, 30]) {
+      await page.locator(".song-actions input[type=file]").setInputFiles({
+        name: `${seconds}.json`, mimeType: "application/json",
+        buffer: Buffer.from(JSON.stringify({ name: `${seconds} s`, controls: { keys: "C::maj7, A::min9", seconds } })) });
+      await expect(player).toContainText(seconds === 600 ? "10:00" : "0:30", { timeout: 60_000 });
+      await expect(player.locator(".play")).toBeEnabled({ timeout: 60_000 });
+      const downloading = page.waitForEvent("download", { timeout: 60_000 });
+      await page.getByRole("button", { name: /WAV/ }).click();
+      const frames = ((await readFile(await (await downloading).path())).length - 44) / 4;
+      expect(frames / RATE, player.locator(".say")).toBeGreaterThanOrEqual(seconds);
+    }
+    await expect(player.locator(".say")).toBeHidden();
+  });
 });

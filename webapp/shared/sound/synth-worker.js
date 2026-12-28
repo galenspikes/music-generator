@@ -94,8 +94,13 @@ async function render({ player, take, midi }) {
   let last = synth;
   synth = open();
   const song = call("new_fluid_player", ["number"], synth.synth);
+  // On the heap: an "array" goes on the stack, which a take of more than a few minutes
+  // overflows, and then nothing plays until the page loads again.
   const bytes = new Uint8Array(midi);
-  call("fluid_player_add_mem", ["number", "array", "number"], song, bytes, bytes.length);
+  const file = call("malloc", ["number"], bytes.length);
+  Module.HEAPU8.set(bytes, file);
+  call("fluid_player_add_mem", ["number", "number", "number"], song, file, bytes.length);
+  call("free", ["number"], file); // the player keeps its own copy
   call("fluid_player_play", ["number"], song);
   const out = call("malloc", ["number"], CHUNK * 8);
   let size = FIRST;
