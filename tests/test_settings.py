@@ -50,6 +50,11 @@ def test_a_dial_stays_within_the_hard_limits():
     ("bpm", 0, 20, "bpm: 0 is below the minimum, using 20."),
     ("pan_spread", float("inf"), 1.0, "pan_spread: inf is above the maximum, using 1."),
     ("counterpoint_step", 0.0, 0.1, "counterpoint_step: 0 is below the minimum, using 0.1."),
+    ("instrument", "300", "127", "instrument: 300 is above the maximum, using 127."),
+    ("instrument", "-1", "0", "instrument: -1 is below the minimum, using 0."),
+    ("lead_instrument", "128", "127", "lead_instrument: 128 is above the maximum, using 127."),
+    ("voice_instrument", ["bass=500", "alto=sax"], ["bass=127", "alto=sax"],
+     "voice_instrument: 500 is above the maximum, using 127."),
 ])
 def test_out_of_range_moves_to_the_nearest_limit_and_says_so(name, value, used, warning):
     args = argparse.Namespace(**{name: value})

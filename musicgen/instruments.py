@@ -130,12 +130,13 @@ def resolve_instrument(arg: str) -> int:
     """
     Accepts a GM program number (0-127), a friendly short alias (GM_ALIASES,
     e.g. "epiano"), or a full General MIDI instrument name (GM_CATALOG, e.g.
-    "Electric Piano 1"). Returns the GM program number; an unknown name is a
-    :class:`errors.SpecError`.
+    "Electric Piano 1"). Returns the GM program number; an unknown name, or a
+    number that isn't a program, is a :class:`errors.SpecError`. A song moves a
+    number past 0 or 127 to it first, with a warning (:mod:`song_schema`).
     """
     s = arg.strip()
-    if s.isdigit():
-        return max(0, min(127, int(s)))
+    if s.isdigit() and int(s) <= 127:
+        return int(s)
     low = s.lower()
     if low in GM_ALIASES:
         return GM_ALIASES[low]

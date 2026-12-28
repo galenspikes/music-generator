@@ -39,7 +39,7 @@ from musicgen.percussion.drum_map import drum_note, load_drum_map_from
 from musicgen.percussion.timeline import library_grooves, plan_percussion
 from musicgen.percussion.tokens import parse_chord_interrupters, parse_pattern, parse_pocket_spec
 from musicgen.settings import (
-    SETTINGS, Choice, Flag, ListOf, Number, Setting, Text, clamp, clamp_text, mix_entries, mix_of,
+    PROGRAM, SETTINGS, Choice, Flag, ListOf, Number, Setting, Text, clamp, clamp_text, mix_entries, mix_of,
     out_of_range)
 from musicgen.suggest import did_you_mean, not_one_of
 
@@ -201,6 +201,8 @@ def _one_of(choices: Iterable[str], *, any_case: bool = False) -> Check:
 def _instrument(value, where, report):
     _label(value, where, report)  # a name, or a program number
     if isinstance(value, (str, int)) and not isinstance(value, bool):
+        if re.fullmatch(r"\s*[-+]?\d+\s*", str(value)):  # moved inside 0-127, with a warning
+            return int(_number(PROGRAM.low, PROGRAM.high)(int(value), where, report))
         try:
             resolve_instrument(str(value))
         except SpecError as exc:

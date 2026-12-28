@@ -33,7 +33,7 @@ from musicgen.voicing import BASS_STYLES, SATB_STYLES
 __all__ = ["Text", "Flag", "Number", "Choice", "ListOf", "Kind", "Rack", "Setting",
            "SETTINGS", "read_value", "clamp", "clamp_text", "out_of_range",
            "clamp_settings", "Needs", "split_stems_on", "idle_reasons", "idle_settings",
-           "feel_settings", "mix_of", "mix_entries"]
+           "feel_settings", "mix_of", "mix_entries", "PROGRAM"]
 
 
 # --- the kinds of value --------------------------------------------------------------
@@ -67,9 +67,11 @@ class Choice:
 @dataclass(frozen=True)
 class ListOf:
     """Several values: any text, or each one of ``names``. On the command line
-    they follow one flag, or each takes its own when ``repeats``."""
+    they follow one flag, or each takes its own when ``repeats``. ``numbers``
+    limits the numbers written in each, as :class:`Text`'s does."""
     names: tuple[str, ...] = ()
     repeats: bool = False
+    numbers: Number | None = None
 
 
 Kind = Union[Text, Flag, Number, Choice, ListOf]
@@ -181,6 +183,10 @@ _SHARE = Number(0.0, 1.0)
 _VELOCITY_MODES = Choice(("uniform", "random", "human"))
 
 
+# A General MIDI program number, where an instrument is given as one.
+PROGRAM = Number(0, 127, whole=True)
+
+
 def _share_knob(panel: str, label: str) -> Rack:
     return Rack(panel, low=0, high=1, step=0.01, label=label)
 
@@ -226,11 +232,11 @@ SETTINGS: tuple[Setting, ...] = (
             needs=(_BARE_ROOT, _FAMILIES)),
 
     # --- voicing and bass ---
-    Setting("instrument", Text(), HOME.instrument,
+    Setting("instrument", Text(PROGRAM), HOME.instrument,
             "The sound for the harmony: a short name like 'epiano' or 'strings', a "
             "General MIDI name, or a program number 0-127.",
             Rack("Voices", label="Sound"), song="instrument"),
-    Setting("voice_instrument", ListOf(repeats=True), [],
+    Setting("voice_instrument", ListOf(repeats=True, numbers=PROGRAM), [],
             "A voice's own instrument, e.g. bass=slapbass. Voices: soprano, alto, "
             "tenor, bass; one left out plays {instrument}. Needs {split_stems}.",
             Rack("Voices", label="S · A · T · B"), song="voices", metavar="VOICE=NAME",
@@ -296,7 +302,7 @@ SETTINGS: tuple[Setting, ...] = (
             "stated, answered, fitted to the chords and varied across the piece. "
             "Needs {split_stems}.",
             Rack("Lead", label="Lead switch"), needs=(_SPLIT,)),
-    Setting("lead_instrument", Text(), LEAD_DEFAULTS["instrument"],
+    Setting("lead_instrument", Text(PROGRAM), LEAD_DEFAULTS["instrument"],
             "The lead's sound: a short name like 'sax' or 'flute', a General MIDI "
             "name, or a program number 0-127.",
             Rack("Lead", label="Sound"), needs=(_LEAD, _SPLIT)),
@@ -605,6 +611,10 @@ def clamp_settings(args) -> list[str]:
                 used, moved = clamp_text(limits, str(value), setting.name)
                 setattr(args, setting.name, used)
                 warnings += moved
+            case ListOf(numbers=Number() as limits):
+                each = [clamp_text(limits, str(entry), setting.name) for entry in value]
+                setattr(args, setting.name, [used for used, _ in each])
+                warnings += [warning for _, moved in each for warning in moved]
     return warnings
 
 

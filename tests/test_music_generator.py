@@ -168,6 +168,16 @@ def test_a_length_past_the_limit_is_moved_to_it(run, caplog):
     assert "WARNING: seconds: 700 is above the maximum, using 600." in caplog.text
 
 
+@pytest.mark.parametrize("flag, value, warning", [
+    ("--instrument", "300", "instrument: 300 is above the maximum, using 127."),
+    ("--instrument", "-1", "instrument: -1 is below the minimum, using 0."),
+    ("--voice-instrument", "bass=500", "voice_instrument: 500 is above the maximum, using 127."),
+])
+def test_an_instrument_number_past_the_last_program_is_moved_to_it(run, caplog, flag, value, warning):
+    run("--keys", "C", "--seconds", "2", flag, value)
+    assert f"WARNING: {warning}" in caplog.text
+
+
 def test_a_full_progression_past_the_limit_is_cut_there(run, caplog):
     # 200 whole-note chords at 60 bpm: one pass is 800 seconds.
     run("--keys", "C::maj7*200", "--full-progression", "--chord-len", "w", "--bpm", "60")

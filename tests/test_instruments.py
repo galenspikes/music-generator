@@ -33,7 +33,7 @@ def test_a_program_outside_gm_has_no_family():
 
 
 @pytest.mark.parametrize("arg, program", [
-    ("42", 42), ("0", 0), ("200", 127),             # numbers, clamped
+    ("42", 42), ("0", 0), ("127", 127),             # program numbers
     ("epiano", 4), ("EPiano", 4), (" strings ", 48),  # short aliases
     ("Electric Piano 1", 4), ("tenor sax", 66),     # full GM names, any case
 ])
@@ -48,6 +48,13 @@ def test_an_unknown_instrument_is_an_error_not_a_piano(arg, nearest):
         resolve_instrument(arg)
     assert ("Did you mean" in str(info.value)) == bool(nearest)
     assert nearest is None or f"'{nearest}'" in str(info.value)
+
+
+@pytest.mark.parametrize("arg", ["128", "200", "-1", "12.5"])
+def test_a_number_that_isnt_a_program_is_an_error_not_the_last_one(arg):
+    # a song or the command line moves it to 0 or 127 first, and says so
+    with pytest.raises(SpecError, match="a program number 0-127"):
+        resolve_instrument(arg)
 
 
 def test_every_alias_is_a_gm_program():
