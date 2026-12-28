@@ -162,7 +162,8 @@ defaults:                      # applied to every section unless overridden
   chord_length: h
   perc:
     main: "er,eg,er,eg, er,eg,er,ei"
-    fill_rate: 0.08
+    interrupters: ["er,eg,er,eg, sc,sc,sc,sc, ec,ei"]   # a fill
+    fill_rate: 0.08            # how often it takes the groove's place
 
 sections:
   - name: head
@@ -284,12 +285,14 @@ By default sections hard-cut into each other. A section can opt into a
 sections:
   - name: verse
     keys: "..."
+    perc: { main: "...", interrupters: ["..."] }
     transition: { fill: 1bar, crash: true }
 ```
 
-- `fill` replaces the last N bars of the section's drum timeline with a fill
-  (drawn from the section's `perc.interrupters`, or the main pattern if none
-  are set) — accepts a bar count (`1`, `1.5`) or a `"1bar"`/`"2bars"` string.
+- `fill` replaces the last N bars of the section's drum timeline with one of the
+  section's `perc.interrupters`, played back to back. Without any there is no
+  fill to play (the main pattern just carries on), and the generator says so. It
+  accepts a bar count (`1`, `1.5`) or a `"1bar"`/`"2bars"` string.
 - `crash` adds a crash-cymbal hit on the *next* section's downbeat (skipped on
   the last section, since there's nothing after it to accent).
 
@@ -319,7 +322,7 @@ Below 1.0 softens both; above 1.0 pushes both harder. It scales:
   (multiplies the base before the human/random velocity humanization runs).
 - **percussion density** — the section's `perc.fill_rate` (probability of a
   fill motif vs. the main pattern), scaled down for a sparser feel or up for
-  a busier one.
+  a busier one. It needs fill patterns (`perc.interrupters`) to play.
 
 ### Targeting a length
 
@@ -476,7 +479,8 @@ in one section, where `swing: 0` plays straight in a swung song.
 
 The arrangement layer is where the *evolution* lives: keep `keys` similar across
 sections but **change the texture** — instrument, `satb` style, `bass` style, and
-especially `perc.fill_rate` — so the piece develops rather than just loops.
+especially `perc.fill_rate`, with fills to choose from — so the piece develops rather
+than just loops.
 
 ## See also
 [On the command line: your first song](../tutorials/command-line-2-first-song.md) ·

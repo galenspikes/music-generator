@@ -8,6 +8,7 @@ import shlex
 from pathlib import Path
 
 import pytest
+import yaml
 
 import music_generator
 import sound
@@ -16,18 +17,34 @@ ROOT = Path(__file__).resolve().parents[1]
 # Notes (docs/sources/, kept out of git) record what was once true; their commands are not instructions.
 PAGES = [ROOT / "README.md", ROOT / "webapp" / "README.md",
          *(p for p in sorted((ROOT / "docs").rglob("*.md")) if "sources" not in p.parts)]
-# Song files a page has the reader write; one of ours stands in for each.
-READERS_OWN = dict.fromkeys(("songs/my_song.yml", "songs/my_first_song.yml"),
-                            "tests/songs/tune.yml")
+# Song files a page has the reader write: the page's own, found by its title, plays for each.
+READERS_OWN = {"songs/my_song.yml": ("docs/how-to/create-an-arrangement.md", "My Song"),
+               "songs/my_first_song.yml": ("docs/tutorials/command-line-2-first-song.md",
+                                           "My First Song")}
 
-BLOCK = re.compile(r"```(?:bash|sh|shell|console)?\n(.*?)```", re.S)
+
+def readers_own(path, folder):
+    """The song file a page has the reader write at ``path``, written into ``folder``."""
+    page, title = READERS_OWN[path]
+    songs = [text for language, text in BLOCK.findall((ROOT / page).read_text(encoding="utf-8"))
+             if language == "yaml" and (yaml.safe_load(text) or {}).get("title") == title]
+    assert len(songs) == 1, f"{page} should show one song titled {title}"
+    song = folder / Path(path).name
+    song.write_text(songs[0], encoding="utf-8")
+    return str(song)
+
+# A fenced block, opening and closing fences paired; only the shell's are commands.
+BLOCK = re.compile(r"^```(\w*)\n(.*?)^```", re.S | re.M)
+SHELL = {"", "bash", "sh", "shell", "console"}
 COMMAND = re.compile(r"^(?:\$ )?(?:\S*python\S* )?(?:\./)?(music_generator\.py)\s+(.+)")
 
 
 def documented_commands():
     seen = set()
     for page in PAGES:
-        for block in BLOCK.findall(page.read_text(encoding="utf-8")):
+        for language, block in BLOCK.findall(page.read_text(encoding="utf-8")):
+            if language not in SHELL:
+                continue
             for line in block.replace("\\\n", " ").splitlines():
                 command = COMMAND.match(line.strip())
                 if not command or "..." in line or "…" in line:
@@ -49,7 +66,7 @@ def test_the_docs_have_commands_to_check():
 
 @pytest.mark.parametrize("program, args", COMMANDS)
 def test_a_documented_command_runs(program, args, tmp_path, monkeypatch, caplog):
-    args = [READERS_OWN.get(a, a) for a in args]
+    args = [readers_own(a, tmp_path) if a in READERS_OWN else a for a in args]
     if "--song" not in args:
         args += ["--seconds", "8"]  # enough to show it runs; some ask for 20 minutes
     monkeypatch.chdir(ROOT)

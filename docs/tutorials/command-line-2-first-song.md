@@ -23,7 +23,8 @@ defaults:
   chord_length: h
   perc:
     main: "qb, eg, qc, eg, qb, eg, qc, eg"
-    fill_rate: 0.08
+    interrupters: ["qb, eg, qc, eg, qb, eg, sc, sc, sc, sc, ei"]   # a fill: a snare roll
+    fill_rate: 0.08                    # how often the fill takes the groove's place
 
 sections:
   - name: intro
@@ -59,7 +60,9 @@ venv/bin/python music_generator.py --wav --song songs/my_first_song.yml --out my
 ## The lesson
 
 Notice the four sections share chords but differ in **instrument, `satb` style, and
-`perc.fill_rate`**. That contrast — sparse intro, fuller verse, bright busy lift,
+`perc.fill_rate`**, how often the fill under `interrupters` takes the groove's place. A
+fill rate needs a fill to play: without one, it does nothing, and the generator says so.
+That contrast — sparse intro, fuller verse, bright busy lift,
 settling outro — is the arrangement doing the developmental work that a single loop
 can't. Keep harmony familiar; vary the texture.
 
