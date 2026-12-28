@@ -152,6 +152,17 @@ def _expand_form(raw: dict) -> list[dict]:
     return sections
 
 
+def form_as_sections(raw: dict) -> dict:
+    """A song written with ``blocks`` and ``form``, written out as the ``sections`` it
+    plays (:func:`_expand_form`), for an editor that knows only sections. Nothing
+    else changes; a song without a form is returned as it is. Its own ``sections``,
+    if it has both, are left out: the form is what plays."""
+    if not raw.get("form"):
+        return raw
+    rest = {key: value for key, value in raw.items() if key not in ("sections", "blocks", "form")}
+    return {**rest, "sections": _expand_form(raw)}
+
+
 def _extend_to_length(sections: list[dict], target_seconds: float) -> list[dict]:
     """Loop the full section sequence (respecting each section's tempo, so
     beats->seconds varies per section) until `target_seconds` is reached,

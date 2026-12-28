@@ -341,6 +341,52 @@ def test_opening_a_song_that_is_gone_or_broken_says_so():
     assert opening().status_code == 404
 
 
+FORM_SONG = """title: Form
+tempo: 100
+length: {seconds: 30}
+blocks:
+  verse: {keys: "A::min7, D::7", bars: 2}
+  chorus: {keys: "F::maj7, G::7", bars: 2}
+form: [verse, chorus, {verse: {tempo: 130}}]
+"""
+
+
+def test_a_song_written_with_a_form_opens_as_its_sections_and_plays_the_same():
+    opened = client.post("/api/song/open", json={"spec": {"song_yaml": FORM_SONG}}).json()
+    song = opened["song"]
+    assert opened["written_out"] == "form"
+    assert "form" not in song and "blocks" not in song and song["length"] == {"seconds": 30}
+    assert [(s["name"], s.get("tempo")) for s in song["sections"]] == [
+        ("verse", None), ("chorus", None), ("verse-2", 130)]
+    assert opened["song_spec"]["keys"] == "A::min7, D::7, F::maj7, G::7, A::min7, D::7"
+
+    emitted = client.post("/api/song/emit", json={"song": song}).json()
+    def midi(yaml_text):
+        r = client.post("/api/generate", json={"spec": {"song_yaml": yaml_text, "seed": 3}})
+        assert r.status_code == 200, r.text
+        return r.json()["midi"]
+    assert midi(emitted["song_yaml"]) == midi(FORM_SONG)
+
+
+def test_a_song_with_both_plays_its_form_and_says_its_sections_are_left_out():
+    both = FORM_SONG + "sections:\n- {name: unheard, keys: 'D::min'}\n"
+    opened = client.post("/api/song/open", json={"spec": {"song_yaml": both}}).json()
+    assert opened["written_out"] == "form_over_sections"
+    assert "unheard" not in [s["name"] for s in opened["song"]["sections"]]
+    plain = client.post("/api/song/open", json={"spec": {"song_yaml": "sections: [{keys: C}]"}}).json()
+    assert plain["written_out"] is None
+
+
+def test_a_song_written_with_a_form_can_be_saved(tmp_path, monkeypatch):
+    from musicgen.web import storage
+    monkeypatch.setattr(storage, "USER_SONGS_DIR", tmp_path / "songs")
+    song = client.post("/api/song/open", json={"spec": {"song_yaml": FORM_SONG}}).json()["song"]
+    r = client.post("/api/songs", json={"song": song})
+    assert r.status_code == 200, r.text
+    saved = client.get(f"/api/songs/{r.json()['name']}/raw").json()["song"]
+    assert saved["sections"] == song["sections"] and "form" not in saved
+
+
 def test_emitting_a_song_with_a_typo_says_what_is_wrong():
     song = {"sections": [{"name": "A", "keys": "C", "bass": {"style": "wlaking"}}]}
     r = client.post("/api/song/emit", json={"song": song})

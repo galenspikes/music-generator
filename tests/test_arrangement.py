@@ -123,6 +123,25 @@ def test_expand_form_names_and_overrides():
     assert spec.sections[1]["tempo"] == 120
 
 
+def test_a_form_is_written_out_as_the_sections_it_plays():
+    song = {**FORM_RAW, "title": "Form", "length": {"seconds": 90},
+            "sections": [{"name": "left out", "keys": "D::min"}]}
+    written = A.form_as_sections(song)
+    assert "blocks" not in written and "form" not in written
+    assert [s["name"] for s in written["sections"]] == ["verse", "chorus", "verse-2", "chorus-2"]
+    assert written["sections"][3]["tempo"] == 130 and "tempo" not in written["sections"][1]
+    # only the form changes: the rest stays, and a target length still loops at render time
+    assert {k: v for k, v in written.items() if k != "sections"} == {
+        k: v for k, v in song.items() if k not in ("sections", "blocks", "form")}
+    assert A.build_spec(written).sections == A.build_spec(song).sections
+    assert song["form"] and FORM_RAW["blocks"]["verse"] == {"keys": "C::maj, F::maj", "bass": {"style": "root"}}
+
+
+def test_a_song_without_a_form_is_left_as_it_is():
+    song = {"sections": [{"name": "A", "keys": "C"}]}
+    assert A.form_as_sections(song) is song
+
+
 def test_expand_form_unknown_block_errors():
     bad = {"blocks": {"verse": {"keys": "C"}}, "form": ["chorus"]}
     with pytest.raises(ValueError):

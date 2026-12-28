@@ -63,6 +63,13 @@ const playsLine = ({ song, inPatch }) =>
     : song === inPatch.song ? "Playing on the Listen tab."
       : "Changed since it last played: ▸ Generate & Play plays the changes.";
 
+// A song written with blocks and form opens as the sections it plays (/api/song/open).
+const WRITTEN_OUT = {
+  form: "Written with blocks and form: shown, and saved, as its sections.",
+  form_over_sections: "Written with blocks and form: shown, and saved, as its sections. "
+    + "Its own sections list, which the form replaces, is left out.",
+};
+
 export default function SongEditor({ draft, source, onOpen, onEdit, vocab, params, rackMix, onPlay, onSave }) {
   const [openError, setOpenError] = useState("");
   const [saveMsg, setSaveMsg] = useState("");
@@ -187,6 +194,7 @@ export default function SongEditor({ draft, source, onOpen, onEdit, vocab, param
           <button className="song-btn primary" onClick={onPlay}>▸ Generate & Play</button>
         </div>
         <p className="song-plays">{playsLine(draft)}</p>
+        {draft.writtenOut && <p className="song-plays song-written-out">{WRITTEN_OUT[draft.writtenOut]}</p>}
       </div>
 
       <div className="song-defaults">

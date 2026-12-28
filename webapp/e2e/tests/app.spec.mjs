@@ -1258,6 +1258,27 @@ test.describe("web instrument", () => {
     await expect.poll(length).toBe(songLength);
   });
 
+  test("a song written with blocks and form opens as its sections, says so, and saves", async ({ page }) => {
+    await bootApp(page, "/app/");
+    const song = [
+      "title: Form Song", "tempo: 100",
+      "blocks:", "  verse: {keys: 'A::min7, D::7', bars: 2}", "  chorus: {keys: 'F::maj7, G::7', bars: 2}",
+      "form: [verse, chorus, {verse: {tempo: 130}}]", ""].join("\n");
+    await page.locator(".song-actions input[type=file]").setInputFiles({
+      name: "form.json", mimeType: "application/json",
+      buffer: Buffer.from(JSON.stringify({ name: "Form Song", controls: { song_yaml: song, bpm: 100 } })),
+    });
+    await page.locator(".tabbar .tab", { hasText: "Song" }).click();
+    const names = page.locator(".song-section-name");
+    await expect(names).toHaveCount(3);
+    expect(await names.evaluateAll((all) => all.map((el) => el.value))).toEqual(["verse", "chorus", "verse-2"]);
+    const line = page.locator(".song-written-out");
+    await expect(line).toHaveText("Written with blocks and form: shown, and saved, as its sections.");
+    await page.getByRole("button", { name: "Save song" }).click();
+    await expect(page.locator(".song-savemsg")).toHaveText("saved as “Form Song”");
+    await expect(line).toHaveCount(0);
+  });
+
   test("an out-of-range setting plays at the nearest limit, and says so", async ({ page }) => {
     await bootApp(page, "/app/");
     await page.locator(".song-actions input[type=file]").setInputFiles({

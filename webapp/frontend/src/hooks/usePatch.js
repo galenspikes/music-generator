@@ -144,9 +144,10 @@ export function usePatch({ library, pushToast, showTab }) {
     const load = loadsRef.current;
     const opened = isSongSpec(spec) ? await openSong(spec) : null;
     if (load !== loadsRef.current) return; // something else was loaded meanwhile
-    const { song, song_spec: songSpec } = opened || { song: startsRef.current.song };
+    const { song, song_spec: songSpec, written_out: writtenOut = null } = opened || { song: startsRef.current.song };
     const isMine = library.songs.some((s) => s.name === currentSong && s.user);
-    setDraft((d) => d || { song, saved: song, name: isMine ? currentSong : null,
+    // writtenOut: the song was written with blocks and form, and opens as its sections
+    setDraft((d) => d || { song, saved: song, name: isMine ? currentSong : null, writtenOut,
                            inPatch: opened && { song, spec: songSpec } });
   };
 
@@ -203,7 +204,7 @@ export function usePatch({ library, pushToast, showTab }) {
     count("saved");
     library.refreshSongs();
     if (load !== loadsRef.current) return saved.title;
-    setDraft((d) => d && { ...d, saved: song, name: saved.name });
+    setDraft((d) => d && { ...d, saved: song, name: saved.name, writtenOut: null });
     const playsIt = song === inPatch?.song
       || ((inPatch || !controlsEdited()) && await playDraft());
     if (playsIt && load === loadsRef.current) { setCurrentSong(saved.name); setCurrentDemo(null); }

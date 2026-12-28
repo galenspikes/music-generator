@@ -127,6 +127,8 @@ sections:
 
 A song file can say more than the Song tab shows: a lead for every section at once, a
 loudness arc, a target length, and each section's own bass and voices. The Song tab keeps all of it when you edit a song that has it.
+A song written with [`blocks` and `form`](#write-each-section-once-blocks-form) opens there
+as the sections it plays, and is saved that way, as the tab says.
 
 ## In a song file
 
@@ -275,6 +277,11 @@ form: [verse, chorus, verse, {chorus: {tempo: 130, perc: {fill_rate: 0.2}}}]
 `form` + `blocks` replaces `sections` entirely when present; use whichever
 reads better for a given song (a linear chart is often clearer as plain
 `sections`, a repeating song form is clearer as `blocks` + `form`).
+
+The instrument's Song tab edits sections only: a song written this way opens there
+written out as the sections it plays (`verse`, `chorus`, `verse-2`, …, each with its own
+changes), and **Save song** keeps it as those sections. The file it came from doesn't
+change.
 
 ### Transitions between sections
 

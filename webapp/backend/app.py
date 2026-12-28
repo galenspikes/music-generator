@@ -33,7 +33,7 @@ if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 
 from library.chord_recipes import CHORD_RECIPES, recipe_catalog  # noqa: E402
-from musicgen import ground  # noqa: E402
+from musicgen import arrangement, ground  # noqa: E402
 from musicgen.errors import SpecError  # noqa: E402
 from musicgen.instruments import GM_ALIASES, GM_CATALOG  # noqa: E402
 from musicgen.midiout import VOICE_PAN_POS, starting_mix  # noqa: E402
@@ -185,7 +185,13 @@ def open_song(spec: dict) -> dict:
         song = storage.song_document(spec)
     except storage.StorageError as exc:
         raise ApiError(404, str(exc)) from exc
-    return {"song": song, "song_spec": _song_spec(song)}
+    # A song written with blocks and form opens as the sections it plays, and says so.
+    written_out = ("form_over_sections" if song.get("sections") else "form") if song.get("form") else None
+    try:
+        song = arrangement.form_as_sections(song)
+    except SpecError as exc:
+        raise ApiError(422, classified_exc(exc).as_dict()) from exc
+    return {"song": song, "song_spec": _song_spec(song), "written_out": written_out}
 
 
 @route("POST", "/api/song/emit")
