@@ -10,6 +10,14 @@ limit plays at the nearest one, with a warning:
 defaults.swing: 5 is above the maximum, using 0.75.
 ```
 
+So does a setting that can't change anything where it's written: one a section sets for
+itself, or one under `defaults` that does nothing in every section it reaches.
+
+```text
+bass.lock_kick does nothing while bass.style is follow, in section verse.
+satb does nothing while the voicing is dense, in sections intro, outro.
+```
+
 A setting that doesn't exist, a value it can't take, or a typo in its chords, melody or
 drums is an error (`ERR_SONG_002`) that lists every problem and where it is:
 

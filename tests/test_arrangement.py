@@ -226,6 +226,56 @@ def test_a_fill_with_no_fill_patterns_says_it_does_nothing():
     assert notes(with_fills) != notes(song({}))
 
 
+def _two_sections(a: dict, defaults: dict | None = None) -> dict:
+    return {"defaults": defaults or {},
+            "sections": [{"name": "a", "keys": "C::maj7", "bars": 1, **a},
+                         {"name": "b", "keys": "F::maj7", "bars": 1}]}
+
+
+@pytest.mark.parametrize("a, warning", [
+    ({"chord_interrupters": ["ec,er"]},
+     "chord_interrupters does nothing while chord_fill_rate is 0, in section a."),
+    ({"chord_fill_rate": 0.5},
+     "chord_fill_rate does nothing without chord rhythms to play (chord_interrupters), "
+     "in section a."),
+    ({"bass": {"lock_kick": True}, "perc": {"main": "qb,eg,qc,eg"}},
+     "bass.lock_kick does nothing while bass.style is follow, in section a."),
+    ({"bass": {"style": "root", "lock_kick": True}},
+     "bass.lock_kick does nothing without drums (perc.main), in section a."),
+    ({"bass": {"step": 0.25}}, "bass.step does nothing while bass.style is follow, in section a."),
+    ({"bass": {"style": "root", "step": 0.25, "lock_kick": True}, "perc": {"main": "qb,qc"}},
+     "bass.step does nothing while bass.lock_kick is on, in section a."),
+    ({"voicing": "dense", "bass": {"style": "walking"}},
+     "bass.style does nothing while the voicing is dense, in section a."),
+    ({"voicing": "dense", "satb": "counterpoint"},
+     "satb does nothing while the voicing is dense, in section a."),
+])
+def test_a_section_setting_that_does_nothing_says_so(a, warning):
+    assert A.build_spec(_two_sections(a)).warnings == [warning]
+
+
+def test_a_default_that_does_nothing_anywhere_says_so_naming_the_sections():
+    song = _two_sections({}, defaults={"voicing": "dense", "satb": "arpeggio"})
+    assert A.build_spec(song).warnings == [
+        "satb does nothing while the voicing is dense, in sections a, b."]
+
+
+@pytest.mark.parametrize("a, defaults", [
+    # the bass walks in b, so the song's bass style does something
+    ({"voicing": "dense"}, {"bass": {"style": "walking"}}),
+    # the library groove's fills play in b; a silences its drums and asked for no fills
+    ({"perc": {"main": ""}}, {"perc": {"main_key": "funk:4/4:med", "fill_rate": 0.1}}),
+])
+def test_a_default_that_plays_somewhere_isnt_warned_about_where_it_doesnt(a, defaults):
+    assert A.build_spec(_two_sections(a, defaults=defaults)).warnings == []
+
+
+def test_settings_that_are_used_say_nothing():
+    a = {"chord_interrupters": ["ec,er"], "chord_fill_rate": 0.5, "perc": {"main": "qb,qc"},
+         "bass": {"style": "root", "lock_kick": True}, "satb": "counterpoint"}
+    assert A.build_spec(_two_sections(a)).warnings == []
+
+
 def test_transition_crash_added_at_next_section_downbeat():
     raw = {
         "title": "t", "tempo": 120,

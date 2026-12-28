@@ -37,7 +37,7 @@ from musicgen.lead import LEAD_DEFAULTS
 from musicgen.midiout import MidiOut
 from musicgen.notes import BEATS_PER_BAR, DUR_MAP, MIX_CONTROLS, VOICE_ORDER, ChordDef
 from musicgen.percussion.drum_map import drum_note, get_drum_map, load_drum_map_from
-from musicgen.percussion.timeline import plan_percussion
+from musicgen.percussion.timeline import PercPlan, plan_percussion
 from musicgen.percussion.tokens import PercHit, parse_chord_interrupters, parse_pocket_spec
 from musicgen.settings import SETTINGS, clamp
 from musicgen.song_schema import check_song, to_song
@@ -302,7 +302,8 @@ def build_spec(raw: dict,
             merged |= {"perc": {}, "transition": None}
         sections.append(merged)
 
-    warnings += _fills_with_nothing_to_play(sections, library)
+    warnings += _settings_that_do_nothing(sections, sections_raw, raw.get("defaults") or {},
+                                          library)
     target_seconds = (raw.get("length") or {}).get("seconds")
     if target_seconds:
         sections = _extend_to_length(sections, float(target_seconds))
@@ -321,27 +322,101 @@ def build_spec(raw: dict,
     )
 
 
-def _fills_with_nothing_to_play(sections: list[dict], library: str | None) -> list[str]:
-    """A warning for each thing sections ask of their fill patterns while they have
-    none: a fill rate, or a transition's fill. Either plays the main pattern unchanged."""
-    asked: dict[str, list[str]] = {"perc.fill_rate": [], "transition.fill": []}
+_NO_FILLS = "without fill patterns to play (perc.interrupters)"
+
+
+def _has_fills(plan: PercPlan) -> bool:
+    return bool(plan.interrupters or any(stage.fills for stage in plan.stages or ()))
+
+
+def _bass_idle(sec: dict, plan) -> str | None:
+    """Why a section's bass settings can't change anything, if they can't."""
+    if sec["voicing"] == "dense":
+        return "while the voicing is dense"
+    style = (sec.get("bass") or {}).get("style") or "follow"
+    return f"while bass.style is {style}" if style in ("follow", "none") else None
+
+
+def _step_idle(sec: dict, plan) -> str | None:
+    locked = (sec.get("bass") or {}).get("lock_kick")
+    return _bass_idle(sec, plan) or ("while bass.lock_kick is on" if locked else None)
+
+
+def _lock_idle(sec: dict, plan) -> str | None:
+    p = plan()
+    drums = bool(p.main or p.stages)
+    return _bass_idle(sec, plan) or (None if drums else "without drums (perc.main)")
+
+
+def _rate(value) -> float:
+    return float(value or 0.0)
+
+
+# What a section's settings need before they change the music, as the groove's
+# settings.Needs say it for a groove: (the setting's place, whether the section asks
+# something of it, why it can't). ``plan()`` is the section's drums, parsed.
+_IDLE: tuple[tuple[str, Callable[[dict], bool], Callable[[dict, Callable], str | None]], ...] = (
+    ("perc.fill_rate", lambda sec: _rate((sec.get("perc") or {}).get("fill_rate")) > 0.0,
+     lambda sec, plan: None if _has_fills(plan()) else _NO_FILLS),
+    ("transition.fill", lambda sec: bool((sec.get("transition") or {}).get("fill")),
+     lambda sec, plan: None if _has_fills(plan()) else _NO_FILLS),
+    ("chord_interrupters", lambda sec: bool(sec.get("chord_interrupters")),
+     lambda sec, plan: None if _rate(sec.get("chord_fill_rate")) > 0.0
+     else "while chord_fill_rate is 0"),
+    ("chord_fill_rate", lambda sec: _rate(sec.get("chord_fill_rate")) > 0.0,
+     lambda sec, plan: None if sec.get("chord_interrupters")
+     else "without chord rhythms to play (chord_interrupters)"),
+    ("satb", lambda sec: sec.get("satb") != BASE_DEFAULTS["satb"],
+     lambda sec, plan: "while the voicing is dense" if sec["voicing"] == "dense" else None),
+    ("bass.style", lambda sec: (sec.get("bass") or {}).get("style") != BASE_DEFAULTS["bass"]["style"],
+     lambda sec, plan: "while the voicing is dense" if sec["voicing"] == "dense" else None),
+    ("bass.step", lambda sec: (sec.get("bass") or {}).get("step") != BASE_DEFAULTS["bass"]["step"],
+     _step_idle),
+    ("bass.lock_kick", lambda sec: bool((sec.get("bass") or {}).get("lock_kick")), _lock_idle),
+)
+
+
+def _written(place: str, settings: dict) -> bool:
+    """Whether ``settings``, as a song file writes them, set ``place``."""
+    for name in place.split("."):
+        if not isinstance(settings, dict) or name not in settings:
+            return False
+        settings = settings[name]
+    return True
+
+
+def _settings_that_do_nothing(sections: list[dict], written: list, defaults: dict,
+                              library: str | None) -> list[str]:
+    """A warning for each setting the song writes where it can't change the music:
+    one a section sets itself, or one under ``defaults`` that can't in any section
+    it reaches. Each says why, and names the sections."""
+    idle: dict[tuple[str, str], list[str]] = {}
     drum_map = None
-    for sec in sections:
-        perc = sec.get("perc") or {}
-        wants = {"perc.fill_rate": float(perc.get("fill_rate") or 0.0) > 0.0,
-                 "transition.fill": bool((sec.get("transition") or {}).get("fill"))}
-        if not any(wants.values()):
-            continue
-        drum_map = drum_map or load_drum_map_from(library)
-        plan = plan_percussion(perc, drum_map, library)
-        if plan.interrupters or any(stage.fills for stage in plan.stages or ()):
-            continue
-        for setting, wanted in wants.items():
-            if wanted and sec["name"] not in asked[setting]:
-                asked[setting].append(sec["name"])
-    return [f"{setting} does nothing without fill patterns to play (perc.interrupters), in "
-            f"section{'s' if len(names) > 1 else ''} {', '.join(names)}."
-            for setting, names in asked.items() if names]
+    for place, asks, why in _IDLE:
+        reached, quiet = [], []
+        for sec, own in zip(sections, written):
+            if not asks(sec):
+                continue
+
+            def plan(sec=sec):
+                nonlocal drum_map
+                drum_map = drum_map or load_drum_map_from(library)
+                return plan_percussion(sec.get("perc") or {}, drum_map, library)
+            reason = why(sec, plan)
+            if _written(place, own):
+                if reason:
+                    idle.setdefault((place, reason), []).append(sec["name"])
+            elif _written(place, defaults):
+                reached.append(sec["name"])
+                if reason:
+                    quiet.append((reason, sec["name"]))
+        if reached and len(quiet) == len(reached):  # the default plays nowhere
+            for reason, name in quiet:
+                idle.setdefault((place, reason), []).append(name)
+    order = [sec["name"] for sec in sections]
+    return [f"{place} does nothing {reason}, in section{'s' if len(names) > 1 else ''} "
+            f"{', '.join(sorted(dict.fromkeys(names), key=order.index))}."
+            for (place, reason), names in idle.items()]
 
 
 def parse_song(text: str, name: str = "The song") -> object:
