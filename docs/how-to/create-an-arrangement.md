@@ -127,7 +127,9 @@ sections:
 ### What only a song file can do
 
 A song file can say more than the Song tab shows: a lead for every section at once, a
-loudness arc, a target length, and each section's own bass and voices. The Song tab keeps all of it when you edit a song that has it.
+loudness arc, a target length, each section's own bass and voices, and
+[layers](#layers-parts-with-their-own-lengths). The Song tab keeps all of it when you edit a
+song that has it, and lists the layers.
 A song written with [`blocks` and `form`](#write-each-section-once-blocks-form) opens there
 as the sections it plays, and is saved that way, as the tab says.
 
@@ -381,6 +383,52 @@ a repeating song structure readable at any length.
 A target shorter than the song stops it there, partway through if need be. The
 target can be up to 5400 seconds, an hour and a half, the longest any song or groove
 plays.
+
+### Layers: parts with their own lengths
+
+At a section change every part starts again from the top of what it plays. A layer
+doesn't: it runs beside the sections from the song's start, through every change, and loops
+what it plays at its own length. Below, a 7-beat tune and a 9-beat one start together again
+only every 63 beats, and a drum layer keeps going while the chords move on.
+
+```yaml
+title: Three Loops
+tempo: 84
+sections:
+  - name: low
+    keys: "D::min9"
+    chord_length: w
+    beats: 48
+  - name: lifted
+    keys: "Bb::maj7#11"
+    chord_length: w
+    beats: 48
+layers:
+  - name: glass
+    instrument: celesta
+    steps:
+      - beats: 96
+        melody: "q5 e3 er q1' h.6 qr"           # 7 beats
+  - name: reed
+    instrument: clarinet
+    mix: { pan: 30, reverb: 60 }
+    steps:
+      - beats: 5                                 # comes in late
+      - beats: 91
+        melody: "h3 q2 er e1 w5 qr"            # 9 beats
+  - name: sticks
+    steps:
+      - beats: 96
+        perc: { main: "ee, er, ey, er, ey, er, ee, ey, er, ee, ey" }   # 5.5 beats
+```
+
+A layer is a list of `steps`, one after another. A step plays a `melody` or drums (`perc`)
+for its `beats`, or nothing, for a silence. A melody takes the key of the section sounding
+under each note, so `glass` and `reed` move to B♭ with the chords; give the layer or a step
+a `key` to keep it where it is. Each melodic layer has a channel and a `mix` of its own; drum
+layers play on the drum channel. Every layer draws from its own random source, so adding one
+changes nothing else the song plays. A layer stops where the song ends, and a song can be
+only layers, as long as its longest. See [Layers](../reference/song-format.md#layers).
 
 ### Mix / FX per section
 

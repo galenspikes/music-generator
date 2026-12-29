@@ -47,6 +47,8 @@ A piece in sections, played in order. ([Create an arrangement](../how-to/create-
   fill patterns and how often they break in, and a feel), a lead and a mix. It can repeat,
   change the tempo, and lead into the next with a fill and a crash.
 - Move, copy and delete sections; **+ Add section** adds one.
+- A song's layers are listed under its sections: each one's name, what plays it and how
+  long. They're edited in the song file, and kept through everything done here.
 - **▸ Generate & Play** makes a take of the whole song; **Save song**, the tab's only Save,
   keeps it in the Library. A line under the title says whether this song is the one playing.
 
@@ -146,8 +148,9 @@ A link to any other page opens there too, and **All the docs ↗** opens the doc
 The same engine, from a text file or a terminal, with more to reach for.
 
 - **Song files** add, beyond what the Song tab edits: a lead for every section at once,
-  dynamics, any setting changed for one section, and sections written once and
-  played by name. The instrument plays such songs; Leaving Home is one.
+  dynamics, any setting changed for one section, sections written once and
+  played by name, and layers: melodies and drums that run beside the sections, each looping
+  at its own length through every section change. The instrument plays such songs; Leaving Home is one.
   ([Create an arrangement](../how-to/create-an-arrangement.md),
   [Song format](song-format.md))
 - **The command line** makes MIDI and audio files without a browser, plays them, evens out
