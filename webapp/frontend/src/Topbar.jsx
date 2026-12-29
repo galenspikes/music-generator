@@ -10,7 +10,7 @@ export default function Topbar({ bpm, onBpmChange, soundFont, onNewTake, status,
       <div className="brand">
         <span className="logo">◇</span>
         <h1>CAPRICORN</h1>
-        <p className="byline">by <a href="https://github.com/galenspikes">Galen Spikes</a></p>
+        <p className="byline">by <a href="https://galenspikes.github.io/">Galen Spikes</a></p>
       </div>
       <div className="transport">
         <div className="transport-bpm" title="Tempo">

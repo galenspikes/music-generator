@@ -83,6 +83,8 @@ test("every page's footer links to Galen's site, once", async ({ page }) => {
     await (address === "/app/" ? bootApp(page, address) : page.goto(address));
     await expect(link, address).toHaveText("Galen Spikes");
   }
+  // and so does the instrument's byline, at the top
+  await expect(page.locator(".byline a")).toHaveAttribute("href", "https://galenspikes.github.io/");
 });
 
 test.describe("chord reference", () => {
