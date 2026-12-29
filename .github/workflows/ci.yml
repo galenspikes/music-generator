@@ -68,10 +68,13 @@ jobs:
           npm install --prefix "$RUNNER_TEMP/pyodide" --no-save "pyodide@$v"
           node webapp/shared/browser-engine/smoke.mjs webapp/frontend/dist "$RUNNER_TEMP/pyodide/node_modules/pyodide"
       # One browser test renders the same song with music_generator.py --wav and compares the
-      # audio. Ubuntu's own FluidSynth is too old to sound the same (sound.py).
+      # audio. Ubuntu's own FluidSynth is too old to sound the same (sound.py); its ffmpeg,
+      # which only measures the WAV's loudness and turns it up or down, will do.
       - name: Install what music_generator.py --wav needs
         run: |
           pip install -r requirements.txt
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq --no-install-recommends ffmpeg
           brew=/home/linuxbrew/.linuxbrew/bin
           "$brew/brew" install --quiet fluid-synth
           sudo ln -s "$brew/fluidsynth" /usr/local/bin/fluidsynth
