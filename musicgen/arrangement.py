@@ -15,12 +15,18 @@ boundaries. Sections default to a hard cut; a section can opt into a
 leading (soprano line, bass register) carries across the cut so the harmony
 doesn't reset each section. A section's `dynamics.intensity` scales its
 velocity and percussion density, for a dynamics arc across the piece.
+
+A song's `layers` run beside its sections on their own timeline, from its start
+to its end (:func:`lanes.build_layer`), each drawing from a random source of its
+own, so a layer changes nothing else a seed plays. A song can be only layers.
 """
 
 from __future__ import annotations
 
 import copy
+import hashlib
 import math
+import random
 from bisect import bisect_right
 from collections.abc import Callable
 from dataclasses import dataclass, field
@@ -32,7 +38,8 @@ from musicgen.chord_tokens import key_roots
 from musicgen.composition import build_progression
 from musicgen.events import Control, DrumHits, Event, Program, Tempo, render_events, sort_events
 from musicgen.instruments import resolve_instrument
-from musicgen.lanes import Drums, Lead, Melody, Section, VoiceLeading, build_section
+from musicgen.lanes import (
+    Drums, Layer, LayerStep, Lead, Melody, Section, VoiceLeading, build_layer, build_section)
 from musicgen.lead import LEAD_DEFAULTS
 from musicgen.midiout import MidiOut
 from musicgen.notes import DUR_MAP, MIX_CONTROLS, VOICE_ORDER, ChordDef
@@ -112,6 +119,12 @@ class SongSpec:
     # Only a groove changes these:
     split_stems: bool = True        # each voice on its own channel
     block_chords: bool = False      # strike a chord as one event, at one velocity
+    # The song's layers, resolved (see build_spec), and how they line up: they play
+    # from the start of each pass through the song, ``pass_beats`` long, until it ends.
+    layers: list[dict] = field(default_factory=list)
+    pass_beats: float = 0.0
+    layer_beats: float = 0.0        # how long a song of only layers lasts
+    defaults: dict = field(default_factory=dict)  # what plays under a song of only layers
 
 
 def _expand_form(raw: dict) -> list[dict]:
@@ -257,6 +270,9 @@ def build_spec(raw: dict,
     (once fully resolved) until the arrangement reaches that real-world
     duration, trimming the final repeat to land exactly on target (see
     :func:`_extend_to_length`).
+
+    ``layers`` start again with each pass through the sections. A song of only
+    layers lasts as long as its longest, or loops them to its ``length``.
     """
     raw, warnings = check_song(raw, library)
     written = _expand_form(raw) if raw.get("form") else raw.get("sections")
@@ -264,10 +280,13 @@ def build_spec(raw: dict,
     raw = with_overrides(raw, overrides)
     defaults = resolve_defaults(raw)
     sections_raw = _expand_form(raw) if raw.get("form") else raw.get("sections")
-    if not (sections_raw and isinstance(sections_raw, list)):
+    layers = _layers(raw.get("layers") or [], defaults, no_perc, alone=not sections_raw)
+    if not sections_raw and layers:
+        sections_raw = []
+    elif not (sections_raw and isinstance(sections_raw, list)):
         raise errors.InvalidSongError(
             "Song file needs a non-empty 'sections' list (or 'form' + "
-            "'blocks').")
+            "'blocks', or 'layers').")
 
     sections: list[dict] = []
     for i, sec in enumerate(sections_raw):
@@ -289,14 +308,20 @@ def build_spec(raw: dict,
             merged |= {"perc": {}, "transition": None}
         sections.append(merged)
 
-    warnings += _settings_that_do_nothing(sections, written, written_defaults, library)
+    warnings += _settings_that_do_nothing(sections, written or [], written_defaults, library)
     target_seconds = (raw.get("length") or {}).get("seconds")
+    tempo = float(defaults["tempo"])
+    pass_beats = (sum(_beats(sec) for sec in sections) if sections
+                  else max(layer["beats"] for layer in layers))
+    layer_beats = 0.0 if sections else pass_beats
     if target_seconds:
         sections = _extend_to_length(sections, float(target_seconds))
-    elif (lasts := _seconds(sections)) > MAX_SECONDS + 1e-6:
+        layer_beats = 0.0 if sections else float(target_seconds) * tempo / 60.0
+    elif (lasts := _seconds(sections) or layer_beats * 60.0 / tempo) > MAX_SECONDS + 1e-6:
         warnings.append(f"The song lasts {lasts:.0f} seconds, above the maximum: "
                         f"it stops at {MAX_SECONDS:g}.")
         sections = _extend_to_length(sections, MAX_SECONDS)
+        layer_beats = 0.0 if sections else MAX_SECONDS * tempo / 60.0
 
     return SongSpec(
         title=str(raw.get("title", "untitled")),
@@ -309,7 +334,38 @@ def build_spec(raw: dict,
         with_lead=any(isinstance(s.get("lead"), dict) for s in sections),
         warnings=warnings,
         perc_library=library,
+        layers=layers,
+        pass_beats=pass_beats,
+        layer_beats=layer_beats,
+        defaults=defaults,
     )
+
+
+def _layers(written: list[dict], defaults: dict, no_perc: bool, alone: bool) -> list[dict]:
+    """A song's layers as they play: each step with its key, mode and
+    ``melody_relative`` (its own, else its layer's), a melodic layer with its
+    instrument (its own, else the song's), and a drum layer with ``instrument:
+    None``. With ``no_perc``, a drum layer's steps are silences. A song of only
+    layers gives them the key and mode of its ``defaults``."""
+    out = []
+    for layer in written:
+        drums = any(step.get("perc") for step in layer["steps"])
+        inherited = {name: layer.get(name, defaults.get(name) if alone else None)
+                     for name in ("key", "mode", "melody_relative")}
+        steps = []
+        for step in layer["steps"]:
+            step = {**{k: v for k, v in inherited.items() if v is not None},
+                    **{k: v for k, v in step.items() if v is not None}}
+            if no_perc:
+                step.pop("perc", None)
+            steps.append(step)
+        out.append({"name": str(layer["name"]),
+                    "instrument": None if drums else layer.get("instrument")
+                    or defaults["instrument"],
+                    "mix": layer.get("mix") or {},
+                    "steps": steps,
+                    "beats": sum(float(step["beats"]) for step in steps)})
+    return out
 
 
 _NO_FILLS = "without fill patterns to play (perc.interrupters)"
@@ -596,14 +652,17 @@ def _section(sec: dict, spec: SongSpec, drum_map: dict[str, int] | None, rng) ->
 
 
 def song_seconds(spec: SongSpec) -> float:
-    """How long the song plays, from its sections' lengths and tempos, without
-    building it."""
-    return _seconds(spec.sections)
+    """How long the song plays, from its sections' lengths and tempos (or a song
+    of only layers, from theirs), without building it."""
+    return _seconds(spec.sections) or spec.layer_beats * 60.0 / spec.tempo
 
 
 def _seconds(sections: list[dict]) -> float:
-    return sum(_section_beats(sec, len(key_roots(sec["keys"])), DUR_MAP[sec["chord_length"]])
-               * 60.0 / float(sec["tempo"]) for sec in sections)
+    return sum(_beats(sec) * 60.0 / float(sec["tempo"]) for sec in sections)
+
+
+def _beats(sec: dict) -> float:
+    return _section_beats(sec, len(key_roots(sec["keys"])), DUR_MAP[sec["chord_length"]])
 
 
 def build_events(spec: SongSpec, rng=None,
@@ -617,10 +676,15 @@ def build_events(spec: SongSpec, rng=None,
     ``rng`` (random.Random-like) and ``drum_map`` may be injected for
     hermetic, concurrency-safe rendering; they default to the global
     ``random`` module and the process-global active drum map.
+
+    The layers follow, each from a source of its own (:func:`_stream`), so they
+    leave ``rng``'s draws as they were.
     """
+    streams = {layer["name"]: _stream(rng, layer["name"]) for layer in spec.layers}
     events: list[Event] = []
     start = 0.0
     voices = VoiceLeading()
+    under = []
 
     for sec_idx, sec in enumerate(spec.sections):
         section = _section(sec, spec, drum_map, rng)
@@ -630,15 +694,13 @@ def build_events(spec: SongSpec, rng=None,
                            resolve_instrument(str(programs.get(voice, sec["instrument"]))))
                    for voice in (VOICE_ORDER if spec.split_stems else ("ensemble",))]
 
-        # per-section mix/FX: volume (CC7), pan (CC10), reverb (CC91), chorus
-        # (CC93), per voice or "drums" — spatial/level dynamics without
-        # swapping soundfonts or re-authoring the whole song's pan_spread.
-        for target, fx in (sec.get("mix") or {}).items():
-            events += [Control(start, target, control, int(fx[key]))
-                       for key, control in MIX_CONTROLS.items() if key in (fx or {})]
+        # per-section mix/FX: spatial/level dynamics without swapping soundfonts
+        # or re-authoring the whole song's pan_spread.
+        events += _mix_events(sec, start)
 
         played, voices = build_section(section, start, voices, rng)
         events += played
+        under.append((start, start + section.beats, section))
         start += section.beats
 
         # a transition's crash lands on the next section's downbeat
@@ -647,7 +709,54 @@ def build_events(spec: SongSpec, rng=None,
             crash = (drum_map or get_drum_map()).get("j", 49)
             events.append(DrumHits(start, 0.0, (PercHit(note=crash),)))
 
+    if not spec.sections:  # a song of only layers
+        start = spec.layer_beats
+        events.append(Tempo(0.0, int(spec.tempo)))
+        events += _mix_events(spec.defaults, 0.0)
+    each = spec.pass_beats if spec.pass_beats > 0 else start
+    for written in spec.layers:
+        layer = _layer(written, drum_map, spec.perc_library)
+        passes = math.ceil(start / each - 1e-9) if each else 0
+        for at in (n * each for n in range(passes)):
+            events += build_layer(layer, at, min(at + each, start), under,
+                                  streams[layer.name])
+
     return sort_events(events), start
+
+
+def _stream(rng, name: str, purpose: str = "notes") -> random.Random:
+    """A random source of a layer's own, for its ``purpose``: made from where
+    ``rng`` is now (so from the seed) and the layer's name, without drawing from
+    ``rng``. Adding, removing or reordering a layer then changes no other part."""
+    state = (rng or random).getstate()
+    return random.Random(hashlib.sha256(repr((state, purpose, name)).encode()).hexdigest())
+
+
+def _layer(written: dict, drum_map: dict[str, int] | None, library: str | None) -> Layer:
+    """A layer as :func:`_layers` resolved it, parsed for :func:`lanes.build_layer`."""
+    steps = []
+    for step in written["steps"]:
+        melody = str(step.get("melody") or "").strip()
+        steps.append(LayerStep(
+            beats=float(step["beats"]),
+            melody=Melody(melody, step.get("melody_relative") or "key") if melody else None,
+            drums=_drums(step, drum_map, library) if step.get("perc") else None,
+            key=str(step["key"]) if step.get("key") else None,
+            mode=step.get("mode")))
+    instrument = written["instrument"]
+    return Layer(
+        name=written["name"], steps=tuple(steps),
+        program=None if instrument is None else resolve_instrument(str(instrument)),
+        mix=tuple((MIX_CONTROLS[send], int(value))
+                  for send, value in written["mix"].items()))
+
+
+def _mix_events(sec: dict, when: float) -> list[Event]:
+    """A section's ``mix``: volume (CC7), pan (CC10), reverb (CC91) and chorus
+    (CC93), per voice or "drums", at ``when``."""
+    return [Control(when, target, control, int(fx[key]))
+            for target, fx in (sec.get("mix") or {}).items()
+            for key, control in MIX_CONTROLS.items() if key in (fx or {})]
 
 
 def _by_section(spec: SongSpec, value: Callable[[dict], float]) -> Callable[[float], float]:
@@ -665,6 +774,8 @@ def _by_section(spec: SongSpec, value: Callable[[dict], float]) -> Callable[[flo
         cursor += _section_beats(sec, seq_len, chord_len)
         ends.append(cursor - 1e-9)
     values = [value(sec) for sec in spec.sections]
+    if not values:  # a song of only layers
+        values = [value(spec.defaults)]
     return lambda when: values[min(bisect_right(ends, when), len(values) - 1)]
 
 
@@ -685,6 +796,7 @@ def build_midi(spec: SongSpec, rng=None,
                drum_map: dict[str, int] | None = None) -> MidiOut:
     """Render the piece in memory. ``rng``/``drum_map`` inject the randomness
     source and drum map for hermetic rendering (see :func:`build_events`)."""
+    touch = {layer["name"]: _stream(rng, layer["name"], "touch") for layer in spec.layers}
     events, total = build_events(spec, rng=rng, drum_map=drum_map)
     midi = MidiOut(spec.tempo, None,
                    vel_mode_chords=spec.vel_mode_chords,
@@ -692,7 +804,10 @@ def build_midi(spec: SongSpec, rng=None,
                    split_stems=spec.split_stems,
                    pan_spread=spec.pan_spread,
                    with_lead=spec.with_lead,
-                   rng=rng)
+                   rng=rng,
+                   layers=[(layer["name"], layer["instrument"] is None)
+                           for layer in spec.layers],
+                   part_rngs=touch)
     render_events(midi, events, intensity_at=intensity_lookup(spec),
                   swing_at=swing_lookup(spec))
     midi.flush_to_end(total)

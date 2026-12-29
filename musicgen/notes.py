@@ -27,6 +27,9 @@ class ChordDef:
 CHORD_CH = 0
 DRUM_CH = 9  # GM percussion = channel 10
 LEAD_CH = 4  # optional lead/hook voice (SATB stems occupy 0-3)
+# A song's melodic layers, one channel each, in the order the song lists them: every
+# channel the voices, the lead and the drums leave free.
+LAYER_CHANNELS = (5, 6, 7, 8, 10, 11, 12, 13, 14, 15)
 
 BASS_RANGE = (28, 55)  # E1–G3  (keeps foundation deep but not muddy)
 TENOR_RANGE = (43, 67)  # G2–G4  (gives strong mid-low movement)

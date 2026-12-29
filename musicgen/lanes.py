@@ -18,6 +18,10 @@ The lanes are built in order, and each can read the ones before it, through
 
 That order is also the order they draw random numbers in, so changing it
 changes what a saved seed plays.
+
+A song's **layers** run beside its sections, on their own timeline:
+:func:`build_layer` builds one from the song's start to its end, whatever
+sections sound under it, drawing from a random source of its own.
 """
 from __future__ import annotations
 
@@ -31,7 +35,8 @@ from musicgen import melody as mel
 from musicgen.composition import (
     build_harmony_events, place_chords, voice_chords, voice_dense)
 from musicgen.events import (
-    CHORDS, BlockChord, DenseChord, Event, Note, Program, drum_events, lane_rests)
+    CHORDS, BlockChord, Control, DenseChord, DrumHits, Event, Note, Program, drum_events,
+    lane_rests)
 from musicgen.notes import SOP_RANGE, VOICE_ORDER, ChordDef, parse_key_name
 from musicgen.percussion.timeline import (
     PercStage, add_ghost_notes, apply_pocket, build_drum_segment, build_drum_timeline_stages,
@@ -40,7 +45,8 @@ from musicgen.percussion.tokens import PercHit
 
 log = logging.getLogger(__name__)
 
-__all__ = ["Drums", "Melody", "Lead", "Section", "Built", "VoiceLeading", "build_section"]
+__all__ = ["Drums", "Melody", "Lead", "Section", "Built", "VoiceLeading", "build_section",
+           "Layer", "LayerStep", "build_layer"]
 
 Pattern = list[tuple[float, list[PercHit]]]                    # a parsed drum pattern
 DrumTimeline = list[tuple[float, float, list[PercHit]]]        # (when, dur, hits)
@@ -104,6 +110,30 @@ class Section:
     mode: str | None = None
     melody: Melody | None = None
     lead: Lead | None = None
+
+
+@dataclass(frozen=True)
+class LayerStep:
+    """One step of a layer: ``beats`` of its material looped at the material's own
+    length, or of silence if it has none."""
+    beats: float
+    melody: Melody | None = None
+    drums: Drums | None = None
+    key: str | None = None                         # None: the key of the section under it
+    mode: str | None = None
+
+
+@dataclass(frozen=True)
+class Layer:
+    """A part on its own timeline beside the sections, its steps one after another."""
+    name: str
+    steps: tuple[LayerStep, ...]
+    program: int | None = None                     # None: drums, on the drum channel
+    mix: tuple[tuple[int, int], ...] = ()          # (control, value), at its start
+
+    @property
+    def beats(self) -> float:
+        return sum(step.beats for step in self.steps)
 
 
 @dataclass(frozen=True)
@@ -283,3 +313,82 @@ def _lead(section: Section, built: Built, start: float, rng) -> list[Event]:
         rests=lead.rests, register=lead.register, rng=rng)
     return [Program(start, "lead", lead.program),
             *(Note(start + when, dur, "lead", note) for when, dur, note in line)]
+
+
+# --- layers ----------------------------------------------------------------------------
+
+_EPS = 1e-9
+Under = list[tuple[float, float, Section]]         # (from, to, section) on the song's timeline
+
+
+def build_layer(layer: Layer, start: float, end: float, under: Under,
+                rng=None) -> list[Event]:
+    """A layer's events from ``start`` to ``end`` on the song's timeline: its steps
+    one after another, each looping its material to fill its length, then silence.
+
+    ``under`` is where each section sounds. A melody takes its key, and with
+    ``relative: chord`` its chords, from the section sounding under each note
+    (with none, C major unless the step names a key). Draws only from ``rng``:
+    give it the layer's own, so the other parts play as they would without it.
+    """
+    events: list[Event] = []
+    if layer.program is not None:
+        events.append(Program(start, layer.name, layer.program))
+    events += [Control(start, layer.name, control, value) for control, value in layer.mix]
+    when = start
+    for step in layer.steps:
+        if when >= end - _EPS:
+            break
+        until = min(when + step.beats, end)
+        if step.melody:
+            events += _layer_melody(layer.name, step, when, until, under)
+        elif step.drums:
+            events += [DrumHits(when + at, dur, tuple(hits), layer.name)
+                       for at, dur, hits in _drum_timeline(step.drums, until - when, rng)
+                       if hits]
+        when += step.beats
+    return events
+
+
+def _layer_melody(voice: str, step: LayerStep, start: float, end: float,
+                  under: Under) -> list[Event]:
+    """A step's tune, from ``start``, round and round until ``end``."""
+    tune = mel.parse_melody(step.melody.text)
+    if sum(note.beats for note in tune) <= 0:
+        return []
+    keys: dict[int, tuple[int, str]] = {}
+    spans: dict[int, list[tuple[float, float, ChordDef]]] = {}
+    low, high = SOP_RANGE
+    events: list[Event] = []
+    when = start
+    while when < end - _EPS:
+        for note in tune:
+            if when >= end - _EPS:
+                break
+            if not note.is_rest and note.degree is not None:
+                placed = next(((a, sec) for a, b, sec in under if a <= when < b), None)
+                section = placed[1] if placed else None
+                if section is not None and id(section) not in keys:
+                    keys[id(section)] = _key(section)
+                tonic, mode = _step_key(step, keys.get(id(section)))
+                roots = None
+                if step.melody.relative == "chord" and section is not None:
+                    chords = spans.setdefault(id(section), _chord_spans(section))
+                    at = when - placed[0]
+                    root = next((c.root_pc for a, b, c in chords if a <= at < b), None)
+                    roots = [(0.0, note.beats, root)] if root is not None else None
+                (_, _, pitch), = mel.realize_melody(
+                    [note], tonic, mode, base_octave=5, lo=low, hi=high,
+                    relative=step.melody.relative, chord_roots=roots)
+                events.append(Note(when, min(note.beats, end - when), voice, pitch))
+            when += note.beats
+    return events
+
+
+def _step_key(step: LayerStep, under: tuple[int, str] | None) -> tuple[int, str]:
+    """A step's (tonic pitch class, mode): its own, or the section's under it."""
+    if step.key:
+        tonic, is_minor = parse_key_name(step.key)
+        return tonic, step.mode or ("minor" if is_minor else "major")
+    tonic, mode = under or (0, "major")
+    return tonic, step.mode or mode

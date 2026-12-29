@@ -334,7 +334,7 @@ class TestDrums:
         out.drums_block([PercHit(note=36), PercHit(note=38)], beats=1.0, when_beats=0.0)
         offs = sorted((t, m.note) for t, m in absolute(out.tr_dr) if m.type == "note_off")
         assert offs == [(480, 36), (480, 38)]
-        assert out.active_dr == set() and out.dr_position == out.ticks(1.0)
+        assert out.active_drums["drums"] == set() and out.dr_position == out.ticks(1.0)
 
     def test_timing_offset_lays_the_hit_back_within_its_slot(self):
         out = MidiOut(bpm=120)
@@ -362,7 +362,7 @@ class TestDrums:
         snare = [(t, m.type) for t, m in absolute(out.tr_dr)
                  if m.type in ("note_on", "note_off") and m.note == 38]
         assert snare == [(0, "note_on"), (120, "note_off"), (120, "note_on"), (480, "note_off")]
-        assert out.active_dr == set()
+        assert out.active_drums["drums"] == set()
 
     def test_flam_is_clamped_to_the_slot(self):
         out = MidiOut(bpm=120)
@@ -376,11 +376,11 @@ class TestOutput:
     def test_flush_to_end_releases_held_notes_and_closes_every_track(self):
         out = MidiOut(bpm=120, split_stems=True)
         out.active_ch["soprano"].add(72)
-        out.active_dr.add(36)
+        out.active_drums["drums"].add(36)
         out.flush_to_end(4.0)
         assert msgs(out.chord_tracks["soprano"], "note_off", note=72)
         assert msgs(out.tr_dr, "note_off", note=36)
-        assert out.active_ch["soprano"] == set() and out.active_dr == set()
+        assert out.active_ch["soprano"] == set() and out.active_drums["drums"] == set()
         for track in list(out.chord_tracks.values()) + [out.tr_dr]:
             assert [m.type for m in track[-1:]] == ["end_of_track"]
             assert msgs(track, "control_change", control=123)  # all notes off

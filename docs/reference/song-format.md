@@ -49,8 +49,10 @@ checks that this page names every setting.
 | `sections` | list of sections, played in order | |
 | `blocks` | named sections, for `form` to play | |
 | `form` | list of block names; `{name: {…}}` changes settings for one occurrence | |
+| `layers` | parts on their own timeline, beside the sections ([below](#layers)) | none |
 
-A song has either `sections`, or `blocks` and `form`. `form` wins if both are there.
+A song has either `sections`, or `blocks` and `form`. `form` wins if both are there. A song
+of only `layers` needs neither.
 
 However it's written, a song plays for an hour and a half at most: one whose sections add
 up to more stops at 5400 seconds, with a warning.
@@ -121,6 +123,64 @@ The library's grooves are in `library/percussion_library.json`.
 | `density` | 0–1: how busy a generated motif is | 0.5 |
 | `rests` | 0–1: how often an answering phrase stays silent | 0.3 |
 | `register` | `low`, `mid`, `high` | `high` |
+
+## Layers
+
+A layer is a part that runs beside the sections on a timeline of its own. It plays from
+the song's start, step after step, whatever section is sounding, and loops each step's
+material at the material's own length: a 17-beat tune comes round every 17 beats, through
+every section change. When its steps run out it is silent, and it stops where the song
+ends. With `length`, it starts again with each pass through the sections.
+
+```yaml
+layers:
+  - name: bells
+    instrument: vibraphone
+    mix: { pan: 30, reverb: 70 }
+    steps:
+      - beats: 240
+        melody: "q5 er q3 h1' w.r h4 er q2 qr"     # 15 beats, round and round
+  - name: hand drum
+    steps:
+      - beats: 64
+        perc: { main: "eb,er,ew,er,ew,es,es" }      # 3.5 beats, round and round
+      - beats: 32                                   # silence
+      - beats: 96
+        perc: { main: "eb,er,ew,ew,er", interrupters: ["ew,ew,ew,ew,ew"], fill_rate: 0.2 }
+```
+
+| Setting | Value | Default |
+|---|---|---|
+| `name` | text, different for each layer and from the song's own parts (`soprano`, `alto`, `tenor`, `bass`, `lead`, `drums`) | |
+| `instrument` | as for a section, for a layer that plays a melody | the song's `instrument` |
+| `mix` | `vol`, `pan`, `reverb`, `chorus` (0–127), from its start | volume 96, centred, no reverb or chorus |
+| `key`, `mode`, `melody_relative` | as for a section, for each of its steps that doesn't say | the section's under each note |
+| `steps` | list of steps, played one after another | |
+
+Each step:
+
+| Setting | Value | Default |
+|---|---|---|
+| `beats` | how long it plays, 0.125 to 40000 | needed |
+| `melody` | a tune in scale degrees ([token grammar](token-grammar.md)), in the soprano's range | |
+| `perc` | drums, as for a section ([`perc`](#perc)) | |
+| `key`, `mode`, `melody_relative` | as for a section | the layer's |
+
+A step plays a `melody`, or `perc`, or neither, for a silence. A late start is a silent step
+first, or a rest at the front of the material. A layer plays a melody or drums, not both.
+
+- **Key.** A melody takes the key and mode of the section sounding under each note, and with
+  `melody_relative: chord` its chord, unless the step or the layer names a `key` or `mode`.
+- **Channels.** Each melodic layer has a MIDI channel of its own, in the order the song lists
+  them; ten are free (5–8 and 10–15), so a song can have ten melodic layers. Drum layers
+  play on the drum channel with the drums' instrument and `mix`, as many as you like.
+- **Chance.** Each layer draws from a random source of its own, made from the seed and its
+  name. Adding, removing or reordering a layer changes nothing else the song plays.
+- **Swing and dynamics** are those of the section sounding under it.
+- **A song of only layers** lasts as long as its longest layer, or loops them all to its
+  `length`. Its melodies take the key and mode from `defaults`, else C major, and its swing,
+  dynamics and drums' mix too.
+- **Stems.** With `--stems`, each layer is a file of its own, named after it.
 
 ## Whole-song settings
 

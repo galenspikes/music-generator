@@ -90,10 +90,12 @@ class DenseChord:
 
 @dataclass(frozen=True, slots=True)
 class DrumHits:
-    """One step of the drum lane: these hits, then silence until ``dur``."""
+    """One step of the drum lane: these hits, then silence until ``dur``. ``part``
+    is whose drum track: the drums', or a drum layer's."""
     when: float
     dur: float
     hits: tuple[PercHit, ...]
+    part: str = DRUMS
 
 
 @dataclass(frozen=True, slots=True)
@@ -228,7 +230,8 @@ def render_events(midi: MidiOut, events: list[Event], intensity_at=None,
                 midi.dense_block(list(ev.notes), ev.dur, ev.when,
                                  base=round(74 * intensity), voices=ev.voices)
             case DrumHits():
-                midi.drums_block(list(ev.hits), ev.dur, ev.when, vel_scale=intensity)
+                midi.drums_block(list(ev.hits), ev.dur, ev.when, vel_scale=intensity,
+                                 part=ev.part)
             case Rest(lane="drums"):
                 midi.drum_rest(ev.when, ev.dur)
             case Rest():

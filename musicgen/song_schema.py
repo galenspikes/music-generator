@@ -34,7 +34,7 @@ from musicgen.feel import FEEL_PRESETS
 from musicgen.instruments import resolve_instrument
 from musicgen.lead import LEAD_REGISTERS
 from musicgen.melody import SCALES, parse_melody
-from musicgen.notes import MIX_CONTROLS, MIX_PARTS, VOICE_ORDER, parse_key_name
+from musicgen.notes import LAYER_CHANNELS, MIX_CONTROLS, MIX_PARTS, VOICE_ORDER, parse_key_name
 from musicgen.percussion.drum_map import drum_note, load_drum_map_from
 from musicgen.percussion.timeline import library_grooves, plan_percussion
 from musicgen.percussion.tokens import parse_chord_interrupters, parse_pattern, parse_pocket_spec
@@ -43,7 +43,7 @@ from musicgen.settings import (
     out_of_range)
 from musicgen.suggest import did_you_mean, not_one_of
 
-__all__ = ["SONG", "DEFAULTS", "SECTION", "check_song",
+__all__ = ["SONG", "DEFAULTS", "SECTION", "LAYER", "LAYER_STEP", "check_song",
            "NONE_BY_DEFAULT", "to_song", "from_song"]
 
 
@@ -442,6 +442,93 @@ def _defaults(value, where, report):
     return value
 
 
+# The shortest step a layer can have: a 32nd note.
+MIN_STEP = 0.125
+
+# What a layer's step can set: how long it plays, and one of a melody or drums (or
+# neither, for a silence).
+LAYER_STEP: dict[str, Check] = {
+    "beats": _or_none(_number(MIN_STEP, MAX_BEATS)),
+    "melody": SECTION["melody"],
+    "perc": SECTION["perc"],
+    **{name: SECTION[name] for name in ("key", "mode", "melody_relative")},
+}
+
+
+def _steps(value, where, report):
+    if not isinstance(value, list) or not value:
+        report.problems.append(f"{where} should be a list of steps, each with beats, "
+                               f"not {value!r}.")
+        return value
+    out = []
+    for i, step in enumerate(value):
+        place = f"{where} #{i + 1}"
+        if not isinstance(step, dict):
+            report.problems.append(f"{place} should hold a step's settings (beats, and a "
+                                   f"melody or perc), not {step!r}.")
+        else:
+            step = _check_settings(step, LAYER_STEP, f"{place}: ", report)
+            if step.get("beats") is None:
+                report.problems.append(f"{place} needs beats: how long it plays.")
+            if step.get("melody") and step.get("perc"):
+                report.problems.append(f"{place} has a melody and perc: a step plays one "
+                                       "of them, or neither for a silence.")
+        out.append(step)
+    return out
+
+
+# What a layer can set. Its key, mode and melody_relative are its steps' unless a
+# step says otherwise.
+LAYER: dict[str, Check] = {
+    "name": _label,
+    "instrument": _instrument,
+    "mix": _or_none(_mix),
+    "steps": _steps,
+    **{name: SECTION[name] for name in ("key", "mode", "melody_relative")},
+}
+
+
+def _layers(value, where, report):
+    if not isinstance(value, list):
+        report.problems.append(f"layers should be a list of layers, not {value!r}.")
+        return value
+    out, names, melodic = [], set(), 0
+    for i, layer in enumerate(value):
+        if not isinstance(layer, dict):
+            report.problems.append(f"Layer {i + 1} should hold a layer's settings (name, "
+                                   f"steps), not {layer!r}.")
+            out.append(layer)
+            continue
+        name = layer.get("name")
+        prefix = f"Layer {name!r}" if name is not None else f"Layer {i + 1}"
+        layer = _check_settings(layer, LAYER, f"{prefix}: ", report)
+        if name is None or str(name).strip() == "":
+            report.problems.append(f"{prefix} needs a name.")
+        elif str(name) in MIX_PARTS:
+            report.problems.append(f"{prefix}: every song has a part called {name!r} "
+                                   "already: give the layer another name.")
+        elif str(name) in names:
+            report.problems.append(f"{prefix}: two layers are called {name!r}.")
+        names.add(str(name))
+        if "steps" not in layer:
+            report.problems.append(f"{prefix} needs steps: what it plays, and for how long.")
+        steps = [s for s in layer.get("steps") or [] if isinstance(s, dict)]
+        drums = any(s.get("perc") for s in steps)
+        if drums and any(s.get("melody") for s in steps):
+            report.problems.append(f"{prefix} plays a melody and drums: make them two layers.")
+        elif drums:
+            report.warnings += [f"{prefix}: {setting} does nothing: a drum layer plays on the "
+                                "drum channel, with the drums' instrument and mix."
+                                for setting in ("instrument", "mix") if layer.get(setting)]
+        else:
+            melodic += 1
+        out.append(layer)
+    if melodic > len(LAYER_CHANNELS):
+        report.problems.append(f"The song has {melodic} melodic layers: there are channels "
+                               f"for {len(LAYER_CHANNELS)}.")
+    return out
+
+
 _seconds = _shared(next(s for s in SETTINGS if s.name == "seconds"))
 
 # The top level of a song file.
@@ -455,6 +542,7 @@ SONG: dict[str, Check] = {
     "sections": _sections,
     "blocks": _blocks,
     "form": _form,
+    "layers": _or_none(_layers),
 }
 
 

@@ -16,7 +16,8 @@ from musicgen.arrangement import BASE_DEFAULTS, build_events, build_spec
 from musicgen.errors import InvalidSongError
 from musicgen.notes import MIX_CONTROLS
 from musicgen.settings import SETTINGS, Text
-from musicgen.song_schema import DEFAULTS, SECTION, SONG, check_song, from_song, to_song
+from musicgen.song_schema import (
+    DEFAULTS, LAYER, LAYER_STEP, SECTION, SONG, check_song, from_song, to_song)
 
 
 def section(**settings):
@@ -288,4 +289,5 @@ class TestTheDocs:
                   "ghost_note", "pocket", "main_key", "interrupter_keys", "stages", "fill_curve", "suspension_prob", "anticipation_prob", "motif", "density",
                   "rests", "register", "intensity", "fill", "crash", "seconds",
                   *MIX_CONTROLS}
-        assert (set(SONG) | set(DEFAULTS) | set(SECTION) | nested) - named == set()
+        settings = set(SONG) | set(DEFAULTS) | set(SECTION) | set(LAYER) | set(LAYER_STEP)
+        assert (settings | nested) - named == set()

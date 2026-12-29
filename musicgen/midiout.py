@@ -8,15 +8,17 @@ and :mod:`musicgen.percussion.tokens` (:class:`PercHit`).
 import copy
 import os
 import random
+import re
 from collections.abc import Sequence
 
 from mido import Message, MidiFile, MidiTrack, MetaMessage, bpm2tempo
 
 from musicgen.notes import (
-    CHORD_CH, DRUM_CH, DRUM_VOLUME, LEAD_CH, MIX_PARTS, VOICE_ORDER, VOICE_VOLUME)
+    CHORD_CH, DRUM_CH, DRUM_VOLUME, LAYER_CHANNELS, LEAD_CH, MIX_PARTS, VOICE_ORDER,
+    VOICE_VOLUME)
 from musicgen.percussion.tokens import PercHit
 
-__all__ = ["MidiOut", "VOICE_PAN_POS", "starting_mix", "voice_pan"]
+__all__ = ["MidiOut", "VOICE_PAN_POS", "starting_mix", "stem_name", "voice_pan"]
 
 # Stereo placement per SATB voice, as a fraction of the pan_spread (−1 = hard
 # left, +1 = hard right). Soprano/bass are pushed widest, alto/tenor sit inside;
@@ -29,6 +31,11 @@ def voice_pan(voice: str, pan_spread: float) -> int:
     """Where ``pan_spread`` puts a part, as a pan value (0 left, 64 centre, 127 right)."""
     pan = VOICE_PAN_POS.get(voice, 0.0) * max(0.0, min(1.0, float(pan_spread or 0.0)))
     return max(0, min(127, round(64 + pan * 63)))
+
+
+def stem_name(part: str) -> str:
+    """A part's name as it goes in a stem's file name: letters, digits and dashes."""
+    return re.sub(r"[^\w-]+", "-", part.strip()).strip("-") or "layer"
 
 
 def starting_mix(pan_spread: float = 0.0) -> dict[str, dict[str, int]]:
@@ -75,7 +82,9 @@ class MidiOut:
                  split_stems: bool = False,
                  pan_spread: float = 0.0,
                  with_lead: bool = False,
-                 rng=None) -> None:
+                 rng=None,
+                 layers: Sequence[tuple[str, bool]] = (),
+                 part_rngs: dict | None = None) -> None:
         """Set up the Type-1 MIDI file and its track layout.
 
         Two layouts, chosen by ``split_stems``:
@@ -101,6 +110,12 @@ class MidiOut:
         ``rng`` is the randomness source for velocity humanisation and
         per-hit probability (any random.Random-like object); it defaults to
         the global ``random`` module, so seeded CLI behaviour is unchanged.
+
+        ``layers`` are a song's layers, ``(name, is_drums)`` in the song's order,
+        each on a track of its own after the drums: a melodic layer on the next of
+        :data:`LAYER_CHANNELS`, a drum layer on the drum channel. A part named in
+        ``part_rngs`` draws its touch from that source instead of ``rng``, so
+        adding a layer leaves every other part's touch as it was.
         """
         self.bpm = bpm
         self._rng = rng or random
@@ -124,8 +139,11 @@ class MidiOut:
         # How far each track is written, in ticks. Every write goes from here to
         # the tick of its own beat, so rounding never adds up over a piece.
         self.voice_positions: dict[str, int] = {}
-        self.active_dr: set[int] = set()
-        self.dr_position = 0
+        # The drum tracks: the drums', then each drum layer's, all on DRUM_CH.
+        self.drum_tracks: dict[str, MidiTrack] = {}
+        self.drum_positions: dict[str, int] = {}
+        self.active_drums: dict[str, set[int]] = {}
+        self.part_rngs = dict(part_rngs or {})
 
         tempo = bpm2tempo(self.bpm)
 
@@ -185,8 +203,7 @@ class MidiOut:
         # expose primary chord track for legacy accessors
         self.tr_ch = next(iter(self.chord_tracks.values()))
 
-        self.tr_dr = MidiTrack()
-        self.mid.tracks.append(self.tr_dr)  # drums (CH10)
+        self.tr_dr = self._add_drum_track("drums")  # drums (CH10)
         self.tr_dr.append(MetaMessage('set_tempo', tempo=tempo, time=0))
         self.tr_dr.append(
             Message('control_change',
@@ -204,6 +221,29 @@ class MidiOut:
         self.tr_dr.append(
             Message('program_change', program=0, channel=DRUM_CH, time=0))
 
+        melodic = [name for name, is_drums in layers if not is_drums]
+        if len(melodic) > len(LAYER_CHANNELS):
+            raise ValueError(f"{len(melodic)} melodic layers, but only "
+                             f"{len(LAYER_CHANNELS)} channels are free for them")
+        for name, channel in zip(melodic, LAYER_CHANNELS):
+            track = MidiTrack()
+            self.mid.tracks.append(track)
+            self.chord_tracks[name] = track
+            self.chord_channels[name] = channel
+            self.active_ch[name] = set()
+            self.voice_positions[name] = 0
+            track.append(MetaMessage('track_name', name=name, time=0))
+            track.append(MetaMessage('set_tempo', tempo=tempo, time=0))
+            track.append(Message('control_change', control=7, value=VOICE_VOLUME,
+                                 channel=channel, time=0))
+            track.append(Message('control_change', control=11, value=110,
+                                 channel=channel, time=0))
+        for name, is_drums in layers:
+            if is_drums:
+                self._add_drum_track(name).extend([
+                    MetaMessage('track_name', name=name, time=0),
+                    MetaMessage('set_tempo', tempo=tempo, time=0)])
+
         # Dedicated conductor track for a tempo map (set_tempo changes mid-piece,
         # e.g. per-section tempo in arrangements). Kept separate from note tracks
         # so it never interferes with their cursors.
@@ -211,6 +251,22 @@ class MidiOut:
         self.mid.tracks.insert(0, self.tr_meta)
         self.meta_pos = 0
         self.tr_meta.append(MetaMessage('set_tempo', tempo=tempo, time=0))
+
+    def _add_drum_track(self, part: str) -> MidiTrack:
+        track = MidiTrack()
+        self.mid.tracks.append(track)
+        self.drum_tracks[part] = track
+        self.drum_positions[part] = 0
+        self.active_drums[part] = set()
+        return track
+
+    @property
+    def dr_position(self) -> int:
+        """How far the drums' track is written, in ticks."""
+        return self.drum_positions["drums"]
+
+    def _rng_for(self, part: str):
+        return self.part_rngs.get(part, self._rng)
 
     def _chord_track_items(self) -> list[tuple[str, MidiTrack]]:
         return list(self.chord_tracks.items())
@@ -298,28 +354,30 @@ class MidiOut:
         self.voice_positions[voice] += delta
         return delta
 
-    def _seek_drums(self, when_beats: float) -> None:
-        """:meth:`_seek_voice` for the drum track."""
-        delta = self.ticks(when_beats) - self.dr_position
+    def _seek_drums(self, when_beats: float, part: str = "drums") -> None:
+        """:meth:`_seek_voice` for a drum track."""
+        delta = self.ticks(when_beats) - self.drum_positions[part]
         if delta > 0:
-            self.tr_dr.append(MetaMessage('text', text='', time=delta))
-            self.dr_position += delta
+            self.drum_tracks[part].append(MetaMessage('text', text='', time=delta))
+            self.drum_positions[part] += delta
 
-    def drum_rest(self, when_beats: float, beats: float) -> None:
-        """Silence on the drum track from ``when_beats`` for ``beats``."""
-        self._seek_drums(when_beats + beats)
+    def drum_rest(self, when_beats: float, beats: float, part: str = "drums") -> None:
+        """Silence on a drum track from ``when_beats`` for ``beats``."""
+        self._seek_drums(when_beats + beats, part)
 
     @staticmethod
     def _clamp_velocity(val: float) -> int:
         return max(1, min(127, int(round(val))))
 
-    def _compute_chord_velocity(self, when_beats: float, base: int = 78) -> int:
+    def _compute_chord_velocity(self, when_beats: float, base: int = 78,
+                                rng=None) -> int:
         mode = self.vel_mode_chords
+        rng = rng or self._rng
         if mode == "random":
-            return self._clamp_velocity(base + self._rng.randint(-36, 38))
+            return self._clamp_velocity(base + rng.randint(-36, 38))
         if mode == "human":
             accent = _pulse(when_beats)
-            jitter = self._rng.randint(-5, 5)
+            jitter = rng.randint(-5, 5)
             return self._clamp_velocity(base + accent + jitter)
         return self._clamp_velocity(base)
 
@@ -333,7 +391,7 @@ class MidiOut:
             return
         if voice not in self.chord_tracks:
             return
-        velocity = self._compute_chord_velocity(start_beats, base)
+        velocity = self._compute_chord_velocity(start_beats, base, self._rng_for(voice))
         self._seek_voice(voice, start_beats)
         track = self.chord_tracks[voice]
         channel = self.chord_channels[voice]
@@ -355,10 +413,12 @@ class MidiOut:
     def _compute_drum_velocity(self,
                                midi_note: int,
                                base: int,
-                               when_beats: float) -> int:
+                               when_beats: float,
+                               rng=None) -> int:
         mode = self.vel_mode_drums
+        rng = rng or self._rng
         if mode == "random":
-            return self._clamp_velocity(base + self._rng.randint(-35, 35))
+            return self._clamp_velocity(base + rng.randint(-35, 35))
         if mode == "human":
             accent = _pulse(when_beats)
             if midi_note in (35, 36):  # kicks
@@ -367,7 +427,7 @@ class MidiOut:
                 accent += 2
             elif midi_note in (42, 46):  # hats
                 accent += 1
-            jitter = self._rng.randint(-6, 6)
+            jitter = rng.randint(-6, 6)
             return self._clamp_velocity(base + accent + jitter)
         return self._clamp_velocity(base)
 
@@ -469,8 +529,10 @@ class MidiOut:
             hits: list[PercHit],
             beats: float,
             when_beats: float,
-            vel_scale: float = 1.0) -> None:
-        """Schedule one percussion-token's worth of drum hits on the drum track.
+            vel_scale: float = 1.0,
+            part: str = "drums") -> None:
+        """Schedule one percussion-token's worth of drum hits on a drum track
+        (``part``: the drums', or a drum layer's).
 
         ``hits`` is the parsed token payload (:func:`percussion.parse_single_token`);
         an empty list is a rest — the drum cursor still advances by ``beats``.
@@ -485,19 +547,21 @@ class MidiOut:
             beats, hits = parse_single_token("qbc")   # quarter: kick+snare
             out.drums_block(hits, beats, when_beats=0.0)
         """
-        self._seek_drums(when_beats)
+        self._seek_drums(when_beats, part)
+        rng = self._rng_for(part)
+        track, active = self.drum_tracks[part], self.active_drums[part]
 
         events: list[tuple[float, int, int]] = []
 
         for hit in hits:
-            if self._rng.random() > hit.probability:
+            if rng.random() > hit.probability:
                 continue
             note = hit.note
             base = round(DRUM_BASE_VELOCITY.get(note, 80) * vel_scale) + hit.vel_offset
             hit_offset = max(0.0, float(hit.timing_offset))
             if beats > 0.0:
                 hit_offset = min(hit_offset, beats)
-            vel = self._compute_drum_velocity(note, base, when_beats + hit_offset)
+            vel = self._compute_drum_velocity(note, base, when_beats + hit_offset, rng)
             events.append((hit_offset, note, vel))
 
             if hit.flam is not None:
@@ -506,39 +570,39 @@ class MidiOut:
                     flam_offset = min(flam_offset, max(0.0, beats))
                 flam_base = base - 14
                 flam_vel = self._compute_drum_velocity(
-                    note, flam_base, when_beats + flam_offset)
+                    note, flam_base, when_beats + flam_offset, rng)
                 events.append((flam_offset, note, flam_vel))
 
         if not events:
-            self._seek_drums(when_beats + beats)
+            self._seek_drums(when_beats + beats, part)
             return
 
         events.sort(key=lambda item: item[0])
 
         def strike(note: int, velocity: int, offset: float) -> None:
-            delta = max(0, self.ticks(when_beats + offset) - self.dr_position)
-            self.dr_position += delta
-            if note in self.active_dr:  # struck again (a flam): the first hit ends
-                self.tr_dr.append(
+            delta = max(0, self.ticks(when_beats + offset) - self.drum_positions[part])
+            self.drum_positions[part] += delta
+            if note in active:  # struck again (a flam): the first hit ends
+                track.append(
                     Message('note_off', note=note, velocity=0, channel=DRUM_CH,
                             time=delta))
                 delta = 0
-            self.tr_dr.append(
+            track.append(
                 Message('note_on', note=note, velocity=velocity, channel=DRUM_CH,
                         time=delta))
-            self.active_dr.add(note)
+            active.add(note)
 
         for offset, note, velocity in events:
             strike(note, self._clamp_velocity(velocity), offset)
 
         # every hit rings to the end of the block, and for a tick at least
-        delta = max(1, self.ticks(when_beats + beats) - self.dr_position)
-        self.dr_position += delta
-        for i, note in enumerate(sorted(self.active_dr)):
-            self.tr_dr.append(
+        delta = max(1, self.ticks(when_beats + beats) - self.drum_positions[part])
+        self.drum_positions[part] += delta
+        for i, note in enumerate(sorted(active)):
+            track.append(
                 Message('note_off', note=note, velocity=0, channel=DRUM_CH,
                         time=0 if i else delta))
-            self.active_dr.discard(note)
+            active.discard(note)
 
     def save(self, path: str | None = None) -> None:
         target = path or self.fname
@@ -561,13 +625,13 @@ class MidiOut:
         stem_base, ext = os.path.splitext(base_path)
         ext = ext or ".mid"
         paths: list[str] = []
-        for name, track in list(self.chord_tracks.items()) + [("drums", self.tr_dr)]:
+        for name, track in [*self.chord_tracks.items(), *self.drum_tracks.items()]:
             if not any(m.type == "note_on" and m.velocity > 0 for m in track):
                 continue
             stem_mid = MidiFile(type=1, ticks_per_beat=self.tpb)
             stem_mid.tracks.append(copy.deepcopy(self.tr_meta))
             stem_mid.tracks.append(copy.deepcopy(track))
-            path = f"{stem_base}_{name}{ext}"
+            path = f"{stem_base}_{stem_name(name)}{ext}"
             stem_mid.save(path)
             paths.append(path)
         return paths
@@ -602,25 +666,20 @@ class MidiOut:
                 notes.discard(note)
 
     def _flush_active_drums(self) -> None:
-        if not self.active_dr:
-            return
-        first = True
-        for note in list(self.active_dr):
-            self.tr_dr.append(
-                Message('note_off',
-                        note=note,
-                        velocity=0,
-                        channel=DRUM_CH,
-                        time=1 if first else 0))
-            first = False
-            self.active_dr.discard(note)
+        for part, active in self.active_drums.items():
+            for i, note in enumerate(list(active)):
+                self.drum_tracks[part].append(
+                    Message('note_off', note=note, velocity=0, channel=DRUM_CH,
+                            time=0 if i else 1))
+                active.discard(note)
 
     def flush_to_end(self, end_beat: float) -> None:
         """Advance every track to end_beat, release notes, and close the MIDI
         streams."""
         for voice in self.chord_tracks.keys():
             self._seek_voice(voice, end_beat)
-        self._seek_drums(end_beat)
+        for part in self.drum_tracks:
+            self._seek_drums(end_beat, part)
 
         self._flush_active_chords()
         self._flush_active_drums()
@@ -641,16 +700,9 @@ class MidiOut:
                         time=0))
             track.append(MetaMessage('end_of_track', time=0))
 
-        self.tr_dr.append(
-            Message('control_change',
-                    control=123,
-                    value=0,
-                    channel=DRUM_CH,
-                    time=0))
-        self.tr_dr.append(
-            Message('control_change',
-                    control=120,
-                    value=0,
-                    channel=DRUM_CH,
-                    time=0))
-        self.tr_dr.append(MetaMessage('end_of_track', time=0))
+        for track in self.drum_tracks.values():
+            track.append(Message('control_change', control=123, value=0, channel=DRUM_CH,
+                                 time=0))
+            track.append(Message('control_change', control=120, value=0, channel=DRUM_CH,
+                                 time=0))
+            track.append(MetaMessage('end_of_track', time=0))
