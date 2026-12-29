@@ -177,8 +177,8 @@ def test_settings_that_apply_say_nothing(run, caplog, argv):
 # --- a huge length is moved to the limit ------------------------------------------
 
 def test_a_length_past_the_limit_is_moved_to_it(run, caplog):
-    run("--keys", "C", "--seconds", "2000")
-    assert "WARNING: seconds: 2000 is above the maximum, using 1800." in caplog.text
+    run("--keys", "C", "--seconds", "6000")
+    assert "WARNING: seconds: 6000 is above the maximum, using 5400." in caplog.text
 
 
 @pytest.mark.parametrize("flag, value, warning", [
@@ -192,9 +192,9 @@ def test_an_instrument_number_past_the_last_program_is_moved_to_it(run, caplog, 
 
 
 def test_a_full_progression_past_the_limit_is_cut_there(run, caplog):
-    # 500 whole-note chords at 60 bpm: one pass is 2000 seconds.
-    run("--keys", "C::maj7*500", "--full-progression", "--chord-len", "w", "--bpm", "60")
-    assert "WARNING: seconds: 2000 is above the maximum, using 1800." in caplog.text
+    # 1500 whole-note chords at 60 bpm: one pass is 6000 seconds.
+    run("--keys", "C::maj7*1500", "--full-progression", "--chord-len", "w", "--bpm", "60")
+    assert "WARNING: seconds: 6000 is above the maximum, using 5400." in caplog.text
 
 
 # --- a misspelling is one line that suggests the nearest ----------------------------

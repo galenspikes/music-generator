@@ -150,13 +150,12 @@ class TestOutOfRange:
         (section(tempo="5"), "Section 'A': tempo: 5 is below the minimum, using 20."),
         (section(beats=0), "Section 'A': beats: 0 is below the minimum, using 1."),
         (section(repeat=-1), "Section 'A': repeat: -1 is below the minimum, using 0.25."),
-        # As many as a section can take is longer than a take: the song stops at the limit too.
-        (section(repeat=1e9), ("Section 'A': repeat: 1e+09 is above the maximum, using 9999.",
-                               "The song lasts 2500 seconds, above the maximum: it stops at 1800.")),
+        (section(repeat=1e9), "Section 'A': repeat: 1e+09 is above the maximum, using 9999."),
+        # As long as a section can be is longer than a take: the song stops at the limit too.
         (section(beats=1e9), ("Section 'A': beats: 1e+09 is above the maximum, using 40000.",
-                              "The song lasts 20000 seconds, above the maximum: it stops at 1800.")),
+                              "The song lasts 20000 seconds, above the maximum: it stops at 5400.")),
         (section(beats=float("inf")), ("Section 'A': beats: inf is above the maximum, using 40000.",
-                                       "The song lasts 20000 seconds, above the maximum: it stops at 1800.")),
+                                       "The song lasts 20000 seconds, above the maximum: it stops at 5400.")),
         (section(bass={"style": "root", "step": 0}),
          "Section 'A': bass.step: 0 is below the minimum, using 0.0625."),
         (section(counterpoint={"step": 0}),

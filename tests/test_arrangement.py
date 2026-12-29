@@ -445,13 +445,13 @@ def test_length_seconds_loops_and_trims_to_target():
 
 
 def test_a_song_in_beats_stops_at_the_longest_take_with_a_warning():
-    # 4000 beats at 120 is 2000 seconds, past the limit.
-    raw = {"tempo": 120, "sections": [{"name": "a", "keys": "C::maj7", "beats": 2400},
-                                      {"name": "b", "keys": "F::maj7", "beats": 1600}]}
+    # 12000 beats at 120 is 6000 seconds, past the limit.
+    raw = {"tempo": 120, "sections": [{"name": "a", "keys": "C::maj7", "beats": 7200},
+                                      {"name": "b", "keys": "F::maj7", "beats": 4800}]}
     spec = A.build_spec(raw)
     assert A.song_seconds(spec) == pytest.approx(MAX_SECONDS)
-    assert [sec["beats"] for sec in spec.sections] == [2400, 1200]
-    assert spec.warnings == ["The song lasts 2000 seconds, above the maximum: it stops at 1800."]
+    assert [sec["beats"] for sec in spec.sections] == [7200, 3600]
+    assert spec.warnings == ["The song lasts 6000 seconds, above the maximum: it stops at 5400."]
     assert A.build_spec({**raw, "sections": raw["sections"][:1]}).warnings == []
 
 

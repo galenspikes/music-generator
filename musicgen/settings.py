@@ -193,9 +193,11 @@ def _share_knob(panel: str, label: str) -> Rack:
     return Rack(panel, low=0, high=1, step=0.01, label=label)
 
 
-# The longest take, half an hour: a groove's `seconds`, a song's `length`, or a song as
-# its sections add up. Longer is cut here, with a warning.
-MAX_SECONDS = 1800.0
+# The longest take, an hour and a half: a groove's `seconds`, a song's `length`, or a song
+# as its sections add up. Longer is cut here, with a warning. Measured December 28, 2026:
+# a 90-minute take in the browser build grows the tab by about 1.5 GB, and about 0.8 GB
+# more while its 954 MB WAV downloads.
+MAX_SECONDS = 5400.0
 
 SETTINGS: tuple[Setting, ...] = (
     Setting("song", Text(), None,

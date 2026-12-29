@@ -29,7 +29,7 @@ Ignore Chart and shuffle a circle of fifths for the chord roots instead: a new t
 
 ### Play once
 
-Play Chart through once and stop, however long that takes up to 1800 seconds (with Shuffle roots: one shuffled circle of fifths).
+Play Chart through once and stop, however long that takes up to 5400 seconds (with Shuffle roots: one shuffled circle of fifths).
 
 **Takes:** on or off. **Starts at:** off. *Not in songs.* **Command line:** `--full-progression`.
 
@@ -271,7 +271,7 @@ Tempo, in beats per minute: higher is faster.
 
 How long the piece runs, in seconds. Songs use their own section lengths instead.
 
-**Takes:** 4 to 1800. **Starts at:** 60. *Not in songs.* **Command line:** `--seconds`.
+**Takes:** 4 to 5400. **Starts at:** 60. *Not in songs.* **Command line:** `--seconds`.
 
 ### Seed
 

@@ -1622,7 +1622,7 @@ test.describe("the Editor", () => {
     await page.locator(".tabbar .tab", { hasText: "Editor" }).click();
   };
 
-  test("the Length knob turns finely at short lengths and still reaches half an hour", async ({ page }) => {
+  test("the Length knob turns finely at short lengths and still reaches an hour and a half", async ({ page }) => {
     await editor(page);
     const knob = control(page, "seconds").locator(".knob");
     const shown = async () => Number(await knob.locator(".knob-val").innerText());
@@ -1638,7 +1638,7 @@ test.describe("the Editor", () => {
     await page.mouse.move(x, y - 10);
     expect(await shown(), "ten pixels up from a minute").toBeLessThanOrEqual(90);
     await page.mouse.move(x, y - 200);
-    expect(await shown()).toBe(1800);
+    expect(await shown()).toBe(5400);
     await page.mouse.move(x, y + 200);
     expect(await shown()).toBe(4);
     await page.mouse.up();

@@ -63,9 +63,9 @@ def test_the_result_says_how_long_one_pass_is():
 
 
 def test_a_pass_longer_than_the_limit_is_cut_there():
-    spec = groove_spec(args(keys="C::maj7*500", chord_len="w", bpm=60, full_progression=True))
-    assert A.build_events(spec)[1] == 1800.0
-    assert spec.warnings == ["seconds: 2000 is above the maximum, using 1800."]
+    spec = groove_spec(args(keys="C::maj7*1500", chord_len="w", bpm=60, full_progression=True))
+    assert A.build_events(spec)[1] == 5400.0
+    assert spec.warnings == ["seconds: 6000 is above the maximum, using 5400."]
 
 
 # --- what it plays ------------------------------------------------------------------

@@ -379,7 +379,8 @@ than overshooting by a whole extra pass. Combine with `form`/`blocks` to keep
 a repeating song structure readable at any length.
 
 A target shorter than the song stops it there, partway through if need be. The
-target can be up to 1800 seconds, half an hour, the longest any song or groove plays.
+target can be up to 5400 seconds, an hour and a half, the longest any song or groove
+plays.
 
 ### Mix / FX per section
 

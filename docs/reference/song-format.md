@@ -44,7 +44,7 @@ checks that this page names every setting.
 | `description` | text, shown in the library | none |
 | `tempo` | beats per minute, 20–960 | 120 |
 | `soundfont` | path to an `.sf2` or `.sf3` file, or its name in `SoundFonts/`, for `--wav` and `--play` | MuseScore General |
-| `length` | `{ seconds: N }`: loop the whole song until it lasts this long, or stop it there if it's longer (`seconds`: 1 to 1800; past 1800 is moved to 1800 with a warning) | play once |
+| `length` | `{ seconds: N }`: loop the whole song until it lasts this long, or stop it there if it's longer (`seconds`: 1 to 5400; past 5400 is moved to 5400 with a warning) | play once |
 | `defaults` | settings for every section (below) | the ground state |
 | `sections` | list of sections, played in order | |
 | `blocks` | named sections, for `form` to play | |
@@ -52,8 +52,8 @@ checks that this page names every setting.
 
 A song has either `sections`, or `blocks` and `form`. `form` wins if both are there.
 
-However it's written, a song plays for half an hour at most: one whose sections add up
-to more stops at 1800 seconds, with a warning.
+However it's written, a song plays for an hour and a half at most: one whose sections add
+up to more stops at 5400 seconds, with a warning.
 
 ## Section settings
 
