@@ -2150,6 +2150,29 @@ test.describe("the header", () => {
     expect(await page.locator(".tabbar").evaluate((el) => el.getBoundingClientRect().top)).toBeLessThan(130);
   });
 
+  test("each of its fonts is as tall as the font says, on any system", async ({ page }) => {
+    // Plex Mono at 600, the weight of every button, carries an old table of heights that
+    // Chrome on Linux read in place of the font's own: its buttons stood a third taller
+    // there than on a Mac, and the tabs came down past 130.
+    await bootApp(page, "/app/");
+    const heights = await page.evaluate(async () => {
+      const out = {};
+      for (const face of document.fonts) {
+        await document.fonts.load(`${face.weight} 100px "${face.family}"`);
+        const line = document.createElement("div");
+        line.style.cssText = `font: ${face.weight} 100px "${face.family}"; line-height: normal`;
+        line.textContent = "Save 01";
+        document.body.append(line);
+        out[`${face.family} ${face.weight}`] = line.getBoundingClientRect().height;
+        line.remove();
+      }
+      return out;
+    });
+    expect(Object.keys(heights)).toContain("IBM Plex Mono 600");
+    // Ascent 1025 and descent 275 to the 1000 of its size: 130 px, give or take rounding.
+    for (const [face, height] of Object.entries(heights)) expect(height, face).toBeLessThan(134);
+  });
+
   test("the bar of New, Save, Home, Export and Import isn't on the Docs tab", async ({ page }) => {
     await bootApp(page, "/app/");
     for (const [tab, shown] of [["Listen", true], ["Library", true], ["Song", true], ["Editor", true], ["Docs", false]]) {
