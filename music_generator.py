@@ -17,6 +17,8 @@ import random
 from datetime import datetime, timezone
 from pathlib import Path
 
+import mido
+
 import sound
 from musicgen import arrangement
 from musicgen.errors import SpecError, TokenSyntaxError
@@ -156,6 +158,10 @@ def write_audio(midis: list[str], font: Path, normalize: bool) -> dict:
     folder = AUDIO_DIR / Path(midis[0]).parent.name
     folder.mkdir(parents=True, exist_ok=True)
     wavs = [folder / Path(midi).with_suffix(".wav").name for midi in midis]
+    # 16-bit stereo: a long take with stems is gigabytes, and minutes to render.
+    size = len(wavs) * mido.MidiFile(midis[0]).length * sound.SETTINGS["synth.sample-rate"] * 4
+    print(f"Rendering {len(wavs)} WAV file{'s' if len(wavs) > 1 else ''}, about "
+          + (f"{size / 1e9:.1f} GB." if size >= 1e9 else f"{max(1, round(size / 1e6))} MB."))
     for midi, wav in zip(midis, wavs):
         sound.render_wav(midi, wav, font)
     gain = sound.normalize_gain(*sound.loudness(wavs[0])) if normalize else 0.0

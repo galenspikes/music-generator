@@ -244,7 +244,8 @@ options:
   --pan-spread PAN_SPREAD
                         Spreads the voices across the stereo field. 0 =
                         centred, 1 = wide. Needs --split-stems.
-  --stems               Also write each voice and the drums as its own MIDI
-                        file alongside the main output, and with --wav its own
-                        WAV, for mixing externally. Needs --split-stems.
+  --stems               Also write each part that plays (a voice, the drums,
+                        the lead) as its own MIDI file alongside the main
+                        output, and with --wav its own WAV, for mixing
+                        externally. Needs --split-stems.
 ```

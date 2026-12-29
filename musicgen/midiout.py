@@ -556,10 +556,11 @@ class MidiOut:
         """Write each voice (+ drums) as its own standalone MIDI file
         alongside the main render, e.g. `song.mid` -> `song_soprano.mid`,
         `song_bass.mid`, ..., `song_drums.mid` — directly importable into a
-        DAW for external mixing. Requires split stems (per-voice channels);
-        a merged ensemble render has nothing to split, so this is a no-op.
-        Call after `flush_to_end` so notes are properly terminated. Returns
-        the written paths.
+        DAW for external mixing. A part that plays no notes gets no file: as a
+        WAV it would be silence as long as the take. Requires split stems
+        (per-voice channels); a merged ensemble render has nothing to split,
+        so this is a no-op. Call after `flush_to_end` so notes are properly
+        terminated. Returns the written paths.
         """
         if not self.split_stems:
             return []
@@ -567,6 +568,8 @@ class MidiOut:
         ext = ext or ".mid"
         paths: list[str] = []
         for name, track in list(self.chord_tracks.items()) + [("drums", self.tr_dr)]:
+            if not any(m.type == "note_on" and m.velocity > 0 for m in track):
+                continue
             stem_mid = MidiFile(type=1, ticks_per_beat=self.tpb)
             stem_mid.tracks.append(copy.deepcopy(self.tr_meta))
             stem_mid.tracks.append(copy.deepcopy(track))

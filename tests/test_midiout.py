@@ -399,22 +399,26 @@ class TestOutput:
 
 
 class TestStems:
-    def _render(self, tmp_path, **kw):
+    def _render(self, tmp_path, drums=True, **kw):
         out = MidiOut(bpm=120, split_stems=True, **kw)
         out.play_voice_note("soprano", 72, 0.0, 1.0)
         out.play_voice_note("bass", 48, 0.0, 1.0)
         if kw.get("with_lead"):
             out.play_voice_note("lead", 76, 0.0, 1.0)
-        out.drums_block([PercHit(note=36)], beats=1.0, when_beats=0.0)
+        if drums:
+            out.drums_block([PercHit(note=36)], beats=1.0, when_beats=0.0)
         out.flush_to_end(1.0)
         base = str(tmp_path / "song.mid")
         out.save(base)
         return out.write_stems(base)
 
-    def test_one_file_per_voice_and_the_drums(self, tmp_path):
+    def test_one_file_for_each_part_that_plays(self, tmp_path):
+        # Alto and tenor play nothing here: a stem of silence as long as the take is
+        # 318 MB of WAV at half an hour.
         paths = self._render(tmp_path)
-        assert sorted(p.rsplit("_", 1)[-1] for p in paths) == \
-            ["alto.mid", "bass.mid", "drums.mid", "soprano.mid", "tenor.mid"]
+        assert sorted(p.rsplit("_", 1)[-1] for p in paths) == ["bass.mid", "drums.mid", "soprano.mid"]
+        assert sorted(p.rsplit("_", 1)[-1] for p in self._render(tmp_path, drums=False)) == \
+            ["bass.mid", "soprano.mid"]
         for path in paths:
             assert len(mido.MidiFile(path).tracks) == 2  # tempo map + the voice
 
@@ -425,7 +429,7 @@ class TestStems:
 
     def test_the_lead_gets_a_stem_too(self, tmp_path):
         paths = self._render(tmp_path, with_lead=True)
-        assert len(paths) == 6 and any(p.endswith("_lead.mid") for p in paths)
+        assert len(paths) == 4 and any(p.endswith("_lead.mid") for p in paths)
 
     def test_no_stems_from_a_merged_render(self, tmp_path):
         out = MidiOut(bpm=120, split_stems=False)

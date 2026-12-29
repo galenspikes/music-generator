@@ -81,7 +81,7 @@ venv/bin/python music_generator.py --wav \
 | `--no-normalize` | write the WAV as loud as the web instrument plays it, about −26 LUFS, without ffmpeg |
 | `--play` | play the take when it's made |
 | `--sf2 NAME` | the SoundFont: a path, or a name in `SoundFonts/`; without it, the song file's own `soundfont`, then MuseScore General |
-| `--stems` | also write each voice and the drums as its own MIDI file, and with `--wav` its own WAV |
+| `--stems` | also write each part that plays (a voice, the drums, the lead) as its own MIDI file, and with `--wav` its own WAV |
 
 ### Where output lands
 
@@ -107,8 +107,12 @@ venv/bin/python music_generator.py --wav --stems \
 ```
 
 Beside the mix (`my_take_<time>.wav`) this writes `my_take_<time>_soprano.wav`, `_alto`,
-`_tenor`, `_bass` and `_drums`. Every stem gets the mix's volume change, so they keep
-the balance they have in it. Works with `--song` arrangements too.
+`_tenor` and `_bass`; a take with drums also gets `_drums`, and one with a lead `_lead`.
+A part that plays nothing gets no file. Every stem gets the mix's volume change, so they
+keep the balance they have in it. Works with `--song` arrangements too.
+
+Before it renders, it says how many WAV files it will write and about how big they are:
+a WAV is about 10 MB a minute, so a half-hour song with six stems is over 2 GB.
 
 ## See also
 [CLI reference](../reference/cli-reference.md) · [Use the web instrument](use-the-web-instrument.md)

@@ -225,6 +225,20 @@ def test_normalizing_gives_the_stems_the_mixs_change(run):
     assert record["audio"]["soundfont"] == "mine.sf2"
 
 
+@pytest.mark.parametrize("argv, files, line", [
+    # The mix and four voices, no drums: five WAVs of a two-second take.
+    (["--wav", "--stems"], 5, "Rendering 5 WAV files, about 2 MB."),
+    (["--wav"], 1, "Rendering 1 WAV file, about 1 MB."),
+])
+def test_it_says_how_much_audio_it_is_about_to_write(run, capsys, monkeypatch, argv, files, line):
+    said = []
+    monkeypatch.setattr(sound, "render_wav", lambda midi, wav, font: (
+        said.append(capsys.readouterr().out), Path(wav).touch()))
+    record = run(*argv)
+    assert len(record["audio"]["wav"]) == files
+    assert said[0].splitlines()[-1] == line  # before the first one renders
+
+
 def test_a_missing_tool_stops_it_before_anything_is_written(run, tmp_path, monkeypatch):
     monkeypatch.setattr(sound, "find_ffmpeg", lambda: (_ for _ in ()).throw(SystemExit("no ffmpeg")))
     with pytest.raises(SystemExit, match="no ffmpeg"):
