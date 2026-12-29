@@ -60,8 +60,10 @@ export function readMidi(buffer) {
   const notes = spans.map(({ pitch, channel, from, to }) =>
     ({ pitch, channel, drum: channel === 9, start: seconds(from), end: seconds(to) }))
     .sort((a, b) => a.start - b.start);
+  // The tempo it starts at: the last at its first tick, as FluidSynth plays it.
+  const first = map.findLast((m) => m.tick === 0);
   return { notes, seconds: notes.reduce((last, n) => Math.max(last, n.end), 0),
-           bpm: 60 / (tempos[0]?.beat || 0.5) };
+           bpm: 60 / first.beat };
 }
 
 /** A MIDI file (an ArrayBuffer) of notes: [{ pitch, start, end }], times in seconds. */

@@ -102,6 +102,21 @@ def test_render_produces_valid_midi_with_tempo_map(tmp_path):
     assert mid.length > 0
 
 
+@pytest.mark.parametrize("stems", [False, True])
+def test_a_first_section_plays_at_its_own_tempo(tmp_path, stems):
+    """Only the conductor track holds tempos: a song tempo written on every track
+    after it would win at beat 0 and play the first section at the song's."""
+    import mido
+    spec = A.build_spec({"tempo": 120, "sections": [
+        {"keys": "C::maj7", "tempo": 60, "beats": 16, "chord_length": "q"}]})
+    out = tmp_path / "song.mid"
+    A.render(spec, str(out), stems=stems)
+    files = sorted(tmp_path.glob("song_*.mid")) if stems else [out]
+    assert files
+    for path in files:
+        assert mido.MidiFile(path).length == pytest.approx(16.0), path.name
+
+
 # --- Thread 1a: form references (blocks + form) --------------------------
 
 FORM_RAW = {

@@ -95,7 +95,8 @@ class MidiOut:
           5th "lead" voice on LEAD_CH when ``with_lead``), then the drum
           track — required for per-voice programs, panning, and stems.
 
-        Each melodic track gets tempo + volume/expression CCs at time 0,
+        Each melodic track gets volume/expression CCs at time 0 (the tempo is
+        the conductor track's alone),
         and pan CCs when ``pan_spread`` > 0 (0 = mono, 1 = widest, per
         VOICE_PAN_POS). ``vel_mode_chords``/``vel_mode_drums`` pick the
         velocity humanisation ('uniform', 'random', 'human'). ``fname`` is
@@ -163,7 +164,6 @@ class MidiOut:
                 self.chord_channels[voice] = channel
                 self.active_ch[voice] = set()
                 self.voice_positions[voice] = 0
-                track.append(MetaMessage('set_tempo', tempo=tempo, time=0))
                 track.append(
                     Message('control_change',
                             control=7,
@@ -190,7 +190,6 @@ class MidiOut:
             self.chord_channels["ensemble"] = CHORD_CH
             self.active_ch["ensemble"] = set()
             self.voice_positions["ensemble"] = 0
-            track.append(MetaMessage('set_tempo', tempo=tempo, time=0))
             track.append(
                 Message('control_change',
                         control=7,
@@ -208,7 +207,6 @@ class MidiOut:
         self.tr_ch = next(iter(self.chord_tracks.values()))
 
         self.tr_dr = self._add_drum_track("drums")  # drums (CH10)
-        self.tr_dr.append(MetaMessage('set_tempo', tempo=tempo, time=0))
         self.tr_dr.append(
             Message('control_change',
                     control=7,
@@ -237,20 +235,19 @@ class MidiOut:
             self.active_ch[name] = set()
             self.voice_positions[name] = 0
             track.append(MetaMessage('track_name', name=name, time=0))
-            track.append(MetaMessage('set_tempo', tempo=tempo, time=0))
             track.append(Message('control_change', control=7, value=VOICE_VOLUME,
                                  channel=channel, time=0))
             track.append(Message('control_change', control=11, value=110,
                                  channel=channel, time=0))
         for name, is_drums in layers:
             if is_drums:
-                self._add_drum_track(name).extend([
-                    MetaMessage('track_name', name=name, time=0),
-                    MetaMessage('set_tempo', tempo=tempo, time=0)])
+                self._add_drum_track(name).append(
+                    MetaMessage('track_name', name=name, time=0))
 
-        # Dedicated conductor track for a tempo map (set_tempo changes mid-piece,
-        # e.g. per-section tempo in arrangements). Kept separate from note tracks
-        # so it never interferes with their cursors.
+        # The conductor track holds every tempo, the first included, and only it:
+        # a tempo on a note track at beat 0 would come after the conductor's and
+        # win, so a first section's own tempo would give way to the song's. Each
+        # stem carries a copy of it (write_stems).
         self.tr_meta = MidiTrack()
         self.mid.tracks.insert(0, self.tr_meta)
         self.meta_pos = 0

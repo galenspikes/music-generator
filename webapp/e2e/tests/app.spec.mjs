@@ -1523,6 +1523,17 @@ test.describe("web instrument", () => {
       (el) => Math.round(el.bpm))).toBe(960);
   });
 
+  test("a song's first section plays at its own tempo, not the song's", async ({ page }) => {
+    await bootApp(page, "/app/");
+    const song = ["title: Slow Start", "tempo: 120", "sections:",
+      "  - {keys: 'C::maj7', tempo: 60, beats: 16, chord_length: q}", ""].join("\n");
+    await page.locator(".song-actions input[type=file]").setInputFiles({
+      name: "slow-start.yml", mimeType: "application/x-yaml", buffer: Buffer.from(song) });
+    await expect(page.locator(".toast-success").last()).toHaveText(/Opened: Slow Start/);
+    await expect.poll(() => player(page).evaluate((el) => Math.round(el.bpm))).toBe(60);
+    expect(await player(page).evaluate((el) => el.seconds)).toBeCloseTo(16, 1); // 16 beats at 60
+  });
+
   test("a control that can't change the take is greyed out, says why, and can still be changed", async ({ page }) => {
     await bootApp(page, "/app/");
     await page.locator(".song-actions input[type=file]").setInputFiles({
