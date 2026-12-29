@@ -1,5 +1,7 @@
 """Tests for the independent bass-line generator (build_bass_line)."""
 
+import pytest
+
 from musicgen.composition import build_harmony_events
 from musicgen.events import Note
 from musicgen.notes import BASS_RANGE
@@ -123,7 +125,7 @@ def test_kick_times_empty_list_behaves_like_none():
 
 # --- a chord struck again carries the line on ------------------------------------------
 
-# One C major struck every eighth for two bars, like the home.
+# One C major struck every eighth for eight beats, like the home.
 HELD = [(i * 0.5, 0.5, (72, 64, 55, 48)) for i in range(16)]
 
 
@@ -133,10 +135,15 @@ def test_a_chord_struck_again_carries_the_line_on():
     assert [p for _t, _d, p in build_bass_line(HELD, "arp", step=0.5)][:4] == [48, 40, 43, 48]
 
 
-def test_the_carried_line_starts_again_on_the_root_each_bar():
+@pytest.mark.parametrize("style", ["walking", "arp", "octaves", "fifths", "root"])
+def test_a_chord_struck_again_plays_the_line_of_one_chord_held(style):
+    # No bar line in the engine: the line over a chord struck for eight beats is the
+    # line over one chord held eight beats, and doesn't go back to its root at beat 4.
+    held = [(0.0, 8.0, (72, 64, 55, 48))]
+    assert (build_bass_line(HELD, style, step=0.5)
+            == build_bass_line(held, style, step=0.5))
     walk = [p for _t, _d, p in build_bass_line(HELD, "walking", step=0.5)]
-    assert walk[0] == walk[8] == 48
-    assert len(set(walk[:8])) > 1
+    assert walk[8] != 48
 
 
 def test_a_new_chord_still_starts_the_line_again():
@@ -160,5 +167,5 @@ def test_a_bass_style_walks_on_while_the_chords_rest():
                                   bass_step=1.0, end_beats=8.0)
     bass = sorted((e.when, e.dur) for e in events if isinstance(e, Note) and e.voice == "bass")
     assert bass == [(float(beat), 1.0) for beat in range(8)]
-    # the first bar walks on C, the second on G
+    # the first four beats walk on C, the next four on G
     assert [e.pitch for e in events if isinstance(e, Note) and e.voice == "bass"][::4] == [48, 43]

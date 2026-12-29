@@ -50,8 +50,8 @@ clusters) ring out whole in `dense`, which has no motion of its own.
   `octaves`, `fifths`, `walking` and `arp` are bass lines of their own, built from the
   chords' roots and bass notes; `none` leaves the bass out.
 - **Bass › Step** is how fast that line moves, in beats: 0.5 is eighths, 1 is quarters.
-  A chord struck again straight after itself doesn't start the line over: it carries on,
-  and starts again on the root each bar. On home's Cmaj7 in eighths, `octaves` leaps
+  A chord struck again straight after itself doesn't start the line over: it carries on
+  as over one chord held, for as long as the chord lasts. On home's Cmaj7 in eighths, `octaves` leaps
   between two Cs and `arp` climbs C, E, G, B. Different chords shorter than a step each
   play their root. When the chords rest (an `r` in a chord rhythm), a bass line of its
   own plays on through the rest, on the chord before it; `follow` rests with them.

@@ -334,15 +334,12 @@ def _color_tones(pcs: list[int], root: int, lo: int, hi: int) -> list[int]:
     return color
 
 
-_BASS_SPAN = 4.0  # beats a bass line runs over one repeated chord before going back to its root
-
-
 def _held_runs(chord_tl, until: float | None = None):
     """The chord timeline as the bass hears it: each chord lasts until the next
     one starts (the last until ``until``, if that's later), so the bass plays on
     through the chords' rests; and a chord struck again after itself joins it in
-    one span, up to the next bar line, so the line carries on over a held chord
-    and starts again on the root each bar."""
+    one span, however long, so the line carries on over it as over one chord
+    held."""
     chords = [entry for entry in chord_tl if entry[1] > 0.0]
     filled = [(when, (chords[i + 1][0] if i + 1 < len(chords)
                       else max(when + dur, until or 0.0)) - when, notes)
@@ -351,7 +348,7 @@ def _held_runs(chord_tl, until: float | None = None):
     for when, dur, notes in filled:
         if runs:
             w, d, prev = runs[-1]
-            if (w + d == when and when % _BASS_SPAN != 0.0 and prev[3] == notes[3]
+            if (w + d == when and prev[3] == notes[3]
                     and {x % 12 for x in prev} == {x % 12 for x in notes}):
                 runs[-1] = (w, d + dur, prev)
                 continue
@@ -381,7 +378,7 @@ def build_bass_line(
     rest between chords (a chord interrupter's ``r``) the bass plays on, on the
     chord before it, and after the last chord up to ``until`` (the section's
     end). A chord struck again after itself doesn't start the pattern over: the
-    line carries on, and starts again on the root at the next bar.
+    line carries on as over one chord held, for as long as the chord lasts.
     """
     if not chord_tl or style in ("follow", "none", None):
         return []
