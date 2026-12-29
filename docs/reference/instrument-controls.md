@@ -223,7 +223,7 @@ The lead's sound: a short name like 'sax' or 'flute', a General MIDI name, or a 
 
 ### Motif
 
-The lead's motif, in scale degrees (e.g. 'q1 e2 e3 h5'). Empty, one is made from the seed, so a new take is a new motif.
+The lead's motif, in scale degrees (e.g. 'q1 e2 e3 h5'); it comes round as often as it is long. Empty, one is made from the seed, so a new take is a new motif.
 
 **Starts at:** empty. *Not in songs.* **Command line:** `--lead-motif`.
 

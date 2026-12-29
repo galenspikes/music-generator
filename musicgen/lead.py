@@ -9,14 +9,15 @@ Here a short *motif* is stated and then developed across the section:
 - **Motif**: user-authored in the scale-degree grammar (``q1 e2 e3 q5``, see
   :mod:`melody`), or generated from a rhythm-cell pool + a stepwise contour
   walk (``density`` picks the pool, busier or sparser).
-- **Phrase plan**: one phrase per bar, cycling call-and-response —
-  statement, response (or silence, per ``rests``), restatement fitted to the
-  current chord, development (inversion / sequence) — with a cadence snap at
-  the end of the section.
+- **Phrase plan**: one phrase as long as the motif (a generated one lasts four
+  beats), cycling call-and-response — statement, response (or silence, per
+  ``rests``), restatement fitted to the current chord, development (inversion /
+  sequence) — with a cadence snap at the end of the section.
 - **Realization** (the hybrid pitch rule): degrees resolve against the
-  section key/mode scale; notes falling on strong beats are snapped to the
-  nearest tone of the chord sounding underneath them, so the line always
-  agrees with the harmony while weak beats keep scale-step motion.
+  section key/mode scale; a phrase's first note, and the first note over each
+  new chord, snap to the nearest tone of the chord sounding under them, so the
+  line meets the harmony where it changes and otherwise keeps the motif's
+  steps. There is no bar: no beat is strong because of where it falls.
 
 Randomness comes from the module-level :mod:`random` stream, so ``--seed``
 makes the lead reproducible. Depends on :mod:`musicgen.notes` and :mod:`musicgen.melody`.
@@ -24,7 +25,6 @@ makes the lead reproducible. Depends on :mod:`musicgen.notes` and :mod:`musicgen
 
 from __future__ import annotations
 
-import math
 import random
 
 from musicgen import melody as mel
@@ -35,7 +35,7 @@ __all__ = ["LEAD_DEFAULTS", "LEAD_REGISTERS", "PHRASE_BEATS", "build_lead_events
            "generate_motif"]
 
 # What a lead plays with when a song or the settings don't say: its sound, how busy a
-# generated motif is, how often an answering bar stays silent, and where it sits.
+# generated motif is, how often an answering phrase stays silent, and where it sits.
 LEAD_DEFAULTS = {"instrument": "sax", "density": 0.5, "rests": 0.3, "register": "high"}
 
 # Playable window per register choice (MIDI note bounds for the lead line).
@@ -45,7 +45,7 @@ LEAD_REGISTERS: dict[str, tuple[int, int]] = {
     "high": (62, 86),  # D4–D6
 }
 
-PHRASE_BEATS = 4.0  # one 4/4 bar per phrase slot
+PHRASE_BEATS = 4.0  # how long a generated motif lasts; a written one sets its own
 
 # Rhythm cells per density tier: durations in beats, None = rest. Each cell
 # sums to PHRASE_BEATS with silence built in — the space is part of the hook.
@@ -78,7 +78,7 @@ def _density_tier(density: float) -> str:
 
 
 def generate_motif(density: float = 0.5, rng=None) -> list[MelodyNote]:
-    """Invent a one-bar motif: a rhythm cell from the density tier plus a
+    """Invent a four-beat motif: a rhythm cell from the density tier plus a
     stepwise contour walk over scale degrees (leaps resolve by step back).
     Ends on a stable degree (1/3/5) so restatements feel grounded."""
     r = rng or random
@@ -149,13 +149,15 @@ def _realize_phrase(notes: list[MelodyNote],
     fixed octave line, transposed once into the register (``shift``, chosen
     at the section's first note and kept for the rest) so every melodic
     interval sounds exactly as written — including leaps — with per-note
-    octave folding only when the line drifts past the register edge. Onsets
-    on strong beats (1 and 3 of the bar) snap to the nearest tone of the
-    chord underneath. Returns (events, shift).
+    octave folding only when the line drifts past the register edge. The
+    phrase's first note, and the first note over a chord other than the one
+    under the note before it, snap to the nearest tone of the chord underneath.
+    Returns (events, shift).
     """
     out: list[tuple[float, float, int]] = []
     when = phrase_start
     center = (lo + hi) // 2
+    heard: ChordDef | None = None  # the chord under the phrase's last note
     for note in notes:
         if note.is_rest or note.degree is None:
             when += note.beats
@@ -169,10 +171,10 @@ def _realize_phrase(notes: list[MelodyNote],
             pitch += 12
         while pitch > hi:
             pitch -= 12
-        if (when % 2.0) < 1e-6:  # strong beat: agree with the harmony
-            chord = _span_at(spans, when)
-            if chord is not None:
-                pitch = _nearest_chord_tone(pitch, chord, lo, hi)
+        chord = _span_at(spans, when)
+        if chord is not None and (not out or chord != heard):
+            pitch = _nearest_chord_tone(pitch, chord, lo, hi)  # meet the harmony
+        heard = chord
         out.append((when, note.beats, pitch))
         when += note.beats
     return out, shift
@@ -226,7 +228,7 @@ def build_lead_events(spans: list[tuple[float, float, ChordDef]],
         motif = mel.parse_melody(str(motif_text))
     else:
         motif = generate_motif(density, rng=rng)
-    phrase_len = max(PHRASE_BEATS, math.ceil(_motif_beats(motif)))
+    phrase_len = _motif_beats(motif)  # a written motif's own length, unpadded
 
     events: list[tuple[float, float, int]] = []
     shift: int | None = None

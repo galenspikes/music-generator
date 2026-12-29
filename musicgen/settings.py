@@ -310,8 +310,9 @@ SETTINGS: tuple[Setting, ...] = (
             "name, or a program number 0-127.",
             Rack("Lead", label="Sound"), needs=(_LEAD, _SPLIT)),
     Setting("lead_motif", Text(), None,
-            "The lead's motif, in scale degrees (e.g. 'q1 e2 e3 h5'). Empty, "
-            "one is made from the seed, so a new take is a new motif.",
+            "The lead's motif, in scale degrees (e.g. 'q1 e2 e3 h5'); it comes round "
+            "as often as it is long. Empty, one is made from the seed, so a new take "
+            "is a new motif.",
             Rack("Lead", label="Motif", empty="made from the seed"), needs=(_LEAD, _SPLIT)),
     Setting("lead_density", _SHARE, LEAD_DEFAULTS["density"],
             "How busy a motif made from the seed is: 0 sparse, 1 busy. A written "

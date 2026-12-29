@@ -70,16 +70,18 @@ on. Its switch, on the module's head, turns it on; at home it's off.
 
 - **Lead › Sound** is chosen as the voices' is: a short name, a number, or **browse ▾**.
 - **Lead › Motif** is a phrase in scale degrees, like `q1 e2 e3 h5`, the same as a song's
-  melody ([the grammar](../reference/token-grammar.md)). Left empty, one is made from the
-  seed, so **⚄ new take** gives a new motif.
+  melody ([the grammar](../reference/token-grammar.md)). It comes round as often as it is
+  long: a motif of three beats every three beats. Left empty, one of four beats is made
+  from the seed, so **⚄ new take** gives a new motif.
 - **Lead › Busy** is how busy a made motif is, from sparse (0) to busy (1). A written one
   keeps its own rhythm, so Busy is greyed out.
 - **Lead › Silences** is how often an answer is left out, so the motif has room to
   breathe: 0 never, 1 always.
 - **Lead › Register** puts it low, in the middle, or high, over the voices.
 
-The key comes from the chords, and the notes on strong beats move to the chord sounding
-under them, so the tune agrees with the harmony. With a song open the Lead is locked: each
+The key comes from the chords. Each phrase's first note, and the first note over each new
+chord, move to the nearest note of the chord sounding under them, so the tune meets the
+harmony where it changes; the notes between keep the motif's steps. With a song open the Lead is locked: each
 section's **lead** in the Song tab sets its own
 ([Create an arrangement](create-an-arrangement.md#the-sections)).
 
