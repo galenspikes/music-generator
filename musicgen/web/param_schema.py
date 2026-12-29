@@ -90,7 +90,7 @@ def parameter_schema() -> list[dict]:
             "control": rack.control or control,
             "applies_to_songs": setting.applies_to_songs,
         }
-        travel = {"min": rack.low, "max": rack.high, "step": rack.step,
+        travel = {"min": rack.low, "max": rack.high, "step": rack.step, "log": rack.log or None,
                   "multiline": rack.multiline or None, "empty": rack.empty or None}
         entry.update({key: value for key, value in travel.items() if value is not None})
         out.append(entry)

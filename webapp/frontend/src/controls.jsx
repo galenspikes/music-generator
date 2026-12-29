@@ -19,44 +19,63 @@ function snap(v, step, min) {
   return Number(n.toFixed(decimals));
 }
 
+// Where a value sits on a dial's travel (0 to 1), and back. A ``log`` dial turns by
+// ratio, like a synth's time knob: Length is as fine at a few seconds as at many minutes.
+const travel = (min, max, log) => (log
+  ? { at: (x) => Math.log(x / min) / Math.log(max / min), to: (p) => min * (max / min) ** p }
+  : { at: (x) => (x - min) / (max - min || 1), to: (p) => min + p * (max - min) });
+
 const fmt = (v, step) => {
   const decimals = (String(step ?? "").split(".")[1] || "").length;
   return typeof v === "number" ? v.toFixed(decimals) : v;
 };
 
 /* Rotary knob — vertical drag to turn. ~270° sweep. Click value to edit. */
-export function Knob({ value, min = 0, max = 1, step = 0.01, onChange, format }) {
+export function Knob({ value, min = 0, max = 1, step = 0.01, log = false, onChange, format }) {
   const ref = useRef(null);
   const drag = useRef(null);
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState("");
   const v = typeof value === "number" ? value : Number(value) || min;
-  const frac = (clamp(v, min, max) - min) / (max - min || 1);
+  const { at, to } = travel(min, max, log);
+  const frac = at(clamp(v, min, max));
   const angle = -135 + frac * 270;
 
   const onDown = (e) => {
     if (editing) return;
     e.preventDefault();
-    drag.current = { y: e.clientY ?? e.touches?.[0]?.clientY, v };
+    drag.current = { y: e.clientY ?? e.touches?.[0]?.clientY, frac };
     window.addEventListener("pointermove", onMove);
     window.addEventListener("pointerup", onUp);
   };
   const onMove = (e) => {
     if (!drag.current) return;
     const dy = drag.current.y - e.clientY;
-    const next = snap(clamp(drag.current.v + (dy / 180) * (max - min), min, max), step, min);
-    onChange(next);
+    onChange(snap(clamp(to(clamp(drag.current.frac + dy / 180, 0, 1)), min, max), step, min));
   };
   const onUp = () => {
     drag.current = null;
     window.removeEventListener("pointermove", onMove);
     window.removeEventListener("pointerup", onUp);
   };
-  const onWheel = (e) => {
+  const wheel = useRef(null);
+  wheel.current = (e) => {
     if (editing) return;
-    e.preventDefault();
-    onChange(snap(clamp(v + (e.deltaY < 0 ? step : -step), min, max), step, min));
+    e.preventDefault(); // the knob turns, and the page stays where it is
+    const by = e.deltaY < 0 ? 1 : -1;
+    const next = snap(clamp(log ? to(clamp(frac + by / 90, 0, 1)) : v + by * step, min, max), step, min);
+    // A notch always moves it, where a ratio is less than a step.
+    onChange(next === v ? snap(clamp(v + by * step, min, max), step, min) : next);
   };
+
+  // Not React's onWheel: it listens passively, so the page scrolled too and the console
+  // said "Unable to preventDefault inside passive event listener invocation".
+  useEffect(() => {
+    const knob = ref.current;
+    const listen = (e) => wheel.current(e);
+    knob.addEventListener("wheel", listen, { passive: false });
+    return () => knob.removeEventListener("wheel", listen);
+  }, []);
 
   const startEdit = (e) => {
     e.stopPropagation();
@@ -76,7 +95,7 @@ export function Knob({ value, min = 0, max = 1, step = 0.01, onChange, format })
   const arc = (a) => `${28 + R * Math.cos(a)} ${28 + R * Math.sin(a)}`;
 
   return (
-    <div className="knob" ref={ref} onPointerDown={onDown} onWheel={onWheel} title="drag · scroll">
+    <div className="knob" ref={ref} onPointerDown={onDown} title="drag · scroll">
       <svg viewBox="0 0 56 56" className="knob-svg">
         <circle cx="28" cy="28" r={R} className="knob-track" />
         <path d={`M ${arc(a0)} A ${R} ${R} 0 ${large} 1 ${arc(a1)}`} className="knob-arc" />
@@ -113,14 +132,22 @@ export function Knob({ value, min = 0, max = 1, step = 0.01, onChange, format })
   );
 }
 
-export function Slider({ value, min = 0, max = 100, step = 1, onChange }) {
+export function Slider({ value, min = 0, max = 100, step = 1, log = false, onChange }) {
   const v = typeof value === "number" ? value : Number(value) || min;
+  const { at, to } = travel(min, max, log);
   return (
     <div className="slider">
-      <input
-        type="range" min={min} max={max} step={step} value={v}
-        onChange={(e) => onChange(snap(Number(e.target.value), step, min))}
-      />
+      {log ? (
+        <input
+          type="range" min={0} max={1000} step={1} value={Math.round(at(clamp(v, min, max)) * 1000)}
+          onChange={(e) => onChange(snap(clamp(to(Number(e.target.value) / 1000), min, max), step, min))}
+        />
+      ) : (
+        <input
+          type="range" min={min} max={max} step={step} value={v}
+          onChange={(e) => onChange(snap(Number(e.target.value), step, min))}
+        />
+      )}
       <span className="slider-val">{fmt(v, step)}</span>
     </div>
   );
@@ -274,8 +301,8 @@ export function Control({ param, value, onChange }) {
   switch (c) {
     case "knob":
       if (COARSE)
-        return <Slider {...common} min={param.min ?? 0} max={param.max ?? 1} step={param.step ?? 0.01} />;
-      return <Knob {...common} min={param.min ?? 0} max={param.max ?? 1} step={param.step ?? 0.01} />;
+        return <Slider {...common} min={param.min ?? 0} max={param.max ?? 1} step={param.step ?? 0.01} log={param.log} />;
+      return <Knob {...common} min={param.min ?? 0} max={param.max ?? 1} step={param.step ?? 0.01} log={param.log} />;
     case "slider":
       return <Slider {...common} min={param.min ?? 0} max={param.max ?? 100} step={param.step ?? 1} />;
     case "int":

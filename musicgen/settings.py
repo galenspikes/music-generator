@@ -83,7 +83,8 @@ Kind = Union[Text, Flag, Number, Choice, ListOf]
 class Rack:
     """Where a setting sits on the web rack: its module (``panel``), and its control if
     not the usual one for its kind. ``low``/``high``/``step`` are a dial's travel,
-    which can be narrower than the setting's hard limits. ``label`` is its name there,
+    which can be narrower than the setting's hard limits; ``log`` turns a dial by ratio,
+    for a range hundreds of times its start. ``label`` is its name there,
     in musical words: the command line and song files keep theirs. ``empty`` is what the
     setting plays when it's left empty, shown greyed in its field."""
     panel: str
@@ -91,6 +92,7 @@ class Rack:
     low: float | None = None
     high: float | None = None
     step: float | None = None
+    log: bool = False
     multiline: bool = False
     label: str = ""
     empty: str = ""
@@ -399,7 +401,7 @@ SETTINGS: tuple[Setting, ...] = (
     Setting("seconds", Number(1.0, MAX_SECONDS), 60.0,
             "How long the piece runs, in seconds. Songs use their own section "
             "lengths instead.",
-            Rack("Time", "knob", low=4, high=MAX_SECONDS, step=2, label="Length")),
+            Rack("Time", "knob", low=4, high=MAX_SECONDS, step=2, log=True, label="Length")),
     Setting("out", Text(), "out",
             "Name for the output: files go to output/midi/NAME/, one per take, named "
             "with the time it was made."),

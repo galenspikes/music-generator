@@ -62,7 +62,8 @@ def test_kinds_and_controls(name, kind, control):
 def test_a_dial_carries_its_travel_and_panel():
     seconds = SCHEMA["seconds"]
     assert (seconds["group"], seconds["min"], seconds["max"]) == ("Time", 4, 1800)
-    assert "min" not in SCHEMA["keys"]
+    assert seconds["log"] is True  # 4 s to half an hour turns by ratio
+    assert "min" not in SCHEMA["keys"] and "log" not in SCHEMA["swing"]
 
 
 # --- inbound: spec to namespace -----------------------------------------------------

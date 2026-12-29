@@ -1616,6 +1616,35 @@ test.describe("the Editor", () => {
     await page.locator(".tabbar .tab", { hasText: "Editor" }).click();
   };
 
+  test("the Length knob turns finely at short lengths and still reaches half an hour", async ({ page }) => {
+    await editor(page);
+    const knob = control(page, "seconds").locator(".knob");
+    const shown = async () => Number(await knob.locator(".knob-val").innerText());
+    await expect(knob.locator(".knob-val")).toHaveText("60");
+    await knob.evaluate((el) => el.scrollIntoView({ block: "center" })); // room to drag both ways
+    const box = await knob.locator("svg").boundingBox();
+    const [x, y] = [box.x + box.width / 2, box.y + box.height / 2];
+    await page.mouse.move(x, y);
+    await page.mouse.down();
+    await page.mouse.move(x, y - 1);
+    expect(await shown()).toBeGreaterThan(60);
+    expect(await shown(), "one pixel up from a minute").toBeLessThanOrEqual(64);
+    await page.mouse.move(x, y - 10);
+    expect(await shown(), "ten pixels up from a minute").toBeLessThanOrEqual(90);
+    await page.mouse.move(x, y - 200);
+    expect(await shown()).toBe(1800);
+    await page.mouse.move(x, y + 200);
+    expect(await shown()).toBe(4);
+    await page.mouse.up();
+    // One notch up, from the bottom: a ratio of 4 s is less than a step, and it still moves.
+    // Sent to the knob itself: Playwright's wheel lands where the page has scrolled to.
+    // The knob keeps the wheel, so the page doesn't scroll under it.
+    const scrolled = await knob.evaluate((el) =>
+      el.dispatchEvent(new WheelEvent("wheel", { deltaY: -100, bubbles: true, cancelable: true })));
+    expect(scrolled, "the page scrolls too").toBe(false);
+    await expect(knob.locator(".knob-val")).toHaveText("6");
+  });
+
   test("every setting has one place: a module, or the top bar", async ({ page }) => {
     await editor(page);
     const names = await page.evaluate(async () => (await (await fetch("/api/schema")).json()).params.map((p) => p.name));
