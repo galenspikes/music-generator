@@ -84,7 +84,15 @@ test.describe("what it plays", () => {
                  section("together", all, true),
                  { ...section("lead", []), mix: { ...mix([]), lead: { vol: 100, pan: 40 } },
                    lead: { instrument: "flute", motif: "q1 e2 e3 h5", rests: 0 } },
-                 sends("dry", 0, 0), sends("reverb", 127, 0), sends("chorus", 0, 127)] };
+                 sends("dry", 0, 0), sends("reverb", 127, 0), sends("chorus", 0, 127),
+                 { ...section("layers", []), mix: { ...mix([]), lead: { vol: 0 } } }] };
+    // Two layers, heard in the last section alone: a vibraphone on a channel of its
+    // own, placed left, and a drum layer on the drum channel.
+    const quiet = { beats: 8 * (doc.sections.length - 1) };
+    doc.layers = [
+      { name: "bells", instrument: "vibraphone", mix: { vol: 110, pan: 30 },
+        steps: [quiet, { beats: 8, melody: "q1 e3 e5 q2 q5 h3 q1 q7" }] },
+      { name: "hand drum", steps: [quiet, { beats: 8, perc: { main: "eb, ew, er, ew" } }] }];
     await bootWith(page, { songs: { every: doc } });
     const src = () => page.locator("song-player").first().evaluate((el) => el.src);
     await expect.poll(src).not.toBe("");

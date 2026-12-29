@@ -379,6 +379,13 @@ blocks:
   chorus: {keys: "F::maj7, G::7", beats: 8}
 form: [verse, chorus, {verse: {tempo: 130}}]
 """
+# layers beside a form song's sections, and a song of only layers
+LAYERS = """layers:
+  - {name: bells, instrument: vibraphone, mix: {pan: 30}, steps: [{beats: 5}, {beats: 40, melody: "q1 e3 e5 h2"}]}
+  - {name: hand drum, steps: [{beats: 50, perc: {main: "eb,er,ew,ew,er", interrupters: ["ew,ew,ew"], fill_rate: 0.3}}]}
+"""
+FORM_WITH_LAYERS = FORM_SONG + LAYERS
+ONLY_LAYERS = "title: Only layers\ntempo: 90\n" + LAYERS
 
 
 def test_a_song_written_with_a_form_opens_as_its_sections_and_plays_the_same():
@@ -415,6 +422,24 @@ def test_a_song_written_with_a_form_can_be_saved(tmp_path, monkeypatch):
     assert r.status_code == 200, r.text
     saved = client.get(f"/api/songs/{r.json()['name']}/raw").json()["song"]
     assert saved["sections"] == song["sections"] and "form" not in saved
+
+
+@pytest.mark.parametrize("text", [FORM_WITH_LAYERS, ONLY_LAYERS])
+def test_a_song_with_layers_keeps_them_when_opened_saved_and_exported(text, tmp_path, monkeypatch):
+    import yaml
+    from musicgen.web import storage
+    monkeypatch.setattr(storage, "USER_SONGS_DIR", tmp_path / "songs")
+    written = yaml.safe_load(text)["layers"]
+    song = client.post("/api/song/open", json={"spec": {"song_yaml": text}}).json()["song"]
+    assert song["layers"] == written
+    emitted = client.post("/api/song/emit", json={"song": song}).json()["song_yaml"]
+    assert yaml.safe_load(emitted)["layers"] == written
+    r = client.post("/api/songs", json={"song": song})
+    assert r.status_code == 200, r.text
+    assert client.get(f"/api/songs/{r.json()['name']}/raw").json()["song"]["layers"] == written
+    exported, _midi = _exported_take(_as_the_instrument_plays(text, {}), tmp_path, monkeypatch)
+    assert yaml.safe_load(exported)["layers"] == written
+    assert list(yaml.safe_load(exported))[-1] == "layers"
 
 
 def test_emitting_a_song_with_a_typo_says_what_is_wrong():
@@ -562,7 +587,7 @@ FORM_WITH_DRUMS = FORM_SONG + (
     'defaults: {perc: {main: "qb,eg,qc,eg", interrupters: ["sc,sc,sc,sc"], fill_rate: 0.3}}\n')
 
 
-@pytest.mark.parametrize("song", [FORM_SONG, FORM_WITH_DRUMS])
+@pytest.mark.parametrize("song", [FORM_SONG, FORM_WITH_DRUMS, FORM_WITH_LAYERS, ONLY_LAYERS])
 @pytest.mark.parametrize("changes", RACK_CHANGES)
 def test_an_exported_song_plays_on_the_command_line_as_it_played_here(song, changes, tmp_path, monkeypatch):
     spec = _as_the_instrument_plays(song, changes)

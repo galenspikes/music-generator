@@ -79,6 +79,19 @@ const ownSoundFont = (font) =>
   `This song asks for the SoundFont ${String(font).split(/[\\/]/).pop()}: the instrument `
   + "plays its own, chosen in the top bar.";
 
+// A song's layers, listed: each one's name, what plays it and how long its steps last.
+// They're edited in the song file; everything here keeps them as they are.
+const LAYERS_LINE = "Edited in the song file. Changes here, Save song and ⤓ .yml keep them as they are.";
+const layerRows = (layers, instrument) => (Array.isArray(layers) ? layers : []).map((layer, i) => {
+  const steps = Array.isArray(layer?.steps) ? layer.steps : [];
+  const drums = steps.some((step) => step?.perc);
+  return {
+    name: String(layer?.name ?? `Layer ${i + 1}`),
+    plays: drums ? "drums" : String(layer?.instrument ?? instrument),
+    beats: steps.reduce((sum, step) => sum + (Number(step?.beats) || 0), 0),
+  };
+});
+
 // What ⤓ .yml writes: the song as it plays (usePatch.exportSongFile).
 const NOTHING_PLAYS = "Nothing plays this song yet: ▸ Generate & Play first.";
 const exportedLine = ({ fileName, unplayed }) => unplayed
@@ -390,6 +403,22 @@ export default function SongEditor({ draft, source, onOpen, onEdit, vocab, param
         <button className="song-add" onClick={addSection}>+ Add section</button>
         <datalist id="registers">{REGISTERS.map((r) => <option key={r} value={r} />)}</datalist>
       </div>
+
+      {song.layers?.length > 0 && (
+        <div className="song-layers">
+          <div className="song-defaults-label">Layers</div>
+          <div className="song-layer-list">
+            {layerRows(song.layers, defaults.instrument ?? paramOf("instrument").default).map((row, i) => (
+              <div className="song-layer" key={i}>
+                <span className="song-layer-name">{row.name}</span>
+                <span>{row.plays}</span>
+                <span>{row.beats} beats</span>
+              </div>
+            ))}
+          </div>
+          <p className="song-plays">{LAYERS_LINE}</p>
+        </div>
+      )}
     </section>
   );
 }

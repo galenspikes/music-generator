@@ -1362,6 +1362,14 @@ kbd {
 }
 .song-mix-grid input:focus { outline: none; border-color: var(--accent); }
 
+.song-layers {
+  display: flex; align-items: flex-start; gap: 10px 12px; flex-wrap: wrap;
+  background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px;
+}
+.song-layer-list { display: grid; grid-template-columns: repeat(3, auto); gap: 4px 20px; font-family: var(--mono); font-size: 13px; color: var(--muted); }
+.song-layer { display: contents; }
+.song-layer-name { color: var(--ink); font-weight: 600; }
+
 .song-add {
   align-self: flex-start; padding: 9px 16px; border-radius: 8px;
   border: 1px dashed var(--line-hi); background: transparent; color: var(--muted); cursor: pointer; font-size: 13px;

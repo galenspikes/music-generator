@@ -164,7 +164,9 @@ def song_as_it_plays(spec: dict, title: str | None = None,
     song = arrangement.form_as_sections(arrangement.with_overrides(raw, _rack_changes(spec, args, raw)))
     if not song.get("title"):
         song = {"title": title or "Untitled song", **song}
-    song = {**{k: v for k, v in song.items() if k != "sections"}, "sections": song["sections"]}
+    # what it plays last: its sections, then its layers
+    song = {**{k: v for k, v in song.items() if k not in ("sections", "layers")},
+            **{k: song[k] for k in ("sections", "layers") if k in song}}
     file_name = f"{slugify(str(song['title'])) or 'song'}.yml"
     flags = []
     # those a song file can't hold, as they are now, the seed first

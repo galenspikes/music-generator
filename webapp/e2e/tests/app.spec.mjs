@@ -1364,6 +1364,71 @@ test.describe("web instrument", () => {
     await expect(page.locator(".song-title-input")).toHaveValue("night-drive");
   });
 
+  test("a song with layers plays them, lists them on the Song tab, and keeps them through edits and ⤓ .yml", async ({ page }) => {
+    await bootApp(page, "/app/");
+    await importFile(page, "layers.yml", [
+      "title: Layers", "tempo: 100",
+      "sections:", "  - {name: A, keys: 'A::min7, D::7', beats: 8}", "  - {name: B, keys: 'F::maj7, G::7', beats: 8}",
+      "layers:",
+      "  - {name: bells, instrument: vibraphone, steps: [{beats: 3}, {beats: 40, melody: 'q1 e3 e5 h2'}]}",
+      "  - {name: hand drum, steps: [{beats: 12, perc: {main: 'eb,er,ew,ew,er'}}]}", ""].join("\n"));
+    await expect(page.locator(".song-current")).toHaveText("Layers");
+    // the song's own take, not the one playing before it
+    await expect.poll(() => player(page).evaluate((el) => el.notes.filter((n) => n.channel === 5).length))
+      .toBeGreaterThan(10);
+    const played = await player(page).evaluate((el) => ({
+      bells: el.notes.filter((n) => n.channel === 5).length,
+      drums: el.notes.filter((n) => n.drum).length,
+      firstBell: Math.min(...el.notes.filter((n) => n.channel === 5).map((n) => n.start)),
+    }));
+    expect(played.bells).toBeGreaterThan(10);   // through both sections
+    expect(played.drums).toBeGreaterThan(10);   // the sections have none: these are the layer's
+    expect(played.firstBell).toBeCloseTo(1.8, 1); // after its 3-beat silence, at 100 bpm
+    await expect(page.locator(".stem", { hasText: "bells" })).toBeVisible();
+    await expect(page.locator(".stem", { hasText: "hand drum" })).toBeVisible();
+
+    await openTab(page, "Song");
+    const rows = page.locator(".song-layer");
+    await expect(rows).toHaveCount(2);
+    expect(await rows.evaluateAll((all) => all.map((row) => row.innerText.replace(/\s+/g, " ")))).toEqual(
+      ["bells vibraphone 43 beats", "hand drum drums 12 beats"]);
+    await expect(page.locator(".song-layers .song-plays")).toHaveText(
+      "Edited in the song file. Changes here, Save song and ⤓ .yml keep them as they are.");
+
+    // A section edited and played: the layers stay, in the file it writes.
+    await page.locator(".song-section-name").first().fill("Intro");
+    const before = await player(page).evaluate((el) => el.src);
+    await page.getByRole("button", { name: "▸ Generate & Play" }).click();
+    await page.waitForFunction((old) => document.querySelector("song-player").src !== old, before);
+    await expect(page.locator(".tabbar .tab.on")).toContainText("Listen"); // it goes there to play
+    await openTab(page, "Song");
+    await expect(page.locator(".song-plays").first()).toHaveText("Playing on the Listen tab.");
+    const downloading = page.waitForEvent("download");
+    await page.getByRole("button", { name: "⤓ .yml" }).click();
+    const text = await readFile(await (await downloading).path(), "utf8");
+    expect(text).toContain("name: Intro");
+    expect(text).toMatch(/\nlayers:\n- name: bells\n  instrument: vibraphone\n/);
+    expect(text).toContain("- name: hand drum\n");
+  });
+
+  test("a song of only layers opens, plays as long as its longest, and saves", async ({ page }) => {
+    await bootApp(page, "/app/");
+    await importFile(page, "phase.yml", [
+      "title: Phase", "tempo: 120",
+      "layers:",
+      "  - {name: one, instrument: marimba, steps: [{beats: 24, melody: 'e1 e3 e5 e3 e2 e1'}]}",
+      "  - {name: two, instrument: marimba, steps: [{beats: 30, melody: 'e1 e3 e5 e3 e2 e1 tr'}]}", ""].join("\n"));
+    await expect(page.locator(".song-current")).toHaveText("Phase");
+    await expect.poll(() => player(page).evaluate((el) => Math.round(el.seconds))).toBe(15); // 30 beats at 120
+    expect(await player(page).evaluate((el) => [...new Set(el.notes.map((n) => n.channel))].sort()))
+      .toEqual([5, 6]);
+    await openTab(page, "Song");
+    await expect(page.locator(".song-section")).toHaveCount(0);
+    await expect(page.locator(".song-layer")).toHaveCount(2);
+    await page.getByRole("button", { name: "Save song" }).click();
+    await expect(page.locator(".song-savemsg")).toHaveText("saved as “Phase”");
+  });
+
   test("a song leaves as a .yml as it plays, the rack's changes in it, and comes back the same take", async ({ page }) => {
     await bootApp(page, "/app/");
     const takeBytes = () => player(page).evaluate(async (el) =>

@@ -222,8 +222,8 @@ def load_song_raw(name: str) -> dict:
 def save_user_song(name: str, data: dict) -> dict:
     """Write a song document to songs/user/<slug>.yml. User songs shadow a
     built-in of the same name; built-ins are never overwritten."""
-    if not isinstance(data, dict) or not data.get("sections"):
-        raise StorageError("A song needs at least one section.")
+    if not isinstance(data, dict) or not (data.get("sections") or data.get("layers")):
+        raise StorageError("A song needs at least one section, or a layer.")
     USER_SONGS_DIR.mkdir(parents=True, exist_ok=True)
     path = _safe_path_for(USER_SONGS_DIR, str(name), ".yml")
     slug = path.stem
