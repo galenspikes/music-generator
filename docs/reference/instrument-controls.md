@@ -59,7 +59,7 @@ Rhythm motifs like 'ec,er,sc' that break up the chord changes; Rhythm rate sets 
 
 ### Touch
 
-How hard chords are struck: uniform (even), random, or human (subtle natural variation). Reach for human on organic jazz or classical.
+How hard chords are struck: uniform (even), random, or human (subtle natural variation, a little more on each beat and no beat stronger than another). Reach for human on organic jazz or classical.
 
 **Takes:** `uniform`, `random`, `human`. **Starts at:** `uniform`. **Command line:** `--velocity-mode-chords`.
 
@@ -139,7 +139,7 @@ Lay drums back behind the beat: 'letter:beats[,letter:beats...]', e.g. 'c:0.03' 
 
 ### Touch
 
-How hard drums are struck: uniform (even), random, or human (subtle natural variation). Human keeps a live-drummer feel; uniform suits electronic grooves.
+How hard drums are struck: uniform (even), random, or human (subtle natural variation, a little more on each beat and no beat stronger than another: accents are written, [vel+N]). Human keeps a live-drummer feel; uniform suits electronic grooves.
 
 **Takes:** `uniform`, `random`, `human`. **Starts at:** `uniform`. **Command line:** `--velocity-mode-drums`.
 

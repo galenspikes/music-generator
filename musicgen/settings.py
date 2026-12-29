@@ -383,12 +383,14 @@ SETTINGS: tuple[Setting, ...] = (
     # --- feel ---
     Setting("velocity_mode_chords", _VELOCITY_MODES, "uniform",
             "How hard chords are struck: uniform (even), random, or human (subtle "
-            "natural variation). Reach for human on organic jazz or classical.",
+            "natural variation, a little more on each beat and no beat stronger than "
+            "another). Reach for human on organic jazz or classical.",
             Rack("Chords", label="Touch"), with_song=True),
     Setting("velocity_mode_drums", _VELOCITY_MODES, "uniform",
             "How hard drums are struck: uniform (even), random, or human (subtle "
-            "natural variation). Human keeps a live-drummer feel; uniform suits "
-            "electronic grooves.",
+            "natural variation, a little more on each beat and no beat stronger than "
+            "another: accents are written, [vel+N]). Human keeps a live-drummer feel; "
+            "uniform suits electronic grooves.",
             Rack("Drums", label="Touch"), with_song=True,
             needs=(_DRUMS,)),
     Setting("chord_fill_rate", _SHARE, HOME.chord_fill_rate,

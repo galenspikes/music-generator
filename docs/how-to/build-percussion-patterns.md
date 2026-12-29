@@ -73,7 +73,9 @@ A groove that never changes is hypnotic; fills are how it takes a breath.
   **Ghost drum** names (`c`, the snare, to start with).
 - **Drums › Pocket** lays a drum back behind the beat: `c:0.03` for a laid-back snare.
 - **Drums › Touch** strikes the drums evenly (`uniform`), at random, or with a drummer's
-  small variations (`human`). **Feel › Swing** delays the off-beats.
+  small variations (`human`): a little more on each beat, and no beat stronger than another.
+  Where the strong beats fall is yours to write, with `[vel+N]`. **Feel › Swing** delays
+  the off-beats.
 - **Feel**'s buttons set the ghosts, the pocket, swing and whether the bass locks to
   the kick in one press: `tight`, `laidback`, `swing` or `funk`. Turn any of them
   afterwards; the feel they match stays lit

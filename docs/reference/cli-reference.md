@@ -197,12 +197,15 @@ options:
                         fill motifs more often. 1 = constantly changing.
   --velocity-mode-chords {uniform,random,human}
                         How hard chords are struck: uniform (even), random, or
-                        human (subtle natural variation). Reach for human on
-                        organic jazz or classical.
+                        human (subtle natural variation, a little more on each
+                        beat and no beat stronger than another). Reach for
+                        human on organic jazz or classical.
   --velocity-mode-drums {uniform,random,human}
                         How hard drums are struck: uniform (even), random, or
-                        human (subtle natural variation). Human keeps a
-                        live-drummer feel; uniform suits electronic grooves.
+                        human (subtle natural variation, a little more on each
+                        beat and no beat stronger than another: accents are
+                        written, [vel+N]). Human keeps a live-drummer feel;
+                        uniform suits electronic grooves.
   --chord-fill-rate CHORD_FILL_RATE
                         0 = every chord plays straight; higher =
                         --chord-interrupters break up the changes more often.

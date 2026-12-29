@@ -267,26 +267,31 @@ class TestVelocity:
         assert len(chords) > 1 and len(drums) > 1
         assert all(1 <= v <= 127 for v in chords | drums)
 
-    def test_human_chords_accent_the_downbeat_most_then_beat_3(self):
+    # Human touch is pulse only: no beat is stronger than another, so a pattern of any
+    # length, here seven beats, gets no 4/4 accents drifting against it.
+    def test_human_chords_accent_every_beat_alike(self):
         out = MidiOut(bpm=120, vel_mode_chords="human", rng=StubRng())
         accents = {b: out._compute_chord_velocity(b, base=70) - 70
-                   for b in (0.0, 0.5, 1.0, 2.0, 3.0, 4.0)}
-        assert accents == {0.0: 10, 0.5: 0, 1.0: 3, 2.0: 6, 3.0: 3, 4.0: 10}
+                   for b in (0.0, 0.5, 1.0, 2.0, 3.0, 4.0, 5.0, 6.0, 6.5, 7.0)}
+        assert accents == {0.0: 3, 0.5: 0, 1.0: 3, 2.0: 3, 3.0: 3, 4.0: 3, 5.0: 3, 6.0: 3,
+                           6.5: 0, 7.0: 3}
 
-    def test_human_drums_accent_by_beat_and_by_instrument(self):
+    def test_human_drums_accent_every_beat_alike_and_by_instrument(self):
         out = MidiOut(bpm=120, vel_mode_drums="human", rng=StubRng())
 
         def vel(note, beat):
             return out._compute_drum_velocity(note, 70, beat) - 70
 
-        assert [vel(36, b) for b in (0.0, 1.0, 2.0, 0.5)] == [12, 6, 9, 3]  # kick +3
+        assert [vel(36, b) for b in range(7)] == [6] * 7  # the beat +3, a kick +3
+        assert vel(36, 0.5) == 3
         assert [vel(n, 0.5) for n in (38, 37, 42, 46, 49)] == [2, 2, 1, 1, 0]
 
     def test_human_mode_shapes_the_written_notes(self):
         out = MidiOut(bpm=120, split_stems=True, vel_mode_chords="human", rng=StubRng())
         out.chord_block((72, 67, 60, 55), beats=1.0, when_beats=0.0)
-        out.chord_block((72, 67, 60, 55), beats=1.0, when_beats=1.0)
-        assert [m.velocity for m in note_ons(out.chord_tracks["bass"])] == [88, 81]
+        out.chord_block((72, 67, 60, 55), beats=0.5, when_beats=1.0)
+        out.chord_block((72, 67, 60, 55), beats=0.5, when_beats=1.5)
+        assert [m.velocity for m in note_ons(out.chord_tracks["bass"])] == [81, 81, 78]
 
 
 # --- drums ----------------------------------------------------------------------

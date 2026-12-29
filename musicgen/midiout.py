@@ -54,6 +54,14 @@ DRUM_BASE_VELOCITY = {
 }
 
 
+def _pulse(when_beats: float | None) -> int:
+    """Human touch's accent: a note on the beat is a little louder than one between
+    beats, and no beat is stronger than another. Any meter, and any stronger accent,
+    comes from what the song writes (``[vel+N]``), not from a bar built in here."""
+    when = when_beats or 0.0
+    return 3 if abs(when - round(when)) < 0.01 else 0
+
+
 class MidiOut:
 
     STEM_VOICES = VOICE_ORDER
@@ -310,14 +318,7 @@ class MidiOut:
         if mode == "random":
             return self._clamp_velocity(base + self._rng.randint(-36, 38))
         if mode == "human":
-            beat_pos = (when_beats or 0.0) % 4.0
-            accent = 0
-            if beat_pos < 0.01:
-                accent += 10
-            elif abs(beat_pos - 2.0) < 0.01:
-                accent += 6
-            elif abs(beat_pos - 1.0) < 0.01 or abs(beat_pos - 3.0) < 0.01:
-                accent += 3
+            accent = _pulse(when_beats)
             jitter = self._rng.randint(-5, 5)
             return self._clamp_velocity(base + accent + jitter)
         return self._clamp_velocity(base)
@@ -359,14 +360,7 @@ class MidiOut:
         if mode == "random":
             return self._clamp_velocity(base + self._rng.randint(-35, 35))
         if mode == "human":
-            beat_pos = (when_beats or 0.0) % 4.0
-            accent = 0
-            if beat_pos < 0.01:
-                accent += 9
-            elif abs(beat_pos - 2.0) < 0.01:
-                accent += 6
-            elif abs(beat_pos - 1.0) < 0.01 or abs(beat_pos - 3.0) < 0.01:
-                accent += 3
+            accent = _pulse(when_beats)
             if midi_note in (35, 36):  # kicks
                 accent += 3
             elif midi_note in (38, 37):  # snares / rim

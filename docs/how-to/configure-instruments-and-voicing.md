@@ -86,7 +86,8 @@ section's **lead** in the Song tab sets its own
 ### Touch, swing and width
 
 - **Chords › Touch** strikes the chords evenly (`uniform`), at random, or with a player's
-  small variations (`human`).
+  small variations (`human`): a little more on each beat, and no beat stronger than another,
+  so it never implies a meter the chords don't.
 - **Feel › Swing** delays every off-beat: 0 is straight, 0.5 a triplet swing.
 - **Mix › Width** spreads the voices from the centre (0) across the stereo field (1).
 
