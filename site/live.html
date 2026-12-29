@@ -1,0 +1,209 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Capricorn, live</title>
+<link rel="stylesheet" href="theme.css" />
+<style>
+  body { margin: 0; background: var(--screen); color: var(--ink); font: 15px system-ui, sans-serif; overflow: hidden; }
+  #bar { position: fixed; top: 0; left: 0; right: 0; padding: 12px; display: flex; gap: 12px; align-items: center; }
+  button { font: inherit; padding: 8px 18px; }
+  a { color: var(--amber); margin-left: auto; }
+</style>
+</head>
+<body>
+<div id="bar"><button id="go" disabled>Play</button><span id="status">Loading…</span><a href="./">Capricorn</a></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/p5.js/1.9.4/p5.min.js"></script>
+<script>
+// ---- Your music. Names are Capricorn's settings (CLI flags with underscores). ----
+const SPEC = {
+  keys: "D::min9, G::13, C::maj7, A::min7",
+  bpm: 84,
+  satb_style: "arpeggio",
+  perc_main_key: "jazz:4/4:swing",
+  seconds: 40,            // length of one take; a new seed follows each one
+};
+// Where the Capricorn web instrument already publishes the engine.
+const ENGINE = "/music-generator/app/";
+
+// ---- Engine: Python in a background worker ----
+const workerCode = `
+let py, ready;
+async function boot(base) {
+  const m = await (await fetch(base + "engine.json", { cache: "no-cache" })).json();
+  const indexURL = "https://cdn.jsdelivr.net/pyodide/v" + m.pyodide + "/full/";
+  const { loadPyodide } = await import(indexURL + "pyodide.mjs");
+  py = await loadPyodide({ indexURL });
+  await py.loadPackage(m.packages);
+  const res = await fetch(base + "engine.zip?v=" + m.build);
+  if (!res.ok) throw new Error("engine.zip: HTTP " + res.status);
+  py.unpackArchive(await res.arrayBuffer(), "zip", { extractDir: "/engine" });
+  py.runPython("import sys, os\\nsys.path[:0] = ['/engine', '/engine/" + m.vendor + "']\\nos.chdir('/engine')");
+  py.runPython(\`
+import io, json, mido
+from musicgen.web import generator_api
+
+def take(spec_json):
+    midi = generator_api.generate(json.loads(spec_json)).midi
+    now, on, notes = 0.0, {}, []
+    mid = mido.MidiFile(file=io.BytesIO(midi))
+    for msg in mid:
+        now += msg.time
+        if msg.type == "note_on" and msg.velocity:
+            on.setdefault((msg.channel, msg.note), []).append((now, msg.velocity))
+        elif msg.type in ("note_on", "note_off") and on.get((msg.channel, msg.note)):
+            start, vel = on[(msg.channel, msg.note)].pop(0)
+            notes.append([start, now - start, msg.note, vel, msg.channel])
+    notes.sort()
+    return json.dumps({"length": mid.length, "notes": notes})
+\`);
+}
+onmessage = async ({ data }) => {
+  try {
+    ready = ready || boot(data.base);
+    await ready;
+    postMessage(JSON.parse(py.globals.get("take")(JSON.stringify(data.spec))));
+  } catch (e) { postMessage({ error: String(e.message || e) }); }
+};
+`;
+const worker = new Worker(URL.createObjectURL(new Blob([workerCode], { type: "text/javascript" })), { type: "module" });
+
+const go = document.getElementById("go");
+const status = document.getElementById("status");
+let seed = Math.floor(Math.random() * 100000);
+let waiting = null;      // the next take, ready to be queued
+let asking = false;
+let audio = null, out, noise, endOfQueue = 0;
+let queue = [];          // notes not yet handed to the audio clock
+let shown = [];          // notes to draw, with their audio-clock start times
+
+function ask() {
+  if (asking || waiting) return;
+  asking = true;
+  worker.postMessage({ base: new URL(ENGINE, location.href).href, spec: { ...SPEC, seed: seed++ } });
+}
+worker.onmessage = ({ data }) => {
+  asking = false;
+  if (data.error) { status.textContent = "Engine error: " + data.error; return; }
+  waiting = data;
+  if (!audio) { go.disabled = false; status.textContent = "Ready"; }
+};
+worker.onerror = () => { status.textContent = "Couldn't start the engine."; };
+
+// ---- Sound: a tiny synth ----
+function voice(t, n) {
+  const [, dur, pitch, vel, ch] = n;
+  const g = audio.createGain();
+  g.connect(out);
+  const level = vel / 127;
+  if (ch === 9) {                              // drums
+    const kick = pitch === 35 || pitch === 36;
+    const len = kick ? 0.18 : 0.07;
+    let src;
+    if (kick) {
+      src = audio.createOscillator();
+      src.frequency.setValueAtTime(120, t);
+      src.frequency.exponentialRampToValueAtTime(45, t + len);
+      src.connect(g);
+    } else {
+      src = audio.createBufferSource();
+      src.buffer = noise;
+      const hp = audio.createBiquadFilter();
+      hp.type = "highpass";
+      hp.frequency.value = pitch < 41 ? 1500 : 6000;
+      src.connect(hp).connect(g);
+    }
+    g.gain.setValueAtTime(level * (kick ? 0.6 : 0.15), t);
+    g.gain.exponentialRampToValueAtTime(0.001, t + len);
+    src.start(t); src.stop(t + len);
+    return;
+  }
+  const osc = audio.createOscillator();
+  osc.type = "triangle";
+  osc.frequency.value = 440 * 2 ** ((pitch - 69) / 12);
+  g.gain.setValueAtTime(0, t);
+  g.gain.linearRampToValueAtTime(level * 0.18, t + 0.02);
+  g.gain.setTargetAtTime(0, t + Math.max(dur, 0.05), 0.08);
+  osc.connect(g);
+  osc.start(t); osc.stop(t + dur + 0.5);
+}
+
+function tick() {
+  if (audio.state !== "running") return;
+  const now = audio.currentTime;
+  if (waiting && endOfQueue - now < 10) {      // append the next take
+    const at = Math.max(endOfQueue, now + 0.1);
+    for (const n of waiting.notes) queue.push({ t: at + n[0], n });
+    endOfQueue = at + waiting.length;
+    waiting = null;
+  }
+  if (endOfQueue - now < 25) ask();
+  while (queue.length && queue[0].t < now + 1.5) {
+    const { t, n } = queue.shift();
+    voice(Math.max(t, now), n);
+    shown.push({ t, n });
+  }
+}
+
+go.onclick = async () => {
+  if (!audio) {
+    audio = new AudioContext();
+    out = audio.createDynamicsCompressor();
+    out.connect(audio.destination);
+    noise = audio.createBuffer(1, audio.sampleRate / 2, audio.sampleRate);
+    const d = noise.getChannelData(0);
+    for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+    await audio.resume();
+    setInterval(tick, 100);
+  } else if (audio.state === "running") {
+    await audio.suspend();
+  } else {
+    await audio.resume();
+  }
+  const on = audio.state === "running";
+  go.textContent = on ? "Pause" : "Play";
+  status.textContent = on ? "Playing" : "Paused";
+};
+
+// ---- Picture: each note is a circle. Pitch = height and color, loudness = size ----
+new p5((p) => {
+  const theme = (name) => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+  let back, drums, parts;
+  const clear = (alpha) => {
+    p.drawingContext.globalAlpha = alpha;
+    p.background(back);
+    p.drawingContext.globalAlpha = 1;
+  };
+  p.setup = () => {
+    p.createCanvas(p.windowWidth, p.windowHeight);
+    p.noStroke();
+    back = theme("--screen");
+    drums = theme("--amber");
+    parts = ["--module-chords", "--module-voices", "--module-time", "--module-lead"].map(theme);
+    clear(1);
+  };
+  p.windowResized = () => { p.resizeCanvas(p.windowWidth, p.windowHeight); clear(1); };
+  p.draw = () => {
+    if (!audio || audio.state !== "running") return;
+    clear(0.14);                               // see-through, so notes leave trails
+    const now = audio.currentTime;
+    shown = shown.filter(({ t }) => now - t < 3);
+    for (const { t, n } of shown) {
+      const age = now - t;
+      if (age < 0) continue;
+      const [, , pitch, vel, ch] = n;
+      const x = p.width - (age / 3) * p.width;
+      const y = ch === 9 ? p.height - 30 : p.map(pitch, 30, 90, p.height - 70, 70, true);
+      p.drawingContext.globalAlpha = 1 - age / 3;
+      p.fill(ch === 9 ? drums : parts[ch % parts.length]);
+      p.circle(x, y, (ch === 9 ? 0.12 : 0.3) * vel);
+    }
+    p.drawingContext.globalAlpha = 1;
+  };
+});
+
+ask();
+</script>
+</body>
+</html>
