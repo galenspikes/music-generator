@@ -155,7 +155,8 @@ The same engine, from a text file or a terminal, with more to reach for.
   ([Create an arrangement](../how-to/create-an-arrangement.md),
   [Song format](song-format.md))
 - **The command line** makes MIDI and audio files without a browser, plays them, evens out
-  their loudness, and holds chords exactly as written.
+  their loudness, holds chords exactly as written, and sends a take as it plays to a MIDI
+  port, for TouchDesigner or a DAW.
   ([Your first groove, on the command line](../tutorials/command-line-1-first-groove.md),
   [Save and export](../how-to/save-and-export.md#on-the-command-line), [CLI reference](cli-reference.md))
 - **The notation** under all of it: chords, drums and melodies as short text.

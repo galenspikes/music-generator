@@ -58,8 +58,8 @@ usage: music_generator.py [-h] [--song SONG] [--keys KEYS] [--random-roots]
                           [--chord-fill-rate CHORD_FILL_RATE]
                           [--seconds SECONDS] [--out OUT] [--seed SEED]
                           [--wav] [--normalize] [--no-normalize] [--play]
-                          [--sf2 SF2] [--mix PART.SEND=VALUE] [--split-stems]
-                          [--no-split-stems] [--swing SWING]
+                          [--port NAME] [--sf2 SF2] [--mix PART.SEND=VALUE]
+                          [--split-stems] [--no-split-stems] [--swing SWING]
                           [--pan-spread PAN_SPREAD] [--stems]
 
 Harmony + percussion generator (independent parts, SATB, interrupters).
@@ -226,6 +226,11 @@ options:
   --no-normalize        Turn off --normalize.
   --play                Play the take when it's made, the way the web
                         instrument does.
+  --port NAME           Play the take, once it's made, to a MIDI output port:
+                        the first whose name contains NAME, case ignored (iac,
+                        loopmidi), on the take's own channels and at its
+                        tempo. Whatever receives it brings its own sounds.
+                        Needs python-rtmidi (requirements-live.txt).
   --sf2 SF2             The SoundFont for --wav and --play: a path, or a name
                         in SoundFonts/. Default: the song file's own, else
                         MuseScore General, the web instrument's.

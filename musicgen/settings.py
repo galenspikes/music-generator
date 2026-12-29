@@ -429,6 +429,11 @@ SETTINGS: tuple[Setting, ...] = (
             "as the web instrument plays it."),
     Setting("play", Flag(), False,
             "Play the take when it's made, the way the web instrument does."),
+    Setting("port", Text(), None,
+            "Play the take, once it's made, to a MIDI output port: the first whose name "
+            "contains NAME, case ignored (iac, loopmidi), on the take's own channels and "
+            "at its tempo. Whatever receives it brings its own sounds. Needs python-rtmidi "
+            "(requirements-live.txt).", metavar="NAME"),
     Setting("sf2", Text(), None,
             "The SoundFont for --wav and --play: a path, or a name in SoundFonts/. "
             "Default: the song file's own, else MuseScore General, the web "

@@ -21,7 +21,9 @@ Audio rendering additionally needs FluidSynth and ffmpeg (`brew install
 fluidsynth ffmpeg` on macOS). They aren't required for generating MIDI or
 running the tests. The docs site needs MkDocs
 (`venv/bin/pip install -r requirements-docs.txt`); without it `./start-webapp` serves
-everything but the docs.
+everything but the docs. Sending a take to a MIDI port (`--port`) needs python-rtmidi
+(`venv/bin/pip install -r requirements-live.txt`); its tests skip the one check on a real
+port without it.
 
 ## 2. The dev loop
 

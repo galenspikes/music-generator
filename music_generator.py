@@ -8,7 +8,8 @@ renders a YAML song or a groove (:mod:`groove`) through :mod:`arrangement`,
 writing ``output/midi/<slug>/<take>.mid`` and, next to it, a record of how it
 was made (``<take>.args.json``). With ``--wav`` it also writes
 ``output/audio/<slug>/<take>.wav`` through :mod:`sound`, as the web instrument
-plays it; ``--play`` plays the take. Nothing imports this module: it is the top
+plays it; ``--play`` plays the take, and ``--port`` sends it to a MIDI port
+(:mod:`midiport`). Nothing imports this module: it is the top
 of the dependency graph (see ``docs/explanation/architecture.md``).
 """
 import json
@@ -19,6 +20,7 @@ from pathlib import Path
 
 import mido
 
+import midiport
 import sound
 from musicgen import arrangement
 from musicgen.errors import SpecError, TokenSyntaxError
@@ -130,6 +132,10 @@ def _run(ap, args):
                     "(all voices share one channel); ignoring.")
     wav = args.wav
     font = None
+    if args.port and args.play:
+        raise SpecError("--port and --play can't play together yet: --port sends the take "
+                        "to whatever listens on the port, which makes its sound.")
+    port = midiport.find_port(args.port, midiport.output_names()) if args.port else None
     if wav or args.play:  # before anything is written, so a missing tool stops it
         sound.find_fluidsynth()
         if wav and args.normalize:
@@ -150,6 +156,13 @@ def _run(ap, args):
     if args.play:
         print(f"Playing {Path(out_path).name}")
         sound.play(out_path, font)
+    if port:
+        print(f"Playing {Path(out_path).name} to {port} (Ctrl+C stops it)")
+        try:
+            midiport.play(out_path, port)
+        except KeyboardInterrupt:
+            print("Stopped.")
+            raise SystemExit(130) from None
 
 
 def write_audio(midis: list[str], font: Path, normalize: bool) -> dict:

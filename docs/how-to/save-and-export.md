@@ -45,7 +45,8 @@ says what goes in it.
 
 ## On the command line
 
-The generator writes MIDI; `--wav` also writes the audio, and `--play` plays it.
+The generator writes MIDI; `--wav` also writes the audio, `--play` plays it, and `--port`
+sends it to another program as it plays.
 
 ### Prerequisites
 
@@ -82,6 +83,7 @@ venv/bin/python music_generator.py --wav \
 | `--wav` | also write the take as a WAV, at −14 LUFS (below) |
 | `--no-normalize` | write the WAV as loud as the web instrument plays it, about −26 LUFS, without ffmpeg |
 | `--play` | play the take when it's made |
+| `--port NAME` | send the take, as it plays, to a MIDI port (below) |
 | `--sf2 NAME` | the SoundFont: a path, or a name in `SoundFonts/`; without it, the song file's own `soundfont`, then MuseScore General |
 | `--stems` | also write each part that plays (a voice, the drums, the lead) as its own MIDI file, and with `--wav` its own WAV |
 
@@ -115,6 +117,36 @@ keep the balance they have in it. Works with `--song` arrangements too.
 
 Before it renders, it says how many WAV files it will write and about how big they are:
 a WAV is about 10 MB a minute, so a half-hour song with six stems is over 2 GB.
+
+### Play it into another program
+
+`--port` sends a take, as it plays, to a MIDI port, where TouchDesigner, a DAW or a
+hardware synth can listen. It needs python-rtmidi, which nothing else does:
+
+```bash
+venv/bin/pip install -r requirements-live.txt
+```
+
+Make a port for the other program to listen on: on a Mac, open Audio MIDI Setup, show the
+MIDI Studio, open the IAC Driver and tick "Device is online"; on Windows, start
+[loopMIDI](https://www.tobias-erichsen.de/software/loopmidi.html) and add a port. Then name
+it, or any part of its name:
+
+```bash
+venv/bin/python music_generator.py --port iac \
+  --keys "C::maj9, A::min11" --seconds 60 --out my_take
+```
+
+The take is written as always, then sent in real time at its own tempo, and the command
+returns when it ends. Ctrl+C stops it sooner. Either way every note still sounding is let
+go, so none hangs. A name that matches no port lists the ports there are.
+
+Each part arrives on its own channel, as in the `.mid`: the voices on 1 to 4 (counted
+from 1, as most programs do; with `--no-split-stems` all four share 1), the lead on 5, the
+drums on 10, and a layer with its own instrument on a channel of its own. In
+TouchDesigner, a MIDI In CHOP listening to the port receives them. Like a `.mid`, what's sent holds the notes and the mix but no
+sound: whatever receives it plays it with its own. `--port` doesn't sound here as well, so
+it can't be used with `--play`.
 
 ## See also
 [CLI reference](../reference/cli-reference.md) · [Use the web instrument](use-the-web-instrument.md)

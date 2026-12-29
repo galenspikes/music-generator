@@ -1,0 +1,2 @@
+# Sending a take to a MIDI port (music_generator.py --port): pip install -r requirements-live.txt
+python-rtmidi>=1.5,<2

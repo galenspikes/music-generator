@@ -113,15 +113,19 @@ What the web backend builds on, one module per job. Nothing else in
   the demos (`library/demos.json`).
 
 ### Front ends (outside the package)
-- **`music_generator.py`** → params, groove, arrangement, sound. The **CLI**:
+- **`music_generator.py`** → params, groove, arrangement, sound, midiport. The **CLI**:
   parses `argv`, renders a song or a groove, writes the `.mid` and a record of
   its settings and seed under `output/midi/`, and with `--wav` the audio under
-  `output/audio/`; `--play` plays it. Nothing imports it.
+  `output/audio/`; `--play` plays it, `--port` sends it to a MIDI port. Nothing imports it.
 - **`sound.py`** — what everything plays with, and the steps from a take to audio:
   finds FluidSynth, chooses and downloads the SoundFont, renders a WAV, normalizes it
   with ffmpeg, plays. Its settings are the browser's too
   (`webapp/shared/sound/settings.json`). Standard library only, because the web builds
   use it too.
+- **`midiport.py`** — a take sent live to a MIDI output port (`--port`): finds the port by
+  part of its name, sends each message at its time, and lets every sounding note go when
+  it ends or is stopped. Its backend, `python-rtmidi` (`requirements-live.txt`), is needed
+  only here, so the engine stays pure Python.
 - **`webapp/backend/`** — the web instrument's calls to the engine (`app.py`): plain
   functions over `musicgen.web`, listed by method and address. `inproc.py` answers each
   call in-process for the browser build: it finds the function, checks the request's

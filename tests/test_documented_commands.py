@@ -1,6 +1,6 @@
 """Every generator command the docs tell you to type runs, and without a
-warning: a flag that is renamed or removed takes its examples with it. Audio is
-stood in for, so the commands run without FluidSynth."""
+warning: a flag that is renamed or removed takes its examples with it. Audio and
+MIDI ports are stood in for, so the commands run without FluidSynth or a port."""
 
 import re
 import sys
@@ -10,6 +10,7 @@ from pathlib import Path
 import pytest
 import yaml
 
+import midiport
 import music_generator
 import sound
 
@@ -77,6 +78,8 @@ def test_a_documented_command_runs(program, args, tmp_path, monkeypatch, caplog)
     monkeypatch.setattr(sound, "choose_font", lambda *_: (Path("font.sf3"), None))
     monkeypatch.setattr(sound, "render_wav", lambda midi, wav, font: Path(wav).touch())
     monkeypatch.setattr(sound, "loudness", lambda wav: (-20.0, -6.0))
+    monkeypatch.setattr(midiport, "output_names", lambda: ["IAC Driver Bus 1", "loopMIDI Port"])
+    monkeypatch.setattr(midiport, "play", lambda midi, port: None)
     monkeypatch.setattr(sys, "argv", ["music_generator.py", *args])
 
     assert not music_generator.main()
