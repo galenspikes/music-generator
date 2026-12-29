@@ -1636,8 +1636,16 @@ test.describe("the demos", () => {
     await expect(page.locator(".pad.on")).toHaveCount(0);
 
     await press(page, "Colours");
-    await pad(page, "Home and away").locator(".pad-play").click();
-    expect(await playing(page)).toBe(false); // the last one stops now, not when the next is in
+    // The last one stops now, not when the next is in. Pressed and read in the same moment:
+    // a read after a click can come seconds later under load, when the next is already playing.
+    const next = pad(page, "Home and away").locator(".pad-play");
+    await expect(next).toBeEnabled();
+    const colours = await player(page).evaluate((el) => el.src);
+    expect(await next.evaluate((button) => {
+      button.click();
+      const el = document.querySelector("song-player");
+      return { playing: el.playing, src: el.src };
+    })).toEqual({ playing: false, src: colours });
     await expect.poll(() => playing(page), { timeout: 60_000 }).toBe(true);
     await expect(page.locator(".song-current")).toHaveText("Home and away");
     await expect(page.locator(".pad.on .pad-title")).toHaveText(["Home and away"]);
