@@ -17,6 +17,7 @@ if str(BACKEND) not in sys.path:
     sys.path.insert(0, str(BACKEND))
 import inproc  # noqa: E402
 
+from musicgen import arrangement as A  # noqa: E402
 from musicgen import ground  # noqa: E402
 
 
@@ -442,6 +443,33 @@ def test_a_song_with_layers_keeps_them_when_opened_saved_and_exported(text, tmp_
     assert list(yaml.safe_load(exported))[-1] == "layers"
 
 
+def test_a_song_with_paths_keeps_them_when_opened_saved_and_exported(tmp_path, monkeypatch):
+    import yaml
+    from musicgen.web import storage
+    monkeypatch.setattr(storage, "USER_SONGS_DIR", tmp_path / "songs")
+    song = client.post("/api/song/open", json={"spec": {"song_yaml": PATHS}}).json()["song"]
+    rise, _hold, again = song["sections"]
+    assert (rise["tempo"], rise["chord_length"], rise["mix"]["soprano"]["vol"]) == ("80:110", "e:h", "50:110")
+    assert (again["tempo"], again["lead"]["density"]) == ("110:80", "0.2:0.9")
+    emitted = yaml.safe_load(client.post("/api/song/emit", json={"song": song}).json()["song_yaml"])
+    assert emitted["sections"] == song["sections"]
+    r = client.post("/api/songs", json={"song": song})
+    assert r.status_code == 200, r.text
+    assert client.get(f"/api/songs/{r.json()['name']}/raw").json()["song"]["sections"] == song["sections"]
+    exported, _midi = _exported_take(_as_the_instrument_plays(PATHS, {}), tmp_path, monkeypatch)
+    assert yaml.safe_load(exported)["sections"] == song["sections"]
+
+
+def test_the_racks_fill_ramp_moves_across_each_section_of_a_song():
+    """A path can't go in ``defaults``: the rack's ramp goes into each section, and a
+    section's own fill rate still wins."""
+    song = {"sections": [{"name": "A", "keys": "C", "beats": 8},
+                         {"name": "B", "keys": "F", "beats": 8, "perc": {"fill_rate": 0.1}}]}
+    played = A.with_overrides(song, {"perc": {"fill_rate": "0.1:0.6", "main": "qb"}})
+    assert "fill_rate" not in played["defaults"]["perc"]
+    assert [sec.get("perc") for sec in played["sections"]] == [{"fill_rate": "0.1:0.6"}, {"fill_rate": 0.1}]
+
+
 def test_emitting_a_song_with_a_typo_says_what_is_wrong():
     song = {"sections": [{"name": "A", "keys": "C", "bass": {"style": "wlaking"}}]}
     r = client.post("/api/song/emit", json={"song": song})
@@ -568,6 +596,7 @@ RACK_CHANGES = [
     {"velocity_mode_chords": "random", "velocity_mode_drums": "human"},
     {"seed": 99},
     {"perc_main": "qb,eg,qc,eg", "perc_fill_rate": 0.3, "perc_interrupters": ["sc,sc,sc,sc"]},
+    {"perc_main": "qb,eg,qc,eg", "perc_fill_rate": "0.1:0.6", "perc_interrupters": ["sc,sc,sc,sc"]},
 ]
 ALL_AT_ONCE = {"bpm": 90, "swing": 0.3, "voice_instrument": ["alto=sax"],
                "mix": ["drums.vol=90"], "velocity_mode_chords": "random", "seed": 11}
@@ -587,7 +616,20 @@ FORM_WITH_DRUMS = FORM_SONG + (
     'defaults: {perc: {main: "qb,eg,qc,eg", interrupters: ["sc,sc,sc,sc"], fill_rate: 0.3}}\n')
 
 
-@pytest.mark.parametrize("song", [FORM_SONG, FORM_WITH_DRUMS, FORM_WITH_LAYERS, ONLY_LAYERS])
+# settings that move across a section: in a block, in a form entry, and in a section's mix
+PATHS = """title: Paths
+tempo: 100
+blocks:
+  rise: {keys: "A::min7, D::7", beats: 16, tempo: "80:110", chord_length: "e:h",
+         dynamics: {intensity: "0.6:1.2"}, mix: {soprano: {vol: "50:110", reverb: "0:80"}},
+         perc: {main: "qb,eg,qc,eg", interrupters: ["sc,sc,sc,sc"], fill_rate: "0:0.8",
+                ghost_rate: "0.6:0"}}
+  hold: {keys: "F::maj7", beats: 8}
+form: [rise, hold, {rise: {tempo: "110:80", lead: {density: "0.2:0.9", rests: "0.5:0"}}}]
+"""
+
+
+@pytest.mark.parametrize("song", [FORM_SONG, FORM_WITH_DRUMS, FORM_WITH_LAYERS, ONLY_LAYERS, PATHS])
 @pytest.mark.parametrize("changes", RACK_CHANGES)
 def test_an_exported_song_plays_on_the_command_line_as_it_played_here(song, changes, tmp_path, monkeypatch):
     spec = _as_the_instrument_plays(song, changes)

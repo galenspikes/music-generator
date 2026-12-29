@@ -3,7 +3,7 @@ import React from "react";
 import { Control, Dropdown } from "./controls.jsx";
 import HarmonyEditor from "./HarmonyEditor.jsx";
 import { InstrumentPicker, VoiceInstrumentPicker } from "./InstrumentPicker.jsx";
-import { FillRamp, PercList } from "./PercEditor.jsx";
+import { FillRate, PercList } from "./PercEditor.jsx";
 
 const soundPicker = (v, oc, { vocab, preview }) => (
   <InstrumentPicker value={v} instruments={vocab.instruments} catalog={vocab.instrumentCatalog}
@@ -31,7 +31,7 @@ const EDITORS = {
     render: (v, oc, { vocab }) => <Dropdown value={v} onChange={oc}
       options={Object.entries(vocab.drums || {}).map(([letter, d]) => ({ value: letter, label: `${letter} · ${d.label.toLowerCase()}` }))} />,
   },
-  perc_fill_curve: { render: (v, oc) => <FillRamp value={v} onChange={oc} /> },
+  perc_fill_rate: { render: (v, oc, _ctx, param) => <FillRate param={param} value={v} onChange={oc} /> },
 };
 
 /** What a setting's ? says: its help, and its names in a song file and on the command line. */

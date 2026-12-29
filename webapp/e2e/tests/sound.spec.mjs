@@ -85,6 +85,11 @@ test.describe("what it plays", () => {
                  { ...section("lead", []), mix: { ...mix([]), lead: { vol: 100, pan: 40 } },
                    lead: { instrument: "flute", motif: "q1 e2 e3 h5", rests: 0 } },
                  sends("dry", 0, 0), sends("reverb", 127, 0), sends("chorus", 0, 127),
+                 // One chord held through the section, its volume and reverb on a path:
+                 // they move under the held notes.
+                 { ...sends("swell", "60:0", 0), keys: "C::maj7", chord_length: 8,
+                   mix: Object.fromEntries(all.map((part) =>
+                     [part, { vol: "30:120", pan: 64, reverb: "60:0", chorus: 0 }])) },
                  { ...section("layers", []), mix: { ...mix([]), lead: { vol: 0 } } }] };
     // Two layers, heard in the last section alone: a vibraphone on a channel of its
     // own, placed left, and a drum layer on the drum channel.
@@ -141,6 +146,11 @@ test.describe("what it plays", () => {
     // Measured: dry -19 dB (the organ's own samples), reverb -14, chorus -8.
     expect(sides("reverb") - sides("dry")).toBeGreaterThan(3);
     expect(sides("chorus") - sides("dry")).toBeGreaterThan(3);
+    // ... and a send on a path moves under a held chord, in both.
+    for (const [take, db] of [[played, 0], [rendered, gain]]) {
+      const swell = (from) => level(take.left, at("swell") + from, at("swell") + from + 0.5) - db;
+      expect(swell(3.4) - swell(0.2), "the held chord swells").toBeGreaterThan(6);
+    }
   });
 
   test("a take played again sounds the same", async ({ page }) => {

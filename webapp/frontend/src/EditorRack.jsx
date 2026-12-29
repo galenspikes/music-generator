@@ -23,7 +23,7 @@ const STRIP = [
   ["Voices", [["instrument"], ["voice_instrument"], ["satb_style", "voicing"],
     ["counterpoint_step", "counterpoint_suspension_prob", "counterpoint_anticipation_prob"]]],
   ["Bass", [["bass_style"], ["bass_step"], ["bass_lock_kick"]]],
-  ["Drums", [["perc_fill_rate", "perc_fill_curve", "perc_ghost_rate"], ["perc_ghost_note", "velocity_mode_drums"],
+  ["Drums", [["perc_fill_rate", "perc_ghost_rate"], ["perc_ghost_note", "velocity_mode_drums"],
     ["perc_pocket"]]],
   ["Feel", [["feel"], ["swing"]]],
   ["Time", [["seconds", "seed"]]],

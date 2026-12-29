@@ -2,7 +2,7 @@
 // https://github.com/galenspikes/music-generator
 import React, { useEffect, useId, useRef, useState } from "react";
 import { parsePerc } from "@shared/backend.js";
-import { Knob, TagList } from "./controls.jsx";
+import { Control, Knob, TagList } from "./controls.jsx";
 import { fitsGrid, patternBeats, readPattern, toggleHit, withLength, writePattern } from "./percPattern.js";
 
 // The engine's percussion grammar, on the docs site.
@@ -293,27 +293,34 @@ export function FillsControl({ spec, setField, vocab }) {
   );
 }
 
-/* ---- Fill ramp: two dials, the fill rate at the start and at the end ---- */
+/* ---- Fill rate: one dial, or a ramp from a start to an end ("0.1:0.6", a path) ---- */
 const parseRamp = (text) => {
-  const parts = String(text || "").split(":").map(Number);
+  if (typeof text !== "string" || !text.includes(":")) return null;
+  const parts = text.split(":").map(Number);
   return parts.length === 2 && parts.every((n) => !Number.isNaN(n)) ? parts : null;
 };
-export function FillRamp({ value, onChange }) {
+const short = (n) => String(Math.round(n * 100) / 100);
+export function FillRate({ param, value, onChange }) {
   const ramp = parseRamp(value);
+  const rate = ramp ? ramp[0] : Number(value) || 0;
   const put = (i) => (v) => {
-    const next = [...(ramp || [0, 0])];
+    const next = [...(ramp || [rate, rate])];
     next[i] = v;
-    onChange(next.map((n) => n.toFixed(2)).join(":"));
+    onChange(next.map(short).join(":"));
   };
   return (
-    <div className={"ramp" + (ramp ? "" : " unset")}>
-      {["start", "end"].map((end, i) => (
-        <div className="ramp-dial" key={end}>
-          <Knob value={ramp ? ramp[i] : 0} min={0} max={1} step={0.05} onChange={put(i)} />
-          <small>{end}</small>
-        </div>
-      ))}
-      {ramp && <button type="button" className="ramp-off" title="no ramp" onClick={() => onChange(null)}>×</button>}
+    <div className="fill-rate">
+      {!ramp && <Control param={param} value={rate} onChange={onChange} />}
+      <div className={"ramp" + (ramp ? "" : " unset")} title="A ramp: the fill rate from the start to the end">
+        {["start", "end"].map((end, i) => (
+          <div className="ramp-dial" key={end} data-end={end}>
+            <Knob value={ramp ? ramp[i] : rate} min={0} max={1} step={0.05} onChange={put(i)} />
+            <small>{end}</small>
+          </div>
+        ))}
+        {ramp && <button type="button" className="ramp-off" title="no ramp: one fill rate"
+          onClick={() => onChange(ramp[0])}>×</button>}
+      </div>
     </div>
   );
 }

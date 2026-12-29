@@ -475,7 +475,7 @@ test.describe("web instrument", () => {
     await page.locator(".song-tempo input").fill("99");
     await page.locator(".song-tempo input").fill("");
     await section.locator("summary", { hasText: "groove" }).click();
-    for (const input of await section.locator("input[type=number]:visible").all()) await input.fill("");
+    for (const input of await section.locator("input[type=number]:visible, input.path:visible").all()) await input.fill("");
     await section.getByPlaceholder(/blank = song default/).fill("");
     await page.getByRole("button", { name: /Generate & Play/ }).click();
     await expect(player(page)).toBeVisible();
@@ -488,7 +488,7 @@ test.describe("web instrument", () => {
     // On the rack: a knob keeps its value, and text goes back to its default.
     page.once("dialog", (d) => d.accept());
     await page.getByRole("button", { name: "+ New" }).click();
-    const knob = field(page, "perc_fill_rate").locator(".knob");
+    const knob = field(page, "perc_fill_rate").locator(".fill-rate > .knob");
     await knob.locator(".knob-val").click();
     await knob.locator("input").fill("");
     await knob.locator("input").press("Enter");
@@ -576,6 +576,34 @@ test.describe("web instrument", () => {
     await expect(fillRate(0)).toHaveClass(/\bidle\b/);
     await page.locator(".song-toolbar").getByRole("button", { name: "Save song" }).click();
     await expect.poll(async () => "interrupters" in (await saved(page, "Fills")).sections[0].perc).toBe(false);
+  });
+
+  test("a section's settings that move show their paths, take one typed, play it and keep it", async ({ page }) => {
+    await bootApp(page, "/app/");
+    await openSong(page, "Paths", `
+      title: Paths
+      sections:
+        - {name: A, keys: "C::maj7*2", beats: 16, tempo: "80:110", mix: {soprano: {vol: "40:100"}},
+           perc: {main: "eb,eg,ec,eg", interrupters: ["ss,ss,ss,ss"], fill_rate: 0.2}}
+        - {name: B, keys: "F::maj7*2", beats: 8}`);
+    await openTab(page, "Song");
+    const section = (i) => page.locator(".song-section").nth(i);
+    const soprano = (i) => section(i).getByLabel("soprano vol");
+    const fillRate = (i) => section(i).locator(".song-field", { hasText: "fill rate" }).locator("input");
+    await expect(section(0).locator(".song-inline-num input.path")).toHaveValue("80:110");
+    await expect(soprano(0)).toHaveValue("40:100");
+    await expect(soprano(1)).toHaveAttribute("placeholder", "100"); // where A's path ends, carried on
+
+    await section(0).locator("summary", { hasText: "groove" }).click();
+    await fillRate(0).fill("0:0.6");
+    await playFromSongTab(page);
+    await noWarning(page);
+    await expect.poll(() => player(page).evaluate((el) => el.notes.filter((n) => n.drum).length))
+      .toBeGreaterThan(0);
+    await page.locator(".song-toolbar").getByRole("button", { name: "Save song" }).click();
+    await expect(page.locator(".song-savemsg")).toHaveText("saved as “Paths”");
+    const kept = (await saved(page, "Paths")).sections[0];
+    expect([kept.tempo, kept.perc.fill_rate, kept.mix.soprano.vol]).toEqual(["80:110", "0:0.6", "40:100"]);
   });
 
   test("a section's fill and crash lead into the next, and play as the song file that says the same", async ({ page }) => {
@@ -1714,6 +1742,32 @@ test.describe("the Editor", () => {
       el.dispatchEvent(new WheelEvent("wheel", { deltaY: -100, bubbles: true, cancelable: true })));
     expect(scrolled, "the page scrolls too").toBe(false);
     await expect(knob.locator(".knob-val")).toHaveText("6");
+  });
+
+  test("the fill rate ramps: its start and end dials make a path that plays, and × makes it one rate again", async ({ page }) => {
+    await editor(page);
+    const cell = control(page, "perc_fill_rate");
+    const rate = cell.locator(".fill-rate > .knob .knob-val");
+    const dial = (end) => cell.locator(`[data-end="${end}"] .knob`);
+    const turn = async (knob, value) => {
+      await knob.locator(".knob-val").click();
+      await knob.locator("input").fill(value);
+      await knob.locator("input").press("Enter");
+    };
+    await expect(cell.locator(".ramp.unset")).toBeVisible();
+    const before = await rate.innerText();
+    await expect(dial("start").locator(".knob-val")).toHaveText(before); // a ramp starts at the rate
+
+    await newTake(page, () => turn(dial("end"), "0.6"));
+    await expect(cell.locator(".ramp.unset")).toHaveCount(0);
+    await expect(rate).toHaveCount(0); // the ramp stands for the rate now
+    await expect(dial("start").locator(".knob-val")).toHaveText(before);
+    await expect(dial("end").locator(".knob-val")).toHaveText("0.60");
+    await noWarning(page);
+
+    await newTake(page, () => cell.getByTitle(/no ramp/).click());
+    await expect(rate).toHaveText(before);
+    await expect(cell.locator(".ramp.unset")).toBeVisible();
   });
 
   test("every setting has one place: a module, or the top bar", async ({ page }) => {

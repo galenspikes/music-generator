@@ -9,7 +9,7 @@ const tab = (page, name) => page.locator(".tabbar .tab", { hasText: name }).clic
 // A text field takes its value when you leave it.
 const type = async (field, text) => { await field.fill(text); await field.press("Tab"); };
 const knob = async (page, name, value) => {
-  await param(page, name).locator(".knob-val").click();
+  await param(page, name).locator(".knob-val").first().click(); // the control's own dial, before any of its parts
   await type(param(page, name).locator("input"), String(value));
 };
 

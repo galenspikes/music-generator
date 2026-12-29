@@ -18,6 +18,16 @@ import { friendlyError } from "./util.js";
 // which is what the empty field shows in grey.
 const textOf = (e) => e.target.value || undefined;
 const numberOf = (e) => (e.target.value === "" ? undefined : Number(e.target.value));
+// A setting that can move: a number, or a path "start:end" across the section
+// (song-format.md, "Paths"). Text that is neither goes to the engine, which says so.
+const numberOrPath = (e) => {
+  const text = e.target.value.trim();
+  if (text === "" || text.includes(":")) return text || undefined;
+  return Number.isNaN(Number(text)) ? text : Number(text);
+};
+// Where a setting is at a section's end: a path's end, or the number.
+const endOf = (value) => Number(String(value).split(":").pop());
+const PATH_HINT = "a number, or start:end to move from one to the other across the section";
 
 const MODES = ["major", "minor", "dorian", "phrygian", "lydian", "mixolydian", "locrian"];
 
@@ -54,7 +64,7 @@ const mixShown = (sections, wide, start) => {
       [part, Object.fromEntries(Object.entries(sends).map(([send, v]) => [send, wide[part]?.[send] ?? v]))]));
     playing = Object.fromEntries(Object.entries(shown).map(([part, sends]) =>
       [part, { ...sends, ...Object.fromEntries(Object.entries(sec.mix?.[part] || {})
-        .filter(([, v]) => v != null).map(([send, v]) => [send, Number(v)])) }]));
+        .filter(([, v]) => v != null).map(([send, v]) => [send, endOf(v)])) }]));
     return shown;
   });
 };
@@ -274,9 +284,9 @@ export default function SongEditor({ draft, source, onOpen, onEdit, vocab, param
                   <input type="number" min="1" max="40000" value={sec.beats ?? ""} placeholder="—"
                     onChange={(e) => setSection(i, { beats: numberOf(e) })} />
                 </label>
-                <label className="song-inline-num" title="tempo override (blank = song tempo)">♩
-                  <input type="number" min="20" max="300" value={sec.tempo ?? ""} placeholder="—"
-                    onChange={(e) => setSection(i, { tempo: numberOf(e) })} />
+                <label className="song-inline-num" title={`tempo override (blank = song tempo): ${PATH_HINT}`}>♩
+                  <input className="path" value={sec.tempo ?? ""} placeholder="—"
+                    onChange={(e) => setSection(i, { tempo: numberOrPath(e) })} />
                 </label>
                 <div className="song-section-ctrls">
                   <button title="move up" onClick={() => moveSection(i, -1)} disabled={i === 0}>↑</button>
@@ -318,9 +328,9 @@ export default function SongEditor({ draft, source, onOpen, onEdit, vocab, param
                 </div>
                 <label className={"song-field" + (filled ? "" : " idle")} title={filled ? undefined : NO_FILLS}>
                   <span>fill rate</span>
-                  <input type="number" step="0.05" min="0" max="1" value={(sec.perc && sec.perc.fill_rate) ?? ""}
-                    placeholder="0–1"
-                    onChange={(e) => setSectionPerc(i, "fill_rate", numberOf(e))} />
+                  <input className="mono path" value={(sec.perc && sec.perc.fill_rate) ?? ""}
+                    placeholder="0–1, or start:end" title={PATH_HINT}
+                    onChange={(e) => setSectionPerc(i, "fill_rate", numberOrPath(e))} />
                 </label>
                 <div className="song-transition">
                   <label className={"song-field" + (filled ? "" : " idle")} title={filled ? undefined : NO_FILLS}>
@@ -357,15 +367,15 @@ export default function SongEditor({ draft, source, onOpen, onEdit, vocab, param
                 <div className="song-lead-numbers">
                   <label className={"song-field" + leadIdle} title={lead ? undefined : NO_LEAD}>
                     <span>busy</span>
-                    <input type="number" step="0.05" min="0" max="1" value={sec.lead?.density ?? ""} disabled={!lead}
+                    <input className="mono path" value={sec.lead?.density ?? ""} disabled={!lead} title={PATH_HINT}
                       placeholder={String(defaults.lead?.density ?? paramOf("lead_density").default)}
-                      onChange={(e) => setLeadField(i, "density", numberOf(e))} />
+                      onChange={(e) => setLeadField(i, "density", numberOrPath(e))} />
                   </label>
                   <label className={"song-field" + leadIdle} title={lead ? undefined : NO_LEAD}>
                     <span>silences</span>
-                    <input type="number" step="0.05" min="0" max="1" value={sec.lead?.rests ?? ""} disabled={!lead}
+                    <input className="mono path" value={sec.lead?.rests ?? ""} disabled={!lead} title={PATH_HINT}
                       placeholder={String(defaults.lead?.rests ?? paramOf("lead_rests").default)}
-                      onChange={(e) => setLeadField(i, "rests", numberOf(e))} />
+                      onChange={(e) => setLeadField(i, "rests", numberOrPath(e))} />
                   </label>
                   <label className={"song-field" + leadIdle} title={lead ? undefined : NO_LEAD}>
                     <span>register</span>
@@ -387,10 +397,10 @@ export default function SongEditor({ draft, source, onOpen, onEdit, vocab, param
                       <React.Fragment key={part}>
                         <span className={"song-mix-part" + (silent ? " idle" : "")} title={silent ? NO_LEAD : undefined}>{part}</span>
                         {vocab.mix.sends.map((send) => (
-                          <input key={send} type="number" min="0" max="127" step="1" className="mono"
+                          <input key={send} className="mono path" title={`0–127: ${PATH_HINT}`}
                             aria-label={`${part} ${SEND_LABEL[send]}`} value={sec.mix?.[part]?.[send] ?? ""}
                             placeholder={String(shownMix[i][part][send])}
-                            onChange={(e) => setMix(i, part, send, numberOf(e))} />
+                            onChange={(e) => setMix(i, part, send, numberOrPath(e))} />
                         ))}
                       </React.Fragment>
                     );

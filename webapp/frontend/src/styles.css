@@ -615,6 +615,7 @@ song-player .say:empty { display: none; }
 .sources .seg.on .lamp { background: var(--accent); box-shadow: 0 0 6px var(--accent); }
 .fills { display: flex; flex-direction: column; gap: 6px; }
 .tag.from-groove code { color: color-mix(in srgb, var(--accent) 75%, #fff); }
+.fill-rate { display: flex; align-items: center; gap: 8px; }
 .ramp { display: flex; align-items: flex-start; gap: 6px; }
 .ramp-dial { display: flex; flex-direction: column; align-items: center; }
 .ramp-dial small { font-family: var(--mono); font-size: 9px; color: var(--muted); }
@@ -1330,6 +1331,7 @@ kbd {
 .song-inline-num.idle input { opacity: 0.4; filter: grayscale(1); transition: opacity .12s; }
 .song-inline-num.idle:hover input, .song-inline-num.idle:focus-within input { opacity: 0.75; }
 .song-inline-num input { width: 52px; background: var(--slot); border: 1px solid var(--line); border-radius: 6px; color: var(--ink); padding: 5px 6px; }
+.song-inline-num input.path { width: 68px; }
 .song-section-ctrls { display: flex; gap: 4px; margin-left: auto; }
 .song-section-ctrls button {
   width: 28px; height: 28px; border-radius: 6px; border: 1px solid var(--line);
