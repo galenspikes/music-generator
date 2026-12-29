@@ -32,7 +32,9 @@ says how.
 
 Under the player on the **Listen** tab:
 
-- **⤓ WAV** is what you hear, as an audio file.
+- **⤓ WAV** is what you hear, as an audio file. A long take starts playing before all of
+  it is made: a line under the bar shows how far it has got, and **⤓ WAV** waits for the
+  rest (under a minute for an hour and a half) and says so.
 - **⤓ MIDI** is the notes and the mix, to finish in a DAW (Logic, Ableton, GarageBand,
   MuseScore). Whatever opens it plays it with its own sounds, so it won't sound quite the
   same.

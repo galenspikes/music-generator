@@ -382,7 +382,13 @@ song-player .play {
 }
 song-player .play:disabled { opacity: 0.4; cursor: default; }
 song-player .time { white-space: nowrap; font-variant-numeric: tabular-nums; }
-song-player .seek { flex: 1; min-width: 60px; accent-color: var(--accent); }
+song-player .track { flex: 1; min-width: 60px; display: flex; position: relative; }
+song-player .seek { flex: 1; min-width: 0; margin: 0; accent-color: var(--accent); }
+/* While a take is still being made, a thin line under the bar shows how far it's made. */
+song-player .track.making::after {
+  content: ""; position: absolute; left: 0; bottom: -3px; height: 2px; width: var(--made);
+  background: color-mix(in srgb, var(--accent) 55%, transparent); border-radius: 1px;
+}
 song-player .say { color: var(--ink-dim); }
 song-player .say:empty { display: none; }
 .piano-roll {

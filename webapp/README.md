@@ -22,7 +22,10 @@ chord or percussion token, turn a knob, and press ▶ to hear the new take.
   `frontend/` too. `settings.json` is how loud it plays and in what room, everywhere. `build_sound.py` adds FluidSynth and the default SoundFont, MuseScore General, to a
   build; it downloads the SoundFont once into `SoundFonts/`, and fixes a fault in FluidSynth's
   browser version that made some instruments too loud.
-  A take renders in a few seconds and plays from memory, so **⤓ WAV** is what you hear.
+  A take renders much faster than it plays (half an hour in about a quarter of a minute)
+  and plays from memory, so **⤓ WAV** is what you hear. It starts as soon as its beginning
+  is made; a line under the seek bar shows how far the rest has got, and playing from past
+  it, or **⤓ WAV**, waits for it and says so.
 - **`shared/theme.css`** — the one palette and the fonts (a copy of IBM Plex in
   `shared/fonts/`, under the Open Font License), for every page: the instrument imports
   it, the home page links it, and `make chords` writes it into the chord reference.

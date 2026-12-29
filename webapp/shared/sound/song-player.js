@@ -12,7 +12,8 @@ const FADE = 0.05; // seconds, so that stopping doesn't click
  *  has loaded ("load"). `start()`, `stop()`, `playing` and `currentTime` (settable)
  *  are the transport; "start" and "stop" say when it changes, and "error" that it
  *  can't play. With `loop` it starts over every so many seconds. The take renders
- *  much faster than it plays, so it can start before it has all been rendered. */
+ *  much faster than it plays, so it can start before it has all been rendered; played
+ *  from past what's made, it waits there until it is, and says so. */
 export class SongPlayer extends HTMLElement {
   /** Seconds from one start to the next, without a gap; 0 plays it once. */
   loop = 0;
@@ -22,7 +23,8 @@ export class SongPlayer extends HTMLElement {
   #pieces = []; // { at, buffer }: the audio so far, in order, `at` in samples
   #rendered = 0; // samples
   #complete = false; // it is all here ("rendered")
-  #startNext = false; // start as soon as there is something to play
+  #startNext = false; // start as soon as there is something to play, where it stands
+  #forWav = 0; // how many wav() calls are waiting for the rest of the take
   #sources = new Set();
   #out = null; // what they play into, while playing
   #passes = 0; // how many times through it are scheduled
@@ -41,7 +43,7 @@ export class SongPlayer extends HTMLElement {
     if (!this.firstChild) {
       this.innerHTML = `<button class="play" type="button"></button>
         <span class="time"></span>
-        <input class="seek" type="range" min="0" step="0.01" aria-label="position" />
+        <span class="track"><input class="seek" type="range" min="0" step="0.01" aria-label="position" /></span>
         <span class="say" role="status"></span>`;
       this.querySelector(".play").onclick = () => this.toggle();
       this.querySelector(".seek").oninput = (e) => { this.currentTime = Number(e.target.value); };
@@ -87,7 +89,10 @@ export class SongPlayer extends HTMLElement {
     const playing = this.playing;
     this.#silence();
     this.#resting = Math.min(Math.max(0, seconds), this.#length());
-    if (playing) this.#play();
+    if (playing && this.#ahead()) {
+      this.#startNext = true; // it carries on from here once it's made
+      this.dispatchEvent(new Event("stop"));
+    } else if (playing) this.#play();
     this.#show();
   }
 
@@ -95,6 +100,7 @@ export class SongPlayer extends HTMLElement {
     unlock();
     if (this.#font.state === "failed") { useFont(this.#font.font); return; } // try again
     if (this.playing || !this.canPlay) return;
+    if (this.#ahead()) { this.#startNext = true; this.#show(); return; }
     this.#play();
     this.dispatchEvent(new Event("start"));
     this.#show();
@@ -107,19 +113,29 @@ export class SongPlayer extends HTMLElement {
   }
 
   stop() {
+    const waiting = this.#startNext;
     this.#startNext = false;
-    if (!this.playing) return;
+    if (!this.playing) { if (waiting) this.#show(); return; }
     this.#resting = this.currentTime >= this.#length() ? 0 : this.currentTime;
     this.#silence();
     this.dispatchEvent(new Event("stop"));
     this.#show();
   }
 
-  toggle() { if (this.playing) this.stop(); else this.start(); }
+  toggle() { if (this.playing || (this.#startNext && this.canPlay)) this.stop(); else this.start(); }
 
   /** What it plays, as a 16-bit WAV file. */
   async wav() {
-    while (!this.#complete) await new Promise((done) => this.addEventListener("rendered", done, { once: true }));
+    if (!this.#complete) {
+      this.#forWav++;
+      this.#show();
+      try {
+        while (!this.#complete) await new Promise((done) => this.addEventListener("rendered", done, { once: true }));
+      } finally {
+        this.#forWav--;
+        this.#show();
+      }
+    }
     const frames = this.#rendered;
     const out = new DataView(new ArrayBuffer(44 + frames * 4));
     const text = (at, s) => [...s].forEach((c, i) => out.setUint8(at + i, c.charCodeAt(0)));
@@ -137,6 +153,9 @@ export class SongPlayer extends HTMLElement {
 
   // With the room that's left after the last note.
   #length() { return Math.max(this.seconds, this.#rendered / RATE); }
+
+  // Whether where it stands is past the audio made so far.
+  #ahead() { return !this.#complete && this.#resting >= this.#rendered / RATE; }
 
   #unload() {
     this.stop();
@@ -192,7 +211,7 @@ export class SongPlayer extends HTMLElement {
     this.#rendered += left.length;
     if (this.playing) for (let pass = 0; pass < this.#passes; pass++) this.#schedule(piece, pass);
     else if (this.#startNext && this.#rendered / RATE > this.#resting) { this.#startNext = false; this.start(); }
-    if (this.#pieces.length === 1) this.#show();
+    this.#show(); // how far it's made
   }
 
   #play() {
@@ -253,6 +272,10 @@ export class SongPlayer extends HTMLElement {
     play.setAttribute("aria-label", this.playing ? "stop" : "play");
     seek.max = this.#length();
     seek.value = this.currentTime;
+    const made = this.#rendered / RATE;
+    const track = seek.parentElement; // a line under the bar says how far it's made
+    track.classList.toggle("making", this.canPlay && !this.#complete);
+    track.style.setProperty("--made", `${(100 * made) / (this.#length() || 1)}%`);
     this.querySelector(".time").textContent = `${clock(this.currentTime)} / ${clock(this.seconds)}`;
     const say = this.querySelector(".say");
     say.textContent =
@@ -260,6 +283,9 @@ export class SongPlayer extends HTMLElement {
       : state === "loading" ? loadingText(this.#font)
       // Whatever went wrong, the synth may be left unable to play: a new page has a new one.
       : this.#problem ? "This take didn't play. Reload the page, then play it again."
+      : this.#startNext && this.canPlay && this.#ahead()
+        ? `Made up to ${clock(made)} so far: it plays from ${clock(this.#resting)} when it gets there.`
+      : this.#forWav ? `Making the rest of the take for the WAV: ${clock(made)} of ${clock(this.seconds)}.`
       : "";
     say.title = this.#problem; // what went wrong, for a bug report
   }

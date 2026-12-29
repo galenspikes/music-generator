@@ -228,4 +228,35 @@ test.describe("what it plays", () => {
     }
     await expect(player.locator(".say")).toBeHidden();
   });
+
+  // A take plays as soon as its first audio is made; the far end of a long one comes later.
+  test("a long take's far end waits until it's made, and says so, and so does the WAV", async ({ page }) => {
+    await bootApp(page, "/app/");
+    const player = page.locator("song-player").first();
+    const say = player.locator(".say");
+    await page.locator(".song-actions input[type=file]").setInputFiles({
+      name: "long.json", mimeType: "application/json",
+      buffer: Buffer.from(JSON.stringify({ name: "Half an hour", controls: {
+        keys: "D::min9, G::13, C::maj7, A::7", seconds: 1800, satb_style: "counterpoint",
+        bass_style: "walking", perc_main: "ebg,eg,ecg,eg" } })) });
+    await expect(player).toContainText("30:00", { timeout: 60_000 });
+    await expect(player.locator(".play")).toBeEnabled({ timeout: 60_000 });
+    const downloading = page.waitForEvent("download", { timeout: 120_000 });
+    await page.getByRole("button", { name: /WAV/ }).click();
+    await expect(say).toHaveText(/^Making the rest of the take for the WAV: \d+:\d\d of 30:00\.$/);
+
+    await player.evaluate((el) => { el.currentTime = 1780; el.start(); });
+    await expect(say).toHaveText(/^Made up to \d+:\d\d so far: it plays from 29:40 when it gets there\.$/);
+    expect(await player.evaluate((el) => [el.playing, el.currentTime])).toEqual([false, 1780]);
+    await page.waitForTimeout(1500);
+    expect(await player.evaluate((el) => el.currentTime), "the clock waits too").toBe(1780);
+
+    await expect.poll(() => player.evaluate((el) => el.playing), { timeout: 120_000 }).toBe(true);
+    // From 29:40, not from where the audio had got to; its clock starts the player's
+    // 30 ms lead (LEAD) before the sound, so it can read a moment short of it.
+    expect(await player.evaluate((el) => el.currentTime)).toBeGreaterThanOrEqual(1779.9);
+    await downloading;
+    await expect(say).toBeHidden();
+    await player.evaluate((el) => el.stop());
+  });
 });
