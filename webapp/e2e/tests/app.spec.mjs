@@ -1350,6 +1350,9 @@ test.describe("web instrument", () => {
       "Section 'A': keys: Unknown chord recipe 'mni9' in token 'A::mni9'. Did you mean 'min9'?");
     await importFile(page, "broken.yml", "title: Broken\nsections: [\n");
     await expect(page.locator(".toast-error").last()).toContainText("isn't valid YAML: line 3");
+    await importFile(page, "old.yml", "title: Old\nsections:\n  - {name: A, keys: 'C::maj7', bars: 2}\n");
+    await expect(page.locator(".toast-error").last()).toContainText(
+      "Section 'A': bars is gone: lengths are in beats. Write beats: 8.");
     await expect(page.locator(".song-current")).toHaveText(before);
   });
 

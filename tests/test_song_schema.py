@@ -78,6 +78,12 @@ class TestWhatIsWrong:
         ({**section(), "defaults": ["swing"]}, "defaults should hold settings"),
         ({**section(), "length": {"minutes": 3}}, "length.minutes isn't a setting."),
         ({"sections": [{"keys": "C"}, {"keys": "C", "barz": 2}]}, "Section 2: barz isn't a setting."),
+        # Lengths were once in bars of four beats; a song written then says how to write it now.
+        (section(bars=2), "Section 'A': bars is gone: lengths are in beats. Write beats: 8."),
+        ({"blocks": {"v": {"keys": "C", "bars": 2.5}}, "form": ["v"]},
+         "Block 'v': bars is gone: lengths are in beats. Write beats: 10."),
+        ({"blocks": {"v": {"keys": "C"}}, "form": [{"v": {"bars": "two"}}]},
+         "Form entry 1 (v): bars is gone: lengths are in beats, four to each bar."),
         ({"blocks": {"v": {"keys": "C", "satb": "x"}}, "form": ["v"]}, "Block 'v': satb: 'x' isn't one of"),
         ({"blocks": {"v": "C"}, "form": ["v"]}, "Block 'v' should hold a section's settings"),
         ({"blocks": {"v": {"keys": "C"}}, "form": ["v", {"v": {"tmpo": 9}}]},

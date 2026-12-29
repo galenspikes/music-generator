@@ -458,6 +458,13 @@ SONG: dict[str, Check] = {
 }
 
 
+def _bars_are_beats(bars: object) -> str:
+    """What to write instead of a song's old ``bars``, which counted four beats each."""
+    if isinstance(bars, (int, float)) and not isinstance(bars, bool):
+        return f"bars is gone: lengths are in beats. Write beats: {bars * 4:g}."
+    return "bars is gone: lengths are in beats, four to each bar."
+
+
 def _check_settings(values: dict, settings: dict[str, Check], prefix: str,
                     report: Report) -> dict:
     """Check each of ``values`` with the setting it names, and return the
@@ -472,6 +479,8 @@ def _check_settings(values: dict, settings: dict[str, Check], prefix: str,
         elif settings is SECTION and name in SONG_WIDE:
             report.problems.append(
                 f"{prefix}{name} is set for the whole song: put it under 'defaults'.")
+        elif name == "bars" and "beats" in settings:
+            report.problems.append(f"{prefix}{_bars_are_beats(value)}")
         else:
             report.problems.append(f"{prefix}{name} isn't a setting.{did_you_mean(name, settings)}"
                                    f" Settings here: {', '.join(settings)}.")
