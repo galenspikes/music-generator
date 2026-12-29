@@ -65,8 +65,8 @@ wins over the default. `defaults` are laid over the engine's own
 |---|---|---|
 | `name` | text | `section1`, … |
 | `keys` | the chords ([token grammar](token-grammar.md)); every section needs some | |
-| `bars` | length in 4/4 bars, 0.25 (one beat) to 9999; past that is moved to 9999 with a warning | |
-| `repeat` | times through the chords, if `bars` isn't set (beside `bars` it does nothing, and says so); 0.25 to 9999 | 1 |
+| `beats` | length in beats, 1 to 40000; past that is moved to 40000 with a warning. There are no bars: a meter comes only from what the song writes | |
+| `repeat` | times through the chords, if `beats` isn't set (beside `beats` it does nothing, and says so); 0.25 to 9999 | 1 |
 | `tempo` | beats per minute, 20–960 | the song's |
 | `chord_length` | `w` `h` `q` `e` `s` `t`: whole note to 32nd | `e` |
 | `instrument` | short name (`epiano`), General MIDI name, or program 0–127 | `epiano` |
@@ -89,7 +89,7 @@ wins over the default. `defaults` are laid over the engine's own
 | `lead` | a generated hook (below) | none |
 | `dynamics` | `intensity`, 0 or more; 1 is normal | 1 |
 | `mix` | per voice, `lead` or `drums`: `vol`, `pan`, `reverb`, `chorus` (0–127) | carries on; at first volume 96 (drums 118), the `pan_spread` pan, no reverb or chorus |
-| `transition` | `fill` (bars, e.g. `1` or `2bars`) and `crash` (true or false) | a hard cut |
+| `transition` | `fill` (beats, e.g. `4` or `8beats`) and `crash` (true or false) | a hard cut |
 
 ### `perc`
 

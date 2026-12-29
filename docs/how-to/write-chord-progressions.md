@@ -41,7 +41,7 @@ open it, then the dice.
 **The home page's chords, as cards.** Press **+ chord** four times. Leave the first card at
 Cmaj7; make the second **Root** A, **Quality** min9; the third D, min7; the fourth G, 13.
 **code** now reads `C::maj7, A::min9, D::min7, G::13`. Then set **Chords › Chord length** to
-**w**, so each chord lasts a whole bar: that is the home page's second stop.
+**w**, so each chord lasts a whole note, four beats: that is the home page's second stop.
 
 ### Or type it
 

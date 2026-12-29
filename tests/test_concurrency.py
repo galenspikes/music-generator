@@ -38,7 +38,7 @@ sections:
     keys: "C::maj7, A::min9, D::min7, G::13"
     lead: { density: 0.6, rests: 0.3 }
     perc: { ghost_rate: 0.3 }
-    transition: { fill: 1bar, crash: true }
+    transition: { fill: 4, crash: true }
   - name: b
     repeat: 1
     satb: counterpoint

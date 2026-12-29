@@ -65,11 +65,11 @@ walks through it.
 ### Give it a tune
 
 The **Lead** module plays a hook over the voices, on a sound and a channel of its own: a
-one-bar motif, stated, then answered, moved to fit each chord and varied as the piece goes
+short motif, stated, then answered, moved to fit each chord and varied as the piece goes
 on. Its switch, on the module's head, turns it on; at home it's off.
 
 - **Lead › Sound** is chosen as the voices' is: a short name, a number, or **browse ▾**.
-- **Lead › Motif** is one bar in scale degrees, like `q1 e2 e3 h5`, the same as a song's
+- **Lead › Motif** is a phrase in scale degrees, like `q1 e2 e3 h5`, the same as a song's
   melody ([the grammar](../reference/token-grammar.md)). Left empty, one is made from the
   seed, so **⚄ new take** gives a new motif.
 - **Lead › Busy** is how busy a made motif is, from sparse (0) to busy (1). A written one

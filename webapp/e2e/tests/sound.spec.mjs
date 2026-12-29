@@ -35,7 +35,7 @@ const level = (side, from, to) => {
 
 const song = (settings, keys = "C::maj7") => ({ title: "Sound", tempo: 60,
   defaults: { instrument: "violin", chord_length: "w", satb: "block" },
-  sections: [{ name: "A", keys, bars: 2, ...settings }] });
+  sections: [{ name: "A", keys, beats: 8, ...settings }] });
 
 test.describe("what it plays", () => {
   test("volume and pan are heard, and held notes last", async ({ page }) => {
@@ -71,7 +71,7 @@ test.describe("what it plays", () => {
     const places = { soprano: 20, alto: 100, tenor: 50, bass: 80 };
     const mix = (heard) => Object.fromEntries(Object.entries(places).map(([part, pan]) =>
       [part, { vol: heard.includes(part) ? 100 : 0, pan }]));
-    const section = (name, heard, drums) => ({ name, keys: "C::maj7, F::maj7", bars: 2,
+    const section = (name, heard, drums) => ({ name, keys: "C::maj7, F::maj7", beats: 8,
       mix: mix(heard), ...(drums && { perc: { main: "qb, eg, qc, eg" } }) });
     const all = Object.keys(voices);
     // All four in the middle, so that dry, left and right are the same. A send stays

@@ -41,8 +41,8 @@ const REGISTERS = ["low", "mid", "high"];
 const leadOf = (songLead, lead) =>
   lead === null ? null : lead || songLead ? { ...(songLead || {}), ...(lead || {}) } : null;
 const NOTHING_NEXT = "Does nothing on the last section: nothing comes after it.";
-// A section's bars win over its × (arrangement._section_beats).
-const BARS_SET = "Does nothing while bars is set.";
+// A section's beats win over its × (arrangement._section_beats).
+const BEATS_SET = "Does nothing while beats is set.";
 
 // What each section's empty mix boxes play, as the engine sends it
 // (arrangement.build_events): the song-wide value, sent at every section, or else
@@ -252,14 +252,14 @@ export default function SongEditor({ draft, source, onOpen, onEdit, vocab, param
                   placeholder={`Section ${i + 1}`}
                   onChange={(e) => setSection(i, { name: e.target.value })}
                 />
-                <label className={"song-inline-num" + (sec.bars != null ? " idle" : "")}
-                  title={sec.bars != null ? BARS_SET : "times through the chords"}>×
+                <label className={"song-inline-num" + (sec.beats != null ? " idle" : "")}
+                  title={sec.beats != null ? BEATS_SET : "times through the chords"}>×
                   <input type="number" min="1" max="64" value={sec.repeat ?? ""} placeholder="1"
                     onChange={(e) => setSection(i, { repeat: numberOf(e) })} />
                 </label>
-                <label className="song-inline-num song-section-bars" title="length in bars (blank = × times through the chords)">bars
-                  <input type="number" min="0.25" max="9999" step="0.25" value={sec.bars ?? ""} placeholder="—"
-                    onChange={(e) => setSection(i, { bars: numberOf(e) })} />
+                <label className="song-inline-num song-section-beats" title="length in beats (blank = × times through the chords)">beats
+                  <input type="number" min="1" max="40000" value={sec.beats ?? ""} placeholder="—"
+                    onChange={(e) => setSection(i, { beats: numberOf(e) })} />
                 </label>
                 <label className="song-inline-num" title="tempo override (blank = song tempo)">♩
                   <input type="number" min="20" max="300" value={sec.tempo ?? ""} placeholder="—"
@@ -311,8 +311,8 @@ export default function SongEditor({ draft, source, onOpen, onEdit, vocab, param
                 </label>
                 <div className="song-transition">
                   <label className={"song-field" + (filled ? "" : " idle")} title={filled ? undefined : NO_FILLS}>
-                    <span>fill at the end, bars</span>
-                    <input type="number" step="0.5" min="0.5" value={sec.transition?.fill ?? ""} placeholder="none"
+                    <span>fill at the end, beats</span>
+                    <input type="number" min="1" value={sec.transition?.fill ?? ""} placeholder="none"
                       onChange={(e) => setTransition(i, "fill", numberOf(e))} />
                   </label>
                   <div className={"song-field" + (last ? " idle" : "")} title={last ? NOTHING_NEXT : undefined}>

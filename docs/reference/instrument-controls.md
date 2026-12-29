@@ -211,7 +211,7 @@ Time the bass line to the kick drum instead of the even bass step. Needs a Style
 
 ### Lead switch
 
-Play a lead: a hook on its own channel over the voices, a one-bar motif stated, answered, fitted to the chords and varied across the piece. Needs Separate tracks.
+Play a lead: a hook on its own channel over the voices, a short motif stated, answered, fitted to the chords and varied across the piece. Needs Separate tracks.
 
 **Takes:** on or off. **Starts at:** off. *Not in songs.* **Command line:** `--lead`.
 
@@ -223,7 +223,7 @@ The lead's sound: a short name like 'sax' or 'flute', a General MIDI name, or a 
 
 ### Motif
 
-The lead's motif, one bar in scale degrees (e.g. 'q1 e2 e3 h5'). Empty, one is made from the seed, so a new take is a new motif.
+The lead's motif, in scale degrees (e.g. 'q1 e2 e3 h5'). Empty, one is made from the seed, so a new take is a new motif.
 
 **Starts at:** empty. *Not in songs.* **Command line:** `--lead-motif`.
 
@@ -235,7 +235,7 @@ How busy a motif made from the seed is: 0 sparse, 1 busy. A written motif keeps 
 
 ### Silences
 
-How often an answering bar stays silent: 0 never, 1 always.
+How often an answering phrase stays silent: 0 never, 1 always.
 
 **Takes:** 0 to 1. **Starts at:** 0.3. *Not in songs.* **Command line:** `--lead-rests`.
 

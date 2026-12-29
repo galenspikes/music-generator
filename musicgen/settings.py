@@ -301,7 +301,7 @@ SETTINGS: tuple[Setting, ...] = (
 
     # --- the lead: a groove's; a song sets one per section ---
     Setting("lead", Flag(), False,
-            "Play a lead: a hook on its own channel over the voices, a one-bar motif "
+            "Play a lead: a hook on its own channel over the voices, a short motif "
             "stated, answered, fitted to the chords and varied across the piece. "
             "Needs {split_stems}.",
             Rack("Lead", label="Lead switch"), needs=(_SPLIT,)),
@@ -310,7 +310,7 @@ SETTINGS: tuple[Setting, ...] = (
             "name, or a program number 0-127.",
             Rack("Lead", label="Sound"), needs=(_LEAD, _SPLIT)),
     Setting("lead_motif", Text(), None,
-            "The lead's motif, one bar in scale degrees (e.g. 'q1 e2 e3 h5'). Empty, "
+            "The lead's motif, in scale degrees (e.g. 'q1 e2 e3 h5'). Empty, "
             "one is made from the seed, so a new take is a new motif.",
             Rack("Lead", label="Motif", empty="made from the seed"), needs=(_LEAD, _SPLIT)),
     Setting("lead_density", _SHARE, LEAD_DEFAULTS["density"],
@@ -318,7 +318,7 @@ SETTINGS: tuple[Setting, ...] = (
             "motif keeps its own rhythm.",
             _share_knob("Lead", label="Busy"), needs=(_LEAD, _SPLIT, _MADE_MOTIF)),
     Setting("lead_rests", _SHARE, LEAD_DEFAULTS["rests"],
-            "How often an answering bar stays silent: 0 never, 1 always.",
+            "How often an answering phrase stays silent: 0 never, 1 always.",
             _share_knob("Lead", label="Silences"), needs=(_LEAD, _SPLIT)),
     Setting("lead_register", Choice(tuple(LEAD_REGISTERS)), LEAD_DEFAULTS["register"],
             "Where the lead sits: low (C3-C5), mid (G3-G5) or high (D4-D6).",

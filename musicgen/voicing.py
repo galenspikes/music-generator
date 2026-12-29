@@ -10,7 +10,7 @@ import math
 import random
 
 from musicgen.notes import (
-    ALTO_RANGE, BASS_RANGE, BEATS_PER_BAR, SOP_RANGE, TENOR_RANGE, VOICE_ORDER, VOICE_RANGE_MAP, clamp_to_range,
+    ALTO_RANGE, BASS_RANGE, SOP_RANGE, TENOR_RANGE, VOICE_ORDER, VOICE_RANGE_MAP, clamp_to_range,
     nearest_in_register)
 
 __all__ = [
@@ -334,6 +334,9 @@ def _color_tones(pcs: list[int], root: int, lo: int, hi: int) -> list[int]:
     return color
 
 
+_BASS_SPAN = 4.0  # beats a bass line runs over one repeated chord before going back to its root
+
+
 def _held_runs(chord_tl, until: float | None = None):
     """The chord timeline as the bass hears it: each chord lasts until the next
     one starts (the last until ``until``, if that's later), so the bass plays on
@@ -348,7 +351,7 @@ def _held_runs(chord_tl, until: float | None = None):
     for when, dur, notes in filled:
         if runs:
             w, d, prev = runs[-1]
-            if (w + d == when and when % BEATS_PER_BAR != 0.0 and prev[3] == notes[3]
+            if (w + d == when and when % _BASS_SPAN != 0.0 and prev[3] == notes[3]
                     and {x % 12 for x in prev} == {x % 12 for x in notes}):
                 runs[-1] = (w, d + dur, prev)
                 continue

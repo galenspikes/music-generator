@@ -104,7 +104,7 @@ def test_user_data_lives_in_the_storage_dir(browser):
     call("POST", "/api/presets/my-groove", {"spec": {"keys": "C::maj7"}})
     assert (browser / "presets" / "my-groove.json").exists()
     call("POST", "/api/songs/my-song", {"song": {"title": "Mine", "bpm": 100,
-         "sections": [{"name": "A", "bars": 2, "keys": "C::maj7"}]}})
+         "sections": [{"name": "A", "beats": 8, "keys": "C::maj7"}]}})
     assert (browser / "songs" / "my-song.yml").exists()
     names = [s["name"] for s in json.loads(call("GET", "/api/songs")[2])["songs"]]
     assert "my-song" in names

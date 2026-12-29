@@ -253,7 +253,7 @@ def test_play_plays_the_take_with_the_soundfont(run):
 
 def test_a_songs_own_soundfont_and_a_warning_when_it_isnt_here(run, tmp_path, monkeypatch, caplog):
     song = tmp_path / "s.yml"
-    song.write_text("soundfont: x\nsections:\n  - name: A\n    keys: C::maj7\n    bars: 1\n")
+    song.write_text("soundfont: x\nsections:\n  - name: A\n    keys: C::maj7\n    beats: 4\n")
     monkeypatch.setattr(sys, "argv", ["music_generator.py", "--song", str(song), "--wav"])
     mg.main()
     render, = [c for c in run.calls if c[0] == "render"]

@@ -127,10 +127,10 @@ def test_a_song_drum_lane_rests_through_a_section_without_drums():
     spec = A.build_spec({
         "title": "t", "tempo": 120, "defaults": {"chord_length": "q"},
         "sections": [
-            {"name": "in", "bars": 1, "keys": "C::maj"},
-            {"name": "groove", "bars": 1, "keys": "G::maj", "perc": {"main": "qk,qr,qk,qr"},
+            {"name": "in", "beats": 4, "keys": "C::maj"},
+            {"name": "groove", "beats": 4, "keys": "G::maj", "perc": {"main": "qk,qr,qk,qr"},
              "transition": {"crash": True}},
-            {"name": "out", "bars": 1, "keys": "C::maj"},
+            {"name": "out", "beats": 4, "keys": "C::maj"},
         ],
     })
     events, total = A.build_events(spec)

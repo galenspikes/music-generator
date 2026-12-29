@@ -36,8 +36,8 @@ An empty box plays what it shows in grey.
 
 ### The sections
 
-Each section has a name, **×** for how many times its chords play, **bars** for a length
-in bars instead (while it's set, × is greyed out: bars wins), and **♩** for a tempo of its
+Each section has a name, **×** for how many times its chords play, **beats** for a length
+in beats instead (while it's set, × is greyed out: beats wins), and **♩** for a tempo of its
 own (empty: the song's). **↑ ↓** move it, **⧉** copies it just below, and **✕** deletes it
 (a song keeps at least one). **+ Add section** adds one at the end.
 
@@ -54,7 +54,7 @@ own (empty: the song's). **↑ ↓** move it, **⧉** copies it just below, and 
   **fill patterns**, edited as in **Drums › Fills**, with **+ motif**; and
   the **fill rate**, from 0 to 1, how often one of them plays in the main pattern's place.
 - At the bottom of the groove, two ways to lead into the next section: **fill at the end**,
-  the section's last bars (`1`, or `0.5` for the last two beats) given to one of its fill
+  the section's last beats (`4`, or `2` for the last two) given to one of its fill
   patterns, and **crash on the next section**, a crash cymbal on its first beat. The last
   section's crash is greyed out: nothing comes after it.
 
@@ -277,9 +277,9 @@ section once under `blocks` and sequence them by name under `form`:
 
 ```yaml
 blocks:
-  verse:  { keys: "A::min7, D::7, G::maj7, C::maj7", bars: 4,
+  verse:  { keys: "A::min7, D::7, G::maj7, C::maj7", beats: 16,
             bass: { style: root } }
-  chorus: { keys: "F::maj7, G::7, E::min7, A::min7", bars: 4,
+  chorus: { keys: "F::maj7, G::7, E::min7, A::min7", beats: 16,
             bass: { style: octaves }, voices: { soprano: saw } }
 
 form: [verse, chorus, verse, chorus]
@@ -313,13 +313,13 @@ sections:
   - name: verse
     keys: "Am, F, C, G"
     perc: { main: "qb,eg,qc,eg", interrupters: ["sc,sc,sc,sc"] }
-    transition: { fill: 1bar, crash: true }
+    transition: { fill: 4, crash: true }
 ```
 
-- `fill` replaces the last N bars of the section's drum timeline with one of the
+- `fill` replaces the last N beats of the section's drum timeline with one of the
   section's `perc.interrupters`, played back to back. Without any there is no
   fill to play (the main pattern just carries on), and the generator says so. It
-  accepts a bar count (`1`, `1.5`) or a `"1bar"`/`"2bars"` string.
+  accepts a number of beats (`4`, `1.5`) or a string like `"4beats"`.
 - `crash` adds a crash-cymbal hit on the *next* section's downbeat (skipped on
   the last section, since there's nothing after it to accent).
 
@@ -353,7 +353,7 @@ Below 1.0 softens both; above 1.0 pushes both harder. It scales:
 
 ### Targeting a length
 
-Rather than sizing each section's `bars`/`repeat` by hand, give the song a
+Rather than sizing each section's `beats`/`repeat` by hand, give the song a
 target duration and let it loop the whole form to fit:
 
 ```yaml
@@ -372,7 +372,7 @@ The full section sequence repeats (`verse`, `chorus`, `verse-loop2`,
 `chorus-loop2`, ...) until the arrangement's real-world duration — computed
 per section from its own tempo, since per-section tempo means beats-to-seconds
 isn't constant across the song — reaches the target. The final repeat is
-trimmed (its length re-expressed in `bars`) to land exactly on target rather
+trimmed (its length re-expressed in `beats`) to land exactly on target rather
 than overshooting by a whole extra pass. Combine with `form`/`blocks` to keep
 a repeating song structure readable at any length.
 
@@ -454,7 +454,7 @@ sections:
     perc: { main: "" }                       # no drums here
   - name: build
     keys: "C::maj7, F::maj7"
-    bars: 8
+    beats: 32
     perc:
       stages: ["8:qb,er,eg", "16:qb,eg,qc,eg|sc,sc,sc,sc"]
       fill_curve: "0:0.5"

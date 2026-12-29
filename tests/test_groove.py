@@ -137,7 +137,7 @@ def test_a_groove_and_a_one_section_song_play_the_same_notes(satb):
         "defaults": {"chord_length": "q", "satb": satb, "bass": {"style": "walking"},
                      "counterpoint": {"suspension_prob": 0.0, "anticipation_prob": 0.0},
                      "perc": {"main": "qb, er, ec"}},
-        "sections": [{"name": "a", "keys": "C::maj7, A::min9, D::min7, G::13", "bars": 4}]})
+        "sections": [{"name": "a", "keys": "C::maj7, A::min9, D::min7, G::13", "beats": 16}]})
     played, song_length = A.build_events(song, random.Random(1))
 
     def notes(evs):
@@ -186,7 +186,7 @@ def test_a_groove_and_a_one_section_song_play_the_same_lead():
     groove, _ = events(lead=True, lead_motif="q1 e2 e3 h5", lead_rests=0.0, lead_register="mid")
     song = A.build_spec({
         "tempo": 120,
-        "sections": [{"name": "a", "keys": "C::maj7, A::min9, D::min7, G::13", "bars": 4,
+        "sections": [{"name": "a", "keys": "C::maj7, A::min9, D::min7, G::13", "beats": 16,
                       "lead": {"motif": "q1 e2 e3 h5", "rests": 0.0, "register": "mid"}}]})
     played, _ = A.build_events(song, random.Random(1))
     assert lead_notes(groove) == lead_notes(played) != []

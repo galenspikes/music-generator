@@ -396,6 +396,7 @@ test.describe("web instrument", () => {
     await bootWith(page, { presets: {
       "slow-tune": { title: "Slow One", spec: { song: "songs/user/first-tune.yml", bpm: 70 } } } });
     await openFromLibrary(page, "First Tune");
+    await expect(page.locator(".song-current")).toContainText("First Tune");
     const title = page.locator(".song-title-input");
     const importSettings = (buffer) => page.locator(".song-actions input[type=file]")
       .setInputFiles({ name: "settings.json", mimeType: "application/json", buffer });
@@ -602,7 +603,7 @@ test.describe("web instrument", () => {
     await expect(crash(1)).toHaveAttribute("title", "Does nothing on the last section: nothing comes after it.");
     await expect(crash(0)).not.toHaveClass(/\bidle\b/);
 
-    await fill(0).locator("input").fill("1");
+    await fill(0).locator("input").fill("4");
     await crash(0).getByRole("switch").click();
     const fromTab = await drums();
     expect(fromTab).not.toEqual(cut);
@@ -611,13 +612,13 @@ test.describe("web instrument", () => {
     await page.locator(".song-toolbar").getByRole("button", { name: "Save song" }).click();
     await expect(page.locator(".song-savemsg")).toHaveText("saved as “Into B”");
     expect((await saved(page, "Into B")).sections.map((s) => s.transition))
-      .toEqual([{ fill: 1, crash: true }, undefined]);
+      .toEqual([{ fill: 4, crash: true }, undefined]);
 
     // The song file that says the same plays the same notes.
-    await openSong(page, "From the file", song("From the file", ", transition: {fill: 1, crash: true}"));
+    await openSong(page, "From the file", song("From the file", ", transition: {fill: 4, crash: true}"));
     await openTab(page, "Song");
     expect(await drums()).toEqual(fromTab);
-    await expect(fill(0).locator("input")).toHaveValue("1");
+    await expect(fill(0).locator("input")).toHaveValue("4");
     await expect(crash(0).getByRole("switch")).toHaveAttribute("aria-checked", "true");
 
     // Switched off and emptied, the section keeps no transition.
@@ -1258,7 +1259,7 @@ test.describe("web instrument", () => {
     await expect.poll(length).toBe(songLength);
   });
 
-  test("a section's bars show in the Song tab, and grey out the × they overrule", async ({ page }) => {
+  test("a section's beats show in the Song tab, and grey out the × they overrule", async ({ page }) => {
     await bootApp(page, "/app/");
     const length = () => player(page).evaluate((el) => Math.round(el.seconds * 10) / 10);
     const src = () => player(page).evaluate((el) => el.src);
@@ -1273,25 +1274,25 @@ test.describe("web instrument", () => {
     };
     const seconds = await length();
     await openTab(page, "Song");
-    const first = page.locator(".song-section").first(); // "home", two bars at 120
+    const first = page.locator(".song-section").first(); // "home", eight beats at 120
     const times = first.locator("label.song-inline-num", { hasText: "×" });
 
-    // × does nothing while the section sets its bars.
+    // × does nothing while the section sets its beats.
     await times.locator("input").fill("3");
     await playEdit();
     expect(await length()).toBe(seconds);
 
     await openTab(page, "Song");
-    const bars = first.locator(".song-section-bars input");
-    await expect(bars).toHaveValue("2");
+    const beats = first.locator(".song-section-beats input");
+    await expect(beats).toHaveValue("8");
     await expect(times).toHaveClass(/\bidle\b/);
-    await expect(times).toHaveAttribute("title", "Does nothing while bars is set.");
-    await bars.fill("4");
+    await expect(times).toHaveAttribute("title", "Does nothing while beats is set.");
+    await beats.fill("16");
     await playEdit();
-    expect(await length()).toBe(seconds + 4); // two more bars
+    expect(await length()).toBe(seconds + 4); // eight more beats
 
     await openTab(page, "Song");
-    await bars.fill("");
+    await beats.fill("");
     await expect(times).not.toHaveClass(/\bidle\b/);
   });
 
@@ -1299,7 +1300,7 @@ test.describe("web instrument", () => {
     await bootApp(page, "/app/");
     const song = [
       "title: Form Song", "tempo: 100",
-      "blocks:", "  verse: {keys: 'A::min7, D::7', bars: 2}", "  chorus: {keys: 'F::maj7, G::7', bars: 2}",
+      "blocks:", "  verse: {keys: 'A::min7, D::7', beats: 8}", "  chorus: {keys: 'F::maj7, G::7', beats: 8}",
       "form: [verse, chorus, {verse: {tempo: 130}}]", ""].join("\n");
     await page.locator(".song-actions input[type=file]").setInputFiles({
       name: "form.json", mimeType: "application/json",
@@ -1323,7 +1324,7 @@ test.describe("web instrument", () => {
     await bootApp(page, "/app/");
     await importFile(page, "file-song.yml", [
       "title: File Song", "tempo: 100", "soundfont: /Users/someone/SoundFonts/Their Font.sf2",
-      "blocks:", "  verse: {keys: 'A::min7, D::7', bars: 2}", "  chorus: {keys: 'F::maj7, G::7', bars: 2}",
+      "blocks:", "  verse: {keys: 'A::min7, D::7', beats: 8}", "  chorus: {keys: 'F::maj7, G::7', beats: 8}",
       "form: [verse, chorus, verse]", ""].join("\n"));
     await expect(page.locator(".song-current")).toHaveText("File Song");
     await expect.poll(() => player(page).evaluate((el) => Math.round(el.bpm))).toBe(100);
@@ -1354,7 +1355,7 @@ test.describe("web instrument", () => {
 
   test("a song file with no title, or ending .yaml, opens under its file's name", async ({ page }) => {
     await bootApp(page, "/app/");
-    await importFile(page, "night-drive.yaml", "sections:\n  - {name: A, keys: 'C::maj7', bars: 1}\n");
+    await importFile(page, "night-drive.yaml", "sections:\n  - {name: A, keys: 'C::maj7', beats: 4}\n");
     await expect(page.locator(".song-current")).toHaveText("night-drive");
     await openTab(page, "Song");
     await expect(page.locator(".song-title-input")).toHaveValue("night-drive");
@@ -1369,7 +1370,7 @@ test.describe("web instrument", () => {
 
     // A song file, played with the tempo and the bass's sound changed on the rack.
     const song = ["title: Out and Back", "tempo: 100", "sections:",
-      "  - {name: A, keys: 'A::min7, D::7', bars: 2}", "  - {name: B, keys: 'F::maj7, G::7', bars: 2, tempo: 120}", ""].join("\n");
+      "  - {name: A, keys: 'A::min7, D::7', beats: 8}", "  - {name: B, keys: 'F::maj7, G::7', beats: 8, tempo: 120}", ""].join("\n");
     await page.locator(".song-actions input[type=file]").setInputFiles({
       name: "out.json", mimeType: "application/json",
       buffer: Buffer.from(JSON.stringify({ name: "Out and Back",
@@ -1401,6 +1402,8 @@ test.describe("web instrument", () => {
   test("a .yml written while the Song tab has unplayed changes says they aren't in it", async ({ page }) => {
     await bootWith(page);
     await openFromLibrary(page, "First Tune");
+    // Opened, before anything is typed: edits made first would rightly be kept, and the song refused.
+    await expect(page.locator(".song-current")).toContainText("First Tune");
     await openTab(page, "Song");
     await page.locator(".song-title-input").fill("First Tune, changed");
     const downloading = page.waitForEvent("download");

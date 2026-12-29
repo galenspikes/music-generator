@@ -24,7 +24,7 @@ RAW = {
                  "bass": {"style": "root"}},
     "sections": [
         {"name": "a", "repeat": 2, "keys": "C::maj, F::maj"},
-        {"name": "b", "bars": 4, "tempo": 90, "instrument": "saw",
+        {"name": "b", "beats": 16, "tempo": 90, "instrument": "saw",
          "keys": "G::maj", "voices": {"soprano": "strings"}},
     ],
 }
@@ -49,17 +49,17 @@ def test_build_spec_errors():
         A.build_spec({"sections": [{"keys": "C", "chord_length": "Z"}]})
 
 
-def test_section_beats_repeat_and_bars():
+def test_section_beats_repeat_and_beats():
     # repeat: 2 passes of a 2-chord chart at quarter notes = 2 * (2*1.0) = 4
     assert A._section_beats({"repeat": 2}, seq_len=2, chord_len=1.0) == 4.0
-    # bars: 4 bars * 4 beats = 16 (independent of chart length)
-    assert A._section_beats({"bars": 4}, seq_len=2, chord_len=1.0) == 16.0
+    # beats: 16, whatever the chart's length
+    assert A._section_beats({"beats": 16}, seq_len=2, chord_len=1.0) == 16.0
 
 
 def test_build_events_timeline():
     spec = A.build_spec(RAW)
     events, total = A.build_events(spec)
-    # section a: repeat 2 * (2 chords * 1 beat) = 4 beats; section b: 4 bars*4 = 16
+    # section a: repeat 2 * (2 chords * 1 beat) = 4 beats; section b: 16 beats
     assert total == pytest.approx(20.0)
 
     # one tempo event per section, at the section start
@@ -240,10 +240,10 @@ def test_build_events_threads_prev_sop_between_sections(monkeypatch):
 # --- Thread 1c: transitions / fills at section boundaries -----------------
 
 def test_parse_transition_fill_units():
-    assert A._parse_transition_fill("1bar") == 4.0
-    assert A._parse_transition_fill("2bars") == 8.0
-    assert A._parse_transition_fill("0.5bar") == 2.0
-    assert A._parse_transition_fill(1.5) == 6.0
+    assert A._parse_transition_fill("1beat") == 1.0
+    assert A._parse_transition_fill("8beats") == 8.0
+    assert A._parse_transition_fill("2.5 beats") == 2.5
+    assert A._parse_transition_fill(6) == 6.0
 
 
 def test_a_fill_with_no_fill_patterns_says_it_does_nothing():
@@ -252,29 +252,29 @@ def test_a_fill_with_no_fill_patterns_says_it_does_nothing():
     def song(perc, **section):
         return {"title": "t", "tempo": 120,
                 "defaults": {"chord_length": "q", "perc": {"main": "qk,qh,qs,qh", **perc}},
-                "sections": [{"name": "a", "bars": 2, "keys": "C::maj", **section},
-                             {"name": "b", "bars": 2, "keys": "G::maj"}]}
+                "sections": [{"name": "a", "beats": 8, "keys": "C::maj", **section},
+                             {"name": "b", "beats": 8, "keys": "G::maj"}]}
 
     def notes(raw):
         events, _ = A.build_events(A.build_spec(raw), rng=random.Random(1))
         return [(e.when, [h.note for h in e.hits]) for e in events if isinstance(e, DrumHits)]
 
-    asked = song({"fill_rate": 0.8}, transition={"fill": 1})
+    asked = song({"fill_rate": 0.8}, transition={"fill": 4})
     assert notes(asked) == notes(song({}))
     assert A.build_spec(asked).warnings == [
         "perc.fill_rate does nothing without fill patterns to play (perc.interrupters), "
         "in sections a, b.",
         "transition.fill does nothing without fill patterns to play (perc.interrupters), "
         "in section a."]
-    with_fills = song({"fill_rate": 0.8, "interrupters": ["ss,ss,ss,ss,qk,qk"]}, transition={"fill": 1})
+    with_fills = song({"fill_rate": 0.8, "interrupters": ["ss,ss,ss,ss,qk,qk"]}, transition={"fill": 4})
     assert A.build_spec(with_fills).warnings == []
     assert notes(with_fills) != notes(song({}))
 
 
 def _two_sections(a: dict, defaults: dict | None = None) -> dict:
     return {"defaults": defaults or {},
-            "sections": [{"name": "a", "keys": "C::maj7", "bars": 1, **a},
-                         {"name": "b", "keys": "F::maj7", "bars": 1}]}
+            "sections": [{"name": "a", "keys": "C::maj7", "beats": 4, **a},
+                         {"name": "b", "keys": "F::maj7", "beats": 4}]}
 
 
 @pytest.mark.parametrize("a, warning", [
@@ -294,7 +294,7 @@ def _two_sections(a: dict, defaults: dict | None = None) -> dict:
      "bass.style does nothing while the voicing is dense, in section a."),
     ({"voicing": "dense", "satb": "counterpoint"},
      "satb does nothing while the voicing is dense, in section a."),
-    ({"repeat": 3}, "repeat does nothing while bars is set, in section a."),
+    ({"repeat": 3}, "repeat does nothing while beats is set, in section a."),
 ])
 def test_a_section_setting_that_does_nothing_says_so(a, warning):
     assert A.build_spec(_two_sections(a)).warnings == [warning]
@@ -327,9 +327,9 @@ def test_transition_crash_added_at_next_section_downbeat():
         "title": "t", "tempo": 120,
         "defaults": {"chord_length": "q", "perc": {"main": "qk,qk,qk,qk"}},
         "sections": [
-            {"name": "a", "bars": 1, "keys": "C::maj",
+            {"name": "a", "beats": 4, "keys": "C::maj",
              "transition": {"crash": True}},
-            {"name": "b", "bars": 1, "keys": "G::maj"},
+            {"name": "b", "beats": 4, "keys": "G::maj"},
         ],
     }
     spec = A.build_spec(raw)
@@ -347,9 +347,9 @@ def test_intensity_lookup_matches_section_boundaries():
         "title": "t", "tempo": 120,
         "defaults": {"chord_length": "q"},
         "sections": [
-            {"name": "a", "bars": 1, "keys": "C::maj",
+            {"name": "a", "beats": 4, "keys": "C::maj",
              "dynamics": {"intensity": 0.6}},
-            {"name": "b", "bars": 1, "keys": "G::maj",
+            {"name": "b", "beats": 4, "keys": "G::maj",
              "dynamics": {"intensity": 1.2}},
         ],
     }
@@ -377,7 +377,7 @@ def test_dynamics_scales_perc_fill_rate():
                               "interrupters": ["ek,ek,ek,ek,ek,ek,ek,ek"],
                               "fill_rate": 0.5}},
         "sections": [
-            {"name": "quiet", "bars": 1, "keys": "C::maj",
+            {"name": "quiet", "beats": 4, "keys": "C::maj",
              "dynamics": {"intensity": 0.0}},
         ],
     }
@@ -432,8 +432,8 @@ def test_length_seconds_loops_and_trims_to_target():
         "defaults": {"chord_length": "q"},
         "length": {"seconds": 10.0},
         "sections": [
-            {"name": "a", "bars": 2, "keys": "C::maj"},   # 8 beats @120bpm = 4s
-            {"name": "b", "bars": 2, "keys": "G::maj"},   # 8 beats @120bpm = 4s
+            {"name": "a", "beats": 8, "keys": "C::maj"},   # 8 beats @120bpm = 4s
+            {"name": "b", "beats": 8, "keys": "G::maj"},   # 8 beats @120bpm = 4s
         ],
     }
     spec = A.build_spec(raw)
@@ -441,16 +441,16 @@ def test_length_seconds_loops_and_trims_to_target():
     # a, b, then a-loop2 trimmed to exactly the remaining 2 seconds
     names = [s["name"] for s in spec.sections]
     assert names == ["a", "b", "a-loop2"]
-    assert spec.sections[-1]["bars"] == pytest.approx(1.0)  # 2s @120bpm = 4 beats = 1 bar
+    assert spec.sections[-1]["beats"] == pytest.approx(4.0)  # 2s @120bpm = 4 beats
 
 
-def test_a_song_in_bars_stops_at_the_longest_take_with_a_warning():
-    # 1000 bars of four beats at 120 is 2000 seconds, past the limit.
-    raw = {"tempo": 120, "sections": [{"name": "a", "keys": "C::maj7", "bars": 600},
-                                      {"name": "b", "keys": "F::maj7", "bars": 400}]}
+def test_a_song_in_beats_stops_at_the_longest_take_with_a_warning():
+    # 4000 beats at 120 is 2000 seconds, past the limit.
+    raw = {"tempo": 120, "sections": [{"name": "a", "keys": "C::maj7", "beats": 2400},
+                                      {"name": "b", "keys": "F::maj7", "beats": 1600}]}
     spec = A.build_spec(raw)
     assert A.song_seconds(spec) == pytest.approx(MAX_SECONDS)
-    assert [sec["bars"] for sec in spec.sections] == [600, 300]
+    assert [sec["beats"] for sec in spec.sections] == [2400, 1200]
     assert spec.warnings == ["The song lasts 2000 seconds, above the maximum: it stops at 1800."]
     assert A.build_spec({**raw, "sections": raw["sections"][:1]}).warnings == []
 
@@ -461,7 +461,7 @@ def test_length_seconds_respects_per_section_tempo():
         "defaults": {"chord_length": "q"},
         "length": {"seconds": 8.0},
         "sections": [
-            {"name": "slow", "bars": 1, "tempo": 60, "keys": "C::maj"},  # 4 beats @60 = 4s
+            {"name": "slow", "beats": 4, "tempo": 60, "keys": "C::maj"},  # 4 beats @60 = 4s
         ],
     }
     spec = A.build_spec(raw)
@@ -476,7 +476,7 @@ def test_mix_emits_cc_events_per_voice_and_drums():
         "title": "t", "tempo": 120,
         "defaults": {"chord_length": "q"},
         "sections": [
-            {"name": "a", "bars": 1, "keys": "C::maj",
+            {"name": "a", "beats": 4, "keys": "C::maj",
              "mix": {"bass": {"reverb": 40}, "soprano": {"chorus": 20},
                      "drums": {"reverb": 10, "chorus": 5}}},
         ],
@@ -501,7 +501,7 @@ def test_mix_vol_and_pan_emit_cc7_and_cc10():
         "title": "t", "tempo": 120,
         "defaults": {"chord_length": "q"},
         "sections": [
-            {"name": "a", "bars": 1, "keys": "C::maj",
+            {"name": "a", "beats": 4, "keys": "C::maj",
              "mix": {"bass": {"vol": 105, "pan": 64},
                      "soprano": {"pan": 84},
                      "drums": {"vol": 110}}},
@@ -536,13 +536,13 @@ def test_render_events_dispatches_cc_to_midiout(monkeypatch):
 def test_bass_lock_kick_aligns_bass_onsets_to_kick_hits():
     raw = {
         "title": "t", "tempo": 120,
-        # chord_length "w" keeps the whole bar as one chord slot, so both
+        # chord_length "w" keeps all four beats as one chord slot, so both
         # kicks land in the same slot and the lock isn't muddied by the
         # per-slot coverage fallback (see build_bass_line's kick_times).
         "defaults": {"chord_length": "w",
                      "perc": {"main": "qb,qc,qb,qc"}},
         "sections": [
-            {"name": "a", "bars": 1, "keys": "C::maj",
+            {"name": "a", "beats": 4, "keys": "C::maj",
              "bass": {"style": "root", "step": 0.25, "lock_kick": True}},
         ],
     }
@@ -560,7 +560,7 @@ def test_bass_without_lock_kick_uses_even_step():
         "defaults": {"chord_length": "q",
                      "perc": {"main": "qb,qc,qb,qc"}},
         "sections": [
-            {"name": "a", "bars": 1, "keys": "C::maj",
+            {"name": "a", "beats": 4, "keys": "C::maj",
              "bass": {"style": "root", "step": 1.0, "lock_kick": False}},
         ],
     }
@@ -578,7 +578,7 @@ def test_perc_ghost_rate_fills_empty_16ths():
                      "perc": {"main": "qb,qr,qb,qr",
                               "ghost_rate": 1.0, "ghost_note": "c"}},
         "sections": [
-            {"name": "a", "bars": 1, "keys": "C::maj"},
+            {"name": "a", "beats": 4, "keys": "C::maj"},
         ],
     }
     spec = A.build_spec(raw)
@@ -604,8 +604,8 @@ LEAD_RAW = {
     "title": "t", "tempo": 120,
     "defaults": {"chord_length": "q"},
     "sections": [
-        {"name": "verse", "bars": 2, "keys": "C::maj, F::maj"},
-        {"name": "chorus", "bars": 2, "keys": "G::maj, C::maj",
+        {"name": "verse", "beats": 8, "keys": "C::maj, F::maj"},
+        {"name": "chorus", "beats": 8, "keys": "G::maj, C::maj",
          "lead": {"instrument": "sax", "motif": "q1 q3 q5 qr",
                   "rests": 0.0}},
     ],
@@ -671,7 +671,7 @@ def test_transition_crash_skipped_on_last_section():
         "title": "t", "tempo": 120,
         "defaults": {"chord_length": "q", "perc": {"main": "qk,qk,qk,qk"}},
         "sections": [
-            {"name": "a", "bars": 1, "keys": "C::maj",
+            {"name": "a", "beats": 4, "keys": "C::maj",
              "transition": {"crash": True}},
         ],
     }
@@ -700,7 +700,7 @@ def test_bare_roots_choose_a_chord_family_on_every_pass():
 
 
 def test_bare_roots_cover_a_section_that_stops_mid_pass():
-    assert len(_chart(bars=1).chords) == 6                 # 4 beats: one pass and a bit
+    assert len(_chart(beats=4).chords) == 6                 # 4 beats: one pass and a bit
 
 
 def test_explicit_chords_are_one_pass_however_long_the_section():
@@ -778,7 +778,7 @@ def test_a_dense_section_between_four_voice_ones_keeps_time():
     {"main": "qc", "ghost_rate": 1.0}])
 def test_no_perc_silences_every_section_whatever_it_says(own):
     song = _perc_song({"main": "qb"}, own, {"main": "qb"})
-    song["sections"][0]["transition"] = {"fill": 1, "crash": True}
+    song["sections"][0]["transition"] = {"fill": 4, "crash": True}
     assert _drum_starts(song)
     silent = A.build_events(A.build_spec(song, no_perc=True), random.Random(1))[0]
     assert not [e for e in silent if isinstance(e, DrumHits)]

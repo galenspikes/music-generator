@@ -35,7 +35,7 @@ from musicgen.instruments import resolve_instrument
 from musicgen.lanes import Drums, Lead, Melody, Section, VoiceLeading, build_section
 from musicgen.lead import LEAD_DEFAULTS
 from musicgen.midiout import MidiOut
-from musicgen.notes import BEATS_PER_BAR, DUR_MAP, MIX_CONTROLS, VOICE_ORDER, ChordDef
+from musicgen.notes import DUR_MAP, MIX_CONTROLS, VOICE_ORDER, ChordDef
 from musicgen.percussion.drum_map import drum_note, get_drum_map, load_drum_map_from
 from musicgen.percussion.timeline import PercPlan, plan_percussion
 from musicgen.percussion.tokens import PercHit, parse_chord_interrupters, parse_pocket_spec
@@ -202,7 +202,7 @@ def _extend_to_length(sections: list[dict], target_seconds: float) -> list[dict]
                 needed_beats = max(0.0, remaining * tempo / 60.0)
                 if needed_beats <= 1e-6:
                     break
-                new_sec["bars"] = needed_beats / BEATS_PER_BAR
+                new_sec["beats"] = needed_beats
                 new_sec.pop("repeat", None)
                 out.append(new_sec)
                 elapsed = target_seconds
@@ -283,7 +283,7 @@ def build_spec(raw: dict,
         if not merged.get("keys"):
             raise errors.InvalidSongError(
                 f"Section '{merged['name']}' is missing 'keys'.")
-        if merged.get("bars") is None and merged.get("repeat") is None:
+        if merged.get("beats") is None and merged.get("repeat") is None:
             merged["repeat"] = 1  # default: one pass through the chart
         if no_perc:  # a transition is a drum fill and a crash
             merged |= {"perc": {}, "transition": None}
@@ -364,7 +364,7 @@ _IDLE: tuple[tuple[str, Callable[[dict], bool], Callable[[dict, Callable], str |
      _step_idle),
     ("bass.lock_kick", lambda sec: bool((sec.get("bass") or {}).get("lock_kick")), _lock_idle),
     ("repeat", lambda sec: sec.get("repeat") is not None,
-     lambda sec, plan: "while bars is set" if sec.get("bars") is not None else None),
+     lambda sec, plan: "while beats is set" if sec.get("beats") is not None else None),
 )
 
 
@@ -493,22 +493,16 @@ def _pocket_offsets(cfg, drum_map: dict[str, int] | None = None) -> dict[int, fl
 
 
 def _parse_transition_fill(val) -> float:
-    """Fill length in beats, from a bar count (`1`, `1.5`) or a `"1bar"`/
-    `"2bars"` string."""
+    """Fill length in beats, from a number (`4`, `1.5`) or a `"4beats"` string."""
     if isinstance(val, (int, float)):
-        return float(val) * BEATS_PER_BAR
-    s = str(val).strip().lower()
-    if s.endswith("bars"):
-        s = s[:-4]
-    elif s.endswith("bar"):
-        s = s[:-3]
-    return float(s.strip()) * BEATS_PER_BAR
+        return float(val)
+    return float(str(val).strip().lower().removesuffix("s").removesuffix("beat").strip())
 
 
 def _section_beats(sec: dict, seq_len: int, chord_len: float) -> float:
-    """Length of a section in beats, from `bars` (preferred) or `repeat`."""
-    if sec.get("bars") is not None:
-        return float(sec["bars"]) * BEATS_PER_BAR
+    """Length of a section in beats, from `beats` (preferred) or `repeat`."""
+    if sec.get("beats") is not None:
+        return float(sec["beats"])
     natural = seq_len * chord_len
     return float(sec.get("repeat", 1)) * natural
 

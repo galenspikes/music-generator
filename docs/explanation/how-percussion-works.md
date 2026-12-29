@@ -54,7 +54,7 @@ This is the key idea to hold onto: the engine injects controlled non-repetition 
 ### Tier 1 — per-hit (micro)
 Each `PercHit` with a `probability < 1` is an independent coin flip at render time,
 and `vel`/`flam` add human articulation. This is *within-pattern* jitter: the same
-bar played twice differs in its ghost notes and accents, the way a human drummer is
+pattern played twice differs in its ghost notes and accents, the way a human drummer is
 never identical twice.
 
 ### Tier 2 — per-cycle (phrase): interrupters

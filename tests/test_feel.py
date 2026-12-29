@@ -60,7 +60,7 @@ def test_song_level_feel_sets_swing_and_perc():
     spec = _spec({
         "title": "t", "tempo": 120,
         "defaults": {"feel": "swing", "chord_length": "q"},
-        "sections": [{"name": "a", "bars": 1, "keys": "C::maj"}],
+        "sections": [{"name": "a", "beats": 4, "keys": "C::maj"}],
     })
     assert spec.sections[0]["swing"] == pytest.approx(0.5)
     assert spec.sections[0]["perc"]["ghost_rate"] == pytest.approx(0.08)
@@ -71,7 +71,7 @@ def test_explicit_defaults_beat_the_feel():
         "title": "t", "tempo": 120,
         "defaults": {"feel": "swing", "swing": 0.2, "chord_length": "q",
                      "perc": {"ghost_rate": 0.5}},
-        "sections": [{"name": "a", "bars": 1, "keys": "C::maj"}],
+        "sections": [{"name": "a", "beats": 4, "keys": "C::maj"}],
     })
     assert spec.sections[0]["swing"] == pytest.approx(0.2)
     assert spec.sections[0]["perc"]["ghost_rate"] == pytest.approx(0.5)
@@ -82,8 +82,8 @@ def test_section_feel_applies_to_that_section_only():
         "title": "t", "tempo": 120,
         "defaults": {"chord_length": "q"},
         "sections": [
-            {"name": "a", "bars": 1, "keys": "C::maj"},
-            {"name": "b", "bars": 1, "keys": "G::maj", "feel": "funk"},
+            {"name": "a", "beats": 4, "keys": "C::maj"},
+            {"name": "b", "beats": 4, "keys": "G::maj", "feel": "funk"},
         ],
     })
     a, b = spec.sections
@@ -98,7 +98,7 @@ def test_explicit_section_values_beat_section_feel():
         "title": "t", "tempo": 120,
         "defaults": {"chord_length": "q"},
         "sections": [
-            {"name": "a", "bars": 1, "keys": "C::maj", "feel": "funk",
+            {"name": "a", "beats": 4, "keys": "C::maj", "feel": "funk",
              "perc": {"ghost_rate": 0.02}, "bass": {"lock_kick": False}},
         ],
     })
@@ -112,7 +112,7 @@ def test_unknown_feel_raises():
         _spec({
             "title": "t", "tempo": 120,
             "defaults": {"feel": "grunge", "chord_length": "q"},
-            "sections": [{"name": "a", "bars": 1, "keys": "C::maj"}],
+            "sections": [{"name": "a", "beats": 4, "keys": "C::maj"}],
         })
 
 
@@ -121,7 +121,7 @@ def test_pocket_from_feel_reaches_the_drum_timeline():
         "title": "t", "tempo": 120,
         "defaults": {"chord_length": "q",
                      "perc": {"main": "qb,qc,qb,qc"}},
-        "sections": [{"name": "a", "bars": 1, "keys": "C::maj",
+        "sections": [{"name": "a", "beats": 4, "keys": "C::maj",
                       "feel": "laidback"}],
     })
     events, _ = A.build_events(spec)

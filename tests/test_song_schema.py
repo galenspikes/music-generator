@@ -60,7 +60,7 @@ class TestWhatIsWrong:
         (section(perc={"pocket": {"c": "late"}}), "Section 'A': perc.pocket.c should be a number, not 'late'."),
         (section(tempo="fast"), "Section 'A': tempo should be a number, not 'fast'."),
         (section(tempo=True), "Section 'A': tempo should be a number, not True."),
-        (section(bars=float("nan")), "Section 'A': bars should be a number, not nan."),
+        (section(beats=float("nan")), "Section 'A': beats should be a number, not nan."),
         (section(bass={"lock_kick": 1}), "Section 'A': bass.lock_kick should be true or false"),
         (section(bass="walking"), "Section 'A': bass should hold settings (style, step, lock_kick)"),
         (section(lead=True), "Section 'A': lead should hold settings"),
@@ -69,7 +69,7 @@ class TestWhatIsWrong:
         (section(mode="lydain"), "Section 'A': mode: 'lydain' isn't one of"),
         (section(feel="funky"), "Section 'A': feel: 'funky' isn't one of"),
         (section(keys=["C", "F"]), "Section 'A': keys should be text"),
-        (section(transition={"fill": "a bit"}), "Section 'A': transition.fill should be a length in bars"),
+        (section(transition={"fill": "a bit"}), "Section 'A': transition.fill should be a length in beats"),
         (section(pan_spread=0.3),
          "Section 'A': pan_spread is set for the whole song: put it under 'defaults'."),
         ({**section(), "swing": 0.3}, "'swing' goes under 'defaults' (or in a section)."),
@@ -142,15 +142,15 @@ class TestOutOfRange:
         (section(tempo=5000), "Section 'A': tempo: 5000 is above the maximum, using 960."),
         (section(tempo=0), "Section 'A': tempo: 0 is below the minimum, using 20."),
         (section(tempo="5"), "Section 'A': tempo: 5 is below the minimum, using 20."),
-        (section(bars=0), "Section 'A': bars: 0 is below the minimum, using 0.25."),
+        (section(beats=0), "Section 'A': beats: 0 is below the minimum, using 1."),
         (section(repeat=-1), "Section 'A': repeat: -1 is below the minimum, using 0.25."),
         # As many as a section can take is longer than a take: the song stops at the limit too.
         (section(repeat=1e9), ("Section 'A': repeat: 1e+09 is above the maximum, using 9999.",
                                "The song lasts 2500 seconds, above the maximum: it stops at 1800.")),
-        (section(bars=1e9), ("Section 'A': bars: 1e+09 is above the maximum, using 9999.",
-                             "The song lasts 19998 seconds, above the maximum: it stops at 1800.")),
-        (section(bars=float("inf")), ("Section 'A': bars: inf is above the maximum, using 9999.",
-                                      "The song lasts 19998 seconds, above the maximum: it stops at 1800.")),
+        (section(beats=1e9), ("Section 'A': beats: 1e+09 is above the maximum, using 40000.",
+                              "The song lasts 20000 seconds, above the maximum: it stops at 1800.")),
+        (section(beats=float("inf")), ("Section 'A': beats: inf is above the maximum, using 40000.",
+                                       "The song lasts 20000 seconds, above the maximum: it stops at 1800.")),
         (section(bass={"style": "root", "step": 0}),
          "Section 'A': bass.step: 0 is below the minimum, using 0.0625."),
         (section(counterpoint={"step": 0}),
@@ -175,16 +175,16 @@ class TestOutOfRange:
          "Section 'A': lead.instrument: 200 is above the maximum, using 127."),
         (section(dynamics={"intensity": -1}),
          "Section 'A': dynamics.intensity: -1 is below the minimum, using 0."),
-        (section(transition={"fill": "-2bars"}),
-         "Section 'A': transition.fill: -2 is below the minimum, using 0."),
+        (section(transition={"fill": "-8beats"}),
+         "Section 'A': transition.fill: -8 is below the minimum, using 0."),
         ({**section(), "tempo": 1}, "tempo: 1 is below the minimum, using 20."),
         ({**section(), "length": {"seconds": 0}},
          "length.seconds: 0 is below the minimum, using 1."),
         (section(swing=5), "Section 'A': swing: 5 is above the maximum, using 0.75."),
         ({**section(), "defaults": {"swing": 5}},
          "defaults.swing: 5 is above the maximum, using 0.75."),
-        ({"blocks": {"v": {"keys": "C", "bars": 0}}, "form": ["v"]},
-         "Block 'v': bars: 0 is below the minimum, using 0.25."),
+        ({"blocks": {"v": {"keys": "C", "beats": 0}}, "form": ["v"]},
+         "Block 'v': beats: 0 is below the minimum, using 1."),
         ({"blocks": {"v": {"keys": "C"}}, "form": ["v", {"v": {"tempo": 1}}]},
          "Form entry 2 (v): tempo: 1 is below the minimum, using 20."),
     ])
@@ -201,9 +201,9 @@ class TestOutOfRange:
         assert beats > 0
 
     def test_a_quoted_number_is_a_number(self):
-        checked, warnings = check_song(section(tempo="96", bars="2.5"))
+        checked, warnings = check_song(section(tempo="96", beats="10"))
         (sec,) = checked["sections"]
-        assert (sec["tempo"], sec["bars"], warnings) == (96, 2.5, [])
+        assert (sec["tempo"], sec["beats"], warnings) == (96, 10, [])
 
     def test_speeding_up_a_song_keeps_its_sections_within_the_limits(self):
         song = {**section(tempo=200), "tempo": 100}
@@ -245,12 +245,12 @@ class TestWhatIsFine:
         # switched off or left empty, as YAML and the Song editor write them
         {"melody": None, "lead": None, "feel": None, "key": None, "mode": None},
         {"melody": "", "feel": "", "key": "", "mode": "", "lead": False},
-        {"voices": None, "perc": None, "mix": None, "transition": None, "bars": None},
+        {"voices": None, "perc": None, "mix": None, "transition": None, "beats": None},
         {"perc": {"main": "", "pocket": None}, "transition": {"fill": False, "crash": False}},
         # the other spellings the engine takes
         {"instrument": 33, "voices": {"bass": "Electric Bass (finger)"}, "tempo": "96"},
         {"mode": "Dorian", "feel": "Funk", "key": "Am"},
-        {"transition": {"fill": 1.5}}, {"transition": {"fill": "2bars"}},
+        {"transition": {"fill": 6}}, {"transition": {"fill": "8beats"}},
         {"perc": {"main_key": None, "interrupter_keys": None, "stages": None, "fill_curve": ""}},
         {"perc": {"main_key": "funk:4/4:med", "stages": ["4:qb|qc"], "fill_curve": "0:1"}},
         {"voicing": "dense", "chord_interrupters": [], "chord_fill_rate": 0},

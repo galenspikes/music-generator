@@ -86,7 +86,7 @@ def test_render_song(slug, tmp_path):
         "defaults: {instrument: piano, chord_length: h}\n"
         "sections:\n"
         "  - {name: a, repeat: 1, keys: 'C::maj, F::maj'}\n"
-        "  - {name: b, bars: 2, tempo: 90, keys: 'G::maj'}\n",
+        "  - {name: b, beats: 8, tempo: 90, keys: 'G::maj'}\n",
         encoding="utf-8")
     _run(["--song", str(song), "--out", slug])
     _assert_valid_midi(slug)
@@ -130,7 +130,7 @@ def test_a_song_with_a_typo_exits_naming_it(slug, tmp_path, capsys):
 
 def test_an_out_of_range_number_in_a_song_warns_and_renders(slug, tmp_path, caplog):
     song = tmp_path / "song.yml"
-    song.write_text("sections: [{name: a, keys: C, bars: 1, tempo: 5000}]\n", encoding="utf-8")
+    song.write_text("sections: [{name: a, keys: C, beats: 4, tempo: 5000}]\n", encoding="utf-8")
     _run(["--song", str(song), "--out", slug])
     _assert_valid_midi(slug)
     assert "WARNING: Section 'a': tempo: 5000 is above the maximum, using 960." in caplog.text
@@ -138,7 +138,7 @@ def test_an_out_of_range_number_in_a_song_warns_and_renders(slug, tmp_path, capl
 
 def test_a_chord_family_flag_changes_a_song(slug, tmp_path):
     song = tmp_path / "song.yml"
-    song.write_text("defaults: {chords: [triads]}\nsections: [{name: a, keys: 'C, F', bars: 2}]\n",
+    song.write_text("defaults: {chords: [triads]}\nsections: [{name: a, keys: 'C, F', beats: 8}]\n",
                     encoding="utf-8")
     notes = []
     for flags in ([], ["--chords", "quartal"]):

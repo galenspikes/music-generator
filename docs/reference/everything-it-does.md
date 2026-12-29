@@ -103,8 +103,8 @@ song open, the ones the song decides are locked.
 **Step**, how fast it moves; **Lock to kick**, in time with the kick drum.
 
 **Lead.** A hook over the voices, on its own channel, with a **Lead switch** on the
-module's head: a one-bar motif stated, answered and fitted to the chords. **Sound**;
-**Motif**, one bar in scale degrees, or empty for one made from the seed; **Busy**, how busy
+module's head: a short motif stated, answered and fitted to the chords. **Sound**;
+**Motif**, a phrase in scale degrees, or empty for one made from the seed; **Busy**, how busy
 a made one is; **Silences**, how often an answer is left out; **Register**, low, mid or
 high. ([Shape the voices and bass](../how-to/configure-instruments-and-voicing.md#give-it-a-tune))
 

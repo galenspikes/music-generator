@@ -47,7 +47,7 @@ C::maj7, A::min9, D::min7, G::13
 
 ![The chart with the four chords](pictures/leave-home-3-chords.png)
 
-Then set **Chord length**, just under it, to **w**: each chord rings for a whole bar.
+Then set **Chord length**, just under it, to **w**: each chord rings for a whole note, four beats.
 
 Play it. Four voices move from each chord to the next by the shortest path that still
 sounds good. Each chord is a root and a recipe: `A::min9` is A with a minor ninth chord

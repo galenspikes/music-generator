@@ -375,8 +375,8 @@ FORM_SONG = """title: Form
 tempo: 100
 length: {seconds: 30}
 blocks:
-  verse: {keys: "A::min7, D::7", bars: 2}
-  chorus: {keys: "F::maj7, G::7", bars: 2}
+  verse: {keys: "A::min7, D::7", beats: 8}
+  chorus: {keys: "F::maj7, G::7", beats: 8}
 form: [verse, chorus, {verse: {tempo: 130}}]
 """
 
@@ -604,7 +604,7 @@ def test_an_exported_song_writes_only_what_changed_and_says_how_to_play_it(tmp_p
 
 
 def test_an_exported_song_names_its_title_and_the_soundfont_it_was_heard_with(tmp_path, monkeypatch):
-    untitled = "sections:\n  - {name: A, keys: 'C::maj7', bars: 1}\n"
+    untitled = "sections:\n  - {name: A, keys: 'C::maj7', beats: 4}\n"
     text, _midi = _exported_take(_as_the_instrument_plays(untitled, {}), tmp_path, monkeypatch,
                                  title="Night Drive", soundfont="Their Font.sf2")
     assert "--song night-drive.yml" in text and "\ntitle: Night Drive\n" in text

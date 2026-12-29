@@ -124,7 +124,7 @@ low tom, and pedal hat. `qc[to0.03]` — a quarter snare laid back slightly.
   long wait. `C*10000000` is refused.
   Inner tokens may carry their own `*N`: `[A:1:maj*2,B::min]*3`.
 
-These let you write long charts compactly, e.g. a 32-bar pedal section as
+These let you write long charts compactly, e.g. one pedal chord 32 times over as
 `G:1:sus2add6*32`.
 
 ---

@@ -113,8 +113,8 @@ def test_the_racks_mix_is_the_songs_whole_mix_under_each_sections_own():
     song = yaml.safe_dump({
         "tempo": 120, "defaults": {"mix": {"drums": {"vol": 80}, "soprano": {"pan": 20}},
                                    "perc": {"main": "qb, qc"}},
-        "sections": [{"name": "a", "keys": "C::maj7", "bars": 1},
-                     {"name": "b", "keys": "F::maj7", "bars": 1, "mix": {"drums": {"vol": 66}}}]})
+        "sections": [{"name": "a", "keys": "C::maj7", "beats": 4},
+                     {"name": "b", "keys": "F::maj7", "beats": 4, "mix": {"drums": {"vol": 66}}}]})
     rack = {**song_values(yaml.safe_load(song)), "song_yaml": song, "seed": 1}
     assert rack["mix"] == ["drums.vol=80", "soprano.pan=20"]
     own = api.generate(rack).midi

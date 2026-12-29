@@ -15,5 +15,5 @@ def test_clearing_a_songs_library_groove_plays_its_pattern():
     args = build_parser().parse_args([])      # perc_main_key None, as the rack posts "none"
     overrides = song_overrides_from_args(args, lambda dest: dest == "perc_main_key")
     spec = build_spec({"defaults": {"perc": {"main": "wb", "main_key": "funk:4/4:med"}},
-                       "sections": [{"name": "a", "keys": "C", "bars": 1}]}, overrides=overrides)
+                       "sections": [{"name": "a", "keys": "C", "beats": 4}]}, overrides=overrides)
     assert len([e for e in build_events(spec)[0] if isinstance(e, DrumHits)]) == 1

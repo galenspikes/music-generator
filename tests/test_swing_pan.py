@@ -151,7 +151,7 @@ def _offbeats(sections, **song):
 
 
 def test_each_section_swings_by_its_own_amount():
-    bar = {"keys": "C::maj7", "bars": 1}
+    bar = {"keys": "C::maj7", "beats": 4}
     assert _offbeats([bar, {**bar, "swing": 0.5}, bar]) == [0.5] * 4 + [0.75] * 4 + [0.5] * 4
     # over the song's own, down to straight
     assert (_offbeats([bar, {**bar, "swing": 0}], defaults={"swing": 0.3})
@@ -159,7 +159,7 @@ def test_each_section_swings_by_its_own_amount():
 
 
 def test_a_sections_feel_brings_its_swing():
-    bar = {"keys": "C::maj7", "bars": 1}
+    bar = {"keys": "C::maj7", "beats": 4}
     assert _offbeats([bar, {**bar, "feel": "swing"}]) == [0.5] * 4 + [0.75] * 4
     assert _offbeats([bar, {**bar, "feel": "tight"}], defaults={"feel": "swing"}) == (
         [0.75] * 4 + [0.5] * 4)
@@ -169,7 +169,7 @@ def test_a_sections_feel_brings_its_swing():
 def test_a_section_that_starts_mid_beat_swings_from_its_first_whole_beat():
     # 1.5 beats straight, then swung: beat 1 stays straight to its end.
     assert _offbeats([{"keys": "C::maj7, F::maj7, G::7", "repeat": 1},
-                      {"keys": "C::maj7", "bars": 1, "swing": 0.5}]) == [
+                      {"keys": "C::maj7", "beats": 4, "swing": 0.5}]) == [
         0.5, 0.5, 0.75, 0.75, 0.75]
 
 

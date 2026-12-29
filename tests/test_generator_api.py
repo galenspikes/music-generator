@@ -126,8 +126,8 @@ defaults:
   bass: {style: walking, step: 1.0}
   perc: {main: "qb, er, eb, qc, qr", interrupters: ["ec,ec,qb"], fill_rate: 0.3}
 sections:
-  - {name: A, keys: "C::maj7, F::maj7", bars: 4}
-  - {name: B, keys: "D::min7, G::13", bars: 4, tempo: 120, perc: {pocket: {b: 0.02}}}
+  - {name: A, keys: "C::maj7, F::maj7", beats: 16}
+  - {name: B, keys: "D::min7, G::13", beats: 16, tempo: 120, perc: {pocket: {b: 0.02}}}
 """
 
 
@@ -169,7 +169,7 @@ class TestGenerateSong:
         # The rack's feel buttons set what feel_controls() gives: over a song with
         # no feel, that has to play as the same song with `feel:` in its file.
         plain = ("title: Felt\ntempo: 100\ndefaults: {perc: {main: 'eb,eg,ec,eg'}}\n"
-                 "sections:\n  - {name: A, keys: 'C::maj7, F::maj7', bars: 2}\n")
+                 "sections:\n  - {name: A, keys: 'C::maj7, F::maj7', beats: 8}\n")
         named = plain.replace("defaults: {", f"defaults: {{feel: {feel}, ")
         pressed = api.generate({"song_yaml": plain, "seed": 3, **feel_controls()[feel]})
         assert pressed.midi == api.generate({"song_yaml": named, "seed": 3}).midi
@@ -180,7 +180,7 @@ class TestGenerateSong:
         # The S·A·T·B boxes show a song's voices; what they hold is the song-wide
         # list, so a box emptied on the rack plays the Sound, as it says.
         song = yaml.safe_dump({"defaults": {"instrument": "strings", "voices": {
-            "soprano": 40, "bass": 43}}, "sections": [{"name": "A", "keys": "C", "bars": 1}]})
+            "soprano": 40, "bass": 43}}, "sections": [{"name": "A", "keys": "C", "beats": 4}]})
         rack = {**song_values(yaml.safe_load(song)), "song_yaml": song, "seed": 1}
         assert sorted(rack["voice_instrument"]) == ["bass=43", "soprano=40"]
 
@@ -212,7 +212,7 @@ class TestGenerateSong:
         library = tmp_path / "mine.json"
         library.write_text('{"drum_map": {"b": 64}, "groups": {"mine": {"main": ["qb,qc"]}}}')
         song = yaml.safe_dump({"sections": [
-            {"name": "A", "keys": "C", "bars": 1, "perc": {"main_key": "mine"}}]})
+            {"name": "A", "keys": "C", "beats": 4, "perc": {"main_key": "mine"}}]})
         r = api.generate({"song_yaml": song, "perc_lib": str(library)})
         assert {m.note for m in notes(r.midi) if m.channel == DRUM_CH} == {64, 38}
         assert "'mine' isn't in the percussion library" in str(failure({"song_yaml": song}))
@@ -275,7 +275,7 @@ class TestGenerateSong:
                      "perc": {"main": "qb, qr, qc, qr", "interrupters": ["eb,eb,eb,eb"],
                               "stages": ["8:qb,qg|eg,eg"],
                               "fill_rate": 0.5, "ghost_rate": 0.5}},
-        "sections": [{"name": "A", "keys": "C, F, G, Am", "bars": 8}]})
+        "sections": [{"name": "A", "keys": "C, F, G, Am", "beats": 32}]})
     # ...and a different value for every control.
     CHANGES = {
         "keys": "D::min7", "random_roots": True, "full_progression": True,

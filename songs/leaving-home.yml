@@ -77,7 +77,7 @@ sections:
   # broken rhythm. The cuts come closer and closer together.
   - name: running 1
     tempo: 92
-    bars: 3
+    beats: 12
     chord_length: h
     keys: "Db::mmaj7, G::7b9, C::min9, B::7#9, E::mmaj7, Bb::7b9"
     voices: { bass: 45 }
@@ -89,7 +89,7 @@ sections:
 
   - name: cut 1
     tempo: 92
-    bars: 0.5
+    beats: 2
     chord_length: q
     keys: "Eb::maj7#11, E::7#9"
     voicing: dense
@@ -104,7 +104,7 @@ sections:
 
   - name: running 2
     tempo: 92
-    bars: 2.5
+    beats: 10
     chord_length: h
     keys: "A::min9, Ab::7#9, Db::mmaj7, D::7b9, G::min9"
     voices: { bass: 45 }
@@ -116,7 +116,7 @@ sections:
 
   - name: cut 2
     tempo: 92
-    bars: 0.75
+    beats: 3
     chord_length: q
     keys: "Gb::13, F::7#9, B::7alt"
     voicing: dense
@@ -128,7 +128,7 @@ sections:
 
   - name: running 3
     tempo: 92
-    bars: 1.5
+    beats: 6
     chord_length: h
     keys: "C::mmaj7, F::7b9, Bb::min9"
     voices: { bass: 45 }
@@ -140,7 +140,7 @@ sections:
 
   - name: cut 3
     tempo: 92
-    bars: 1
+    beats: 4
     chord_length: q
     keys: "A::7alt, Eb::7alt, Ab::7alt, D::7alt"
     voicing: dense
@@ -152,7 +152,7 @@ sections:
 
   - name: running 4   # the bass is bowed again, and runs too
     tempo: 92
-    bars: 1
+    beats: 4
     chord_length: h
     keys: "G::7#9, Db::7b9"
     counterpoint: *flat_out
@@ -162,7 +162,7 @@ sections:
 
   - name: cut 4
     tempo: 92
-    bars: 1
+    beats: 4
     chord_length: q
     keys: "C::7alt, Gb::7alt, F::messiaen_resonance"
     voicing: dense
@@ -174,7 +174,7 @@ sections:
 
   - name: running 5
     tempo: 92
-    bars: 1
+    beats: 4
     chord_length: h
     keys: "B::mmaj7, Bb::7#9"
     counterpoint: *flat_out
@@ -187,7 +187,7 @@ sections:
   # taking turns with the four lines at full speed.
   - name: far point 1
     tempo: 92
-    bars: 2
+    beats: 8
     chord_length: h
     keys: "C::7alt, Gb::7alt, A::messiaen_resonance, Eb::7alt"
     voicing: dense
@@ -203,7 +203,7 @@ sections:
 
   - name: far point 2
     tempo: 92
-    bars: 2
+    beats: 8
     chord_length: h
     keys: "Ab::mmaj7, D::7b9, G::7#9, Db::mmaj7"
     counterpoint: *flat_out
@@ -213,7 +213,7 @@ sections:
 
   - name: far point 3
     tempo: 92
-    bars: 2
+    beats: 8
     chord_length: h
     keys: "Ab::messiaen_resonance, D::7alt, F::messiaen_resonance, B::7alt"
     voicing: dense
@@ -225,7 +225,7 @@ sections:
 
   - name: far point 4
     tempo: 92
-    bars: 1
+    beats: 4
     chord_length: h
     keys: "E::7#9, Bb::7b9"
     counterpoint: *flat_out
@@ -235,7 +235,7 @@ sections:
 
   - name: far point 5
     tempo: 92
-    bars: 2
+    beats: 8
     chord_length: h
     keys: "Db::messiaen_resonance, G::7alt, Db::messiaen_resonance, G::7alt"
     voicing: dense
@@ -245,8 +245,8 @@ sections:
     mix: *under_the_strings
     dynamics: { intensity: 1.6 }
 
-  - name: it lets go   # one bar of silence
-    bars: 1
+  - name: it lets go   # four beats of silence
+    beats: 4
     keys: "C::maj7"
     satb: block
     chord_interrupters: ["wr"]

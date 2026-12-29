@@ -140,21 +140,21 @@ options:
                         Chance (0-1) that a counterpoint voice moves early
                         into the next chord (an anticipation).
   --lead                Play a lead: a hook on its own channel over the
-                        voices, a one-bar motif stated, answered, fitted to
-                        the chords and varied across the piece. Needs
+                        voices, a short motif stated, answered, fitted to the
+                        chords and varied across the piece. Needs
                         --split-stems.
   --lead-instrument LEAD_INSTRUMENT
                         The lead's sound: a short name like 'sax' or 'flute',
                         a General MIDI name, or a program number 0-127.
   --lead-motif LEAD_MOTIF
-                        The lead's motif, one bar in scale degrees (e.g. 'q1
-                        e2 e3 h5'). Empty, one is made from the seed, so a new
-                        take is a new motif.
+                        The lead's motif, in scale degrees (e.g. 'q1 e2 e3
+                        h5'). Empty, one is made from the seed, so a new take
+                        is a new motif.
   --lead-density LEAD_DENSITY
                         How busy a motif made from the seed is: 0 sparse, 1
                         busy. A written motif keeps its own rhythm.
   --lead-rests LEAD_RESTS
-                        How often an answering bar stays silent: 0 never, 1
+                        How often an answering phrase stays silent: 0 never, 1
                         always.
   --lead-register {low,mid,high}
                         Where the lead sits: low (C3-C5), mid (G3-G5) or high

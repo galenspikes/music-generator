@@ -28,8 +28,6 @@ CHORD_CH = 0
 DRUM_CH = 9  # GM percussion = channel 10
 LEAD_CH = 4  # optional lead/hook voice (SATB stems occupy 0-3)
 
-BEATS_PER_BAR = 4.0  # the engine is in 4/4: section lengths in bars, the bass's bar
-
 BASS_RANGE = (28, 55)  # E1–G3  (keeps foundation deep but not muddy)
 TENOR_RANGE = (43, 67)  # G2–G4  (gives strong mid-low movement)
 ALTO_RANGE = (50, 76)  # D3–E5  (bridges mid to high)

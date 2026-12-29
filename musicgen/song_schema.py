@@ -230,10 +230,10 @@ def _groove(value, where, report):
 
 def _fill(value, where, report):
     length = None if isinstance(value, bool) else re.fullmatch(
-        r"(-?(\d+(\.\d*)?|\.\d+))\s*(bars?)?", str(value).strip().lower())
+        r"(-?(\d+(\.\d*)?|\.\d+))\s*(beats?)?", str(value).strip().lower())
     if not length:
         report.problems.append(
-            f"{where} should be a length in bars, like 1 or '2bars', not {value!r}.")
+            f"{where} should be a length in beats, like 4 or '2beats', not {value!r}.")
     elif float(length[1]) < 0:
         return _number(0.0)(float(length[1]), where, report)
     return value
@@ -358,16 +358,18 @@ _share = _number(0.0, 1.0)
 # These apply to the whole song, so only its ``defaults`` can set them.
 SONG_WIDE: dict[str, Check] = {"pan_spread": _SHARED.pop("pan_spread")}
 
-# The most bars a section can run, or the most times it repeats. Past it, the
-# engine would build every bar in memory; the number is a safety limit.
-MAX_BARS = 9999
+# The most beats a section can run, and the most times it repeats. Past them, the
+# engine would lay out every beat before cutting the song at its longest; they're a
+# safety limit.
+MAX_BEATS = 40000
+MAX_REPEAT = 9999
 
 # What a section (or a block, or one form entry's overrides) can set.
 SECTION: dict[str, Check] = {
     "name": _label,
     "keys": _or_none(_chords),  # build_spec says which section is missing its chords
-    "bars": _or_none(_number(0.25, MAX_BARS)),
-    "repeat": _or_none(_number(0.25, MAX_BARS)),
+    "beats": _or_none(_number(1.0, MAX_BEATS)),
+    "repeat": _or_none(_number(0.25, MAX_REPEAT)),
     **{name: _group(check) if isinstance(check, dict) else check
        for name, check in _SHARED.items()},
     "perc": _or_none(_group(_SHARED["perc"])),
