@@ -291,7 +291,7 @@ _CONNECTED_IN = {
     2: ("chords", "chords_order", "counterpoint_step", "counterpoint_suspension_prob",
         "counterpoint_anticipation_prob", "perc_interrupters"),
     3: ("voicing", "chord_interrupters", "chord_fill_rate", "perc_main_key", "perc_intr_keys",
-        "perc_stages", "perc_fill_curve"),
+        "perc_stages"),
 }
 _PRESET_VERSION = max(_CONNECTED_IN)
 

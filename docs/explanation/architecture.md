@@ -48,18 +48,19 @@ these rules.
 | **`suggest`** | Wording for unknown-name errors: the real names, and "Did you mean…?" for a near miss. | — |
 | **`paths`** | Where the engine's data lives: `library/`, `songs/`, `presets/`. | — |
 | **`ground`** | The ground state `HOME`: what plays when nothing is asked for (one Cmaj7, straight eighths, e-piano, 120 bpm, static voicing, no drums). The one definition the CLI flag defaults, the song format's `BASE_DEFAULTS` and the percussion fallback all read. | — |
+| **`ramp`** | Numbers that move: a section's setting written as a path, `"start:end"`, is a `Ramp` from its first beat to its last; `at(value, beat)` reads a setting, moving or not, where it's used. | — |
 | **`notes`** | Note names and pitch classes, key-name parsing, token durations, `ChordDef`, the four voices' order, ranges and MIDI channels, register helpers. | errors |
 | **`instruments`** | General MIDI: the short aliases (`epiano`), the 128-program catalog grouped into families, `resolve_instrument`. | errors, suggest |
 | **`recipes`** | The chord-recipe catalog, loaded once from `library/chord_recipes.py`. | paths |
 | **`chord_tokens`** | Chord DSL: `parse_colon_key_token`, `*N`/`[...]*N` repetition, `key_roots` expansion. | notes, recipes |
-| **`percussion`** | Three layers: **`drum_map`** (letter → GM drum note, the active map), **`tokens`** (the drum DSL, `PercHit`, pocket specs), **`timeline`** (`PercStage`/`PercPlan`, drum-timeline builders, `plan_percussion`). | notes, paths |
-| **`voicing`** | `realize_SATB`, `realize_dense`, `build_bass_line`, `build_arpeggio_events`, `build_counterpoint_lines` + voice-leading helpers. | notes |
+| **`percussion`** | Three layers: **`drum_map`** (letter → GM drum note, the active map), **`tokens`** (the drum DSL, `PercHit`, pocket specs), **`timeline`** (`PercStage`/`PercPlan`, drum-timeline builders, `plan_percussion`). | notes, paths, ramp |
+| **`voicing`** | `realize_SATB`, `realize_dense`, `build_bass_line`, `build_arpeggio_events`, `build_counterpoint_lines` + voice-leading helpers. | notes, ramp |
 | **`midiout`** | The `MidiOut` writer — mido-backed Type-1 serializer with stem splitting, humanisation, drum/chord scheduling. | notes, percussion.tokens |
-| **`composition`** | `build_progression` + the chord families (`CHORD_FAMILIES`), `place_chords` (when each sounds), `voice_chords` and `voice_dense` (its notes), `build_harmony_events`. | notes, chord_tokens, voicing |
+| **`composition`** | `build_progression` + the chord families (`CHORD_FAMILIES`), `place_chords` (when each sounds), `voice_chords` and `voice_dense` (its notes), `build_harmony_events`. | notes, chord_tokens, voicing, ramp |
 | **`events`** | The event stream a piece is made of: the event types (`Tempo`, `Program`, `Control`, `Note`, `BlockChord`, `DenseChord`, `DrumHits`, and `Rest`, which states each lane's silences), swing, and `render_events`, which dispatches events onto a `MidiOut`. | midiout |
 | **`settings`** | The one table of generation settings (`SETTINGS`): each one's kind, default, limits, help text and place on the web rack. The CLI's flags, the web controls and the song format's shared settings are all made from it. `clamp_settings` moves an out-of-range number to the nearest limit and returns a warning; `idle_reasons` says why a setting can't change anything, from what each one `needs`: the web instrument greys those out, and `idle_settings` warns about them on the command line. | errors, suggest, ground, notes, chord_tokens, composition, voicing |
 | **`params`** | The CLI parser made from that table (`build_parser`), and spec resolution shared by every front end: `--vamp`, settings that depend on each other (`apply_arg_normalization`), song overrides, the CLI's "was this flag set?" predicate. | settings, song_schema, errors, paths |
-| **`lanes`** | A `Section` (a stretch of music, resolved) → its events: `build_section`, one builder per lane (chords, drums, harmony and bass, melody, lead), each able to read the lanes before it. A song's `Layer` → its events, on its own timeline across the sections: `build_layer`. | composition, events, percussion, melody, lead |
+| **`lanes`** | A `Section` (a stretch of music, resolved) → its events: `build_section`, one builder per lane (chords, drums, harmony and bass, melody, lead), each able to read the lanes before it. A song's `Layer` → its events, on its own timeline across the sections: `build_layer`. | composition, events, percussion, melody, lead, ramp |
 
 Key entry points:
 
@@ -78,14 +79,14 @@ Key entry points:
 ### Rendering and satellites (in `musicgen/`, each depends on the core)
 - **`melody`** → core. The scale-degree melody mini-language and its model,
   used for song-file melody overlays (`melody:` in `songs/*.yml`).
-- **`lead`** → notes + melody. The lead/hook generator: states a motif
+- **`lead`** → notes + melody + ramp. The lead/hook generator: states a motif
   (authored in the scale-degree grammar, or generated) and develops it across
   the section's chords onto a dedicated 5th channel (`lead:` in `songs/*.yml`).
 - **`feel`** → (leaf, no deps). Genre feel presets: named bundles of the
   groove knobs (swing, ghost notes, pocket, kick-locked bass) that
   `arrangement.build_spec` expands between engine defaults and explicit values
   (`feel:` in `songs/*.yml`).
-- **`song_schema`** → core, settings, lead, melody, feel. The song file format: every
+- **`song_schema`** → core, settings, lead, melody, feel, ramp. The song file format: every
   setting and what it accepts; the ones shared with the CLI and the rack come
   from `settings`. `check_song` reports misspelled settings and values, and moves
   out-of-range numbers to their limits with a warning; `arrangement.build_spec`

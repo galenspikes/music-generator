@@ -16,6 +16,10 @@ leading (soprano line, bass register) carries across the cut so the harmony
 doesn't reset each section. A section's `dynamics.intensity` scales its
 velocity and percussion density, for a dynamics arc across the piece.
 
+A number setting can move across its section: written as a path, `"start:end"`, it
+plays as a :class:`ramp.Ramp`, read at the beat each lane uses it. A path's line runs
+over the section as written, even when `length` cuts the section short.
+
 A song's `layers` run beside its sections on their own timeline, from its start
 to its end (:func:`lanes.build_layer`), each drawing from a random source of its
 own, so a layer changes nothing else a seed plays. A song can be only layers.
@@ -46,8 +50,9 @@ from musicgen.notes import DUR_MAP, MIX_CONTROLS, VOICE_ORDER, ChordDef
 from musicgen.percussion.drum_map import drum_note, get_drum_map, load_drum_map_from
 from musicgen.percussion.timeline import PercPlan, plan_percussion
 from musicgen.percussion.tokens import PercHit, parse_chord_interrupters, parse_pocket_spec
+from musicgen.ramp import Ramp, Scaled, Value, at, ends, highest, is_path
 from musicgen.settings import MAX_SECONDS, SETTINGS, clamp
-from musicgen.song_schema import check_song, to_song
+from musicgen.song_schema import MOVING, check_song, to_song
 
 _TEMPO = next(s.kind for s in SETTINGS if s.name == "bpm")  # its limits
 
@@ -197,11 +202,8 @@ def _extend_to_length(sections: list[dict], target_seconds: float) -> list[dict]
             remaining = target_seconds - elapsed
             if remaining <= 1e-9:
                 break
-            chord_len = DUR_MAP[sec["chord_length"]]
-            seq_len = len(key_roots(sec["keys"]))
-            sec_beats = _section_beats(sec, seq_len, chord_len)
-            tempo = float(sec["tempo"])
-            sec_seconds = sec_beats * 60.0 / tempo if tempo > 0 else 0.0
+            sec_beats = _beats(sec)
+            sec_seconds = _section_seconds(sec, sec_beats)
 
             new_sec = copy.deepcopy(sec)
             if loop_idx > 0:
@@ -212,10 +214,11 @@ def _extend_to_length(sections: list[dict], target_seconds: float) -> list[dict]
                 elapsed += sec_seconds
                 progressed = progressed or sec_seconds > 1e-9
             else:
-                needed_beats = max(0.0, remaining * tempo / 60.0)
+                needed_beats = _beats_in(sec, remaining)
                 if needed_beats <= 1e-6:
                     break
                 new_sec["beats"] = needed_beats
+                new_sec["path_beats"] = sec_beats  # its paths keep the line as written
                 new_sec.pop("repeat", None)
                 out.append(new_sec)
                 elapsed = target_seconds
@@ -302,6 +305,10 @@ def build_spec(raw: dict,
         if not merged.get("keys"):
             raise errors.InvalidSongError(
                 f"Section '{merged['name']}' is missing 'keys'.")
+        if is_path(merged["chord_length"]) and merged.get("beats") is None:
+            raise errors.InvalidSongError(
+                f"Section '{merged['name']}': chord_length moves, so the section needs "
+                "beats: how long it lasts, for the path to run across.")
         if merged.get("beats") is None and merged.get("repeat") is None:
             merged["repeat"] = 1  # default: one pass through the chart
         if no_perc:  # a transition is a drum fill and a crash
@@ -394,22 +401,18 @@ def _lock_idle(sec: dict, plan) -> str | None:
     return _bass_idle(sec, plan) or (None if drums else "without drums (perc.main)")
 
 
-def _rate(value) -> float:
-    return float(value or 0.0)
-
-
 # What a section's settings need before they change the music, as the groove's
 # settings.Needs say it for a groove: (the setting's place, whether the section asks
 # something of it, why it can't). ``plan()`` is the section's drums, parsed.
 _IDLE: tuple[tuple[str, Callable[[dict], bool], Callable[[dict, Callable], str | None]], ...] = (
-    ("perc.fill_rate", lambda sec: _rate((sec.get("perc") or {}).get("fill_rate")) > 0.0,
+    ("perc.fill_rate", lambda sec: highest((sec.get("perc") or {}).get("fill_rate")) > 0.0,
      lambda sec, plan: None if _has_fills(plan()) else _NO_FILLS),
     ("transition.fill", lambda sec: bool((sec.get("transition") or {}).get("fill")),
      lambda sec, plan: None if _has_fills(plan()) else _NO_FILLS),
     ("chord_interrupters", lambda sec: bool(sec.get("chord_interrupters")),
-     lambda sec, plan: None if _rate(sec.get("chord_fill_rate")) > 0.0
+     lambda sec, plan: None if highest(sec.get("chord_fill_rate")) > 0.0
      else "while chord_fill_rate is 0"),
-    ("chord_fill_rate", lambda sec: _rate(sec.get("chord_fill_rate")) > 0.0,
+    ("chord_fill_rate", lambda sec: highest(sec.get("chord_fill_rate")) > 0.0,
      lambda sec, plan: None if sec.get("chord_interrupters")
      else "without chord rhythms to play (chord_interrupters)"),
     ("satb", lambda sec: sec.get("satb") != BASE_DEFAULTS["satb"],
@@ -433,12 +436,31 @@ def _written(place: str, settings: dict) -> bool:
     return True
 
 
+def _take_paths(settings: dict, place: str = "") -> dict:
+    """The paths in ``settings`` (a song's ``defaults``), taken out of it, with any
+    group they leave empty."""
+    taken: dict = {}
+    for key, value in list(settings.items()):
+        where = f"{place}{key}"
+        if isinstance(value, dict):
+            inner = _take_paths(value, where + ".")
+            if inner:
+                taken[key] = inner
+                if not value:
+                    del settings[key]
+        elif is_path(value) and (where in MOVING or where.startswith("mix.")):
+            taken[key] = settings.pop(key)
+    return taken
+
+
 def with_overrides(raw: dict, overrides: dict | None) -> dict:
     """``raw`` with ``overrides`` (settings in a song's terms, the command line's or
     the rack's) written in: laid over its ``defaults``, a section's own value still
-    winning, with ``voices`` and ``mix`` taken whole (a part left out is gone). A new
-    tempo goes at the top, and scales every section's own tempo with it, so the
-    song speeds up or slows down as a whole. A form is written out as its sections.
+    winning, with ``voices`` and ``mix`` taken whole (a part left out is gone). A
+    path (the rack's fill ramp) goes into each section instead, as ``defaults`` hold
+    one value, and moves across each. A new tempo goes at the top, and scales every
+    section's own tempo with it, so the song speeds up or slows down as a whole. A
+    form is written out as its sections.
 
     What :func:`build_spec` plays of ``raw`` with ``overrides``, it plays of this
     without them. ``raw`` itself isn't changed; with no overrides it is returned.
@@ -451,12 +473,21 @@ def with_overrides(raw: dict, overrides: dict | None) -> dict:
     for key in ("voices", "mix"):
         if key in overrides:
             defaults[key] = copy.deepcopy(overrides[key])
+    sections = song.get("sections") if isinstance(song.get("sections"), list) else []
+    paths = _take_paths(defaults)
+    if paths:
+        song["sections"] = sections = [_lay_over(paths, sec) if isinstance(sec, dict) else sec
+                                       for sec in sections]
     if "tempo" in overrides:
         song["tempo"] = defaults.pop("tempo")
-        sections = song.get("sections")
-        for sec in sections if isinstance(sections, list) and old_tempo > 0 else ():
+
+        def scale(bpm) -> int:
+            return clamp(_TEMPO, round(float(bpm) * song["tempo"] / old_tempo))
+
+        for sec in sections if old_tempo > 0 else ():
             if isinstance(sec, dict) and "tempo" in sec:
-                sec["tempo"] = clamp(_TEMPO, round(sec["tempo"] * song["tempo"] / old_tempo))
+                sec["tempo"] = (":".join(str(scale(end)) for end in ends(sec["tempo"]))
+                                if is_path(sec["tempo"]) else scale(sec["tempo"]))
     if defaults:
         song["defaults"] = defaults
     else:
@@ -563,18 +594,23 @@ def _section_beats(sec: dict, seq_len: int, chord_len: float) -> float:
     return float(sec.get("repeat", 1)) * natural
 
 
-def _drums(sec: dict, drum_map: dict[str, int] | None, library: str | None) -> Drums:
+def _drums(sec: dict, drum_map: dict[str, int] | None, library: str | None,
+           span: float = 0.0) -> Drums:
     """A section's ``perc`` (and its transition's fill), parsed.
     ``dynamics.intensity`` scales how often fills come; how hard things are
-    struck is handled when rendering (:func:`intensity_lookup`)."""
+    struck is handled when rendering (:func:`intensity_lookup`). ``span`` is
+    the section's length as written, for the rates that move."""
     perc = sec.get("perc") or {}
     plan = plan_percussion(perc, drum_map, library)
-    intensity = float((sec.get("dynamics") or {}).get("intensity", 1.0))
+    intensity = _moving((sec.get("dynamics") or {}).get("intensity", 1.0), span)
 
-    def scaled(rate) -> float:
-        return max(0.0, min(1.0, float(rate) * intensity))
+    def scaled(rate) -> Value:
+        rate = _moving(rate, span)
+        if isinstance(rate, float) and isinstance(intensity, float):
+            return max(0.0, min(1.0, rate * intensity))
+        return Scaled(rate, intensity)
 
-    ghost_rate = float(perc.get("ghost_rate", 0.0))
+    ghost_rate = _moving(perc.get("ghost_rate", 0.0), span)
     pocket = perc.get("pocket")
     fill = (sec.get("transition") or {}).get("fill")
     return Drums(
@@ -582,23 +618,21 @@ def _drums(sec: dict, drum_map: dict[str, int] | None, library: str | None) -> D
         fills=plan.interrupters,
         fill_rate=scaled(perc.get("fill_rate", 0.0)),
         stages=plan.stages,
-        fill_curve=(scaled(plan.fill_curve[0]), scaled(plan.fill_curve[1]))
-        if plan.fill_curve else None,
         ghost_rate=ghost_rate,
         ghost_note=(drum_note(str(perc.get("ghost_note", "c")), drum_map)
-                    if ghost_rate > 0.0 else 38),
+                    if max(at(ghost_rate, 0.0), at(ghost_rate, span)) > 0.0 else 38),
         pocket=_pocket_offsets(pocket, drum_map) if pocket else {},
         closing_fill=_parse_transition_fill(fill) if fill else 0.0)
 
 
-def _lead(config) -> Lead | None:
+def _lead(config, span: float = 0.0) -> Lead | None:
     if not isinstance(config, dict):
         return None
     given = {**LEAD_DEFAULTS, **{k: v for k, v in config.items() if v is not None}}
     return Lead(program=resolve_instrument(str(given["instrument"])),
                 motif=config.get("motif"),
-                density=float(given["density"]),
-                rests=float(given["rests"]),
+                density=_moving(given["density"], span),
+                rests=_moving(given["rests"], span),
                 register=str(given["register"]))
 
 
@@ -611,9 +645,15 @@ def _progression(sec: dict, rng) -> list[ChordDef]:
     roots = key_roots(sec["keys"])
     passes = 1
     if any(":" not in root for root in roots):
-        chord_len = DUR_MAP[sec["chord_length"]]
-        beats = _section_beats(sec, len(roots), chord_len)
-        passes = max(1, math.ceil(beats / (len(roots) * chord_len) - 1e-9))
+        beats = _beats(sec)
+        chord_len = _moving(sec["chord_length"], _span(sec), _chord_beats)
+        if isinstance(chord_len, Ramp):  # as many as fit, each as long as it is where it starts
+            struck, when = 0, 0.0
+            while when < beats - 1e-9:
+                struck, when = struck + 1, when + chord_len.at(when)
+            passes = max(1, math.ceil(struck / len(roots)))
+        else:
+            passes = max(1, math.ceil(beats / (len(roots) * chord_len) - 1e-9))
     return build_progression(roots, sec["chords"], sec["chords_order"],
                              max_chords=passes * len(roots), rng=rng)
 
@@ -621,34 +661,34 @@ def _progression(sec: dict, rng) -> list[ChordDef]:
 def _section(sec: dict, spec: SongSpec, drum_map: dict[str, int] | None, rng) -> Section:
     """A resolved section config as what the lanes build from. Chooses the
     chords for its bare roots, so it draws from ``rng``."""
-    chord_len = DUR_MAP[sec["chord_length"]]
+    span = _span(sec)
     seq_len = len(key_roots(sec["keys"]))
     chords = _progression(sec, rng)
     motifs = sec["chord_interrupters"]
     bass, counterpoint = sec["bass"], sec["counterpoint"]
     melody = str(sec.get("melody") or "").strip()
     return Section(
-        beats=_section_beats(sec, seq_len, chord_len),
+        beats=_beats(sec),
         chords=chords,
-        chord_len=chord_len,
+        chord_len=_moving(sec["chord_length"], span, _chord_beats),
         chart_len=seq_len,
         chord_motifs=parse_chord_interrupters(motifs) if motifs else None,
-        chord_fill_rate=float(sec["chord_fill_rate"]),
+        chord_fill_rate=_moving(sec["chord_fill_rate"], span),
         satb_style=sec["satb"],
         dense=sec["voicing"] == "dense",
         split_stems=spec.split_stems,
         block_chords=spec.block_chords,
         bass_style=bass["style"],
-        bass_step=float(bass["step"]),
+        bass_step=_moving(bass["step"], span),
         bass_lock_kick=bool(bass.get("lock_kick")),
-        counterpoint_step=float(counterpoint["step"]),
-        suspension_prob=float(counterpoint["suspension_prob"]),
-        anticipation_prob=float(counterpoint["anticipation_prob"]),
-        drums=_drums(sec, drum_map, spec.perc_library),
+        counterpoint_step=_moving(counterpoint["step"], span),
+        suspension_prob=_moving(counterpoint["suspension_prob"], span),
+        anticipation_prob=_moving(counterpoint["anticipation_prob"], span),
+        drums=_drums(sec, drum_map, spec.perc_library, span),
         key=str(sec["key"]) if sec.get("key") else None,
         mode=sec.get("mode"),
         melody=Melody(melody, sec.get("melody_relative", "key")) if melody else None,
-        lead=_lead(sec.get("lead")))
+        lead=_lead(sec.get("lead"), span))
 
 
 def song_seconds(spec: SongSpec) -> float:
@@ -658,11 +698,64 @@ def song_seconds(spec: SongSpec) -> float:
 
 
 def _seconds(sections: list[dict]) -> float:
-    return sum(_beats(sec) * 60.0 / float(sec["tempo"]) for sec in sections)
+    return sum(_section_seconds(sec, _beats(sec)) for sec in sections)
 
 
 def _beats(sec: dict) -> float:
-    return _section_beats(sec, len(key_roots(sec["keys"])), DUR_MAP[sec["chord_length"]])
+    return _section_beats(sec, len(key_roots(sec["keys"])), _chord_beats(
+        ends(sec["chord_length"])[0] if is_path(sec["chord_length"]) else sec["chord_length"]))
+
+
+def _span(sec: dict) -> float:
+    """The beats a section's paths run across: its length as written, even where
+    ``length`` cuts it short."""
+    return float(sec.get("path_beats") or _beats(sec))
+
+
+def _moving(value, span: float, convert: Callable[[object], float] = float) -> Value:
+    """A section's setting as it plays: a number, or from a path a :class:`Ramp`
+    across ``span`` beats. ``convert`` reads each value."""
+    if is_path(value):
+        start, end = ends(value)
+        return Ramp(convert(start), convert(end), span)
+    return convert(value)
+
+
+def _chord_beats(value) -> float:
+    """A chord length, as a note's letter or a number of beats, in beats."""
+    return DUR_MAP[value] if value in DUR_MAP else float(value)
+
+
+# How often a moving tempo is written into the tempo map, in beats.
+TEMPO_STEP = 0.25
+
+
+def _tempo_steps(sec: dict, beats: float) -> list[tuple[float, float]]:
+    """(beat from the section's start, bpm) of each tempo a section plays for
+    ``beats``: one, or while its tempo moves, one every :data:`TEMPO_STEP`."""
+    tempo = _moving(sec["tempo"], _span(sec))
+    if not isinstance(tempo, Ramp):
+        return [(0.0, tempo)]
+    return [(k * TEMPO_STEP, tempo.at(k * TEMPO_STEP))
+            for k in range(max(1, math.ceil(beats / TEMPO_STEP - 1e-9)))]
+
+
+def _section_seconds(sec: dict, beats: float) -> float:
+    """How long a section lasts for ``beats``, as its tempo map plays it."""
+    steps = _tempo_steps(sec, beats)
+    return sum((min(nxt, beats) - when) * 60.0 / bpm if bpm > 0 else 0.0
+               for (when, bpm), nxt in zip(steps, [w for w, _ in steps[1:]] + [beats]))
+
+
+def _beats_in(sec: dict, seconds: float) -> float:
+    """How many beats of a section fill ``seconds``, as its tempo map plays it."""
+    steps = _tempo_steps(sec, _beats(sec))
+    for (when, bpm), nxt in zip(steps, [w for w, _ in steps[1:]] + [math.inf]):
+        lasts = (nxt - when) * 60.0 / bpm
+        if seconds <= lasts + 1e-12 or nxt == math.inf:
+            return max(0.0, when + seconds * bpm / 60.0)
+        seconds -= lasts
+    return 0.0
 
 
 def build_events(spec: SongSpec, rng=None,
@@ -688,7 +781,10 @@ def build_events(spec: SongSpec, rng=None,
 
     for sec_idx, sec in enumerate(spec.sections):
         section = _section(sec, spec, drum_map, rng)
-        events.append(Tempo(start, int(sec["tempo"])))
+        if is_path(sec["tempo"]):
+            events += [Tempo(start + when, bpm) for when, bpm in _tempo_steps(sec, section.beats)]
+        else:
+            events.append(Tempo(start, int(sec["tempo"])))
         programs = sec.get("voices") or {}
         events += [Program(start, voice,
                            resolve_instrument(str(programs.get(voice, sec["instrument"]))))
@@ -696,7 +792,7 @@ def build_events(spec: SongSpec, rng=None,
 
         # per-section mix/FX: spatial/level dynamics without swapping soundfonts
         # or re-authoring the whole song's pan_spread.
-        events += _mix_events(sec, start)
+        events += _mix_events(sec, start, section.beats, _span(sec))
 
         played, voices = build_section(section, start, voices, rng)
         events += played
@@ -717,8 +813,8 @@ def build_events(spec: SongSpec, rng=None,
     for written in spec.layers:
         layer = _layer(written, drum_map, spec.perc_library)
         passes = math.ceil(start / each - 1e-9) if each else 0
-        for at in (n * each for n in range(passes)):
-            events += build_layer(layer, at, min(at + each, start), under,
+        for when in (n * each for n in range(passes)):
+            events += build_layer(layer, when, min(when + each, start), under,
                                   streams[layer.name])
 
     return sort_events(events), start
@@ -751,12 +847,38 @@ def _layer(written: dict, drum_map: dict[str, int] | None, library: str | None) 
                   for send, value in written["mix"].items()))
 
 
-def _mix_events(sec: dict, when: float) -> list[Event]:
+def _mix_events(sec: dict, when: float, beats: float = 0.0, span: float = 0.0) -> list[Event]:
     """A section's ``mix``: volume (CC7), pan (CC10), reverb (CC91) and chorus
-    (CC93), per voice or "drums", at ``when``."""
-    return [Control(when, target, control, int(fx[key]))
-            for target, fx in (sec.get("mix") or {}).items()
-            for key, control in MIX_CONTROLS.items() if key in (fx or {})]
+    (CC93), per voice or "drums", at ``when``. A send that moves (a path, across
+    ``span`` beats) sends each whole number it passes, for the section's ``beats``."""
+    events: list[Event] = []
+    for target, fx in (sec.get("mix") or {}).items():
+        for key, control in MIX_CONTROLS.items():
+            if key not in (fx or {}):
+                continue
+            if is_path(fx[key]):
+                events += _moving_send(when, target, control, _moving(fx[key], span), beats)
+            else:
+                events.append(Control(when, target, control, int(fx[key])))
+    return events
+
+
+def _moving_send(when: float, target: str, control: int, ramp: Ramp,
+                 beats: float) -> list[Event]:
+    """A send on its way from ``ramp.start`` to ``ramp.end``: where it starts, then a
+    control change at the beat it reaches each next whole number (rounded), up to
+    ``beats``."""
+    def whole(x: float) -> int:
+        return math.floor(x + 0.5)
+
+    events: list[Event] = [Control(when, target, control, whole(ramp.start), moving=True)]
+    first, last = whole(ramp.start), whole(ramp.end)
+    rise = 1 if last > first else -1
+    for value in range(first + rise, last + rise, rise):
+        at_beat = ramp.beats * ((value - 0.5 * rise) - ramp.start) / (ramp.end - ramp.start)
+        if 0.0 < at_beat < beats:
+            events.append(Control(when + at_beat, target, control, value, moving=True))
+    return events
 
 
 def _by_section(spec: SongSpec, value: Callable[[dict], float]) -> Callable[[float], float]:
@@ -766,30 +888,33 @@ def _by_section(spec: SongSpec, value: Callable[[dict], float]) -> Callable[[flo
     randomly-picked content) so it can be called alongside `build_events` on
     the same spec without perturbing the RNG stream.
     """
-    ends: list[float] = []
+    stops: list[float] = []
+    starts: list[float] = []
     cursor = 0.0
     for sec in spec.sections:
-        chord_len = DUR_MAP[sec["chord_length"]]
-        seq_len = len(key_roots(sec["keys"]))
-        cursor += _section_beats(sec, seq_len, chord_len)
-        ends.append(cursor - 1e-9)
-    values = [value(sec) for sec in spec.sections]
+        starts.append(cursor)
+        cursor += _beats(sec)
+        stops.append(cursor - 1e-9)
+    values = [_moving(value(sec), _span(sec)) for sec in spec.sections]
     if not values:  # a song of only layers
-        values = [value(spec.defaults)]
-    return lambda when: values[min(bisect_right(ends, when), len(values) - 1)]
+        values, starts = [float(value(spec.defaults))], [0.0]
+
+    def lookup(when: float) -> float:
+        i = min(bisect_right(stops, when), len(values) - 1)
+        return at(values[i], when - starts[i])
+    return lookup
 
 
 def intensity_lookup(spec: SongSpec) -> Callable[[float], float]:
     """How hard to strike at a beat: its section's ``dynamics.intensity``, for
     `render_events`'s ``intensity_at``."""
-    return _by_section(
-        spec, lambda sec: float((sec.get("dynamics") or {}).get("intensity", 1.0)))
+    return _by_section(spec, lambda sec: (sec.get("dynamics") or {}).get("intensity", 1.0))
 
 
 def swing_lookup(spec: SongSpec) -> Callable[[float], float]:
     """How much a beat swings: its section's ``swing``, for `render_events`'s
     ``swing_at``. A section that starts mid-beat swings from its first whole beat."""
-    return _by_section(spec, lambda sec: float(sec.get("swing") or 0.0))
+    return _by_section(spec, lambda sec: sec.get("swing") or 0.0)
 
 
 def build_midi(spec: SongSpec, rng=None,

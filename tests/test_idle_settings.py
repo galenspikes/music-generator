@@ -34,7 +34,8 @@ CASES = [
     ({**DRUMS, "perc_fill_rate": 0.5}, {"perc_interrupters": FILL}, False),
     (DRUMS, {"perc_intr_keys": ["funk:4/4:med"]}, True),
     ({**DRUMS, "perc_fill_rate": 0.5}, {"perc_intr_keys": ["funk:4/4:med"]}, False),
-    ({**DRUMS, "perc_interrupters": FILL}, {"perc_fill_curve": "0.1:0.9"}, True),
+    ({**DRUMS, "perc_interrupters": FILL}, {"perc_fill_rate": "0.1:0.9"}, False),
+    (DRUMS, {"perc_fill_rate": "0.1:0.9"}, True),  # no fills to play
     ({}, {"perc_ghost_rate": 0.8}, True),
     (DRUMS, {"perc_ghost_rate": 0.8}, False),
     (DRUMS, {"perc_ghost_note": "b"}, True),  # a ghost rate of 0

@@ -27,10 +27,11 @@ from musicgen.feel import FEEL_PRESETS
 from musicgen.ground import HOME
 from musicgen.lead import LEAD_DEFAULTS, LEAD_REGISTERS
 from musicgen.notes import DRUM_VOLUME, DUR_MAP, MIX_CONTROLS, MIX_PARTS, VOICE_ORDER, VOICE_VOLUME
+from musicgen.ramp import ends, highest, is_path
 from musicgen.suggest import not_one_of
 from musicgen.voicing import BASS_STYLES, SATB_STYLES
 
-__all__ = ["Text", "Flag", "Number", "Choice", "ListOf", "Kind", "Rack", "Setting",
+__all__ = ["Text", "Flag", "Number", "NumberOrPath", "Choice", "ListOf", "Kind", "Rack", "Setting",
            "SETTINGS", "read_value", "clamp", "clamp_text", "out_of_range",
            "clamp_settings", "Needs", "split_stems_on", "idle_reasons", "idle_settings",
            "feel_settings", "mix_of", "mix_entries", "PROGRAM"]
@@ -59,6 +60,13 @@ class Number:
 
 
 @dataclass(frozen=True)
+class NumberOrPath:
+    """A number within ``number``'s limits, or a path of two, ``"start:end"``, that
+    moves from one to the other across a section (:mod:`musicgen.ramp`)."""
+    number: Number
+
+
+@dataclass(frozen=True)
 class Choice:
     """One of ``names``."""
     names: tuple[str, ...]
@@ -74,7 +82,7 @@ class ListOf:
     numbers: Number | None = None
 
 
-Kind = Union[Text, Flag, Number, Choice, ListOf]
+Kind = Union[Text, Flag, Number, NumberOrPath, Choice, ListOf]
 
 
 # --- a setting -----------------------------------------------------------------------
@@ -168,7 +176,7 @@ _COUNTERPOINT = Needs(lambda a: a.satb_style == "counterpoint",
 _DRUMS = Needs(_drums, "without drums")
 _FILLS = Needs(lambda a: bool(a.perc_interrupters or a.perc_intr_keys),
                "without drum fills to play")
-_FILL_RATE = Needs(lambda a: a.perc_fill_rate > 0, "while the fill rate is 0")
+_FILL_RATE = Needs(lambda a: highest(a.perc_fill_rate) > 0, "while the fill rate is 0")
 _GHOSTS = Needs(lambda a: a.perc_ghost_rate > 0, "while ghosts are at 0")
 _CHORD_FILLS = Needs(lambda a: bool(a.chord_interrupters), "without chord rhythms")
 _CHORD_FILL_RATE = Needs(lambda a: a.chord_fill_rate > 0, "while the rhythm rate is 0")
@@ -359,11 +367,6 @@ SETTINGS: tuple[Setting, ...] = (
             "Percussion that changes as the piece goes: stages like "
             "'16:sg,sg,sbg,sg|qb,er,qc,er' (beats:groove|fill) or '16:@funk:4/4:med' (a library groove).",
             Rack("Drums", label="Pattern: stages"), song="perc.stages"),
-    Setting("perc_fill_curve", Text(_SHARE), None,
-            "{perc_fill_rate}, ramped from a start to an end (0-1 each, written "
-            "'start:end') across the drum stages.",
-            Rack("Drums", label="Fill ramp"), song="perc.fill_curve",
-            needs=(_DRUMS, _FILLS, _FILL_RATE)),
     Setting("perc_ghost_rate", _SHARE, 0.0,
             "Chance (0-1) that a 16th with no drum hit gets a quiet ghost note.",
             _share_knob("Drums", label="Ghosts"), song="perc.ghost_rate",
@@ -377,9 +380,10 @@ SETTINGS: tuple[Setting, ...] = (
             "'c:0.03' for a laid-back snare.",
             Rack("Drums", label="Pocket"), song="perc.pocket",
             needs=(_DRUMS,)),
-    Setting("perc_fill_rate", _SHARE, HOME.perc_fill_rate,
+    Setting("perc_fill_rate", NumberOrPath(_SHARE), HOME.perc_fill_rate,
             "0 = a locked, repeating groove; higher = drums swap in fill motifs more "
-            "often. 1 = constantly changing.",
+            "often. 1 = constantly changing. Written 'start:end' (0-1 each), it ramps "
+            "from one to the other.",
             _share_knob("Drums", label="Fill rate"), song="perc.fill_rate",
             needs=(_DRUMS, _FILLS)),
 
@@ -472,16 +476,16 @@ def help_text(setting: Setting, where: str) -> str:
 
 # --- reading values ------------------------------------------------------------------
 
-def _number(setting: Setting, value) -> float | int:
+def _number(name: str, kind: Number, value) -> float | int:
     try:
         number = float(value)
         if math.isfinite(number):
-            return int(number) if setting.kind.whole else number
-        if not math.isnan(number) and clamp(setting.kind, number) != number:
+            return int(number) if kind.whole else number
+        if not math.isnan(number) and clamp(kind, number) != number:
             return number  # infinity, on a side that has a limit to move it to
     except (TypeError, ValueError):
         pass
-    raise SpecError(f"{setting.name} should be a number, not {value!r}.")
+    raise SpecError(f"{name} should be a number, not {value!r}.")
 
 
 def read_value(setting: Setting, value):
@@ -494,8 +498,16 @@ def read_value(setting: Setting, value):
     match setting.kind:
         case Flag():
             return bool(value)
-        case Number():
-            return _number(setting, value)
+        case Number() as limits:
+            return _number(setting.name, limits, value)
+        case NumberOrPath(limits):
+            if not is_path(value):
+                return _number(setting.name, limits, value)
+            try:
+                return ":".join(f"{_number(setting.name, limits, end):g}" for end in ends(value))
+            except SpecError:
+                raise SpecError(f"{setting.name}: a path is two numbers, 'start:end', "
+                                f"not {value!r}.") from None
         case Choice(names):
             if value not in names:
                 raise SpecError(f"{setting.name}: {not_one_of(value, names)}")
@@ -615,7 +627,12 @@ def clamp_settings(args) -> list[str]:
                 if used != value:
                     setattr(args, setting.name, used)
                     warnings.append(out_of_range(setting.name, value, used))
-            case Text(Number() as limits):
+            case NumberOrPath(limits) if not is_path(value):
+                used = clamp(limits, value)
+                if used != value:
+                    setattr(args, setting.name, used)
+                    warnings.append(out_of_range(setting.name, value, used))
+            case Text(Number() as limits) | NumberOrPath(limits):
                 used, moved = clamp_text(limits, str(value), setting.name)
                 setattr(args, setting.name, used)
                 warnings += moved

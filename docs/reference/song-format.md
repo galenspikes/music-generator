@@ -70,7 +70,7 @@ wins over the default. `defaults` are laid over the engine's own
 | `beats` | length in beats, 1 to 40000; past that is moved to 40000 with a warning. There are no bars: a meter comes only from what the song writes | |
 | `repeat` | times through the chords, if `beats` isn't set (beside `beats` it does nothing, and says so); 0.25 to 9999 | 1 |
 | `tempo` | beats per minute, 20–960 | the song's |
-| `chord_length` | `w` `h` `q` `e` `s` `t`: whole note to 32nd | `e` |
+| `chord_length` | `w` `h` `q` `e` `s` `t` (whole note to 32nd); in a section, also a number of beats, 0.125 to 40000 | `e` |
 | `instrument` | short name (`epiano`), General MIDI name, or program 0–127 | `epiano` |
 | `voices` | an instrument per voice: `soprano`, `alto`, `tenor`, `bass` | `instrument` |
 | `satb` | `static`, `block`, `arpeggio`, `counterpoint` | `static` |
@@ -102,8 +102,7 @@ wins over the default. `defaults` are laid over the engine's own
 | `stages` | list of grooves that follow each other within the section: `beats:groove`, or `beats:groove\|fill`, where a groove can be `@funk:4/4:med`. After the last one, `main` plays | none |
 | `interrupters` | list of fill patterns | none |
 | `interrupter_keys` | list of library grooves whose fills join `interrupters` | none |
-| `fill_rate` | 0–1: how often a fill replaces the groove | 0 |
-| `fill_curve` | `start:end` (0–1 each): the fill rate from the first of the `stages` to the last, in place of `fill_rate` | none |
+| `fill_rate` | 0–1: how often a fill replaces the groove; a [path](#paths) ramps it | 0 |
 | `ghost_rate` | 0–1: how often a 16th with no drum hit gets a quiet ghost note | 0 |
 | `ghost_note` | the [drum letter](percussion-letters.md) for ghosts | `c` (snare) |
 | `pocket` | delay per drum letter, in beats: `{c: 0.03}` | none |
@@ -123,6 +122,44 @@ The library's grooves are in `library/percussion_library.json`.
 | `density` | 0–1: how busy a generated motif is | 0.5 |
 | `rests` | 0–1: how often an answering phrase stays silent | 0.3 |
 | `register` | `low`, `mid`, `high` | `high` |
+
+## Paths
+
+Some settings can move. Written as a path, `"start:end"`, a setting goes in a straight line
+from `start` on the section's first beat to `end` on its last:
+
+```yaml
+- name: rising
+  beats: 64
+  tempo: "72:92"                    # speeds up, a little at a time
+  chord_length: "e:w"               # chords lengthen from an eighth to a whole note
+  dynamics: { intensity: "0.6:1.2" }
+  mix: { soprano: { reverb: "0:90" } }
+```
+
+These can move:
+
+| Setting | How often it changes |
+|---|---|
+| `tempo` | every quarter beat |
+| `swing` | at each note |
+| `chord_length` | each chord is as long as the path says where it starts |
+| `chord_fill_rate` | at each chord |
+| `dynamics.intensity` | at each note |
+| `mix` (every send of every part) | at each whole number, so a send moves under a held note |
+| `perc.fill_rate` | each time the groove comes round |
+| `perc.ghost_rate` | at each 16th |
+| `lead.density` | when the motif comes round again: a new one, as busy as the path says by then |
+| `lead.rests` | at each answering phrase |
+| `counterpoint.step` | at each note |
+| `counterpoint.suspension_prob`, `counterpoint.anticipation_prob` | at each chord |
+| `bass.step` | at each note |
+
+Each end is checked as the number it stands for, and one past a limit plays at the
+nearest, with a warning. A path goes in a section, a block or a form entry; `defaults`
+and layers hold one value, and a setting not in the table can't move. A `chord_length`
+that moves needs the section's `beats`. Where `length` cuts a section short, its paths
+still run across its written length, so they stop partway.
 
 ## Layers
 

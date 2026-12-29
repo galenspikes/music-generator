@@ -287,7 +287,7 @@ class TestGenerateSong:
         "counterpoint_anticipation_prob": 0.9, "perc_main": "qc, qb", "no_perc": True,
         "perc_interrupters": ["qc,qc"], "perc_main_key": "funk:4/4:med",
         "perc_intr_keys": ["funk:4/4:med"], "perc_stages": ["4:qc|qb"],
-        "perc_fill_curve": "0:1", "perc_ghost_rate": 1.0, "perc_ghost_note": "d",
+        "perc_ghost_rate": 1.0, "perc_ghost_note": "d",
         "perc_pocket": "c:0.1", "perc_fill_rate": 0.0, "velocity_mode_chords": "human",
         "velocity_mode_drums": "human", "chord_fill_rate": 1.0, "seconds": 5, "seed": 9,
         "split_stems": False, "swing": 0.5, "pan_spread": 1.0, "lead": True,

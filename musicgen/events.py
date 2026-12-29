@@ -40,7 +40,7 @@ _EPS = 1e-9
 class Tempo:
     """The tempo changes to ``bpm`` at ``when``."""
     when: float
-    bpm: int
+    bpm: float
 
 
 @dataclass(frozen=True, slots=True)
@@ -54,11 +54,13 @@ class Program:
 @dataclass(frozen=True, slots=True)
 class Control:
     """A control change (e.g. CC91 reverb) on ``target`` — a voice, or
-    ``"drums"`` for the drum channel — at ``when``."""
+    ``"drums"`` for the drum channel — at ``when``. ``moving``: one step of a
+    path, which goes on the part's automation track (``MidiOut.automate_at``)."""
     when: float
     target: str
     control: int
     value: int
+    moving: bool = False
 
 
 @dataclass(frozen=True, slots=True)
@@ -240,6 +242,8 @@ def render_events(midi: MidiOut, events: list[Event], intensity_at=None,
                 midi.set_tempo_at(ev.bpm, ev.when)
             case Program():
                 midi.program_change_at(ev.voice, ev.program, ev.when)
+            case Control(moving=True):
+                midi.automate_at(ev.target, ev.control, ev.value, ev.when)
             case Control(target="drums"):
                 midi.drum_control_change_at(ev.control, ev.value, ev.when)
             case Control():

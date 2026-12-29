@@ -17,7 +17,8 @@ import sys
 import textwrap
 
 from musicgen.errors import SpecError
-from musicgen.settings import SETTINGS, Choice, Flag, ListOf, Number, Text, help_text, split_stems_on
+from musicgen.settings import (
+    SETTINGS, Choice, Flag, ListOf, Number, NumberOrPath, Text, help_text, read_value, split_stems_on)
 from musicgen.song_schema import NONE_BY_DEFAULT, from_song, to_song
 from musicgen.suggest import did_you_mean, not_one_of
 
@@ -63,6 +64,16 @@ def _one_of(names: tuple[str, ...]):
     return check
 
 
+def _number_or_path(setting):
+    """An argparse ``type`` for a number, or a path of two (``"0.1:0.6"``)."""
+    def check(value: str):
+        try:
+            return read_value(setting, value)
+        except SpecError as exc:
+            raise argparse.ArgumentTypeError(str(exc)) from None
+    return check
+
+
 def build_parser() -> argparse.ArgumentParser:
     """The CLI's parser: one flag per :data:`settings.SETTINGS` entry. An
     on/off setting that is on by default also gets a ``--no-`` flag."""
@@ -81,6 +92,9 @@ def build_parser() -> argparse.ArgumentParser:
                                     help=f"Turn off {option}.")
             case Number(whole=whole):
                 ap.add_argument(option, type=int if whole else float, **about)
+            case NumberOrPath():
+                ap.add_argument(option, type=_number_or_path(setting),
+                                metavar="N or START:END", **about)
             case Choice(names):
                 ap.add_argument(option, type=_one_of(names), choices=names, **about)
             case ListOf(repeats=True):

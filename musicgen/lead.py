@@ -30,6 +30,7 @@ import random
 from musicgen import melody as mel
 from musicgen.melody import MelodyNote
 from musicgen.notes import ChordDef, clamp_to_range
+from musicgen.ramp import at
 
 __all__ = ["LEAD_DEFAULTS", "LEAD_REGISTERS", "PHRASE_BEATS", "build_lead_events",
            "generate_motif"]
@@ -215,6 +216,9 @@ def build_lead_events(spans: list[tuple[float, float, ChordDef]],
     developed as-is when given, else a motif is generated per ``density``.
     ``rests`` is the probability that a response phrase stays silent
     (call-and-response space). ``register`` picks the playable window.
+    Either can move (a :mod:`ramp`): ``rests`` is read at each answer, and
+    ``density`` at each statement, where a generated motif is made again if it
+    has moved to another tier.
     """
     if not spans:
         return []
@@ -222,12 +226,12 @@ def build_lead_events(spans: list[tuple[float, float, ChordDef]],
     total = spans[-1][1]
     lo, hi = LEAD_REGISTERS.get(str(register).lower(), LEAD_REGISTERS["high"])
     scale = mel.scale_for(mode)
-    rests = max(0.0, min(1.0, float(rests)))
-
-    if motif_text and str(motif_text).strip():
+    written = bool(motif_text and str(motif_text).strip())
+    if written:
         motif = mel.parse_melody(str(motif_text))
     else:
-        motif = generate_motif(density, rng=rng)
+        motif = generate_motif(at(density, 0.0), rng=rng)
+        tier = _density_tier(at(density, 0.0))
     phrase_len = _motif_beats(motif)  # a written motif's own length, unpadded
 
     events: list[tuple[float, float, int]] = []
@@ -238,9 +242,14 @@ def build_lead_events(spans: list[tuple[float, float, ChordDef]],
         slot = phrase_idx % 4
         chord = _span_at(spans, pos)
         if slot == 0:
+            if not written and not isinstance(density, (int, float)) \
+                    and _density_tier(at(density, pos)) != tier:
+                tier = _density_tier(at(density, pos))
+                motif = generate_motif(at(density, pos), rng=rng)
+                phrase_len = _motif_beats(motif)
             notes = motif                      # statement
         elif slot == 1:
-            if r.random() < rests:
+            if r.random() < max(0.0, min(1.0, at(rests, pos))):
                 notes = None                   # response space: silence
             else:
                 notes = _develop(motif, chord, key_pc, scale, "fit")

@@ -51,8 +51,6 @@ class TestWhatIsWrong:
         (section(perc={"interrupter_keys": ["fils:4/4:tomrim"]}),
          "Section 'A': perc.interrupter_keys #1: 'fils:4/4:tomrim' isn't in the percussion library."),
         (section(voicing="dens"), "Section 'A': voicing: 'dens' isn't one of satb, dense."),
-        (section(perc={"fill_curve": 60}),  # an unquoted 1:0, as YAML reads it
-         "Section 'A': perc.fill_curve should be text, not 60: put it in quotes."),
         (section(perc={"main": 5}), "Section 'A': perc.main should be text, not 5: put it in quotes."),
         (section(perc={"main_key": ["funk:4/4:med"]}),
          "Section 'A': perc.main_key should be text, not ['funk:4/4:med']."),
@@ -167,8 +165,8 @@ class TestOutOfRange:
          "Section 'A': perc.pocket.c: -0.1 is below the minimum, using 0."),
         (section(perc={"pocket": "c:-0.1"}),
          "Section 'A': perc.pocket: -0.1 is below the minimum, using 0."),
-        (section(perc={"fill_curve": "0:2"}),
-         "Section 'A': perc.fill_curve: 2 is above the maximum, using 1."),
+        (section(perc={"main": "qb", "interrupters": ["qc"], "fill_rate": "0:2"}),
+         "Section 'A': perc.fill_rate (end of the path): 2 is above the maximum, using 1."),
         (section(mix={"drums": {"vol": 200}}),
          "Section 'A': mix.drums.vol: 200 is above the maximum, using 127."),
         (section(lead={"density": 2}), "Section 'A': lead.density: 2 is above the maximum, using 1."),
@@ -241,7 +239,7 @@ class TestTheSharedSettings:
             "perc_pocket": "c:0.03", "swing": 0.3, "voicing": "dense",
             "chord_interrupters": ["ec,er"], "chord_fill_rate": 0.5,
             "perc_main_key": "funk:4/4:med", "perc_intr_keys": ["fills:4/4:tomrim"],
-            "perc_stages": ["4:qb"], "perc_fill_curve": "0:1"}
+            "perc_stages": ["4:qb"], "perc_fill_rate": "0:1"}
         back = from_song(to_song(values))
         assert {name: back[name] for name in values} == values
 
@@ -257,8 +255,8 @@ class TestWhatIsFine:
         {"instrument": 33, "voices": {"bass": "Electric Bass (finger)"}, "tempo": "96"},
         {"mode": "Dorian", "feel": "Funk", "key": "Am"},
         {"transition": {"fill": 6}}, {"transition": {"fill": "8beats"}},
-        {"perc": {"main_key": None, "interrupter_keys": None, "stages": None, "fill_curve": ""}},
-        {"perc": {"main_key": "funk:4/4:med", "stages": ["4:qb|qc"], "fill_curve": "0:1"}},
+        {"perc": {"main_key": None, "interrupter_keys": None, "stages": None}},
+        {"perc": {"main_key": "funk:4/4:med", "stages": ["4:qb|qc"], "fill_rate": "0:1"}},
         {"voicing": "dense", "chord_interrupters": [], "chord_fill_rate": 0},
         {"perc": {"pocket": "c:0.03"}}, {"perc": {"pocket": {"c": 0.03}}},
     ])
@@ -286,7 +284,7 @@ class TestTheDocs:
         text = Path("docs/reference/song-format.md").read_text()
         named = set(re.findall(r"`([a-z_]+)`", text))
         nested = {"style", "step", "lock_kick", "main", "interrupters", "fill_rate", "ghost_rate",
-                  "ghost_note", "pocket", "main_key", "interrupter_keys", "stages", "fill_curve", "suspension_prob", "anticipation_prob", "motif", "density",
+                  "ghost_note", "pocket", "main_key", "interrupter_keys", "stages", "suspension_prob", "anticipation_prob", "motif", "density",
                   "rests", "register", "intensity", "fill", "crash", "seconds",
                   *MIX_CONTROLS}
         settings = set(SONG) | set(DEFAULTS) | set(SECTION) | set(LAYER) | set(LAYER_STEP)

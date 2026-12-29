@@ -49,11 +49,10 @@ usage: music_generator.py [-h] [--song SONG] [--keys KEYS] [--random-roots]
                           [--perc-main-key PERC_MAIN_KEY]
                           [--perc-interrupter-keys [PERC_INTR_KEYS ...]]
                           [--perc-stages [PERC_STAGES ...]]
-                          [--perc-fill-curve PERC_FILL_CURVE]
                           [--perc-ghost-rate PERC_GHOST_RATE]
                           [--perc-ghost-note PERC_GHOST_NOTE]
                           [--perc-pocket PERC_POCKET]
-                          [--perc-fill-rate PERC_FILL_RATE]
+                          [--perc-fill-rate N or START:END]
                           [--velocity-mode-chords {uniform,random,human}]
                           [--velocity-mode-drums {uniform,random,human}]
                           [--chord-fill-rate CHORD_FILL_RATE]
@@ -181,9 +180,6 @@ options:
                         Percussion that changes as the piece goes: stages like
                         '16:sg,sg,sbg,sg|qb,er,qc,er' (beats:groove|fill) or
                         '16:@funk:4/4:med' (a library groove).
-  --perc-fill-curve PERC_FILL_CURVE
-                        --perc-fill-rate, ramped from a start to an end (0-1
-                        each, written 'start:end') across the drum stages.
   --perc-ghost-rate PERC_GHOST_RATE
                         Chance (0-1) that a 16th with no drum hit gets a quiet
                         ghost note.
@@ -193,9 +189,11 @@ options:
                         Lay drums back behind the beat:
                         'letter:beats[,letter:beats...]', e.g. 'c:0.03' for a
                         laid-back snare.
-  --perc-fill-rate PERC_FILL_RATE
+  --perc-fill-rate N or START:END
                         0 = a locked, repeating groove; higher = drums swap in
                         fill motifs more often. 1 = constantly changing.
+                        Written 'start:end' (0-1 each), it ramps from one to
+                        the other.
   --velocity-mode-chords {uniform,random,human}
                         How hard chords are struck: uniform (even), random, or
                         human (subtle natural variation, a little more on each

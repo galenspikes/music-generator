@@ -14,6 +14,7 @@ from musicgen.percussion.timeline import (
     build_drum_timeline_stages, build_drum_timeline_with_fills, choose_perc_pattern,
     kick_onsets, plan_percussion)
 from musicgen.percussion.tokens import PercHit, parse_pattern
+from musicgen.ramp import Ramp
 
 KICK = PercHit(note=36)
 SNARE = PercHit(note=38)
@@ -100,31 +101,30 @@ class TestStages:
     def test_stages_play_in_order_then_the_main_fills_the_rest(self):
         stages = [PercStage(beats=1.0, main=[(1.0, [HAT])]),
                   PercStage(beats=1.0, main=[(1.0, [SNARE])])]
-        tl = build_drum_timeline_stages(stages, 4.0, MAIN, None, 0.0, None)
+        tl = build_drum_timeline_stages(stages, 4.0, MAIN, None, 0.0)
         assert tl == [(0.0, 1.0, [HAT]), (1.0, 1.0, [SNARE]),
                       (2.0, 1.0, [KICK]), (3.0, 1.0, [SNARE])]
 
     def test_stages_past_the_end_are_dropped(self):
         stages = [PercStage(beats=1.0, main=[(1.0, [HAT])]),
                   PercStage(beats=1.0, main=[(1.0, [SNARE])])]
-        assert hits_of(build_drum_timeline_stages(stages, 1.0, MAIN, None, 0.0, None)) == [[HAT]]
+        assert hits_of(build_drum_timeline_stages(stages, 1.0, MAIN, None, 0.0)) == [[HAT]]
 
     def test_a_stage_past_the_end_is_cut(self):
         stages = [PercStage(beats=4.0, main=[(1.0, [HAT])])]
-        tl = build_drum_timeline_stages(stages, 2.5, MAIN, None, 0.0, None)
+        tl = build_drum_timeline_stages(stages, 2.5, MAIN, None, 0.0)
         assert [(w, d) for w, d, _ in tl] == [(0.0, 1.0), (1.0, 1.0), (2.0, 0.5)]
 
     def test_a_stage_uses_its_own_fills_else_the_fallback_ones(self):
         own = PercStage(beats=2.0, main=MAIN, fills=([(2.0, [HAT])],))
         bare = PercStage(beats=2.0, main=MAIN)
-        tl = build_drum_timeline_stages([own, bare], 4.0, MAIN, [FILL], 1.0, None,
-                                        rng=StubRng(0.0))
+        tl = build_drum_timeline_stages([own, bare], 4.0, MAIN, [FILL], 1.0, rng=StubRng(0.0))
         assert hits_of(tl) == [[HAT], [SNARE], [SNARE]]
 
-    def test_fill_curve_ramps_the_fill_rate_across_the_stages(self):
-        # Rates 0.0, 0.5 at the two stage starts; a roll of 0.4 fills only the second.
+    def test_a_moving_fill_rate_is_read_at_each_pass_through_the_stages(self):
+        # Rates 0.0, 0.5 at the two passes; a roll of 0.4 fills only the second.
         stages = [PercStage(beats=2.0, main=MAIN), PercStage(beats=2.0, main=MAIN)]
-        tl = build_drum_timeline_stages(stages, 4.0, MAIN, [FILL], 0.0, (0.0, 1.0),
+        tl = build_drum_timeline_stages(stages, 4.0, MAIN, [FILL], Ramp(0.0, 1.0, 4.0),
                                         rng=StubRng(0.4))
         assert hits_of(tl) == [[KICK], [SNARE], [SNARE], [SNARE]]
 
@@ -187,9 +187,9 @@ def pattern(text):
 
 class TestPlan:
     def test_unset_is_the_home_no_drums_and_no_fills(self):
-        assert plan_percussion({}) == PercPlan([], [], None, None)
+        assert plan_percussion({}) == PercPlan([], [], None)
         assert plan_percussion({"main": None, "interrupters": None, "stages": None}) == \
-            PercPlan([], [], None, None)
+            PercPlan([], [], None)
 
     def test_the_patterns_are_parsed_at_their_written_lengths(self):
         p = plan_percussion({"main": "qb[vel=10],eg", "interrupters": ["sc,er"]})
@@ -234,10 +234,3 @@ class TestPlan:
     def test_interrupters_can_be_switched_off(self):
         assert plan_percussion({"main": "qb", "interrupters": False}).interrupters == []
 
-    def test_a_fill_curve_is_start_and_end(self):
-        assert plan_percussion({"fill_curve": "0.1:0.9"}).fill_curve == (0.1, 0.9)
-
-    @pytest.mark.parametrize("curve", ["0.5", "a:b", "0:2", "0:1:1", "nan:1"])
-    def test_malformed_fill_curves_raise(self, curve):
-        with pytest.raises(SpecError, match="fill curve should be"):
-            plan_percussion({"fill_curve": curve})

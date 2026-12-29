@@ -12,6 +12,7 @@ import random
 from musicgen.notes import (
     ALTO_RANGE, BASS_RANGE, SOP_RANGE, TENOR_RANGE, VOICE_ORDER, VOICE_RANGE_MAP, clamp_to_range,
     nearest_in_register)
+from musicgen.ramp import Value, at
 
 __all__ = [
     "build_counterpoint_lines",
@@ -160,7 +161,6 @@ def build_counterpoint_lines(
         return lines
 
     r = rng or random
-    safe_step = max(0.1, step)
     current_pitch: dict[str, int] = {
         voice: chord_tl[0][2][idx] for idx, voice in enumerate(VOICE_ORDER)
     }
@@ -179,6 +179,7 @@ def build_counterpoint_lines(
         pcs_next = {n % 12 for n in next_notes}
         pcs_union = pcs_now | pcs_next
 
+        safe_step = max(0.1, at(step, when))
         base_segments = max(1, int(round(dur / safe_step)))
         base_segments = max(1, min(8, base_segments))
         durations: list[float] = []
@@ -187,7 +188,7 @@ def build_counterpoint_lines(
             if remaining <= 1e-6:
                 break
             jitter = r.uniform(0.75, 1.4)
-            seg = safe_step * jitter
+            seg = max(0.1, at(step, when + dur - remaining)) * jitter
             if seg >= remaining:
                 seg = remaining
             if seg <= 1e-6:
@@ -213,7 +214,7 @@ def build_counterpoint_lines(
             suspension_applied = False
 
             if next_exists and segments >= 2:
-                if r.random() < suspension_prob:
+                if r.random() < at(suspension_prob, when):
                     seq[-1] = start_pitch
                     if len(seq) >= 3:
                         seq[-2] = start_pitch
@@ -221,7 +222,7 @@ def build_counterpoint_lines(
                     suspension_applied = True
 
             if (not suspension_applied and next_exists and segments >= 2
-                    and r.random() < anticipation_prob):
+                    and r.random() < at(anticipation_prob, when)):
                 seq[-1] = target_pitch
                 if len(seq) >= 3:
                     seq[-2] = target_pitch
@@ -251,7 +252,6 @@ def build_arpeggio_events(
     on from where it stopped, so short chords still reach the top. ``voices`` are
     the ones free to take part (a bass style or a melody has the others), so the
     figure has no silent turns."""
-    step = max(0.05, float(step or 0.25))
     figure = [voice for voice in reversed(VOICE_ORDER) if voice in voices]
     events: list[tuple[str, float, float, int]] = []
     if not figure:
@@ -260,18 +260,32 @@ def build_arpeggio_events(
     for when, dur, notes in chord_tl:
         if dur <= 0.0:
             continue
-        steps = max(1, int(round(dur / step)))
-        if steps >= len(figure):
+        onsets = _onsets(when, dur, step, shortest=0.05, default=0.25)
+        if len(onsets) >= len(figure):
             turn = 0
-        for idx in range(steps):
-            start = when + idx * step
-            if start >= when + dur:
-                break
+        for start, length in onsets:
             voice = figure[turn % len(figure)]
             turn += 1
-            events.append((voice, start, min(step, when + dur - start),
-                           notes[VOICE_ORDER.index(voice)]))
+            events.append((voice, start, length, notes[VOICE_ORDER.index(voice)]))
     return events
+
+
+def _onsets(when: float, dur: float, step: Value, shortest: float,
+            default: float | None = None) -> list[tuple[float, float]]:
+    """(start, length) of notes ``step`` beats apart through a chord from ``when`` for
+    ``dur``, the last cut off at its end. A step that moves is read where each note
+    starts; one that doesn't divides the chord as evenly as it goes."""
+    if isinstance(step, (int, float)):
+        step = max(shortest, float(step or default)) if default else step
+        steps = max(1, int(round(dur / step)))
+        return [(start, min(step, when + dur - start))
+                for start in (when + idx * step for idx in range(steps)) if start < when + dur]
+    out, start = [], when
+    while start < when + dur - 1e-9:
+        length = max(shortest, at(step, start))
+        out.append((start, min(length, when + dur - start)))
+        start += length
+    return out
 
 
 # How the four voices move (composition.build_harmony_events).
@@ -398,10 +412,12 @@ def build_bass_line(
         onsets = sorted(t for t in kick_times or [] if when <= t < when + dur)
         if onsets:
             lengths = [end - t for t, end in zip(onsets, [*onsets[1:], when + dur])]
-        else:
+        elif isinstance(step, (int, float)):
             steps = max(1, int(round(dur / step))) if step > 0 else 1
             onsets = [when + k * (dur / steps) for k in range(steps)]
             lengths = [dur / steps] * steps
+        else:  # a moving step: each note as long as the step where it starts
+            onsets, lengths = (list(x) for x in zip(*_onsets(when, dur, step, shortest=0.0625)))
 
         for k, (t, length) in enumerate(zip(onsets, lengths)):
             if length > 0.0:  # two kicks at once are one bass note

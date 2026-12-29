@@ -11,6 +11,7 @@ import random
 from musicgen.errors import SpecError
 from musicgen.events import CHORDS, BlockChord, Event, Note, lane_rests
 from musicgen.notes import VOICE_ORDER, ChordDef, parse_key_name
+from musicgen.ramp import at
 from musicgen.suggest import not_one_of
 from musicgen.chord_tokens import parse_colon_key_token
 from musicgen.voicing import (
@@ -292,6 +293,7 @@ def place_chords(
     When each chord of ``seq`` (cycled) sounds: [(when_beats, dur_beats, chord)].
     At each step, either place a straight chord slice of base_len_beats,
     or (with probability chord_fill_rate) place a random interrupter motif.
+    Both are read where the step starts, so either can move (a :mod:`ramp`).
     The steps run to beats_total (the last one cut short there); a written
     rest (``r``) in a motif is a gap, wherever it falls — at the end too.
     """
@@ -300,9 +302,9 @@ def place_chords(
     pos = 0.0
     i = 0
     while seq and pos < beats_total:
-        use_intr = (interrupters and chord_fill_rate > 0.0 and
-                    r.random() < chord_fill_rate)
-        motif = r.choice(interrupters) if use_intr else [(base_len_beats, 'c')]
+        rate = at(chord_fill_rate, pos)
+        use_intr = (interrupters and rate > 0.0 and r.random() < rate)
+        motif = r.choice(interrupters) if use_intr else [(at(base_len_beats, pos), 'c')]
         for beats, flag in motif:
             dur = min(beats, beats_total - pos)
             if dur <= 0.0:

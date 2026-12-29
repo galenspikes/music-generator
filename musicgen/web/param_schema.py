@@ -13,7 +13,7 @@ from musicgen.arrangement import resolve_defaults
 from musicgen.feel import FEEL_PRESETS
 from musicgen.params import args_from_song_defaults, build_parser
 from musicgen.settings import (
-    SETTINGS, Choice, Flag, ListOf, Number, Setting, clamp_settings, feel_settings, help_text,
+    SETTINGS, Choice, Flag, ListOf, Number, NumberOrPath, Setting, clamp_settings, feel_settings, help_text,
     read_value)
 
 __all__ = ["feel_controls", "namespace_from_spec", "parameter_schema", "song_values"]
@@ -62,6 +62,8 @@ def _kind_and_control(setting: Setting) -> tuple[str, str]:
             return "int", "slider"
         case Number():
             return "float", "knob"
+        case NumberOrPath():
+            return "path", "knob"
         case Choice(names):
             return "choice", "segmented" if len(names) <= 4 else "dropdown"
         case ListOf(names):

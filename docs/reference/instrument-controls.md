@@ -107,12 +107,6 @@ Percussion that changes as the piece goes: stages like '16:sg,sg,sbg,sg|qb,er,qc
 
 **Starts at:** empty. **In a song file:** `perc.stages`. **Command line:** `--perc-stages`.
 
-### Fill ramp
-
-Fill rate, ramped from a start to an end (0-1 each, written 'start:end') across the drum stages.
-
-**Starts at:** empty. **In a song file:** `perc.fill_curve`. **Command line:** `--perc-fill-curve`.
-
 ### Ghosts
 
 Chance (0-1) that a 16th with no drum hit gets a quiet ghost note.
@@ -133,9 +127,9 @@ Lay drums back behind the beat: 'letter:beats[,letter:beats...]', e.g. 'c:0.03' 
 
 ### Fill rate
 
-0 = a locked, repeating groove; higher = drums swap in fill motifs more often. 1 = constantly changing.
+0 = a locked, repeating groove; higher = drums swap in fill motifs more often. 1 = constantly changing. Written 'start:end' (0-1 each), it ramps from one to the other.
 
-**Takes:** 0 to 1. **Starts at:** 0. **In a song file:** `perc.fill_rate`. **Command line:** `--perc-fill-rate`.
+**Takes:** 0 to 1, or a ramp from a start to an end. **Starts at:** 0. **In a song file:** `perc.fill_rate`. **Command line:** `--perc-fill-rate`.
 
 ### Touch
 

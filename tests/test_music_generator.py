@@ -115,7 +115,7 @@ def test_an_unreadable_song_is_one_line_saying_why(run, tmp_path, capsys, song, 
 
 @pytest.mark.parametrize("setting", [
     ("--perc-main", "qb[loud]"), ("--perc-interrupters", "qb["), ("--chord-interrupters", "zz"),
-    ("--perc-stages", "zz"), ("--perc-fill-curve", "zz"), ("--perc-pocket", "zz"),
+    ("--perc-stages", "zz"), ("--perc-fill-rate", "zz"), ("--perc-fill-rate", "0.1:zz"), ("--perc-pocket", "zz"),
     ("--perc-main-key", "zz"), ("--perc-interrupter-keys", "zz"), ("--perc-lib", "zz")])
 def test_a_setting_that_cannot_be_read_is_one_line_naming_it(run, capsys, setting):
     with pytest.raises(SystemExit) as exit_info:

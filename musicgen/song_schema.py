@@ -34,16 +34,18 @@ from musicgen.feel import FEEL_PRESETS
 from musicgen.instruments import resolve_instrument
 from musicgen.lead import LEAD_REGISTERS
 from musicgen.melody import SCALES, parse_melody
-from musicgen.notes import LAYER_CHANNELS, MIX_CONTROLS, MIX_PARTS, VOICE_ORDER, parse_key_name
+from musicgen.notes import (
+    DUR_MAP, LAYER_CHANNELS, MIX_CONTROLS, MIX_PARTS, VOICE_ORDER, parse_key_name)
 from musicgen.percussion.drum_map import drum_note, load_drum_map_from
 from musicgen.percussion.timeline import library_grooves, plan_percussion
 from musicgen.percussion.tokens import parse_chord_interrupters, parse_pattern, parse_pocket_spec
+from musicgen.ramp import ends, is_path
 from musicgen.settings import (
-    PROGRAM, SETTINGS, Choice, Flag, ListOf, Number, Setting, Text, clamp, clamp_text, mix_entries, mix_of,
+    PROGRAM, SETTINGS, Choice, Flag, ListOf, Number, NumberOrPath, Setting, Text, clamp, clamp_text, mix_entries, mix_of,
     out_of_range)
 from musicgen.suggest import did_you_mean, not_one_of
 
-__all__ = ["SONG", "DEFAULTS", "SECTION", "LAYER", "LAYER_STEP", "check_song",
+__all__ = ["SONG", "DEFAULTS", "SECTION", "LAYER", "LAYER_STEP", "MOVING", "check_song",
            "NONE_BY_DEFAULT", "to_song", "from_song"]
 
 
@@ -66,7 +68,7 @@ class Report:
 Check = Callable[[object, str, Report], object]
 
 # Text settings that are ``None``, not empty text, when a song has none.
-NONE_BY_DEFAULT = ("perc_pocket", "perc_main_key", "perc_fill_curve")
+NONE_BY_DEFAULT = ("perc_pocket", "perc_main_key")
 
 
 # --- the shared settings, in a song's terms ------------------------------------------
@@ -128,6 +130,8 @@ def _from_song(setting: Setting, defaults: dict):
             return bool(value)
         case Number(whole=whole):
             return int(value) if whole else float(value)
+        case NumberOrPath():
+            return value if is_path(value) else float(value)
         case ListOf():
             return list(value or [])
     return "" if value is None else str(value)
@@ -176,7 +180,10 @@ def _number(low: float | None = None, high: float | None = None) -> Check:
         except (TypeError, ValueError):
             number = math.nan
         used = clamp(kind, number)
-        if not math.isfinite(used):  # not a number, or infinite with no limit to stop at
+        if isinstance(value, str) and ":" in value:
+            report.problems.append(f"{where} can't move. A path ('start:end') works on "
+                                   f"{', '.join(MOVING)}, in a section.")
+        elif not math.isfinite(used):  # not a number, or infinite with no limit to stop at
             report.problems.append(f"{where} should be a number, not {value!r}.")
         elif used != number:
             report.warnings.append(out_of_range(where, number, used))
@@ -317,8 +324,8 @@ def _shared(setting: Setting) -> Check:
     match setting.kind:
         case Flag():
             return _flag
-        case Number(low, high):
-            return _number(low, high)
+        case Number(low, high) | NumberOrPath(Number(low, high)):
+            return _number(low, high)  # a path's ends, each (MOVING says where it can be one)
         case Choice(names):
             return _one_of(names)
         case ListOf(names):
@@ -364,28 +371,98 @@ SONG_WIDE: dict[str, Check] = {"pan_spread": _SHARED.pop("pan_spread")}
 MAX_BEATS = 40000
 MAX_REPEAT = 9999
 
-# What a section (or a block, or one form entry's overrides) can set.
-SECTION: dict[str, Check] = {
-    "name": _label,
-    "keys": _or_none(_chords),  # build_spec says which section is missing its chords
-    "beats": _or_none(_number(1.0, MAX_BEATS)),
-    "repeat": _or_none(_number(0.25, MAX_REPEAT)),
-    **{name: _group(check) if isinstance(check, dict) else check
-       for name, check in _SHARED.items()},
-    "perc": _or_none(_group(_SHARED["perc"])),
-    "feel": _or_blank(_one_of(FEEL_PRESETS, any_case=True)),
-    "key": _or_blank(_key),
-    "mode": _or_blank(_one_of(SCALES, any_case=True)),
-    "melody": _or_blank(_melody),
-    "melody_relative": _one_of(("key", "chord")),
-    "lead": _or_blank(_group({
-        "instrument": _instrument, "motif": _or_blank(_melody), "density": _share,
-        "rests": _share, "register": _one_of(LEAD_REGISTERS, any_case=True)})),
-    "dynamics": _or_none(_group({"intensity": _number(0.0)})),
-    "transition": _or_none(_group({"fill": _or_blank(_fill), "crash": _or_none(_flag)})),
-}
+# The settings a section can move across its length, by their place in it: written as a
+# path, "start:end", each moves in a straight line from its first beat to its last
+# (musicgen.ramp). ``mix`` is every send of every part.
+MOVING = ("tempo", "swing", "chord_length", "chord_fill_rate", "dynamics.intensity", "mix",
+          "perc.fill_rate", "perc.ghost_rate", "lead.density", "lead.rests",
+          "counterpoint.step", "counterpoint.suspension_prob",
+          "counterpoint.anticipation_prob", "bass.step")
 
-DEFAULTS: dict[str, Check] = {**SECTION, **SONG_WIDE}
+
+def _path(inner: Check) -> Check:
+    """``inner``, or a path: two values ``inner`` takes, ``"start:end"``."""
+    def check(value, where, report):
+        if not (isinstance(value, str) and ":" in value):
+            return inner(value, where, report)
+        if value.count(":") != 1 or not all(ends(value)):
+            report.problems.append(f"{where}: a path is two values, 'start:end', not {value!r}.")
+            return value
+        start, end = (inner(part, f"{where} ({side} of the path)", report)
+                      for part, side in zip(ends(value), ("start", "end")))
+        return ":".join(f"{end:g}" if isinstance(end, float) else str(end) for end in (start, end))
+    return check
+
+
+def _one_value(inner: Check) -> Check:
+    """``inner``, where a setting that can move holds one value: under ``defaults``."""
+    def check(value, where, report):
+        if isinstance(value, str) and ":" in value:
+            report.problems.append(f"{where}: a path ('start:end') goes in a section; "
+                                   "defaults hold one value.")
+            return value
+        return inner(value, where, report)
+    return check
+
+
+def _chord_length(value, where, report):
+    """A note length's letter, or a number of beats."""
+    if isinstance(value, str) and value.strip() in DUR_MAP:
+        return value.strip()
+    if isinstance(value, (int, float)) or isinstance(value, str) and re.fullmatch(
+            r"\s*[-+]?(\d+(\.\d*)?|\.\d+)\s*", value):
+        return _number(MIN_STEP, MAX_BEATS)(value, where, report)
+    report.problems.append(f"{where}: {value!r} isn't one of {', '.join(DUR_MAP)}, or a number "
+                           f"of beats.{did_you_mean(value, list(DUR_MAP))}")
+    return value
+
+
+# The shortest a chord or a layer's step can last: a 32nd note.
+MIN_STEP = 0.125
+
+
+def _section_table(moving: bool) -> dict[str, Check]:
+    """What a section can set. ``moving``: its settings in MOVING take paths (a
+    section's, a block's, a form entry's); otherwise they hold one value
+    (``defaults``)."""
+    def ready(place: str, check: Check) -> Check:
+        if place.split(".")[0] != "mix" and place not in MOVING:
+            return check
+        return _path(check) if moving else _one_value(check)
+
+    def group(name: str, checks: dict[str, Check]) -> dict[str, Check]:
+        return {key: ready(f"{name}.{key}", check) for key, check in checks.items()}
+
+    mix = _group({part: _group(group("mix", dict.fromkeys(MIX_CONTROLS, _number(0, 127))))
+                  for part in MIX_PARTS})
+    return {
+        "name": _label,
+        "keys": _or_none(_chords),  # build_spec says which section is missing its chords
+        "beats": _or_none(_number(1.0, MAX_BEATS)),
+        "repeat": _or_none(_number(0.25, MAX_REPEAT)),
+        **{name: _group(group(name, check)) if isinstance(check, dict) else ready(name, check)
+           for name, check in _SHARED.items()},
+        # a letter or beats in a section; under defaults, as on the rack, a letter
+        "chord_length": ready("chord_length", _chord_length if moving else _SHARED["chord_length"]),
+        "mix": _or_none(mix),
+        "perc": _or_none(_group(group("perc", _SHARED["perc"]))),
+        "feel": _or_blank(_one_of(FEEL_PRESETS, any_case=True)),
+        "key": _or_blank(_key),
+        "mode": _or_blank(_one_of(SCALES, any_case=True)),
+        "melody": _or_blank(_melody),
+        "melody_relative": _one_of(("key", "chord")),
+        "lead": _or_blank(_group(group("lead", {
+            "instrument": _instrument, "motif": _or_blank(_melody), "density": _share,
+            "rests": _share, "register": _one_of(LEAD_REGISTERS, any_case=True)}))),
+        "dynamics": _or_none(_group(group("dynamics", {"intensity": _number(0.0)}))),
+        "transition": _or_none(_group({"fill": _or_blank(_fill), "crash": _or_none(_flag)})),
+    }
+
+
+# What a section (or a block, or one form entry's overrides) can set.
+SECTION: dict[str, Check] = _section_table(moving=True)
+
+DEFAULTS: dict[str, Check] = {**_section_table(moving=False), **SONG_WIDE}
 
 
 def _sections(value, where, report):
@@ -442,16 +519,13 @@ def _defaults(value, where, report):
     return value
 
 
-# The shortest step a layer can have: a 32nd note.
-MIN_STEP = 0.125
-
 # What a layer's step can set: how long it plays, and one of a melody or drums (or
 # neither, for a silence).
 LAYER_STEP: dict[str, Check] = {
     "beats": _or_none(_number(MIN_STEP, MAX_BEATS)),
-    "melody": SECTION["melody"],
-    "perc": SECTION["perc"],
-    **{name: SECTION[name] for name in ("key", "mode", "melody_relative")},
+    "melody": DEFAULTS["melody"],
+    "perc": DEFAULTS["perc"],
+    **{name: DEFAULTS[name] for name in ("key", "mode", "melody_relative")},
 }
 
 
@@ -484,7 +558,7 @@ LAYER: dict[str, Check] = {
     "instrument": _instrument,
     "mix": _or_none(_mix),
     "steps": _steps,
-    **{name: SECTION[name] for name in ("key", "mode", "melody_relative")},
+    **{name: DEFAULTS[name] for name in ("key", "mode", "melody_relative")},
 }
 
 
@@ -535,7 +609,7 @@ _seconds = _shared(next(s for s in SETTINGS if s.name == "seconds"))
 SONG: dict[str, Check] = {
     "title": _or_none(_label),
     "description": _or_none(_label),
-    "tempo": SECTION["tempo"],
+    "tempo": DEFAULTS["tempo"],
     "soundfont": _or_none(_text),
     "length": _or_none(_group({"seconds": _seconds})),
     "defaults": _or_none(_defaults),

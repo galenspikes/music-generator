@@ -13,7 +13,8 @@ from __future__ import annotations
 from pathlib import Path
 
 from musicgen.feel import FEEL_PRESETS
-from musicgen.settings import SETTINGS, Choice, Flag, ListOf, Number, Setting, feel_settings, help_text
+from musicgen.settings import (
+    SETTINGS, Choice, Flag, ListOf, Number, NumberOrPath, Setting, feel_settings, help_text)
 
 PAGE = Path(__file__).resolve().parents[1] / "docs" / "reference" / "instrument-controls.md"
 
@@ -56,6 +57,9 @@ def _takes(setting: Setting) -> str | None:
             return "on or off"
         case Number() if rack.low is not None:
             return f"{_number(rack.low)} to {_number(rack.high)}"
+        case NumberOrPath() if rack.low is not None:
+            return (f"{_number(rack.low)} to {_number(rack.high)}, or a ramp from a start to "
+                    "an end")
         case Choice(names):
             return ", ".join(f"`{c}`" for c in names)
         case ListOf(names) if names:

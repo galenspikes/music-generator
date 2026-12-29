@@ -17,6 +17,7 @@ from musicgen.errors import SpecError
 from musicgen.ground import HOME
 from musicgen.percussion.drum_map import DEFAULT_PERC_LIB, get_drum_map, read_library
 from musicgen.percussion.tokens import PercHit, parse_many_patterns, parse_pattern
+from musicgen.ramp import Value, at
 from musicgen.suggest import did_you_mean
 
 __all__ = [
@@ -49,7 +50,6 @@ class PercPlan:
     main: Pattern
     interrupters: list[Pattern]
     stages: list[PercStage] | None
-    fill_curve: tuple[float, float] | None
 
 
 def choose_perc_pattern(main, interrupters, fill_rate, rng=None):
@@ -84,13 +84,15 @@ def build_drum_segment(start_beats: float,
                        intr_pats: list[list[tuple[float, list[PercHit]]]] | None,
                        fill_rate: float,
                        rng=None) -> list[tuple[float, float, list[PercHit]]]:
-    """Unroll a single percussion segment starting at start_beats."""
+    """Unroll a single percussion segment starting at start_beats. ``fill_rate`` is
+    read at each pass of a pattern, so it can move (a :mod:`ramp`)."""
     if not main_pat or duration <= 0.0:
         return []
     out: list[tuple[float, float, list[PercHit]]] = []
     local = 0.0
     while local < duration:
-        pattern = choose_perc_pattern(main_pat, intr_pats, fill_rate, rng=rng)
+        pattern = choose_perc_pattern(main_pat, intr_pats, at(fill_rate, start_beats + local),
+                                      rng=rng)
         for beats, hits in pattern:
             if local >= duration:
                 break
@@ -107,8 +109,7 @@ def build_drum_timeline_stages(
         beats_total: float,
         fallback_main: list[tuple[float, list[PercHit]]],
         fallback_intr: list[list[tuple[float, list[PercHit]]]] | None,
-        base_fill_rate: float,
-        fill_curve: tuple[float, float] | None,
+        base_fill_rate: Value,
         rng=None) -> list[tuple[float, float, list[PercHit]]]:
     """Build a drum timeline from a sequence of :class:`PercStage` sections.
 
@@ -119,9 +120,8 @@ def build_drum_timeline_stages(
     rest at ``base_fill_rate``, as a song section's ``main`` plays after its
     ``stages``.
 
-    A stage's fill rate is ``base_fill_rate``, or with ``fill_curve=(start,
-    end)``, the value at the stage's start of a line from ``start`` at the first
-    stage's start to ``end`` at the last one's end.
+    Every stage fills at ``base_fill_rate``, which can move (a :mod:`ramp`), read
+    at each pass of a pattern.
 
     Returns ``[(when_beats, dur_beats, hits), …]`` ready for
     ``MidiOut.drums_block``.
@@ -130,7 +130,6 @@ def build_drum_timeline_stages(
         return []
 
     out: list[tuple[float, float, list[PercHit]]] = []
-    total_stage_beats = sum(stage.beats for stage in stages)
     pos = 0.0
 
     for stage in stages:
@@ -140,13 +139,9 @@ def build_drum_timeline_stages(
         if segment_len <= 0.0:
             pos += stage.beats
             continue
-        if fill_curve and total_stage_beats > 0:
-            start_val, end_val = fill_curve
-            frac = max(0.0, min(1.0, pos / total_stage_beats))
-            stage_fill = start_val + (end_val - start_val) * frac
-        else:
-            stage_fill = base_fill_rate
-        stage_fill = max(0.0, min(1.0, stage_fill))
+        stage_fill = base_fill_rate
+        if isinstance(stage_fill, (int, float)):  # one that moves is read at each pass
+            stage_fill = max(0.0, min(1.0, stage_fill))
         stage_fills = list(stage.fills) if stage.fills else fallback_intr
         out.extend(
             build_drum_segment(pos, segment_len, stage.main, stage_fills,
@@ -211,7 +206,7 @@ def add_ghost_notes(
         rng=None
         ) -> list[tuple[float, float, list[PercHit]]]:
     """Put low-velocity ghost hits on the empty 16ths of a drum timeline, each
-    independently at probability ``rate``. A 16th is empty when no hit starts
+    independently at probability ``rate`` (read at each, so it can move). A 16th is empty when no hit starts
     in it, whether the pattern writes it as a rest or as the rest of a longer
     hit. The step a ghost falls in is cut short there, so the steps still
     follow on from each other. A no-op at ``rate<=0``.
@@ -221,7 +216,7 @@ def add_ghost_notes(
     ...  in add_ghost_notes([(0.0, 0.5, kick), (0.5, 0.25, [])], rate=1.0)]
     [(0.0, 0.25, [36]), (0.25, 0.25, [38]), (0.5, 0.25, [38])]
     """
-    if rate <= 0.0 or not drum_tl:
+    if not drum_tl or max(at(rate, 0.0), at(rate, math.inf)) <= 0.0:
         return drum_tl
     r = rng or random
     struck = {math.floor(when / GHOST_STEP + 1e-9) for when, _dur, hits in drum_tl if hits}
@@ -231,7 +226,7 @@ def add_ghost_notes(
         ghosts = []
         for slot in range(math.ceil(when / GHOST_STEP - 1e-9),
                           math.ceil(end / GHOST_STEP - 1e-9)):
-            if slot not in struck and r.random() < rate:
+            if slot not in struck and r.random() < at(rate, slot * GHOST_STEP):
                 ghosts.append(slot * GHOST_STEP)
         pos = when
         for ghost in ghosts:
@@ -260,7 +255,7 @@ def plan_percussion(perc: dict, drum_map: dict[str, int] | None = None,
     - ``main_key``: a groove in the percussion library that takes main's place
       and adds its fills. ``interrupter_keys``: grooves that only add their fills.
     - ``stages``: ``beats:groove|fill|...`` each, where ``@name`` is a library
-      groove. ``fill_curve``: ``start:end``, the fill rate across them.
+      groove.
 
     ``library`` is the groove library's JSON file (default: the bundled one).
     ``drum_map`` may be injected (the concurrency-safe path); otherwise the
@@ -319,19 +314,5 @@ def plan_percussion(perc: dict, drum_map: dict[str, int] | None = None,
     for key in fill_keys:
         fills += groove(key)[1]
 
-    curve = perc.get("fill_curve")
     return PercPlan(main=main, interrupters=fills,
-                    stages=[stage(text) for text in stages] or None,
-                    fill_curve=_fill_curve(curve) if curve else None)
-
-
-def _fill_curve(text: str) -> tuple[float, float]:
-    """``start:end``, each a share from 0 to 1."""
-    try:
-        start, end = (float(part) for part in text.split(":"))
-    except ValueError:
-        start = end = math.nan
-    if not (0.0 <= start <= 1.0 and 0.0 <= end <= 1.0):
-        raise SpecError("The percussion fill curve should be 'start:end', two numbers "
-                        f"from 0 to 1, not {text!r}.")
-    return (start, end)
+                    stages=[stage(text) for text in stages] or None)

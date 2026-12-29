@@ -13,6 +13,7 @@ from musicgen.percussion.drum_map import get_drum_map
 from musicgen.chord_tokens import key_roots
 from musicgen import arrangement as A
 from musicgen import lanes
+from musicgen.ramp import at
 from musicgen.settings import MAX_SECONDS
 from musicgen.song_schema import check_song
 
@@ -753,10 +754,11 @@ def test_a_form_entry_can_replace_its_blocks_groove():
     assert _drum_starts(song) == [0.0]
 
 
-def test_intensity_scales_a_fill_curve():
+def test_intensity_scales_a_moving_fill_rate():
     sec = A.build_spec({"sections": [{"name": "a", "keys": "C", "dynamics": {"intensity": 0.5},
-                                      "perc": {"stages": ["4:qb"], "fill_curve": "0.2:1"}}]}).sections[0]
-    assert A._drums(sec, None, None).fill_curve == (0.1, 0.5)
+                                      "perc": {"stages": ["4:qb"], "fill_rate": "0.2:1"}}]}).sections[0]
+    rate = A._drums(sec, None, None, span=4.0).fill_rate
+    assert (at(rate, 0.0), at(rate, 2.0), at(rate, 4.0)) == pytest.approx((0.1, 0.3, 0.5))
 
 
 def test_a_dense_section_between_four_voice_ones_keeps_time():

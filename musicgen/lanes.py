@@ -42,6 +42,7 @@ from musicgen.percussion.timeline import (
     PercStage, add_ghost_notes, apply_pocket, build_drum_segment, build_drum_timeline_stages,
     build_drum_timeline_with_fills, kick_onsets)
 from musicgen.percussion.tokens import PercHit
+from musicgen.ramp import Value, at
 
 log = logging.getLogger(__name__)
 
@@ -60,10 +61,9 @@ class Drums:
     """The groove: a main pattern, looped, and what varies it."""
     main: Pattern
     fills: list[Pattern] | None = None
-    fill_rate: float = 0.0
+    fill_rate: Value = 0.0
     stages: list[PercStage] | None = None         # patterns that change as it goes
-    fill_curve: tuple[float, float] | None = None  # fill rate across the stages
-    ghost_rate: float = 0.0
+    ghost_rate: Value = 0.0
     ghost_note: int = 38
     pocket: dict[int, float] = field(default_factory=dict)  # drum note -> delay in beats
     closing_fill: float = 0.0                      # beats at the end given to a fill
@@ -81,28 +81,29 @@ class Lead:
     """A hook developed from a motif (see :mod:`musicgen.lead`)."""
     program: int
     motif: str | None
-    density: float
-    rests: float
+    density: Value
+    rests: Value
     register: str
 
 
 @dataclass(frozen=True)
 class Section:
-    """One stretch of music, resolved. Lengths are in beats."""
+    """One stretch of music, resolved. Lengths are in beats. A :data:`ramp.Value` can
+    move across the section: the lane that uses it reads it at the beat it does."""
     beats: float
     chords: list[ChordDef]                         # cycled to fill the section
-    chord_len: float
+    chord_len: Value
     satb_style: str
     bass_style: str
-    bass_step: float
+    bass_step: Value
     bass_lock_kick: bool
-    counterpoint_step: float
-    suspension_prob: float
-    anticipation_prob: float
+    counterpoint_step: Value
+    suspension_prob: Value
+    anticipation_prob: Value
     drums: Drums
     chart_len: int | None = None                   # chords in one pass; None: all of them
     chord_motifs: list[list[tuple[float, str]]] | None = None  # chord interrupters
-    chord_fill_rate: float = 0.0
+    chord_fill_rate: Value = 0.0
     dense: bool = False                            # every chord tone, not four voices
     split_stems: bool = True                       # each voice on its own channel
     block_chords: bool = False                     # strike a chord as one event
@@ -178,8 +179,7 @@ def build_section(section: Section, start: float = 0.0,
 def _drum_timeline(drums: Drums, beats: float, rng) -> DrumTimeline:
     if drums.stages:
         timeline = build_drum_timeline_stages(
-            drums.stages, beats, drums.main, drums.fills, drums.fill_rate,
-            drums.fill_curve, rng=rng)
+            drums.stages, beats, drums.main, drums.fills, drums.fill_rate, rng=rng)
     else:
         timeline = build_drum_timeline_with_fills(
             drums.main, drums.fills, beats, drums.fill_rate, rng=rng)
@@ -271,8 +271,9 @@ def _chord_spans(section: Section) -> list[tuple[float, float, ChordDef]]:
     when = 0.0
     while when < section.beats and section.chords:
         chord = section.chords[len(spans) % len(section.chords)]
-        spans.append((when, min(when + section.chord_len, section.beats), chord))
-        when += section.chord_len
+        length = at(section.chord_len, when)
+        spans.append((when, min(when + length, section.beats), chord))
+        when += length
     return spans
 
 

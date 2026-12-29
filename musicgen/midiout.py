@@ -144,6 +144,10 @@ class MidiOut:
         self.drum_positions: dict[str, int] = {}
         self.active_drums: dict[str, set[int]] = {}
         self.part_rngs = dict(part_rngs or {})
+        # A part's mix as it moves (a path), on a track of its own, so that it moves
+        # under the notes it holds: made when first asked for (see automate_at).
+        self.automation: dict[str, MidiTrack] = {}
+        self.automation_positions: dict[str, int] = {}
 
         tempo = bpm2tempo(self.bpm)
 
@@ -281,10 +285,10 @@ class MidiOut:
             self.meta_pos += delta
 
     def set_tempo_at(self, bpm: float, when_beats: float = 0.0) -> None:
-        """Insert a tempo change at a beat offset (builds a tempo map)."""
+        """Insert a tempo change at a beat offset (builds a tempo map). A tempo on its
+        way somewhere (a path) can be between whole beats per minute."""
         self._seek_meta(when_beats)
-        self.tr_meta.append(
-            MetaMessage('set_tempo', tempo=bpm2tempo(int(round(bpm))), time=0))
+        self.tr_meta.append(MetaMessage('set_tempo', tempo=bpm2tempo(bpm), time=0))
 
     def program_change_at(self,
                           voice: str,
@@ -327,6 +331,23 @@ class MidiOut:
             Message('control_change', control=control,
                     value=max(0, min(127, int(value))), channel=channel,
                     time=0))
+
+    def automate_at(self, part: str, control: int, value: int, when_beats: float) -> None:
+        """A control change on ``part``'s channel (a voice's, the lead's, a layer's, or
+        ``"drums"``) on the part's automation track, which holds nothing else: so it
+        lands at its beat even under a note the part holds."""
+        channel = DRUM_CH if part == "drums" else self.chord_channels.get(part)
+        if channel is None:
+            return
+        if part not in self.automation:
+            self.automation[part] = MidiTrack()
+            self.mid.tracks.append(self.automation[part])
+            self.automation_positions[part] = 0
+        delta = max(0, self.ticks(when_beats) - self.automation_positions[part])
+        self.automation_positions[part] += delta
+        self.automation[part].append(Message(
+            'control_change', control=control, value=max(0, min(127, int(value))),
+            channel=channel, time=delta))
 
     def drum_control_change_at(self,
                                control: int,
@@ -631,6 +652,8 @@ class MidiOut:
             stem_mid = MidiFile(type=1, ticks_per_beat=self.tpb)
             stem_mid.tracks.append(copy.deepcopy(self.tr_meta))
             stem_mid.tracks.append(copy.deepcopy(track))
+            if name in self.automation:
+                stem_mid.tracks.append(copy.deepcopy(self.automation[name]))
             path = f"{stem_base}_{stem_name(name)}{ext}"
             stem_mid.save(path)
             paths.append(path)
@@ -700,6 +723,9 @@ class MidiOut:
                         time=0))
             track.append(MetaMessage('end_of_track', time=0))
 
+        for part, track in self.automation.items():
+            track.append(MetaMessage(
+                'end_of_track', time=max(0, self.ticks(end_beat) - self.automation_positions[part])))
         for track in self.drum_tracks.values():
             track.append(Message('control_change', control=123, value=0, channel=DRUM_CH,
                                  time=0))
