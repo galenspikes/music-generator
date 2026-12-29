@@ -340,6 +340,7 @@ def render_html(catalog: dict, *, full_document: bool) -> str:
   <footer class="chd-foot"><div class="wrap">
     <span>Made from the same catalogue the instrument reads.</span>
     <span><a href="index.html">&larr; Capricorn</a> &middot;
+      by <a href="https://galenspikes.github.io/">Galen Spikes</a> &middot;
       <a href="https://github.com/galenspikes/music-generator/discussions/categories/show-and-tell">tell me what you made</a></span>
     <span>The public site counts visits (country, browser and the site you came from) and whether
       something was played, saved or downloaded. Never your music, titles or settings.</span>
