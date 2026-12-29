@@ -9,7 +9,8 @@ export default function Footer() {
   return (
     <footer className="footer">
       <div className="credit">
-        Capricorn — © 2026 <strong>Galen Spikes</strong> · MIT licensed ·{" "}
+        Capricorn — © 2026{" "}
+        <a href="https://galenspikes.github.io/" target="_blank" rel="noreferrer"><strong>Galen Spikes</strong></a> · MIT licensed ·{" "}
         <a href="../" target="_blank" rel="noreferrer">home</a> ·{" "}
         <a href="../chords.html" target="_blank" rel="noreferrer">chords</a> ·{" "}
         <a href="../docs/" target="_blank" rel="noreferrer">docs</a> ·{" "}

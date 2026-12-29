@@ -77,6 +77,14 @@ test.describe("home page", () => {
   });
 });
 
+test("every page's footer links to Galen's site, once", async ({ page }) => {
+  const link = page.locator('footer a[href="https://galenspikes.github.io/"]');
+  for (const address of ["/", "/chords.html", "/app/"]) {
+    await (address === "/app/" ? bootApp(page, address) : page.goto(address));
+    await expect(link, address).toHaveText("Galen Spikes");
+  }
+});
+
 test.describe("chord reference", () => {
   const player = (page) => page.locator("song-player");
   const notes = async (page) => (await player(page).evaluate((el) => el.notes))
