@@ -4,6 +4,8 @@
 /** { notes: [{ pitch, start, end, channel, drum }], seconds, bpm }, times in seconds. */
 export function readMidi(buffer) {
   const bytes = new DataView(buffer);
+  // Anything else reads as no notes, and FluidSynth plays it as silence.
+  if (bytes.byteLength < 14 || bytes.getUint32(0) !== 0x4d546864) throw new Error("this isn't a MIDI file"); // "MThd"
   let at = 0;
   const u8 = () => bytes.getUint8(at++);
   const u32 = () => { at += 4; return bytes.getUint32(at - 4); };

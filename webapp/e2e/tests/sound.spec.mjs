@@ -187,6 +187,22 @@ test.describe("what it plays", () => {
     await expect(player.locator(".say")).toHaveAttribute("title", /fetch/i);
   });
 
+  test("a file that isn't MIDI says so, and doesn't play silence", async ({ page }) => {
+    await bootApp(page, "/app/");
+    const player = page.locator("song-player").first();
+    await expect(player.locator(".play")).toBeEnabled({ timeout: 90_000 });
+    for (const how of ["src", "load"]) {
+      await player.evaluate((el, how) => {
+        const text = new TextEncoder().encode("<!DOCTYPE html><title>Not a take</title>");
+        if (how === "src") el.src = URL.createObjectURL(new Blob([text]));
+        else el.load(text.buffer);
+      }, how);
+      await expect(player.locator(".say"), how).toHaveText("This take didn't play. Reload the page, then play it again.");
+      await expect(player.locator(".say"), how).toHaveAttribute("title", "this isn't a MIDI file");
+      await expect(player.locator(".play"), how).toBeDisabled();
+    }
+  });
+
   // Its MIDI is about 87 KB, past the 64 KB the synth's stack holds.
   test("a ten-minute take plays to the end, and so does the next", async ({ page }) => {
     await bootApp(page, "/app/");

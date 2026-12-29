@@ -146,8 +146,13 @@ export class SongPlayer extends HTMLElement {
   }
 
   #open(midi) {
+    try {
+      this.#take = readMidi(midi);
+    } catch (e) {
+      this.#fail(e.message);
+      return;
+    }
     this.#midi = midi;
-    this.#take = readMidi(midi);
     if (this.#font.state === "ready") this.#render();
     this.#show();
     this.dispatchEvent(new Event("load"));
