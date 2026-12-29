@@ -75,6 +75,11 @@ they're greyed out.
   what the song's mix (**Editor › Mix**) or an earlier section left it at. Leaving Home
   puts its drums under the strings this way.
 
+A few boxes take a number or two: **♩**, **fill rate**, **busy**, **silences** and every
+mix box. Write `80:110` in **♩** and the section speeds up from 80 to 110 across its length;
+write `20:110` in a volume box and that part swells under whatever it holds. See
+[Settings that move](#settings-that-move-paths).
+
 ### Hear it and keep it
 
 **▸ Generate & Play** makes a take of the whole song and plays it, on the **Listen** tab.
@@ -127,7 +132,8 @@ sections:
 ### What only a song file can do
 
 A song file can say more than the Song tab shows: a lead for every section at once, a
-loudness arc, a target length, each section's own bass and voices, and
+loudness arc, a target length, each section's own bass and voices, more
+[settings that move](#settings-that-move-paths), and
 [layers](#layers-parts-with-their-own-lengths). The Song tab keeps all of it when you edit a
 song that has it, and lists the layers.
 A song written with [`blocks` and `form`](#write-each-section-once-blocks-form) opens there
@@ -355,6 +361,36 @@ Below 1.0 softens both; above 1.0 pushes both harder. It scales:
   fill motif vs. the main pattern), scaled down for a sparser feel or up for
   a busier one. It needs fill patterns (`perc.interrupters`) to play.
 
+### Settings that move: paths
+
+A section's setting written as two values in quotes, `"start:end"`, moves in a straight
+line from the first to the second across the section: a path. A change that takes a
+minute, not a section boundary:
+
+```yaml
+sections:
+  - name: lengthening
+    keys: "C::maj7, D::min7/C"
+    beats: 96
+    instrument: organ
+    satb: block
+    chord_length: "e:4"                 # struck every eighth at first, every four beats by the end
+    perc: { main: "se,se,se,se" }
+    mix: { soprano: { reverb: "10:90" }, drums: { vol: "100:40" } }
+  - name: settling
+    keys: "C::maj7"
+    beats: 32
+    tempo: "120:96"                     # slows as it goes
+    dynamics: { intensity: "1.0:0.5" }
+```
+
+What can move, and how often each is read, is in the
+[song format](../reference/song-format.md#paths): the tempo, swing, chord length and
+rhythm rate, the loudness, every mix send, the drums' fill and ghost rates, the lead's
+busyness and silences, and the speed and odds of the moving voices and the bass. A send
+on a path moves under a held note; the others take their new value at the next note,
+chord or pass of the groove. A path belongs to its section: `defaults` hold one value.
+
 ### Targeting a length
 
 Rather than sizing each section's `beats`/`repeat` by hand, give the song a
@@ -508,7 +544,7 @@ sections:
     beats: 32
     perc:
       stages: ["8:qb,er,eg", "16:qb,eg,qc,eg|sc,sc,sc,sc"]
-      fill_curve: "0:0.5"
+      fill_rate: "0:0.5"
     chord_interrupters: ["ec,er,sc,sr"]
     chord_fill_rate: 0.3
   - name: wide
@@ -520,8 +556,8 @@ sections:
   (or the one given with `--perc-lib`) by
   name, with its fills.
 - **`perc.stages`** change the drums within a section: each is
-  `beats:groove|fill`. **`perc.fill_curve`** ramps how often fills come, from the
-  first stage to the last.
+  `beats:groove|fill`. **`perc.fill_rate`** written `"0:0.5"` ramps how often fills
+  come, from none at the section's start to half the time at its end.
 - **`chord_interrupters`** are rhythms that break up the chords, and
   **`chord_fill_rate`** is how often one comes.
 - **`voicing: dense`** sounds every chord tone, shared out among the four voices.

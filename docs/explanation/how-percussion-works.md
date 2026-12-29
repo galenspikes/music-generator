@@ -100,8 +100,8 @@ global controls alongside the per-hit modifiers.)
 
 Both tiers produce **non-repetition** — they keep the groove from being mechanically
 identical. They do **not** produce **development**: there's no built-in sense of a
-groove *building* or *arcing* over several minutes beyond the (limited) fill-curve
-staging. That long-form narrative is the genuine open problem of the ostinato vision
+groove *building* or *arcing* over several minutes beyond a fill rate or ghost rate
+ramped across a section (`perc.fill_rate: "0.1:0.6"`). That long-form narrative is the genuine open problem of the ostinato vision
 (see [ADR-0006](decisions/0006-interrupters.md)).
 
 ## Where this sits in the field

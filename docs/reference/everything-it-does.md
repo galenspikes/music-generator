@@ -87,8 +87,8 @@ song open, the ones the song decides are locked.
   change the groove as the piece goes.
 - **Fills**: patterns that break up the groove, and the fills of library grooves.
   ([Two kinds of chance](../explanation/how-percussion-works.md))
-- Under them, **Fill rate**, how often a fill plays; **Fill ramp**, the fill rate from the
-  start of the stages to their end; **Ghosts** and **Ghost drum**, quiet notes in the gaps;
+- Under them, **Fill rate**, how often a fill plays, or with its **start** and **end** dials
+  a ramp from one rate to another; **Ghosts** and **Ghost drum**, quiet notes in the gaps;
   **Touch** (even, random or human); and **Pocket**, chosen drums laid back behind the
   beat.
 
@@ -148,8 +148,9 @@ A link to any other page opens there too, and **All the docs ↗** opens the doc
 The same engine, from a text file or a terminal, with more to reach for.
 
 - **Song files** add, beyond what the Song tab edits: a lead for every section at once,
-  dynamics, any setting changed for one section, sections written once and
-  played by name, and layers: melodies and drums that run beside the sections, each looping
+  dynamics, any setting changed for one section, settings that move across a section
+  (tempo, chord length, loudness, the mix, how often fills and ghost notes come), sections
+  written once and played by name, and layers: melodies and drums that run beside the sections, each looping
   at its own length through every section change. The instrument plays such songs; Leaving Home is one.
   ([Create an arrangement](../how-to/create-an-arrangement.md),
   [Song format](song-format.md))

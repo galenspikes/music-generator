@@ -86,8 +86,9 @@ A groove that never changes is hypnotic; fills are how it takes a breath.
 **Pattern**'s **stages** play one groove after another: each stage is how many beats it
 lasts, then its groove and fills, as in `16:sg,sg,sbg,sg|qb,er,qc,er`, or `16:@funk:4/4:med`
 for a library groove. Choosing **stages** starts them with your pattern as the first.
-**Drums › Fill ramp** takes the fill rate from its **start** dial to its **end** dial
-across them; **×** turns the ramp off.
+Beside **Drums › Fill rate** are a **start** and an **end** dial: turn either and the fill
+rate ramps from one to the other across the take, so fills come more often, or less, as
+it goes; **×** makes it one rate again.
 
 The switch on the **Drums** module silences the drums, whatever else is set.
 
@@ -111,7 +112,7 @@ Fills are `--perc-interrupters`, one pattern each, and `--perc-fill-rate`:
 ```
 
 Every control above has a flag: the library groove is `--perc-main-key`, the stages
-`--perc-stages`, the fill ramp `--perc-fill-curve`, the ghosts `--perc-ghost-rate`, the
+`--perc-stages`, a fill-rate ramp `--perc-fill-rate 0.1:0.6`, the ghosts `--perc-ghost-rate`, the
 drums' touch `--velocity-mode-drums`, and fills from a groove `--perc-interrupter-keys`.
 Each control's **?** gives its flag and its name in a song file, and so does
 [the instrument's controls](../reference/instrument-controls.md).
