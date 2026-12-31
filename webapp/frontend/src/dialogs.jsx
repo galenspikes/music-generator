@@ -83,7 +83,7 @@ export function ShortcutsDialog({ onClose }) {
     <Modal className="shortcuts" onClose={onClose}>
       <h3>Keyboard shortcuts</h3>
       <ul className="shortcut-list">
-        <li><span><kbd>⌘/Ctrl</kbd> + <kbd>Enter</kbd></span> Play / stop</li>
+        <li><span><kbd>Space</kbd> or <kbd>⌘/Ctrl</kbd> + <kbd>Enter</kbd></span> Play / stop</li>
         <li><span><kbd>⌘/Ctrl</kbd> + <kbd>S</kbd></span> Download MIDI</li>
         <li><span><kbd>?</kbd></span> Show / hide this help</li>
         <li><span><kbd>Esc</kbd></span> Close dialogs</li>

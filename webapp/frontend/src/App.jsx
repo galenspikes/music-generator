@@ -72,6 +72,7 @@ export default function App() {
     onTogglePlay: generation.togglePlay,
     onDownload: generation.downloadMidi,
     onToggleHelp: () => setShowHelp((v) => !v),
+    spacePlays: tab !== "docs", // there it turns the page
   });
 
   useEffect(() => {

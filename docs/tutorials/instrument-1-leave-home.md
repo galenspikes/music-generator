@@ -11,8 +11,9 @@ start at home, walk away with chords, give it drums, interrupt them, and let the
 argue. About fifteen minutes. Follow the steps in order.*
 
 Every step changes a few controls and then plays the result. A change makes a new take,
-and **▶** plays it: press **⌘ + Enter** (**Ctrl + Enter** on Windows and Linux) on any
-tab, or **▶** on the **Listen** tab. Press it again to stop. The first time, the sounds
+and **▶** plays it: press **Space**, or **⌘ + Enter** (**Ctrl + Enter** on Windows and
+Linux) while you're typing in a field, or **▶** on the **Listen** tab. Press it again to
+stop. The first time, the sounds
 take a few seconds to load.
 
 ## 1. Start at home

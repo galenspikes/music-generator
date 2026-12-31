@@ -2243,6 +2243,53 @@ test.describe("the Docs tab", () => {
   });
 });
 
+// Space scrolled the page; play and stop were ⌘/Ctrl+Enter alone, which nobody guesses.
+test("Space plays and stops, unless it's typing, pressing a button or reading the docs", async ({ page }) => {
+  const playing = () => player(page).evaluate((el) => el.playing);
+  const scrolled = () => page.evaluate(() => scrollY);
+  const nothingFocused = () => page.evaluate(() => document.activeElement?.blur());
+  await bootApp(page, "/app/");
+  await expect(status(page)).toHaveText("ready");
+  await nothingFocused();
+  await page.keyboard.press("Space");
+  await expect.poll(playing).toBe(true);
+  expect(await scrolled()).toBe(0);
+  await page.keyboard.press("Space");
+  await expect.poll(playing).toBe(false);
+
+  // A space in a field is a space.
+  await page.locator(".tabbar .tab", { hasText: "Song" }).click();
+  await page.locator(".song-title-input").fill("Two");
+  await page.locator(".song-title-input").press("Space");
+  await expect(page.locator(".song-title-input")).toHaveValue("Two ");
+  expect(await playing()).toBe(false);
+
+  // On a button, Space presses it.
+  await page.getByRole("button", { name: "keyboard shortcuts" }).focus();
+  await page.keyboard.press("Space");
+  const help = page.locator(".modal.shortcuts");
+  await expect(help).toBeVisible();
+  await expect(help.locator("li", { hasText: "Space" }).first()).toContainText("Play / stop");
+  expect(await playing()).toBe(false);
+  await page.keyboard.press("Escape");
+
+  // A tab clicked with the mouse keeps the focus, but Space doesn't press it again: it plays.
+  await page.locator(".tabbar .tab", { hasText: "Listen" }).click();
+  await page.keyboard.press("Space");
+  await expect.poll(playing).toBe(true);
+  await page.keyboard.press("Space");
+  await expect.poll(playing).toBe(false);
+
+  // Reading the docs, Space turns the page.
+  await page.locator(".tabbar .tab", { hasText: "Docs" }).click();
+  await page.getByRole("button", { name: "Everything it does", exact: true }).click(); // a long page
+  await expect(page.locator(".docs-body h1").first()).toContainText("Everything");
+  await page.locator(".docs-body h1").first().click(); // reading: the text pressed, not a button
+  await page.keyboard.press("Space");
+  await expect.poll(scrolled).toBeGreaterThan(0);
+  expect(await playing()).toBe(false);
+});
+
 // A screen reader heard the Song tab's ↑, ↓, ⧉ and ✕ by their symbols, once for each
 // section, and the Editor's ▶ beside each sound as "▶": nothing said what they did, or to what.
 test("every button says in words what it does, on every tab", async ({ page }) => {

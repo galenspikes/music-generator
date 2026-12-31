@@ -143,7 +143,8 @@ A link to any other page opens there too, and **All the docs ↗** opens the doc
 - **[The chord reference](https://galenspikes.github.io/music-generator/chords.html)** plays
   every chord recipe, with its notes and set-class analysis.
   ([Chord recipes](chord-recipes.md))
-- **Keyboard:** ⌘/Ctrl + Enter plays and stops, ⌘/Ctrl + S downloads the MIDI, **?** lists
+- **Keyboard:** Space plays and stops, and so does ⌘/Ctrl + Enter, even while typing in a
+  field; on the Docs tab Space turns the page. ⌘/Ctrl + S downloads the MIDI, **?** lists
   the shortcuts. Tab reaches every knob: the arrows turn it, Page Up and Down move it a
   tenth of the way, Home and End take it to its ends, and Enter opens its number to type.
   The drum grid is one stop for Tab, the arrows move inside it and Space sets or clears a
