@@ -239,6 +239,72 @@ test.describe("what it plays", () => {
     await expect(player.locator(".say")).toBeHidden();
   });
 
+  // The live page starts each take where the one before it ends, often well ahead.
+  test("a take started for later on the audio clock plays then", async ({ page }) => {
+    await page.addInitScript(() => {
+      window.starts = []; // [when it's to start, the clock when asked]
+      const start = AudioBufferSourceNode.prototype.start;
+      AudioBufferSourceNode.prototype.start = function (when = 0, ...rest) {
+        if (this.buffer.numberOfChannels === 2) window.starts.push([when, this.context.currentTime]);
+        window.clock = this.context;
+        return start.call(this, when, ...rest);
+      };
+    });
+    await bootApp(page, "/app/");
+    const player = page.locator("song-player").first();
+    await page.locator(".song-actions input[type=file]").setInputFiles({
+      name: "30.json", mimeType: "application/json",
+      buffer: Buffer.from(JSON.stringify({ name: "30 s", controls: { keys: "C::maj7, A::min9", seconds: 30 } })) });
+    await expect(player).toContainText("0:30", { timeout: 60_000 });
+    await expect(player.locator(".play")).toBeEnabled({ timeout: 60_000 });
+    await player.evaluate((el) => { el.start(); el.stop(); }); // the page's audio clock is running
+    await expect.poll(() => page.evaluate(() => !!window.clock)).toBe(true);
+    const at = await player.evaluate((el) => {
+      window.starts = [];
+      const at = window.clock.currentTime + 8;
+      el.start(at);
+      return at;
+    });
+    await expect.poll(() => page.evaluate(() => window.starts.length), { timeout: 15_000 }).toBeGreaterThan(0);
+    const [[first]] = await page.evaluate(() => window.starts);
+    expect(first).toBeCloseTo(at, 2);
+    await player.evaluate((el) => el.stop());
+  });
+
+  // An hour's take as floats ready to play is 1.2 GB; kept 16-bit, as its WAV, 600 MB.
+  test("a long take is made into sound only a few seconds ahead of where it plays", async ({ page }) => {
+    await page.addInitScript(() => {
+      window.ready = 0; // seconds of stereo audio made ready to play
+      const make = AudioContext.prototype.createBuffer;
+      AudioContext.prototype.createBuffer = function (channels, frames, rate) {
+        if (channels === 2) window.ready += frames / rate;
+        return make.call(this, channels, frames, rate);
+      };
+    });
+    await bootApp(page, "/app/");
+    const player = page.locator("song-player").first();
+    await page.locator(".song-actions input[type=file]").setInputFiles({
+      name: "600.json", mimeType: "application/json",
+      buffer: Buffer.from(JSON.stringify({ name: "600 s", controls: { keys: "C::maj7, A::min9", seconds: 600 } })) });
+    await expect(player).toContainText("10:00", { timeout: 60_000 });
+    const downloading = page.waitForEvent("download", { timeout: 60_000 });
+    await page.getByRole("button", { name: /WAV/ }).click();
+    await downloading; // all of it is made
+    expect(await page.evaluate(() => window.ready), "none before it plays").toBe(0);
+
+    await player.evaluate((el) => el.start());
+    await page.waitForTimeout(7000);
+    const ready = await page.evaluate(() => window.ready);
+    expect(ready, "it keeps making more as it plays").toBeGreaterThan(9);
+    expect(ready, "but not the rest of the take").toBeLessThan(16);
+
+    await player.evaluate((el) => { el.currentTime = 300; });
+    await page.waitForTimeout(1000);
+    expect(await player.evaluate((el) => el.currentTime)).toBeGreaterThan(300.5);
+    expect(await page.evaluate(() => window.ready), "from where it was moved to").toBeLessThan(ready + 8);
+    await player.evaluate((el) => el.stop());
+  });
+
   // A take plays as soon as its first audio is made; the far end of a long one comes later.
   test("a long take's far end waits until it's made, and says so, and so does the WAV", async ({ page }) => {
     await bootApp(page, "/app/");

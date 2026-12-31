@@ -94,11 +94,14 @@ test.describe("chord reference", () => {
   const playing = (page) => player(page).evaluate((el) => el.playing);
 
   test("every button plays on the instrument's sound, the arpeggio upwards", async ({ page }) => {
-    const starts = [];
-    await page.exposeFunction("started", () => starts.push(1));
+    const starts = []; // when each piece of sound starts, on the audio clock
+    await page.exposeFunction("started", (when) => starts.push(when));
     await page.addInitScript(() => {
       const start = AudioBufferSourceNode.prototype.start;
-      AudioBufferSourceNode.prototype.start = function (...args) { window.started(); return start.apply(this, args); };
+      AudioBufferSourceNode.prototype.start = function (when, ...rest) {
+        if (this.buffer.numberOfChannels === 2) window.started(when);
+        return start.call(this, when, ...rest);
+      };
     });
     await page.goto("/chords.html#messiaen_resonance_pc"); // the one whose notes aren't written lowest first
     const up = [48, 50, 52, 54, 55, 57, 58];
@@ -113,10 +116,13 @@ test.describe("chord reference", () => {
     await expect.poll(() => playing(page)).toBe(true);
     expect(await notes(page)).toEqual(up.map((p) => [p, 0, 0.55]));
 
+    const before = starts.length;
     await page.locator("#p-loop").click();
     await expect(page.locator("#p-loop")).toHaveClass(/\bon\b/);
     expect(await player(page).evaluate((el) => el.loop)).toBeCloseTo(7 * 0.175);
     await expect.poll(() => player(page).evaluate((el) => el.playing && el.currentTime)).toBeGreaterThan(0);
+    // Past where once through ends, room and all (seven seconds in), it is still going.
+    await expect.poll(() => starts.at(-1) - starts[before], { timeout: 15_000 }).toBeGreaterThan(7);
     await page.locator("#p-loop").click(); // pressed again, it stops
     expect(await playing(page)).toBe(false);
     await expect(page.locator(".pbtn.on")).toHaveCount(0);

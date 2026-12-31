@@ -102,18 +102,20 @@ async function render({ player, take, midi }) {
   call("fluid_player_add_mem", ["number", "number", "number"], song, file, bytes.length);
   call("free", ["number"], file); // the player keeps its own copy
   call("fluid_player_play", ["number"], song);
+  // Kept 16-bit, left and right in turn, as a WAV file holds them: half what floats take,
+  // so a take of an hour or more fits in a page. Rounded, with no dither: silence stays silent.
   const out = call("malloc", ["number"], CHUNK * 8);
-  let size = FIRST;
-  const side = (n) => new Float32Array(Module.HEAPF32.buffer, out + n * size * 4, size).slice();
-  for (let tail = 0; isNewest() && tail < TAIL; await pause()) {
+  for (let tail = 0, size = FIRST; isNewest() && tail < TAIL; await pause(), size = CHUNK) {
     if (call("fluid_player_get_status", ["number"], song) !== PLAYING) tail += 1;
-    call("fluid_synth_write_float", Array(8).fill("number"),
-      synth.synth, size, out, 0, 1, out, size, 1);
+    call("fluid_synth_write_float", Array(8).fill("number"), synth.synth, size, out, 0, 2, out, 1, 2);
     if (last) close(last);
     last = null;
-    const [left, right] = [side(0), side(1)];
-    size = CHUNK;
-    postMessage({ type: "audio", player, take, left, right }, [left.buffer, right.buffer]);
+    const floats = new Float32Array(Module.HEAPU8.buffer, out, size * 2);
+    const samples = new Int16Array(size * 2);
+    for (let i = 0; i < samples.length; i++) {
+      samples[i] = Math.round(Math.max(-1, Math.min(1, floats[i])) * 32767);
+    }
+    postMessage({ type: "audio", player, take, samples }, [samples.buffer]);
   }
   call("free", ["number"], out);
   call("delete_fluid_player", ["number"], song);

@@ -5,6 +5,7 @@ import { readMidi } from "./midi.js";
 const clock = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
 const LEAD = 0.03; // seconds between scheduling a sound and hearing it
 const FADE = 0.05; // seconds, so that stopping doesn't click
+const AHEAD = 4; // seconds of audio ready to play: the rest stays 16-bit, at half the size
 
 /** <song-player>: plays a MIDI file through the page's synth and SoundFont.
  *
@@ -14,28 +15,32 @@ const FADE = 0.05; // seconds, so that stopping doesn't click
  *  that one take can follow another without a gap; "start" and "stop" say when it changes, and "error" that it
  *  can't play. With `loop` it starts over every so many seconds. The take renders
  *  much faster than it plays, so it can start before it has all been rendered; played
- *  from past what's made, it waits there until it is, and says so. */
+ *  from past what's made, it waits there until it is, and says so. It keeps the take as
+ *  16-bit samples, as its WAV holds them, and turns them into sound a few seconds ahead
+ *  of where it plays. The audio clock says when to make more, not a timer, which a
+ *  page in the background may hold back for up to a minute. */
 export class SongPlayer extends HTMLElement {
   /** Seconds from one start to the next, without a gap; 0 plays it once. */
   loop = 0;
   #src = "";
   #midi = null;
   #take = null;
-  #pieces = []; // { at, buffer }: the audio so far, in order, `at` in samples
+  #pieces = []; // { at, samples }: the audio so far, in order, `at` in frames, left and right in turn
   #rendered = 0; // samples
   #complete = false; // it is all here ("rendered")
   #startNext = false; // start as soon as there is something to play, where it stands
   #forWav = 0; // how many wav() calls are waiting for the rest of the take
   #sources = new Set();
   #out = null; // what they play into, while playing
-  #passes = 0; // how many times through it are scheduled
-  #nextPass = 0; // the timer for the one after that
+  #passes = 0; // how many times through it have begun
+  #feeding = []; // { pass, next }: the times through still to schedule, and their next piece
+  #wake = null; // a silent sound whose end says to schedule more
   #origin = null; // the audio clock's time at the song's start, while playing
   #resting = 0; // where it stands while stopped
   #font = { state: "loading" };
   #problem = "";
   #voice = newVoice({
-    onAudio: ({ left, right }) => this.#add(left, right),
+    onAudio: ({ samples }) => this.#add(samples),
     onEnd: () => { this.#complete = true; this.dispatchEvent(new Event("rendered")); },
     onError: (error) => this.#fail(error),
   });
@@ -138,18 +143,16 @@ export class SongPlayer extends HTMLElement {
       }
     }
     const frames = this.#rendered;
-    const out = new DataView(new ArrayBuffer(44 + frames * 4));
-    const text = (at, s) => [...s].forEach((c, i) => out.setUint8(at + i, c.charCodeAt(0)));
-    text(0, "RIFF"); out.setUint32(4, 36 + frames * 4, true); text(8, "WAVEfmt ");
-    out.setUint32(16, 16, true); out.setUint16(20, 1, true); out.setUint16(22, 2, true);
-    out.setUint32(24, RATE, true); out.setUint32(28, RATE * 4, true);
-    out.setUint16(32, 4, true); out.setUint16(34, 16, true);
-    text(36, "data"); out.setUint32(40, frames * 4, true);
-    for (const { at, buffer } of this.#pieces) {
-      [0, 1].forEach((side) => buffer.getChannelData(side).forEach((x, i) =>
-        out.setInt16(44 + (at + i) * 4 + side * 2, Math.max(-1, Math.min(1, x)) * 32767, true)));
-    }
-    return new Blob([out], { type: "audio/wav" });
+    const head = new DataView(new ArrayBuffer(44));
+    const text = (at, s) => [...s].forEach((c, i) => head.setUint8(at + i, c.charCodeAt(0)));
+    text(0, "RIFF"); head.setUint32(4, 36 + frames * 4, true); text(8, "WAVEfmt ");
+    head.setUint32(16, 16, true); head.setUint16(20, 1, true); head.setUint16(22, 2, true);
+    head.setUint32(24, RATE, true); head.setUint32(28, RATE * 4, true);
+    head.setUint16(32, 4, true); head.setUint16(34, 16, true);
+    text(36, "data"); head.setUint32(40, frames * 4, true);
+    // The samples as they are kept, which is a WAV's order (every browser's machine is
+    // little-endian, as a WAV is).
+    return new Blob([head, ...this.#pieces.map(({ samples }) => samples)], { type: "audio/wav" });
   }
 
   // With the room that's left after the last note.
@@ -203,14 +206,10 @@ export class SongPlayer extends HTMLElement {
     this.#show();
   }
 
-  #add(left, right) {
-    const buffer = audio().createBuffer(2, left.length, RATE);
-    buffer.copyToChannel(left, 0);
-    buffer.copyToChannel(right, 1);
-    const piece = { at: this.#rendered, buffer };
-    this.#pieces.push(piece);
-    this.#rendered += left.length;
-    if (this.playing) for (let pass = 0; pass < this.#passes; pass++) this.#schedule(piece, pass);
+  #add(samples) {
+    this.#pieces.push({ at: this.#rendered, samples });
+    this.#rendered += samples.length / 2;
+    if (this.playing) this.#keepAhead();
     else if (this.#startNext && this.#rendered / RATE > this.#resting) { this.#startNext = false; this.start(); }
     this.#show(); // how far it's made
   }
@@ -222,24 +221,58 @@ export class SongPlayer extends HTMLElement {
     this.#out = new GainNode(audio());
     this.#out.connect(audio().destination);
     this.#passes = 0;
-    this.#schedulePass();
+    this.#feeding = [];
+    this.#keepAhead();
     this.#tick();
   }
 
-  // Each time through is added while the one before it plays, and rings on over it.
-  #schedulePass = () => {
-    const pass = this.#passes++;
-    this.#pieces.forEach((piece) => this.#schedule(piece, pass));
-    if (!this.loop) return;
-    const next = this.#origin + (pass + 0.5) * this.loop - audio().currentTime;
-    this.#nextPass = setTimeout(this.#schedulePass, next * 1000);
+  // Where a piece starts on the audio clock, the times through it counted from 0.
+  #when(pass, at) { return this.#origin + (Math.round(pass * this.loop * RATE) + at) / RATE; }
+
+  // Schedules what starts in the next AHEAD seconds, then waits on the audio clock until
+  // the next piece is that close. With `loop`, each time through rings on over the next.
+  #keepAhead = () => {
+    if (!this.playing) return;
+    const now = audio().currentTime, until = now + AHEAD;
+    while ((this.loop || !this.#passes) && this.#when(this.#passes, 0) < until) {
+      this.#feeding.push({ pass: this.#passes++, next: 0 });
+    }
+    // The next time through that hasn't begun: with `loop` there is always one, and once
+    // otherwise, if it starts later than that (`start(at)`).
+    let soonest = this.loop || !this.#passes ? this.#when(this.#passes, 0) : Infinity;
+    for (const pass of this.#feeding) {
+      for (; pass.next < this.#pieces.length; pass.next++) {
+        const start = this.#when(pass.pass, this.#pieces[pass.next].at);
+        if (start >= until) { soonest = Math.min(soonest, start); break; }
+        this.#schedule(this.#pieces[pass.next], start);
+      }
+    }
+    // A time through is done once it has every piece. Until then, a new one wakes it.
+    this.#feeding = this.#feeding.filter(({ next }) => !this.#complete || next < this.#pieces.length);
+    this.#unwake();
+    if (soonest === Infinity) return;
+    const wake = new AudioBufferSourceNode(audio(), { buffer: audio().createBuffer(1, 1, RATE) });
+    wake.connect(this.#out);
+    wake.onended = () => { if (this.#wake === wake) this.#keepAhead(); };
+    wake.start(Math.max(now, soonest - AHEAD));
+    this.#wake = wake;
   };
 
-  #schedule({ at, buffer }, pass) {
-    const start = this.#origin + (Math.round(pass * this.loop * RATE) + at) / RATE;
-    const late = audio().currentTime + LEAD / 2 - start;
-    const skip = Math.max(0, late);
-    if (skip >= buffer.duration) return;
+  #unwake() {
+    if (this.#wake) { this.#wake.onended = null; this.#wake.stop(); }
+    this.#wake = null;
+  }
+
+  #schedule({ samples }, start) {
+    const frames = samples.length / 2;
+    const skip = Math.max(0, audio().currentTime + LEAD / 2 - start);
+    if (skip >= frames / RATE) return;
+    const buffer = audio().createBuffer(2, frames, RATE);
+    const [left, right] = [buffer.getChannelData(0), buffer.getChannelData(1)];
+    for (let i = 0; i < frames; i++) {
+      left[i] = samples[2 * i] / 32767;
+      right[i] = samples[2 * i + 1] / 32767;
+    }
     const source = new AudioBufferSourceNode(audio(), { buffer });
     source.connect(this.#out);
     source.start(start + skip, skip);
@@ -248,8 +281,8 @@ export class SongPlayer extends HTMLElement {
   }
 
   #silence() {
-    clearTimeout(this.#nextPass);
     if (!this.playing) return;
+    this.#unwake();
     const now = audio().currentTime;
     this.#out.gain.setValueAtTime(1, now);
     this.#out.gain.linearRampToValueAtTime(0, now + FADE);

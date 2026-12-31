@@ -72,7 +72,8 @@ export function audio() {
 export const unlock = () => { if (audio().state === "suspended") audio().resume().catch(() => {}); };
 
 /** Something that renders takes. `render(midi)` starts a new one and drops the
- *  one before; `onAudio({ left, right })` gets it piece by piece, then `onEnd()`. */
+ *  one before; `onAudio({ samples })` gets it piece by piece (16-bit, left and right in
+ *  turn), then `onEnd()`. */
 export function newVoice({ onAudio, onEnd, onError }) {
   const player = nextPlayer++;
   let take = 0;
