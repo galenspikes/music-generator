@@ -43,6 +43,24 @@ test.describe("home page", () => {
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
   });
 
+  test("on a phone the trip keeps the page's margin, and so does what loads", async ({ page }) => {
+    await page.context().route(FONT, () => {}); // the sounds never come: it says it's loading
+    for (const width of [320, 390, 700]) {
+      await page.setViewportSize({ width, height: 800 });
+      await page.goto("/");
+      const margin = (await page.locator(".hero .btn").first().boundingBox()).x;
+      const first = page.locator(".way > button").first();
+      await first.click();
+      await expect(page.locator(".loading-text")).toBeVisible();
+      for (const what of [".way > button", ".arrived", ".loading-text"]) {
+        for (const box of await page.locator(what).evaluateAll((all) => all.map((e) => e.getBoundingClientRect().toJSON()))) {
+          expect(box.left, `${what} at ${width}`).toBeGreaterThanOrEqual(margin);
+          expect(box.right, `${what} at ${width}`).toBeLessThanOrEqual(width - margin);
+        }
+      }
+    }
+  });
+
   test("the sounds load at the first press, and say so if they don't", async ({ page }) => {
     let asked = 0;
     // (A failure is a 203: no error in the console, like a page a hotel's wifi sends instead.)

@@ -90,8 +90,10 @@ footer .build:empty { display: none; }
   .site-nav ul { gap: 18px; }
   .hero { padding: 24px 0 14px; }
   .lede { font-size: 17px; }
-  .stop { gap: 14px; min-height: 0; }
-  .way { flex-basis: 88px; margin-left: -6px; }
+  .stop { gap: 20px; min-height: 0; }
+  /* The first button sits on the line at 15% of the way: 15px + 15% of 64px is half a
+     button, so its edge keeps the page's margin. */
+  .way { flex-basis: 64px; margin-left: 15px; }
   .play, .arrived { width: 48px; height: 48px; }
   h2 { font-size: 22px; }
 }
