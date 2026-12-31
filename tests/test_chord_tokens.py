@@ -1,6 +1,7 @@
 """The chord-token language (musicgen.chord_tokens): one colon token
 ``root[:inversion][:recipe][/bass]``, the ``*N`` repetition and ``[..]*N``
-chain operators, and the expansion of a ``--keys`` list into keys.
+group operators (the shared expander, musicgen.operators), and the expansion of a
+``--keys`` list into keys.
 
 These pin the grammar documented in docs/reference/token-grammar.md: run them
 whenever a parser changes. The percussion tokens have their own file,
@@ -13,8 +14,7 @@ from musicgen.errors import (
     EmptyTokenError, InvalidBassError, InvalidKeyError, InvalidRecipeError, InvalidRepetitionError,
     TokenSyntaxError)
 from musicgen.notes import ChordDef
-from musicgen.chord_tokens import (
-    key_roots, parse_chain_repetition, parse_colon_key_token, parse_repetition_token)
+from musicgen.chord_tokens import key_roots, parse_colon_key_token
 
 C, Db, D, Eb, E, F, Gb, G, Ab, A, Bb, B = range(12)
 
@@ -98,18 +98,23 @@ def test_colon_token_errors_are_value_errors():
         assert issubclass(error, ValueError)
 
 
-# --- repetition: token*N ---------------------------------------------------------
+# --- repetition: token*N, and groups [a,b,...]*N (musicgen.operators) -------------
 
-@pytest.mark.parametrize("token, expected", [
-    ("C", ("C", 1)),
-    ("C*1", ("C", 1)),
-    ("Am*3", ("Am", 3)),
-    ("C::maj7*4", ("C::maj7", 4)),
-    ("C:1:maj/G*2", ("C:1:maj/G", 2)),
-    (" G * 16 ", ("G", 16)),
+@pytest.mark.parametrize("keys, expected", [
+    ("C", ["C"]),
+    ("C*1", ["C"]),
+    ("Am*3", ["Am"] * 3),
+    ("C::maj7*4", ["C::maj7"] * 4),
+    ("C:1:maj/G*2", ["C:1:maj/G"] * 2),
+    (" G * 16 ", ["G"] * 16),
+    ("[C, F , G]*1", ["C", "F", "G"]),
+    ("[A:1:maj*2,B::min]*3", ["A:1:maj", "A:1:maj", "B::min"] * 3),  # members keep their *N
+    ("[C,,G]*2", ["C", "G", "C", "G"]),                                # empty members skipped
+    ("[C,G]", ["C", "G"]),                                             # a group alone, once
+    ("[[C,G]*2,F]*2", ["C", "G", "C", "G", "F"] * 2),                  # groups nest
 ])
-def test_repetition_splits_the_token_from_its_count(token, expected):
-    assert parse_repetition_token(token) == expected
+def test_repetition_plays_a_token_or_a_group_that_many_times(keys, expected):
+    assert key_roots(keys) == expected
 
 
 @pytest.mark.parametrize("bad, error, match", [
@@ -121,36 +126,23 @@ def test_repetition_splits_the_token_from_its_count(token, expected):
     ("C*-1", InvalidRepetitionError, "must be >= 1"),
     ("*4", EmptyTokenError, "Empty base"),
     (" *4", EmptyTokenError, "Empty base"),
-])
-def test_malformed_repetitions_raise(bad, error, match):
-    with pytest.raises(error, match=match):
-        parse_repetition_token(bad)
-
-
-# --- chains: [a,b,...]*N ----------------------------------------------------------
-
-@pytest.mark.parametrize("token, expected", [
-    ("[C,G]*2", (["C", "G"], 2)),
-    ("[C, F , G]*1", (["C", "F", "G"], 1)),
-    ("[A:1:maj*2,B::min]*3", (["A:1:maj*2", "B::min"], 3)),  # members keep their own *N
-    ("[C,,G]*2", (["C", "G"], 2)),                           # empty members are skipped
-    ("[C,G*4", (["C", "G"], 4)),                             # the closing bracket is optional
-])
-def test_a_chain_is_its_members_and_a_count(token, expected):
-    assert parse_chain_repetition(token) == expected
-
-
-@pytest.mark.parametrize("bad, error, match", [
-    ("A*3", InvalidRepetitionError, "must start with bracket"),
-    ("[A,B]", InvalidRepetitionError, r"must have \*N count"),
-    ("[A,B]*x", InvalidRepetitionError, r"must have \*N count"),
+    ("[A,B]*x", InvalidRepetitionError, "Bad repetition count 'x' in '\\[A,B\\]\\*x'"),
     ("[A,B]*0", InvalidRepetitionError, "must be >= 1"),
-    ("[]*2", EmptyTokenError, "Empty chain"),
-    ("[ , ]*2", EmptyTokenError, "Empty chain"),
+    ("[]*2", EmptyTokenError, "Empty group in '\\[\\]'"),
+    ("[ , ]*2", EmptyTokenError, "Empty group"),
+    ("[C,G*4", TokenSyntaxError, "The group opened at '\\[C,G\\*4' has no '\\]'"),
+    ("C,G]", TokenSyntaxError, "A '\\]' with no '\\[' before it"),
+    ("[C,G]x", TokenSyntaxError, "after a group comes =length or \\*N"),
 ])
-def test_malformed_chains_raise(bad, error, match):
+def test_malformed_repetitions_and_groups_say_what_is_wrong(bad, error, match):
     with pytest.raises(error, match=match):
-        parse_chain_repetition(bad)
+        key_roots(bad)
+
+
+@pytest.mark.parametrize("bad", ["[C,G]=q", "C=q", "[C::maj7,G::7]=h*2"])
+def test_a_chord_chart_has_no_durations_to_fit_a_group_to(bad):
+    with pytest.raises(TokenSyntaxError, match="a chord chart has no durations"):
+        key_roots(bad)
 
 
 # --- key_roots: expanding --keys --------------------------------------------------
@@ -189,10 +181,9 @@ def test_key_roots_normalizes_bare_roots(keys, expected):
     ("C,H", InvalidKeyError, "Bad key"),
     ("C::bogus", InvalidRecipeError, "Unknown chord recipe"),
     ("C*0", InvalidRepetitionError, "must be >= 1"),
-    # a chain's error keeps its type and names the chain
-    ("[C,Zz]*2", InvalidKeyError, r"Invalid chain repetition '\[C,Zz\]\*2'.*Bad key"),
-    ("[C,G]*0", InvalidRepetitionError, "Invalid chain repetition"),
-    ("[C,G]", InvalidRepetitionError, "Invalid chain repetition"),
+    # an error in a group keeps its type and names the token
+    ("[C,Zz]*2", InvalidKeyError, r"Bad key 'Zz'"),
+    ("[C,G]*0", InvalidRepetitionError, "must be >= 1"),
 ])
 def test_key_roots_rejects_bad_keys(keys, error, match):
     with pytest.raises(error, match=match):

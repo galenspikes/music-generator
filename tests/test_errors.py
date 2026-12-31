@@ -56,19 +56,19 @@ class TestParsersRaiseTypedErrors:
 
     def test_bad_repetition_count(self):
         with pytest.raises(errors.InvalidRepetitionError):
-            chord_tokens.parse_repetition_token("C*abc")
+            chord_tokens.key_roots("C*abc")
 
     def test_empty_repetition_base(self):
         with pytest.raises(errors.EmptyTokenError):
-            chord_tokens.parse_repetition_token("*3")
+            chord_tokens.key_roots("*3")
 
-    def test_chain_without_bracket(self):
-        with pytest.raises(errors.InvalidRepetitionError):
-            chord_tokens.parse_chain_repetition("C,G*2")
+    def test_unclosed_group(self):
+        with pytest.raises(errors.TokenSyntaxError):
+            chord_tokens.key_roots("[C,G*2")
 
-    def test_empty_chain(self):
+    def test_empty_group(self):
         with pytest.raises(errors.EmptyTokenError):
-            chord_tokens.parse_chain_repetition("[]*2")
+            chord_tokens.key_roots("[]*2")
 
     def test_bad_duration_letter(self):
         with pytest.raises(errors.InvalidDurationError):

@@ -15,7 +15,8 @@ SPANS = [(0.0, 8.0, CMAJ), (8.0, 16.0, GMAJ)]
 
 def _build(seed=1, **kwargs):
     random.seed(seed)
-    return L.build_lead_events(SPANS, key_pc=0, mode="major", **kwargs)
+    return [(w, d, n) for w, d, n, _straight in
+            L.build_lead_events(SPANS, key_pc=0, mode="major", **kwargs)]
 
 
 def test_empty_spans_yield_no_events():
@@ -67,7 +68,7 @@ def test_a_written_motif_sets_its_own_phrase_and_snaps_only_where_the_chord_chan
     random.seed(1)
     events = L.build_lead_events([(0.0, 1.5, CMAJ), (1.5, 12.0, FMAJ)], key_pc=0,
                                  mode="major", motif_text="q1 q2 q2", rests=0.0)
-    at = {when: note for when, _dur, note in events}
+    at = {when: note for when, _dur, note, _straight in events}
     assert sorted(at)[:9] == [float(beat) for beat in range(9)]
     assert at[1.0] % 12 == 2   # D, between chord changes: as written
     assert at[2.0] % 12 in FMAJ.pcs  # the first note on F meets it on a chord tone

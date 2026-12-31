@@ -143,7 +143,7 @@ def _realize_phrase(notes: list[MelodyNote],
                     lo: int,
                     hi: int,
                     shift: int | None
-                    ) -> tuple[list[tuple[float, float, int]], int | None]:
+                    ) -> tuple[list[tuple[float, float, int, bool]], int | None]:
     """Realize one phrase's notes onto the global beat frame.
 
     Hybrid pitch rule: each degree resolves against the section scale on a
@@ -155,7 +155,7 @@ def _realize_phrase(notes: list[MelodyNote],
     under the note before it, snap to the nearest tone of the chord underneath.
     Returns (events, shift).
     """
-    out: list[tuple[float, float, int]] = []
+    out: list[tuple[float, float, int, bool]] = []
     when = phrase_start
     center = (lo + hi) // 2
     heard: ChordDef | None = None  # the chord under the phrase's last note
@@ -176,7 +176,7 @@ def _realize_phrase(notes: list[MelodyNote],
         if chord is not None and (not out or chord != heard):
             pitch = _nearest_chord_tone(pitch, chord, lo, hi)  # meet the harmony
         heard = chord
-        out.append((when, note.beats, pitch))
+        out.append((when, note.beats, pitch, note.straight))
         when += note.beats
     return out, shift
 
@@ -207,12 +207,13 @@ def build_lead_events(spans: list[tuple[float, float, ChordDef]],
                       rests: float = 0.3,
                       register: str = "high",
                       rng=None
-                      ) -> list[tuple[float, float, int]]:
+                      ) -> list[tuple[float, float, int, bool]]:
     """Build the lead line for one section.
 
     ``spans`` = [(start_beats, end_beats, ChordDef)] covering the section from
-    beat 0; the returned ``[(when, dur, midi_note)]`` events are in the same
-    (section-relative) beat frame. ``motif_text`` (scale-degree grammar) is
+    beat 0; the returned ``[(when, dur, midi_note, straight)]`` events are in the same
+    (section-relative) beat frame; ``straight`` for a note of a fitted group, which
+    swing leaves where it is. ``motif_text`` (scale-degree grammar) is
     developed as-is when given, else a motif is generated per ``density``.
     ``rests`` is the probability that a response phrase stays silent
     (call-and-response space). ``register`` picks the playable window.
@@ -234,7 +235,7 @@ def build_lead_events(spans: list[tuple[float, float, ChordDef]],
         tier = _density_tier(at(density, 0.0))
     phrase_len = _motif_beats(motif)  # a written motif's own length, unpadded
 
-    events: list[tuple[float, float, int]] = []
+    events: list[tuple[float, float, int, bool]] = []
     shift: int | None = None
     phrase_idx = 0
     pos = 0.0
@@ -267,11 +268,11 @@ def build_lead_events(spans: list[tuple[float, float, ChordDef]],
 
     # truncate at the section boundary, then cadence: land the final note on
     # a tone of the chord it sounds over, whatever beat it falls on
-    events = [(w, min(d, total - w), n) for (w, d, n) in events
+    events = [(w, min(d, total - w), n, s) for (w, d, n, s) in events
               if w < total - 1e-6]
     if events:
-        w, d, n = events[-1]
+        w, d, n, s = events[-1]
         chord = _span_at(spans, w)
         if chord is not None:
-            events[-1] = (w, d, _nearest_chord_tone(n, chord, lo, hi))
+            events[-1] = (w, d, _nearest_chord_tone(n, chord, lo, hi), s)
     return events

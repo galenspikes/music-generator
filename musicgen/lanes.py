@@ -47,6 +47,10 @@ from musicgen.ramp import Value, at
 
 log = logging.getLogger(__name__)
 
+# A step shorter than this is rounding, not music: a fitted group's thirds added up as
+# floats can fall a hair short of where a section ends.
+_EPS = 1e-9
+
 __all__ = ["Drums", "Melody", "Lead", "Section", "Built", "VoiceLeading", "build_section",
            "Layer", "LayerStep", "build_layer"]
 
@@ -154,6 +158,7 @@ class Built:
     placed: list[tuple[float, float, ChordDef]]    # (when, dur, chord)
     chords: ChordTimeline                          # the same, in four voices
     drums: DrumTimeline
+    straight: tuple[float, ...] = ()               # chords from a fitted group (a tuplet)
 
 
 # --- the section ---------------------------------------------------------------------
@@ -163,15 +168,17 @@ def build_section(section: Section, start: float = 0.0,
                   rng=None) -> tuple[list[Event], VoiceLeading]:
     """A section's events, from ``start`` on the piece's timeline, and where its
     voices ended up (pass it to the next section to lead on from them)."""
+    straight: list[float] = []
     placed = place_chords(section.chords, section.beats, section.chord_len,
-                          section.chord_motifs, section.chord_fill_rate, rng=rng)
+                          section.chord_motifs, section.chord_fill_rate, rng=rng,
+                          straight=straight)
     chords = voice_chords(placed, static=section.satb_style == "static",
                           prev_sop=voices.soprano, bass_anchor=voices.bass)
     if chords:
         soprano, _alto, _tenor, bass = chords[-1][2]
         voices = VoiceLeading(soprano, bass)
     drums = _in_passes(section.drums, section.process, section.beats)
-    built = Built(placed, chords, _drum_timeline(drums, section.beats, rng))
+    built = Built(placed, chords, _drum_timeline(drums, section.beats, rng), tuple(straight))
 
     events = drum_events(built.drums, start, start + section.beats)
     for lane in (_harmony, _melody, _lead, _pedal):
@@ -260,6 +267,18 @@ def _with_closing_fill(timeline: DrumTimeline, beats: float, drums: Drums,
 # --- harmony and bass ------------------------------------------------------------------
 
 def _harmony(section: Section, built: Built, start: float, rng) -> list[Event]:
+    """The four voices (or a dense chord), with a chord struck in a fitted group (a
+    tuplet) marked, so swing leaves it where it is."""
+    events = _voices(section, built, start, rng)
+    if not built.straight:
+        return events
+    onsets = {round(start + when, 9) for when in built.straight}
+    return [replace(ev, straight=True)
+            if isinstance(ev, (Note, BlockChord, DenseChord)) and round(ev.when, 9) in onsets
+            else ev for ev in events]
+
+
+def _voices(section: Section, built: Built, start: float, rng) -> list[Event]:
     if section.dense:
         # a melody has the soprano's channel to itself
         voices = VOICE_ORDER[1:] if section.melody else VOICE_ORDER
@@ -337,7 +356,8 @@ def _melody(section: Section, built: Built, start: float, rng) -> list[Event]:
     for when, end, figure in passes:
         shifted = ([(a - when, b - when, pc) for a, b, pc in roots if b > when and a < end]
                    if roots else None)
-        events += [Note(start + when + offset, dur, "soprano", note) for offset, dur, note in
+        events += [Note(start + when + offset, dur, "soprano", note, straight=straight)
+                   for offset, dur, note, straight in
                    _figure(figure, end - when, tonic, mode, relative, shifted)]
     return events
 
@@ -347,22 +367,26 @@ def _tune_beats(tune: list[mel.MelodyNote]) -> float:
 
 
 def _figure(tune: list[mel.MelodyNote], beats: float, tonic: int, mode: str, relative: str,
-            roots: list[tuple[float, float, int]] | None) -> list[tuple[float, float, int]]:
-    """``tune`` played round and round for ``beats``, its last note cut there."""
+            roots: list[tuple[float, float, int]] | None
+            ) -> list[tuple[float, float, int, bool]]:
+    """``tune`` played round and round for ``beats``, its last note cut there: (when,
+    dur, pitch, straight), straight for a note of a fitted group."""
     tune_beats = _tune_beats(tune)
     if tune_beats <= 0:
         return []
-    repeats = max(1, math.ceil(beats / tune_beats))
+    repeats = max(1, math.ceil(beats / tune_beats - _EPS))
     low, high = SOP_RANGE
+    played = tune * repeats
+    sounding = [note.straight for note in played if not note.is_rest and note.degree is not None]
     notes = []
-    for when, dur, note in mel.realize_melody(
-            tune * repeats, tonic, mode, base_octave=5, lo=low, hi=high,
-            relative=relative, chord_roots=roots):
-        if when >= beats:
+    for (when, dur, note), straight in zip(mel.realize_melody(
+            played, tonic, mode, base_octave=5, lo=low, hi=high,
+            relative=relative, chord_roots=roots), sounding):
+        if when >= beats - _EPS:
             break
         dur = min(dur, beats - when)
-        if dur > 0:
-            notes.append((when, dur, note))
+        if dur > _EPS:
+            notes.append((when, dur, note, straight))
     return notes
 
 
@@ -376,12 +400,12 @@ def _lead(section: Section, built: Built, start: float, rng) -> list[Event]:
         _chord_spans(section), tonic, mode, motif_text=lead.motif, density=lead.density,
         rests=lead.rests, register=lead.register, rng=rng)
     return [Program(start, "lead", lead.program),
-            *(Note(start + when, dur, "lead", note) for when, dur, note in line)]
+            *(Note(start + when, dur, "lead", note, straight=straight)
+              for when, dur, note, straight in line)]
 
 
 # --- layers ----------------------------------------------------------------------------
 
-_EPS = 1e-9
 Under = list[tuple[float, float, Section]]         # (from, to, section) on the song's timeline
 
 
@@ -413,7 +437,8 @@ def build_layer(layer: Layer, start: float, end: float, under: Under,
                 events += _layer_melody(layer.name, step, figure, when + begin, when + finish, under)
         elif step.drums:
             drums = _in_passes(step.drums, step.process, until - when)
-            events += [DrumHits(when + at, dur, tuple(hits), layer.name)
+            events += [DrumHits(when + at, dur, tuple(hits), layer.name,
+                                straight=all(hit.straight for hit in hits))
                        for at, dur, hits in _drum_timeline(drums, until - when, rng)
                        if hits]
         when += step.beats
@@ -450,7 +475,8 @@ def _layer_melody(voice: str, step: LayerStep, tune: list[mel.MelodyNote], start
                 (_, _, pitch), = mel.realize_melody(
                     [note], tonic, mode, base_octave=5, lo=low, hi=high,
                     relative=step.melody.relative, chord_roots=roots)
-                events.append(Note(when, min(note.beats, end - when), voice, pitch))
+                events.append(Note(when, min(note.beats, end - when), voice, pitch,
+                                   straight=note.straight))
             when += note.beats
     return events
 

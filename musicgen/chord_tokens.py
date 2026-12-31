@@ -1,24 +1,22 @@
 """Chord token DSL: colon chords, repetition, and key expansion.
 
-Parses the chord mini-language — ``root[:inv][:recipe][/bass]`` colon tokens,
-``*N`` repetition, ``[a,b,...]*N`` chain repetition — and expands a
-comma-separated key string into a flat list of normalized key tokens via
-:func:`key_roots`. Depends on :mod:`musicgen.notes` and :mod:`musicgen.recipes`.
+Parses the chord mini-language — ``root[:inv][:recipe][/bass]`` colon tokens — and
+expands a comma-separated key string, its ``*N`` and ``[a,b,...]*N`` played out by the
+shared expander (:mod:`musicgen.operators`), into a flat list of normalized key tokens
+via :func:`key_roots`. Depends on :mod:`musicgen.notes` and :mod:`musicgen.recipes`.
 See ``docs/reference/token-grammar.md``.
 """
 import re
 
 from musicgen.errors import (
-    EmptyTokenError, InvalidBassError, InvalidKeyError, InvalidRecipeError, InvalidRepetitionError,
-    TokenSyntaxError)
+    EmptyTokenError, InvalidBassError, InvalidKeyError, InvalidRecipeError, TokenSyntaxError)
 from musicgen.notes import ChordDef, NOTE_TO_PC, ROOT_HELP, parse_key_name
+from musicgen.operators import Language, expand
 from musicgen.recipes import chord_recipe_names, get_chord_recipe
 from musicgen.suggest import did_you_mean
 
 __all__ = [
     "parse_colon_key_token",
-    "parse_repetition_token",
-    "parse_chain_repetition",
     "CIRCLE_OF_FIFTHS",
     "key_roots",
 ]
@@ -98,77 +96,6 @@ def parse_colon_key_token(token: str) -> ChordDef | None:
                     stack=tuple(sorted(set(recipe))))
 
 
-def parse_repetition_token(token: str) -> tuple[str, int]:
-    """Parse token with optional repetition operator *N. Returns (base_token, count)."""
-    if "*" not in token:
-        return token, 1
-
-    parts = token.split("*")
-    if len(parts) != 2:
-        raise InvalidRepetitionError(f"Bad repetition syntax in '{token}' (use *N format)")
-
-    base_token = parts[0].strip()
-    count_str = parts[1].strip()
-
-    if not base_token:
-        raise EmptyTokenError(f"Empty base token in '{token}'")
-
-    try:
-        count = int(count_str)
-    except ValueError as exc:
-        raise InvalidRepetitionError(
-            f"Bad repetition count '{count_str}' in '{token}'") from exc
-    if count < 1:
-        raise InvalidRepetitionError(f"Repetition count must be >= 1, got {count}")
-
-    return base_token, count
-
-
-def parse_chain_repetition(token: str) -> tuple[list[str], int]:
-    """Parse chain repetition token like [A:1:maj*2,B:0:min*2]*3. Returns (chain_tokens, count)."""
-    if not token.startswith("["):
-        raise InvalidRepetitionError(f"Chain repetition must start with bracket: '{token}'")
-
-    # Find the last *N pattern by looking for * followed by digits at the end
-    match = re.search(r'\*(\d+)$', token)
-    if not match:
-        raise InvalidRepetitionError(
-            f"Chain repetition must have *N count at the end: '{token}'")
-
-    count_str = match.group(1)
-    chain_part = token[:match.start()].strip()
-
-    # Remove the opening bracket from chain_part
-    if chain_part.startswith("["):
-        chain_part = chain_part[1:]
-    else:
-        raise InvalidRepetitionError(f"Chain repetition must start with bracket: '{token}'")
-
-    # Remove the closing bracket if it exists
-    if chain_part.endswith("]"):
-        chain_part = chain_part[:-1]
-
-    if not chain_part:
-        raise EmptyTokenError(f"Empty chain in '{token}'")
-
-    try:
-        count = int(count_str)
-        if count < 1:
-            raise InvalidRepetitionError(f"Chain repetition count must be >= 1, got {count}")
-    except InvalidRepetitionError:
-        raise
-    except ValueError as exc:
-        raise InvalidRepetitionError(
-            f"Bad chain repetition count '{count_str}' in '{token}'") from exc
-
-    # Parse the chain tokens (comma-separated)
-    chain_tokens = [t.strip() for t in chain_part.split(",") if t.strip()]
-    if not chain_tokens:
-        raise EmptyTokenError(f"Empty chain in '{token}'")
-
-    return chain_tokens, count
-
-
 _KEY_SHARP_TO_FLAT = {"C#": "Db", "D#": "Eb", "F#": "Gb", "G#": "Ab", "A#": "Bb"}
 
 
@@ -244,9 +171,8 @@ def _written_here(symbol: str) -> str | None:
 
 def _spelled(part: str) -> str | None:
     """One chord, ``*N`` and all, as this notation writes it, or None if it can't tell."""
-    try:
-        base, count = parse_repetition_token(part)
-    except ValueError:
+    base, _, count = part.partition("*")
+    if not base or "*" in count or (count and not count.strip().isdigit()):
         return None
     try:
         _normalize_key_token(base)
@@ -277,56 +203,15 @@ CIRCLE_OF_FIFTHS = ("C", "G", "D", "A", "E", "B", "Gb", "Db", "Ab", "Eb", "Bb", 
 MAX_CHORDS = 9999
 
 
-def _emit_key_token(tok: str, out: list[str]) -> None:
-    """Expand one comma token (with optional ``*N``) into normalized keys."""
-    try:
-        base_token, count = parse_repetition_token(tok)
-        key = _normalize_key_token(base_token)
-    except ValueError as exc:
-        said = _how_to_write(tok)
-        if said is None:
-            raise
-        raise type(exc)(said) from exc
-    if len(out) + count > MAX_CHORDS:
-        raise InvalidRepetitionError(
-            f"'{tok}' takes a chart past {MAX_CHORDS} chords, the most one can have.")
-    out.extend([key] * count)
-
-
-def _emit_key_chain(chain_token: str, out: list[str]) -> None:
-    """Expand a ``[a,b,...]*N`` chain into normalized keys."""
-    chain_tokens, chain_count = parse_chain_repetition(chain_token)
-    for _ in range(chain_count):
-        for chain_tok in chain_tokens:
-            _emit_key_token(chain_tok, out)
+CHART: Language[str] = Language(
+    "chord chart", _normalize_key_token, most=MAX_CHORDS, explain=_how_to_write,
+    too_many=f"'{{token}}' takes a chart past {MAX_CHORDS} chords, the most one can have.")
 
 
 def key_roots(keys_csv: str | None) -> list[str]:
-    """Expand a ``--keys`` chart into one token per chord, repeats written out
-    and bare roots normalized. No chart at all is the circle of fifths."""
+    """Expand a ``--keys`` chart into one token per chord, ``*N`` and groups played out
+    (:mod:`musicgen.operators`) and bare roots normalized. No chart at all is the circle
+    of fifths."""
     if not keys_csv:
         return list(CIRCLE_OF_FIFTHS)
-
-    # Pull [..]*N chains out to placeholders so the comma-split won't break
-    # them, then expand each token through a single shared code path.
-    placeholder_map: dict[str, str] = {}
-    processed = keys_csv
-    for i, chain in enumerate(re.findall(r'\[[^\]]+\]\*\d+', keys_csv)):
-        ph = f"__CHAIN_{i}__"
-        placeholder_map[ph] = chain
-        processed = processed.replace(chain, ph)
-
-    out: list[str] = []
-    for tok in (t.strip() for t in processed.split(",") if t.strip()):
-        chain = placeholder_map.get(tok) or (tok if tok.startswith("[") else None)
-        if chain is not None:
-            try:
-                _emit_key_chain(chain, out)
-            except ValueError as e:
-                # Re-raise as the same type so the classification the
-                # inner parser chose (bad key, bad count, …) survives
-                # the added context.
-                raise type(e)(f"Invalid chain repetition '{chain}': {e}") from e
-        else:
-            _emit_key_token(tok, out)
-    return out
+    return expand(keys_csv, CHART)

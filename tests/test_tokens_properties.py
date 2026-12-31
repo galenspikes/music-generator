@@ -80,7 +80,7 @@ class TestChordTokenProperties:
 
     @given(base=valid_bare_roots, count=st.integers(min_value=1, max_value=99))
     def test_repetition_roundtrip(self, base, count):
-        assert chord_tokens.parse_repetition_token(f"{base}*{count}") == (base, count)
+        assert chord_tokens.key_roots(f"{base}*{count}") == chord_tokens.key_roots(base) * count
 
     @given(items=st.lists(valid_bare_roots, min_size=1, max_size=5),
            reps=st.integers(min_value=1, max_value=8))

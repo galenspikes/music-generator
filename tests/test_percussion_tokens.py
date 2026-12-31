@@ -127,7 +127,7 @@ def test_parse_many_patterns_parses_each_item_that_isnt_empty():
 
 def test_chord_interrupters_are_chord_or_rest_per_duration():
     assert parse_chord_interrupters(["ec, er ,sc", "wc"]) == [
-        [(0.5, "c"), (0.5, "r"), (0.25, "c")], [(4.0, "c")]]
+        [(0.5, "c", False), (0.5, "r", False), (0.25, "c", False)], [(4.0, "c", False)]]
 
 
 @pytest.mark.parametrize("bad", ["xc", "qx", "q"])

@@ -9,11 +9,12 @@ grammar, and pocket-spec parsing. Depends on :mod:`~musicgen.percussion.drum_map
 ``docs/reference/token-grammar.md``.
 """
 import math
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
 from musicgen.errors import (
     EmptyTokenError, InvalidDrumLetterError, InvalidDurationError, SpecError, TokenSyntaxError)
 from musicgen.notes import DUR_MAP
+from musicgen.operators import Language, expand
 from musicgen.percussion.drum_map import get_drum_map
 
 __all__ = [
@@ -38,6 +39,7 @@ class PercHit:
     # trails the grid slightly. Negative/early nudges would need to reach into
     # the previous slot, which isn't supported.
     timing_offset: float = 0.0
+    straight: bool = False  # from a fitted group (a tuplet): swing leaves it where it is
 
 
 def _letters_here(drum_map: dict[str, int]) -> str:
@@ -177,40 +179,24 @@ def parse_single_token(tok: str,
     return (beats, hits)
 
 
-def _split_tokens_bracket_aware(text: str) -> list[str]:
-    """Split on commas, but preserve commas inside [...] modifier blocks."""
-    parts = []
-    depth = 0
-    cur = ""
-    for ch in text or "":
-        if ch == "[":
-            depth += 1
-            cur += ch
-        elif ch == "]":
-            depth -= 1
-            cur += ch
-        elif ch == "," and depth == 0:
-            if cur.strip():
-                parts.append(cur.strip())
-            cur = ""
-        else:
-            cur += ch
-    if cur.strip():
-        parts.append(cur.strip())
-    return parts
+def drum_language(drum_map: dict[str, int]) -> Language:
+    """The drum pattern's language for :func:`musicgen.operators.expand`, with these letters."""
+    return Language(
+        "drum pattern", lambda tok: parse_single_token(tok, drum_map), lengths=DUR_MAP,
+        length=lambda step: step[0], modifiers=True,
+        fit=lambda step, beats: (beats, [replace(hit, straight=True) for hit in step[1]]))
 
 
 def parse_pattern(text: str,
                   drum_map: dict[str, int] | None = None
                   ) -> list[tuple[float, list[PercHit]]]:
     """
-    Comma-separated percussion tokens -> list of (beats, hits)
+    Comma-separated percussion tokens -> list of (beats, hits), with ``*N``, groups and
+    fitted groups (``[eb,eg,eg]=q``) played out (:mod:`musicgen.operators`).
     Preserves commas inside [...] modifier blocks (e.g., [vel+10,prob0.5]).
     Example: "qb,eg,ecg[vel+5,prob0.8],er,eb"
     """
-    parts = _split_tokens_bracket_aware(text)
-    drum_map = drum_map or get_drum_map()
-    return [parse_single_token(p, drum_map) for p in parts]
+    return expand(text, drum_language(drum_map or get_drum_map()))
 
 
 def parse_many_patterns(items: list[str],
@@ -222,26 +208,30 @@ def parse_many_patterns(items: list[str],
     return [pattern for s in items if (pattern := parse_pattern(s, drum_map))]
 
 
+def _chord_step(tok: str) -> tuple[float, str, bool]:
+    length, flag = tok[:1].lower(), tok[1:].lower()
+    if length not in DUR_MAP or flag not in ("c", "r"):
+        raise TokenSyntaxError(
+            f"Bad chord interrupter token '{tok}': it should be a length "
+            f"({', '.join(DUR_MAP)}), then c for the chord or r for a rest")
+    return (DUR_MAP[length], flag, False)
+
+
+CHORD_RHYTHM: Language = Language(
+    "chord rhythm", _chord_step, lengths=DUR_MAP, length=lambda step: step[0],
+    fit=lambda step, beats: (beats, step[1], True))
+
+
 def parse_chord_interrupters(
-        motifs: list[str]) -> list[list[tuple[float, str]]]:
+        motifs: list[str]) -> list[list[tuple[float, str, bool]]]:
     """
-    Motif token grammar (chords): same lengths; 'c' means play chord, 'r' rest.
-    Example: "ec,er,sc" -> [(0.5,'c'), (0.5,'r'), (0.25,'c')]
+    Motif token grammar (chords): same lengths; 'c' means play chord, 'r' rest, with
+    ``*N``, groups and fitted groups (``[qc,qc,qc]=h``). Each step is (beats, flag,
+    straight): straight for a step from a fitted group, which swing leaves alone.
+    Example: "ec,er,sc" -> [(0.5,'c',False), (0.5,'r',False), (0.25,'c',False)]
     Empty motifs are left out: they last no time.
     """
-    out = []
-    for m in motifs:
-        seq = []
-        for tok in [t.strip() for t in m.split(",") if t.strip()]:
-            length, flag = tok[0].lower(), tok[1:].lower()
-            if length not in DUR_MAP or flag not in ("c", "r"):
-                raise TokenSyntaxError(
-                    f"Bad chord interrupter token '{tok}': it should be a length "
-                    f"({', '.join(DUR_MAP)}), then c for the chord or r for a rest")
-            seq.append((DUR_MAP[length], flag))
-        if seq:
-            out.append(seq)
-    return out
+    return [seq for m in motifs if (seq := expand(m, CHORD_RHYTHM))]
 
 
 def parse_pocket_spec(spec: str,

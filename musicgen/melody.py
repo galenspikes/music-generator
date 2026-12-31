@@ -10,17 +10,19 @@ happens last, given a key/mode/register.
 Grammar (whitespace-separated, '|' barlines ignored; ',' = octave down):
     <dur>[.] ( [#|b]<1-7>['|,]* | r )
 e.g.  "q1 q5 e5 e4 q3 | h2 q1 qr"   "q.1 e5 q3' e#7, h1"
-Operators reuse the DSL feel: token*N and [ ... ]*N chains.
+The operators every notation shares (musicgen.operators): token*N, [ ... ]*N, and
+[ ... ]=d, a group fitted to a duration: [e5 e3 e1]=q is a triplet.
 """
 
 from __future__ import annotations
 
 import re
 from collections import Counter
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
 from musicgen.errors import TokenSyntaxError
 from musicgen.notes import DUR_MAP, clamp_to_range, nearest_in_register
+from musicgen.operators import Language, expand
 
 
 # Scale interval sets (semitones from the tonic).
@@ -49,6 +51,7 @@ class MelodyNote:
     octave: int           # relative octave offset
     beats: float
     is_rest: bool = False
+    straight: bool = False  # from a fitted group (a tuplet): swing leaves it where it is
 
 
 # --------------------------------------------------------------------------
@@ -75,31 +78,16 @@ def parse_single_melody_token(tok: str) -> MelodyNote:
     return MelodyNote(int(m.group("deg")), acc, octave, beats, False)
 
 
-def _expand_operators(text: str) -> list[str]:
-    text = text.replace("|", " ")
-
-    def _chain(match: re.Match) -> str:
-        inner, count = match.group(1).strip(), int(match.group(2))
-        return (" " + inner + " ") * count
-
-    text = re.sub(r"\[([^\]]*)\]\*(\d+)", _chain, text)
-
-    # Whitespace-separated only: ',' is the octave-down mark (Lilypond/ABC style).
-    out: list[str] = []
-    for raw in re.split(r"\s+", text.strip()):
-        if not raw:
-            continue
-        rep = re.match(r"^(.*?)\*(\d+)$", raw)
-        if rep:
-            out.extend([rep.group(1)] * int(rep.group(2)))
-        else:
-            out.append(raw)
-    return out
+MELODY: Language[MelodyNote] = Language(
+    "melody", parse_single_melody_token, sep=None, lengths=DUR_MAP, dotted=True,
+    length=lambda note: note.beats,
+    fit=lambda note, beats: replace(note, beats=beats, straight=True))
 
 
 def parse_melody(text: str) -> list[MelodyNote]:
-    """Parse a melody string into a list of MelodyNote (mirrors parse_pattern)."""
-    return [parse_single_melody_token(t) for t in _expand_operators(text)]
+    """A melody string as its notes, every ``*N`` played out and every fitted group
+    fitted (:mod:`musicgen.operators`). ``|`` is ignored."""
+    return expand(text.replace("|", " "), MELODY)
 
 
 # --------------------------------------------------------------------------
@@ -158,7 +146,7 @@ def _shift_degree(note: MelodyNote, steps: int) -> MelodyNote:
         return note
     idx = (note.degree - 1) + steps
     octave = note.octave + idx // 7
-    return MelodyNote(idx % 7 + 1, note.accidental, octave, note.beats, False)
+    return replace(note, degree=idx % 7 + 1, octave=octave)
 
 
 def transpose_diatonic(notes: list[MelodyNote], steps: int) -> list[MelodyNote]:
@@ -177,7 +165,7 @@ def invert(notes: list[MelodyNote], axis_degree: int = 1) -> list[MelodyNote]:
             continue
         idx = 2 * axis - (n.degree - 1)
         octave = n.octave + idx // 7
-        out.append(MelodyNote(idx % 7 + 1, -n.accidental, octave, n.beats, False))
+        out.append(replace(n, degree=idx % 7 + 1, accidental=-n.accidental, octave=octave))
     return out
 
 
@@ -188,10 +176,7 @@ def retrograde(notes: list[MelodyNote]) -> list[MelodyNote]:
 
 def augment(notes: list[MelodyNote], factor: float = 2.0) -> list[MelodyNote]:
     """Scale all durations (factor>1 augments, <1 diminishes)."""
-    return [
-        MelodyNote(n.degree, n.accidental, n.octave, n.beats * factor, n.is_rest)
-        for n in notes
-    ]
+    return [replace(n, beats=n.beats * factor) for n in notes]
 
 
 # --------------------------------------------------------------------------

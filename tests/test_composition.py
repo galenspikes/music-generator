@@ -238,7 +238,7 @@ class TestBuildHarmonyEvents:
         import random
         chords = [ChordDef(root_pc=pc('C'), pcs=(0, 4, 7))]
         timeline = build_chord_timeline(chords, beats_total=2.0, base_len_beats=1.0,
-                                        interrupters=[[(0.5, 'c'), (0.5, 'r')]],
+                                        interrupters=[[(0.5, 'c', False), (0.5, 'r', False)]],
                                         chord_fill_rate=1.0, rng=random.Random(0))
         events = build_harmony_events(timeline, satb_style='block', end_beats=2.0)
         # both written rests are stated, the one that ends the piece too: no

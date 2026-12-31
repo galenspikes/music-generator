@@ -20,6 +20,10 @@ from musicgen.percussion.tokens import PercHit, parse_many_patterns, parse_patte
 from musicgen.ramp import Value, at
 from musicgen.suggest import did_you_mean
 
+# A step shorter than this is rounding, not music: a fitted group's thirds added up as
+# floats can fall a hair short of where a section ends.
+_EPS = 1e-9
+
 __all__ = [
     "PercStage",
     "PercPlan",
@@ -90,14 +94,14 @@ def build_drum_segment(start_beats: float,
         return []
     out: list[tuple[float, float, list[PercHit]]] = []
     local = 0.0
-    while local < duration:
+    while local < duration - _EPS:
         pattern = choose_perc_pattern(main_pat, intr_pats, at(fill_rate, start_beats + local),
                                       rng=rng)
         for beats, hits in pattern:
-            if local >= duration:
+            if local >= duration - _EPS:
                 break
             dur = min(beats, max(0.0, duration - local))
-            if dur <= 0.0:
+            if dur <= _EPS:
                 break
             out.append((start_beats + local, dur, hits))
             local += dur
@@ -133,10 +137,10 @@ def build_drum_timeline_stages(
     pos = 0.0
 
     for stage in stages:
-        if pos >= beats_total:
+        if pos >= beats_total - _EPS:
             break
         segment_len = min(stage.beats, max(0.0, beats_total - pos))
-        if segment_len <= 0.0:
+        if segment_len <= _EPS:
             pos += stage.beats
             continue
         stage_fill = base_fill_rate
@@ -148,7 +152,7 @@ def build_drum_timeline_stages(
                                stage_fill, rng=rng))
         pos += stage.beats
 
-    if pos < beats_total and fallback_main:
+    if pos < beats_total - _EPS and fallback_main:
         remainder = beats_total - pos
         out.extend(
             build_drum_segment(pos, remainder, fallback_main, fallback_intr,
@@ -230,12 +234,12 @@ def add_ghost_notes(
                 ghosts.append(slot * GHOST_STEP)
         pos = when
         for ghost in ghosts:
-            if ghost > pos:
+            if ghost > pos + _EPS:
                 out.append((pos, ghost - pos, hits))
                 hits = []
             pos = min(ghost + GHOST_STEP, end)
             out.append((ghost, pos - ghost, [PercHit(note=note, vel_offset=vel_offset)]))
-        if pos < end:
+        if pos < end - _EPS:
             out.append((pos, end - pos, hits if pos == when else []))
     return out
 

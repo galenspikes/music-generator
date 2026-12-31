@@ -70,6 +70,7 @@ class Note:
     dur: float
     voice: str
     pitch: int
+    straight: bool = False  # a note of a fitted group (a tuplet): swing leaves it
 
 
 @dataclass(frozen=True, slots=True)
@@ -78,6 +79,7 @@ class BlockChord:
     when: float
     dur: float
     notes: tuple[int, int, int, int]
+    straight: bool = False  # a note of a fitted group (a tuplet): swing leaves it
 
 
 @dataclass(frozen=True, slots=True)
@@ -88,6 +90,7 @@ class DenseChord:
     dur: float
     notes: tuple[int, ...]
     voices: tuple[str, ...] = VOICE_ORDER
+    straight: bool = False  # a note of a fitted group (a tuplet): swing leaves it
 
 
 @dataclass(frozen=True, slots=True)
@@ -98,6 +101,7 @@ class DrumHits:
     dur: float
     hits: tuple[PercHit, ...]
     part: str = DRUMS
+    straight: bool = False  # a note of a fitted group (a tuplet): swing leaves it
 
 
 @dataclass(frozen=True, slots=True)
@@ -162,8 +166,8 @@ def drum_events(drum_tl: list[tuple[float, float, list[PercHit]]],
     and any stretch the timeline doesn't reach (no groove at all, or a
     groove that stops early) is a :class:`Rest` too."""
     steps = [(start + when, dur, hits) for when, dur, hits in drum_tl]
-    events: list[Event] = [DrumHits(w, d, tuple(h)) if h else Rest(w, d, DRUMS)
-                           for w, d, h in steps]
+    events: list[Event] = [DrumHits(w, d, tuple(h), straight=all(x.straight for x in h))
+                           if h else Rest(w, d, DRUMS) for w, d, h in steps]
     events += lane_rests([(w, d) for w, d, _ in steps], DRUMS, start, end)
     return sort_events(events)
 
@@ -189,10 +193,15 @@ def apply_swing(events: list[Event], swing_at: Callable[[float], float]) -> list
 
     ``swing_at(beat)`` gives the swing of each whole beat. A beat swings by one
     amount from start to end and its edges stay put, so wherever the amount
-    changes, notes that met still meet. An event in straight beats is untouched.
+    changes, notes that met still meet. An event in straight beats is untouched,
+    and so is a ``straight`` one: a note of a fitted group (a tuplet), already
+    written uneven.
     """
     out = []
     for ev in events:
+        if getattr(ev, "straight", False):
+            out.append(ev)
+            continue
         end = ev.when + ev.dur if isinstance(ev, _TIMED) else ev.when
         s0, s1 = swing_at(math.floor(ev.when)), swing_at(math.floor(end))
         if s0 or s1:

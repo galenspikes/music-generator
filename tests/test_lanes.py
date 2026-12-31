@@ -53,7 +53,7 @@ def test_dense_sounds_every_chord_tone():
 
 
 def test_dense_follows_the_chord_interrupters():
-    broken = replace(SECTION, chord_motifs=[[(0.5, "c"), (0.5, "r"), (1.0, "c")]],
+    broken = replace(SECTION, chord_motifs=[[(0.5, "c", False), (0.5, "r", False), (1.0, "c", False)]],
                      chord_fill_rate=1.0)
     four_voices, dense = play(replace(broken, block_chords=True)), play(replace(broken, dense=True))
     when = [(e.when, e.dur) for e in dense if isinstance(e, DenseChord)]

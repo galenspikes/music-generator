@@ -17,6 +17,10 @@ from musicgen.chord_tokens import parse_colon_key_token
 from musicgen.voicing import (
     build_arpeggio_events, build_bass_line, build_counterpoint_lines, realize_SATB, realize_dense)
 
+# A step shorter than this is rounding, not music: a fitted group's thirds added up as
+# floats can fall a hair short of where a section ends.
+_EPS = 1e-9
+
 __all__ = [
     "CHORD_FAMILIES",
     "CHORD_ORDERS",
@@ -285,9 +289,10 @@ def place_chords(
         seq: list[ChordDef],
         beats_total: float,
         base_len_beats: float,
-        interrupters: list[list[tuple[float, str]]] | None = None,
+        interrupters: list[list[tuple[float, str, bool]]] | None = None,
         chord_fill_rate: float = 0.0,
         rng=None,
+        straight: list[float] | None = None,
 ) -> list[tuple[float, float, ChordDef]]:
     """
     When each chord of ``seq`` (cycled) sounds: [(when_beats, dur_beats, chord)].
@@ -296,21 +301,25 @@ def place_chords(
     Both are read where the step starts, so either can move (a :mod:`ramp`).
     The steps run to beats_total (the last one cut short there); a written
     rest (``r``) in a motif is a gap, wherever it falls — at the end too.
+    ``straight``, if given, gets the onset of each chord from a fitted group (a
+    tuplet), which swing leaves where it is.
     """
     out: list[tuple[float, float, ChordDef]] = []
     r = rng or random
     pos = 0.0
     i = 0
-    while seq and pos < beats_total:
+    while seq and pos < beats_total - _EPS:
         rate = at(chord_fill_rate, pos)
         use_intr = (interrupters and rate > 0.0 and r.random() < rate)
-        motif = r.choice(interrupters) if use_intr else [(at(base_len_beats, pos), 'c')]
-        for beats, flag in motif:
+        motif = r.choice(interrupters) if use_intr else [(at(base_len_beats, pos), 'c', False)]
+        for beats, flag, fitted in motif:
             dur = min(beats, beats_total - pos)
-            if dur <= 0.0:
+            if dur <= _EPS:
                 break
             if flag == 'c':
                 out.append((pos, dur, seq[i % len(seq)]))
+                if fitted and straight is not None:
+                    straight.append(pos)
             pos += dur
         i += 1
     return out
@@ -361,7 +370,7 @@ def build_chord_timeline(
         seq: list[ChordDef],
         beats_total: float,
         base_len_beats: float,
-        interrupters: list[list[tuple[float, str]]] | None = None,
+        interrupters: list[list[tuple[float, str, bool]]] | None = None,
         chord_fill_rate: float = 0.0,
         static: bool = False,
         prev_sop: int | None = None,
