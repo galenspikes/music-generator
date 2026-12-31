@@ -177,7 +177,7 @@ export function Slider({ value, min = 0, max = 100, step = 1, log = false, label
   );
 }
 
-export function IntField({ value, min, max, onChange }) {
+export function IntField({ value, min, max, label, onChange }) {
   // Commit on blur / Enter so live regeneration doesn't fire on every digit.
   const [draft, setDraft] = useState(value ?? "");
   useEffect(() => { setDraft(value ?? ""); }, [value]);
@@ -187,7 +187,7 @@ export function IntField({ value, min, max, onChange }) {
   };
   return (
     <input
-      className="intfield" type="number" value={draft}
+      className="intfield" type="number" value={draft} aria-label={label}
       min={min} max={max}
       onChange={(e) => setDraft(e.target.value)}
       onBlur={commit}
@@ -221,9 +221,9 @@ export function Segmented({ value, options, onChange, label }) {
 
 /** A choice from a list. An option is its value, or { value, label } when it shows as
  *  something else. */
-export function Dropdown({ value, options, onChange }) {
+export function Dropdown({ value, options, label, onChange }) {
   return (
-    <select className="dropdown" value={value ?? ""} onChange={(e) => onChange(e.target.value)}>
+    <select className="dropdown" value={value ?? ""} aria-label={label} onChange={(e) => onChange(e.target.value)}>
       {options.map((o) => {
         const { value: v, label = v } = typeof o === "object" ? o : { value: o };
         return <option key={v} value={v}>{label}</option>;
@@ -261,7 +261,7 @@ export function Chips({ value = [], options, onChange }) {
   );
 }
 
-export function TagList({ value = [], onChange, placeholder }) {
+export function TagList({ value = [], onChange, placeholder, label }) {
   const [draft, setDraft] = useState("");
   const list = value || [];
   const add = () => {
@@ -279,7 +279,7 @@ export function TagList({ value = [], onChange, placeholder }) {
         ))}
       </div>
       <input
-        value={draft}
+        value={draft} aria-label={label}
         placeholder={placeholder || "add token…"}
         onChange={(e) => setDraft(e.target.value)}
         onKeyDown={(e) => e.key === "Enter" && add()}
@@ -290,7 +290,7 @@ export function TagList({ value = [], onChange, placeholder }) {
 }
 
 /** `whenEmpty` is the value an emptied field stands for. */
-export function TextField({ value, onChange, multiline, mono = true, placeholder, whenEmpty = "" }) {
+export function TextField({ value, onChange, multiline, mono = true, placeholder, label, whenEmpty = "" }) {
   const cls = "textfield" + (mono ? " mono" : "");
   // Local draft, committed on blur (and Enter for single-line) — keeps live
   // regeneration from firing on every keystroke.
@@ -304,14 +304,14 @@ export function TextField({ value, onChange, multiline, mono = true, placeholder
   if (multiline) {
     return (
       <textarea
-        className={cls} rows={2} spellCheck={false} placeholder={placeholder}
+        className={cls} rows={2} spellCheck={false} placeholder={placeholder} aria-label={label}
         value={draft} onChange={(e) => setDraft(e.target.value)} onBlur={commit}
       />
     );
   }
   return (
     <input
-      className={cls} spellCheck={false} placeholder={placeholder}
+      className={cls} spellCheck={false} placeholder={placeholder} aria-label={label}
       value={draft} onChange={(e) => setDraft(e.target.value)} onBlur={commit}
       onKeyDown={(e) => { if (e.key === "Enter") e.currentTarget.blur(); }}
     />
@@ -321,18 +321,18 @@ export function TextField({ value, onChange, multiline, mono = true, placeholder
 /* Dispatch a schema param to the right control. */
 export function Control({ param, value, onChange }) {
   const c = param.control;
-  const common = { value, onChange };
+  const common = { value, onChange, label: param.label }; // what a screen reader calls it
   switch (c) {
     case "knob":
       if (COARSE)
-        return <Slider {...common} label={param.label} min={param.min ?? 0} max={param.max ?? 1} step={param.step ?? 0.01} log={param.log} />;
-      return <Knob {...common} label={param.label} min={param.min ?? 0} max={param.max ?? 1} step={param.step ?? 0.01} log={param.log} />;
+        return <Slider {...common} min={param.min ?? 0} max={param.max ?? 1} step={param.step ?? 0.01} log={param.log} />;
+      return <Knob {...common} min={param.min ?? 0} max={param.max ?? 1} step={param.step ?? 0.01} log={param.log} />;
     case "slider":
-      return <Slider {...common} label={param.label} min={param.min ?? 0} max={param.max ?? 100} step={param.step ?? 1} />;
+      return <Slider {...common} min={param.min ?? 0} max={param.max ?? 100} step={param.step ?? 1} />;
     case "int":
       return <IntField {...common} min={param.min} max={param.max} />;
-    case "segmented":
-      return <Segmented {...common} options={param.choices || []} />;
+    case "segmented": // its group, the setting's cell, has the name
+      return <Segmented value={value} onChange={onChange} options={param.choices || []} />;
     case "dropdown":
       return <Dropdown {...common} options={param.choices || []} />;
     case "toggle":

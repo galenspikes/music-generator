@@ -5,8 +5,8 @@ import HarmonyEditor from "./HarmonyEditor.jsx";
 import { InstrumentPicker, VoiceInstrumentPicker } from "./InstrumentPicker.jsx";
 import { FillRate, PercList } from "./PercEditor.jsx";
 
-const soundPicker = (v, oc, { vocab, preview }) => (
-  <InstrumentPicker value={v} instruments={vocab.instruments} catalog={vocab.instrumentCatalog}
+const soundPicker = (v, oc, { vocab, preview }, param) => (
+  <InstrumentPicker value={v} label={param.label} instruments={vocab.instruments} catalog={vocab.instrumentCatalog}
     onChange={oc} onPreview={preview.preview} previewing={preview.previewing} />
 );
 
@@ -15,12 +15,12 @@ const soundPicker = (v, oc, { vocab, preview }) => (
 const EDITORS = {
   keys: {
     render: (v, oc, { strike, strikeError, buildFirst }, param) =>
-      <HarmonyEditor value={v} onChange={oc} empty={param.empty} strike={strike} strikeError={strikeError}
-        buildFirst={buildFirst} />,
+      <HarmonyEditor value={v} onChange={oc} label={param.label} empty={param.empty} strike={strike}
+        strikeError={strikeError} buildFirst={buildFirst} />,
   },
   chord_interrupters: { render: (v, oc, { vocab }) => <PercList value={v} kind="chord" onChange={oc} vocab={vocab} /> },
-  instrument: { render: (v, oc, ctx) => soundPicker(v, oc, ctx) },
-  lead_instrument: { render: (v, oc, ctx) => soundPicker(v, oc, ctx) },
+  instrument: { render: soundPicker },
+  lead_instrument: { render: soundPicker },
   voice_instrument: {
     render: (v, oc, { vocab, preview, spec }) => (
       <VoiceInstrumentPicker value={v} instruments={vocab.instruments} sound={spec.instrument}
@@ -28,7 +28,7 @@ const EDITORS = {
     ),
   },
   perc_ghost_note: {
-    render: (v, oc, { vocab }) => <Dropdown value={v} onChange={oc}
+    render: (v, oc, { vocab }, param) => <Dropdown value={v} onChange={oc} label={param.label}
       options={Object.entries(vocab.drums || {}).map(([letter, d]) => ({ value: letter, label: `${letter} · ${d.label.toLowerCase()}` }))} />,
   },
   perc_fill_rate: { render: (v, oc, _ctx, param) => <FillRate param={param} value={v} onChange={oc} /> },
@@ -48,20 +48,21 @@ export const helpFor = (param) =>
 export function Cell({ name, label, help, wide = false, off = false, idle, children }) {
   const why = !off && idle ? `${idle[0].toUpperCase()}${idle.slice(1)}.` : undefined;
   const state = (wide ? " wide" : "") + (off ? " off" : "") + (why ? " idle" : "");
-  const name_ = <CellLabel label={label} help={help} />;
+  const id = React.useId(); // the name a screen reader gives the group its controls are in
+  const name_ = <CellLabel id={id} label={label} help={help} />;
   return (
     <div className={"cell" + state} data-param={name} title={why}>
       {wide && name_}
-      <fieldset className="cell-field" disabled={off}>{children}</fieldset>
+      <fieldset className="cell-field" disabled={off} aria-labelledby={id}>{children}</fieldset>
       {!wide && name_}
     </div>
   );
 }
 
-export function CellLabel({ label, help }) {
+export function CellLabel({ id, label, help }) {
   return (
     <div className="cell-label">
-      <span>{label}</span>
+      <span id={id}>{label}</span>
       {help && <span className="info" data-tip={help} tabIndex={0} role="button" aria-label={help}>?</span>}
     </div>
   );

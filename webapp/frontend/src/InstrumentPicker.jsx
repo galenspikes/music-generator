@@ -5,7 +5,7 @@ import React, { useMemo, useState } from "react";
    field — quick to type, and still accepts a raw GM number. "browse" reveals
    the full 128-instrument GM catalog grouped by family, filterable, with a
    preview button per instrument and on the current selection. */
-export function InstrumentPicker({ value, instruments, catalog = [], onChange,
+export function InstrumentPicker({ value, label, instruments, catalog = [], onChange,
                                   onPreview, previewing }) {
   const [open, setOpen] = useState(false);
   const [filter, setFilter] = useState("");
@@ -29,7 +29,7 @@ export function InstrumentPicker({ value, instruments, catalog = [], onChange,
       <div className="instrument-row">
         <input
           className="textfield mono" list="instrument-list"
-          value={value ?? ""} spellCheck={false}
+          value={value ?? ""} spellCheck={false} aria-label={label}
           placeholder="epiano, strings, 0–127…"
           onChange={(e) => onChange(e.target.value)}
         />
@@ -108,7 +108,7 @@ export function VoiceInstrumentPicker({ value = [], instruments, sound, onChange
           <span className="voice-name">{voice}</span>
           <input
             className="textfield mono" list="instrument-list"
-            value={map[voice] || ""} spellCheck={false}
+            value={map[voice] || ""} spellCheck={false} aria-label={voice}
             placeholder={sound}
             onChange={(e) => setVoice(voice, e.target.value)}
           />

@@ -125,7 +125,7 @@ export default function EditorRack({ params, spec, isSong, idle, setField, view,
       : why ? `${why[0].toUpperCase()}${why.slice(1)}.` : on ? switch_.on : switch_.off;
     return (
       <span className={"module-switch" + (why && !locked ? " idle" : "")} data-param={switch_.name} title={title}>
-        <fieldset disabled={locked}>
+        <fieldset disabled={locked} role="none">{/* only to lock it; the switch has the name */}
           <Toggle value={on} onChange={(next) => setField(switch_.name)(switch_.inverted ? !next : next)}
             label={switch_.label} />
         </fieldset>

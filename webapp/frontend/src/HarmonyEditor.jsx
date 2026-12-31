@@ -13,7 +13,7 @@ const notesTitle = (c) =>
  *  count)` plays a card as the patch would; `strikeError` says why it didn't.
  *  It opens on the cards when `buildFirst()` says so. `empty` is what an empty chart
  *  plays (the schema's), shown greyed in the text box. */
-export default function HarmonyEditor({ value, onChange, empty, strike, strikeError, buildFirst }) {
+export default function HarmonyEditor({ value, onChange, label, empty, strike, strikeError, buildFirst }) {
   const [mode, setMode] = useState(() => (buildFirst?.() ? "build" : "code"));
   const [recipes, setRecipes] = useState([]);
   // The engine's reading of `keys`, the text it read.
@@ -59,7 +59,7 @@ export default function HarmonyEditor({ value, onChange, empty, strike, strikeEr
         <>
         <textarea
           className={"harm-text" + (parsed.ok ? "" : " err")}
-          rows={rows} spellCheck={false}
+          rows={rows} spellCheck={false} aria-label={label}
           value={draft}
           onChange={(e) => setDraft(e.target.value)}
           onBlur={commitKeys}

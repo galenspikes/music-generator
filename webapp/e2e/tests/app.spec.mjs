@@ -1775,6 +1775,25 @@ test.describe("the Editor", () => {
     await expect(length.getByRole("slider")).toBeFocused(); // and the knob has the keys again
   });
 
+  // A setting's name was text beside its control: the group it sits in had no name, and
+  // its field had none, or its placeholder's ("epiano" for each voice's sound).
+  test("every control in the Editor is heard with its setting's name", async ({ page }) => {
+    await editor(page);
+    await expect(page.locator(".knob").first()).toBeVisible();
+    const tree = await page.locator("main").ariaSnapshot();
+    const nameless = tree.split("\n").filter((line) =>
+      /^\s*- (group|textbox|combobox|spinbutton|switch|slider|checkbox)(\s*\[[^\]]*\])*\s*(:|$)/.test(line));
+    expect(nameless).toEqual([]);
+    const named = [["group", "Chord length", 1], ["group", "Touch", 2], ["textbox", "Chart", 1],
+      ["switch", "Shuffle roots", 1], ["switch", "Play once", 1], ["switch", "Lock to kick", 1],
+      ["switch", "Separate tracks", 1], ["combobox", "Style", 1], ["combobox", "Ghost drum", 1],
+      ["combobox", "Sound", 2], ["combobox", "soprano", 1], ["combobox", "bass", 1],
+      ["textbox", "Pocket", 1], ["textbox", "Motif", 1], ["spinbutton", "Seed", 1]];
+    for (const [role, name, count] of named) {
+      await expect(page.getByRole(role, { name, exact: true }), `${role} ${name}`).toHaveCount(count);
+    }
+  });
+
   test("the drum grid is one stop for Tab, with arrows inside, and says which steps play", async ({ page }) => {
     await editor(page);
     const drums = control(page, "perc_main");
