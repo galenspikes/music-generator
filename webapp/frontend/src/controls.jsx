@@ -132,19 +132,19 @@ export function Knob({ value, min = 0, max = 1, step = 0.01, log = false, onChan
   );
 }
 
-export function Slider({ value, min = 0, max = 100, step = 1, log = false, onChange }) {
+export function Slider({ value, min = 0, max = 100, step = 1, log = false, label, onChange }) {
   const v = typeof value === "number" ? value : Number(value) || min;
   const { at, to } = travel(min, max, log);
   return (
     <div className="slider">
       {log ? (
         <input
-          type="range" min={0} max={1000} step={1} value={Math.round(at(clamp(v, min, max)) * 1000)}
+          type="range" aria-label={label} min={0} max={1000} step={1} value={Math.round(at(clamp(v, min, max)) * 1000)}
           onChange={(e) => onChange(snap(clamp(to(Number(e.target.value) / 1000), min, max), step, min))}
         />
       ) : (
         <input
-          type="range" min={min} max={max} step={step} value={v}
+          type="range" aria-label={label} min={min} max={max} step={step} value={v}
           onChange={(e) => onChange(snap(Number(e.target.value), step, min))}
         />
       )}

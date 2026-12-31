@@ -2150,6 +2150,22 @@ test.describe("the header", () => {
     expect(await page.locator(".tabbar").evaluate((el) => el.getBoundingClientRect().top)).toBeLessThan(130);
   });
 
+  test("the tempo says its number where it can be read, and its name to a screen reader", async ({ page }) => {
+    // A range input won't shrink below its own width, so the number ran out of the
+    // tempo's box and lay under the SoundFont menu: it could be dragged but not read.
+    await bootApp(page, "/app/");
+    await page.locator(".transport-bpm input").fill("96");
+    const number = page.locator(".transport-bpm .slider-val");
+    await expect(number).toHaveText("96");
+    const box = (at) => page.locator(at).evaluate((el) => el.getBoundingClientRect().toJSON());
+    const [said, bpm, fonts] = [await box(".transport-bpm .slider-val"), await box(".transport-bpm"), await box(".soundfont")];
+    expect(said.right).toBeLessThanOrEqual(bpm.right);
+    expect(said.right).toBeLessThanOrEqual(fonts.left);
+    expect(await number.evaluate((el, { x, y }) => el.contains(document.elementFromPoint(x, y)),
+      { x: said.left + said.width / 2, y: said.top + said.height / 2 })).toBe(true);
+    await expect(page.getByRole("slider", { name: "Tempo" })).toHaveValue("96");
+  });
+
   test("each of its fonts is as tall as the font says, on any system", async ({ page }) => {
     // Plex Mono at 600, the weight of every button, carries an old table of heights that
     // Chrome on Linux read in place of the font's own: its buttons stood a third taller

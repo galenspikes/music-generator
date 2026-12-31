@@ -55,7 +55,7 @@ body {
 .transport { display: flex; align-items: center; gap: 12px; flex-basis: 100%; }
 .transport-bpm { display: flex; align-items: center; gap: 6px; }
 .transport-bpm-label { font-family: var(--mono); font-size: 10px; color: var(--muted); letter-spacing: 0.08em; }
-.transport-bpm .slider { width: 140px; }
+.transport-bpm .slider { width: 170px; } /* a track of 130, and the number */
 .transport-bpm .slider-val { min-width: 30px; }
 .soundfont { display: flex; align-items: center; gap: 6px; min-width: 0; }
 .soundfont-select { width: 200px; padding: 6px 8px; font-size: 11px; }
@@ -724,6 +724,7 @@ song-player .say:empty { display: none; }
 }
 .slider input[type="range"] {
   flex: 1;
+  min-width: 0; /* or it keeps its own width, and pushes the number out of the box */
   accent-color: var(--accent);
   background: var(--metal-lo);
   border-radius: 4px;

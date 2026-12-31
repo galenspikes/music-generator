@@ -15,7 +15,7 @@ export default function Topbar({ bpm, onBpmChange, soundFont, onNewTake, status,
       <div className="transport">
         <div className="transport-bpm" title="Tempo">
           <span className="transport-bpm-label">Tempo</span>
-          <Slider value={bpm} min={40} max={300} step={1} onChange={onBpmChange} />
+          <Slider label="Tempo" value={bpm} min={40} max={300} step={1} onChange={onBpmChange} />
         </div>
         <SoundFontPicker {...soundFont} />
         <button className="run" title="reroll the seed for a fresh variation" onClick={onNewTake}>
