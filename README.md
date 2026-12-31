@@ -1,34 +1,32 @@
 # Capricorn
 
-A Python music-generation system built around a compact written notation for
-chords, percussion, and melody. The engine parses those tokens into harmony,
-voice-led SATB parts, and drum hits; assembles them into a MIDI timeline; and
-optionally renders audio through FluidSynth. On top of that core sit several
-ways to work with it — a scriptable CLI, a browser instrument, and an
-arrangement layer for long-form songs.
+Capricorn is a free instrument for chords, long hypnotic grooves and whole songs. It runs
+in your browser and saves to MIDI.
 
-The name is a working title, after Capricorn, the house in Mount Kisco, New York,
-that the composers Samuel Barber and Gian Carlo Menotti shared. The repository and the
-site's address keep the original name, `music-generator`.
+**[Open the instrument](https://galenspikes.github.io/music-generator/app/)**, with nothing
+to install, or start at the [home page](https://galenspikes.github.io/music-generator/)
+and press play as you scroll down.
 
-The notation is the core of the project; the
-[token grammar reference](docs/reference/token-grammar.md) documents it in
-full, and [docs/explanation/architecture.md](docs/explanation/architecture.md)
-maps how the modules fit together.
+[![Capricorn's drum grid, under "Chords, bass, drums and melody, out as MIDI"](site/assets/previews/app.png)](https://galenspikes.github.io/music-generator/app/)
 
-## The project, at a glance
+## How it works
+
+Underneath is a Python engine built around a compact written notation for chords,
+percussion and melody. It parses those tokens into harmony, voice-led SATB parts and drum
+hits, assembles them into a MIDI timeline, and can render audio through FluidSynth. The
+notation is the core of the project: the
+[token grammar reference](docs/reference/token-grammar.md) documents it in full.
 
 | Piece | What it is | Where |
 |---|---|---|
-| **Engine** | The token DSL, harmony/voicing, percussion, and MIDI writer. Everything else builds on this. | [`musicgen/`](musicgen/): `chord_tokens.py`, `voicing.py`, `percussion/`, `composition.py`, `midiout.py` |
+| **Engine** | The token DSL, harmony/voicing, percussion, and MIDI writer. Everything else builds on this. | [`musicgen/`](musicgen/); its modules are mapped in [architecture.md](docs/explanation/architecture.md) |
 | **CLI** | Scriptable generation from the command line — every engine parameter as a flag. | `music_generator.py`; see the [CLI reference](docs/reference/cli-reference.md) and [how-to guides](docs/how-to/index.md) |
 | **Web instrument** | A browser UI that builds its controls from the engine's own schema — edit chords (as text or as cards to tap), voicing, bass, melody, and percussion tokens live and hear the result. | [`webapp/`](webapp/) — see [`webapp/README.md`](webapp/README.md) |
 | **Arrangements** | YAML song files that sequence sections into an evolving long-form piece, instead of one looping groove. | `musicgen/arrangement.py`, `songs/*.yml`; see the [how-to guide](docs/how-to/create-an-arrangement.md) |
 
-**Live demo:** [the web instrument](https://galenspikes.github.io/music-generator/app/) runs
-entirely in your browser: the Python engine runs in the page via
-[Pyodide](https://pyodide.org), with no server. GitHub Pages hosts a nightly build of it next to
-the [home page](https://galenspikes.github.io/music-generator/) (`site/`) and the
+The web instrument runs the same Python engine in the page, via
+[Pyodide](https://pyodide.org), with no server. GitHub Pages hosts a nightly build of it next
+to the [home page](https://galenspikes.github.io/music-generator/) (`site/`) and the
 [docs](https://galenspikes.github.io/music-generator/docs/). See
 [`webapp/README.md`](webapp/README.md#the-engine-in-the-page). `./start-webapp` serves
 the same build locally, laid out the same way.
@@ -59,6 +57,9 @@ the same build locally, laid out the same way.
 - Funk pocket grooves with syncopation.
 - Latin patterns including salsa and bossa nova clave.
 - Ambient arpeggiated textures.
+
+Everything the instrument does, control by control, is in
+[Everything it does](docs/reference/everything-it-does.md).
 
 ## Getting started
 
@@ -91,40 +92,21 @@ Output from CLI generation lands in `output/{midi,audio,metadata}/<slug>/`
 
 ```
 music-generator/
-  music_generator.py      # the CLI: parse argv, render, write output/midi/ (and audio)
-  sound.py                # what everything plays with, and render/normalize/play
-  musicgen/               # the engine: everything the CLI and the web app run on
-    errors.py             #   typed exceptions with machine-readable codes
-    ground.py             #   the home: what plays when nothing is asked for
-    notes.py              #   note names, keys, durations, ChordDef, voice ranges
-    instruments.py        #   General MIDI catalog, aliases, resolve_instrument
-    recipes.py            #   the chord-recipe catalog (library/chord_recipes.py)
-    chord_tokens.py       #   chord token DSL (colon chords, repetition, key expansion)
-    percussion/           #   drum_map, tokens (the drum DSL), timeline
-    voicing.py            #   SATB / dense / bass / arpeggio / counterpoint voicing
-    composition.py        #   progressions, chord families, harmony timelines
-    midiout.py            #   MidiOut, the mido-backed MIDI writer
-    events.py             #   the event stream and its dispatch onto MidiOut
-    params.py             #   the parameter set (CLI flags = API schema) + spec resolution
-    arrangement.py        #   renders everything: sections laid end to end; YAML songs
-    groove.py             #   a groove (one chart + drum loop) as a one-section piece
-    melody.py, lead.py    #   scale-degree melodies and the lead/hook generator
-    feel.py               #   genre feel presets (swing, ghost notes, pocket)
-    web/                  #   what the web backend builds on: generator_api (generate /
-                          #   validate), param_schema, results, generation_errors,
-                          #   token_inspect, storage
-  tools/                  # developer scripts (never shipped to the browser)
-    chord_reference.py    #   generates the chord-recipe reference (make chords)
-    pcset.py              #   pitch-class set analysis (Forte numbers, prime forms) for it
-    render_story.py       #   renders the home page's music (make story)
-  webapp/                 # web instrument (backend, frontend)
-  library/                # chord recipes, percussion
-  songs/                  # YAML song files: the demo, "Leaving Home"
-  site/                   # the home page and the chord reference (GitHub Pages)
+  music_generator.py      # the command line
+  sound.py                # what everything plays with: the synth, its settings, the SoundFont
+  midiport.py             # a take played live to a MIDI port (--port)
+  musicgen/               # the engine, which the command line and the instrument both run
+  webapp/                 # the web instrument (see webapp/README.md)
+  library/                # chord recipes and drum patterns
+  songs/                  # song files
+  site/                   # the home page, the chord reference and the live page
   docs/                   # tutorials, how-to guides, reference, explanation
-  tests/                  # pytest suite, one file per module
-  output/                 # generated MIDI, audio, and metadata (gitignored)
+  tools/                  # developer scripts (never shipped to the browser)
+  tests/                  # the Python tests (the browser tests are in webapp/e2e/)
 ```
+
+[docs/explanation/architecture.md](docs/explanation/architecture.md) is the module map:
+every module of the engine, the layer it belongs to, and how a take flows through them.
 
 ## Library files
 
@@ -165,6 +147,12 @@ Explanation).
   the web instrument, and development setup.
 - [docs/explanation/](docs/explanation/): how harmony and percussion work, and the
   design decisions behind the notation.
+
+## The name
+
+Capricorn is a working title, after Capricorn, the house in Mount Kisco, New York, that the
+composers Samuel Barber and Gian Carlo Menotti shared. The repository and the site's
+address keep the original name, `music-generator`.
 
 ## License
 

@@ -93,3 +93,29 @@ def test_nothing_public_points_into_the_private_workshop():
             continue
         found += [f"{name}: {hit.group(0)}" for hit in PRIVATE.finditer(text)]
     assert found == []
+
+
+README = ROOT / "README.md"
+
+
+def test_the_readme_opens_with_the_instrument():
+    # It opened like a code report: the engine's internals, the name's history and a table of
+    # modules, with the way to play it after the table and no picture.
+    opening = README.read_text(encoding="utf-8").split("\n## ")[0]
+    assert "](https://galenspikes.github.io/music-generator/app/)" in opening
+    assert "](site/assets/previews/app.png)" in opening
+
+
+def test_the_readmes_tree_is_the_top_folders_all_of_them():
+    # It listed the engine's modules, and left out six and the songs it has; the module map is
+    # docs/explanation/architecture.md, and the tree only names what's at the top.
+    import subprocess
+    tree = README.read_text(encoding="utf-8").split("## Project structure")[1].split("```")[1]
+    lines = [line for line in tree.splitlines()[2:] if line.strip()]
+    assert all(re.match(r"  \S", line) for line in lines), "only what's at the top"
+    named = {line.split()[0].rstrip("/") for line in lines}
+    assert [name for name in named if not (ROOT / name).exists()] == []
+    tracked = subprocess.run(["git", "ls-files"], cwd=ROOT, capture_output=True, text=True,
+                             check=True).stdout.splitlines()
+    folders = {path.split("/")[0] for path in tracked if "/" in path and not path.startswith(".")}
+    assert sorted(folders - named) == []
