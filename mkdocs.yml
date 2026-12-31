@@ -39,6 +39,8 @@ theme:
     scheme: slate
   # The fonts come with the theme, not from Google.
   font: false
+  # The amber diamond every page has (webapp/shared/icon.svg, added by the hook).
+  favicon: assets/capricorn/icon.svg
 
 markdown_extensions:
   - admonition

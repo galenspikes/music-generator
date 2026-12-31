@@ -74,6 +74,13 @@ def test_no_page_fetches_fonts_from_elsewhere():
     assert [p.name for p in pages if "fonts.googleapis" in p.read_text()] == []
 
 
+
+def test_the_icon_wears_the_theme():
+    """A browser's icon can't read the stylesheet: its colours are written in, the theme's own."""
+    icon, theme = (THEME.parent / "icon.svg").read_text(), THEME.read_text()
+    assert [name for name in ("--rack", "--amber")
+            if re.search(rf"{name}:\s*(#[0-9a-fA-F]{{6}});", theme)[1] not in icon] == []
+
 def test_the_docs_wear_the_theme():
     """Dark only, the theme's fonts rather than Google's, and the theme read from its one file."""
     config = (REPO / "mkdocs.yml").read_text()
@@ -97,6 +104,9 @@ def test_the_docs_build_gets_the_theme_and_its_fonts(tmp_path):
     page = (tmp_path / "index.html").read_text()
     assert "assets/capricorn/theme.css" in page and "stylesheets/capricorn.css" in page
     assert "fonts.googleapis" not in page
+    # The amber diamond every page has for its icon, not Material's.
+    assert (tmp_path / "assets/capricorn/icon.svg").read_bytes() == (THEME.parent / "icon.svg").read_bytes()
+    assert '<link rel="icon" href="assets/capricorn/icon.svg">' in page
 
 
 # Every page's own files: what's written in them is a theme name, not a color.

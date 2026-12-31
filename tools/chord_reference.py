@@ -370,6 +370,7 @@ def render_html(catalog: dict, *, full_document: bool) -> str:
   <meta property="og:image:alt" content="Capricorn: make chord progressions and grooves in your browser" />
   <meta name="twitter:card" content="summary_large_image" />
   <meta name="theme-color" content="{_THEME_COLOR}" />
+  <link rel="icon" href="icon.svg" type="image/svg+xml" />
   <style>{_PAGE_CSS}</style>
 </head>
 <body>

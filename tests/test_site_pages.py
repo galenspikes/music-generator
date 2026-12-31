@@ -80,11 +80,11 @@ def test_page_counts_visits_and_says_so(source):
 @pytest.mark.parametrize("page", SITE_PAGES)
 def test_page_links_to_and_plays_files_that_exist(page):
     html = (ROOT / page).read_text(encoding="utf-8")
-    # chords.html#maj7 and the like are the page's own business; visits.js, build.js and
-    # theme.css are put there by pages.yml (test_serve_layout.py)
+    # chords.html#maj7 and the like are the page's own business; visits.js, build.js,
+    # theme.css and icon.svg are put there by pages.yml (test_serve_layout.py)
     # app/ and docs/ are built beside it (pages.yml); the docs are checked below
     local = {ref.split("#")[0] for ref in re.findall(r'(?:href|src|data-midi)="(?!https?:|#|app/|docs/)([^"{]+)"', html)}
-    beside = {"visits.js", "build.js", "theme.css"}
+    beside = {"visits.js", "build.js", "theme.css", "icon.svg"}
     assert [ref for ref in sorted(local - beside) if not (ROOT / "site" / ref).is_file()] == []
     docs = set(re.findall(r'href="docs/([^"#]*)', html))
     assert BASE + "docs/" not in html and BASE + "app/" not in html  # the local site opens its own

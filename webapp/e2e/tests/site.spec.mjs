@@ -272,6 +272,19 @@ test.describe("chord reference", () => {
   });
 });
 
+// Tabs and bookmarks showed the browser's blank page: there was no icon anywhere.
+test("every page has the icon, the amber diamond from the shared files", async ({ page, request }) => {
+  const icon = await readFile(new URL("../../shared/icon.svg", import.meta.url));
+  for (const url of ["/", "/chords.html", "/live.html", "/app/"]) {
+    await page.goto(url);
+    const href = await page.locator('link[rel="icon"]').evaluateAll((all) => all.map((e) => e.href));
+    expect(href, url).toHaveLength(1);
+    const answer = await request.get(href[0]);
+    expect(answer.headers()["content-type"], url).toContain("image/svg+xml");
+    expect(Buffer.compare(await answer.body(), icon), url).toBe(0);
+  }
+});
+
 // Plex has none of ◇ → ♭ ↻ and the like: they come with the pages (tools/symbol_font.py).
 test("every symbol on the site's pages is drawn in a font it comes with", async ({ page }) => {
   for (const url of ["/", "/chords.html", "/live.html"]) {

@@ -106,6 +106,7 @@ jobs:
           cp webapp/shared/visits.js _public/
           cp webapp/shared/build.js _public/
           cp webapp/shared/theme.css _public/
+          cp webapp/shared/icon.svg _public/
           cp -r webapp/shared/fonts _public/fonts
           mkdocs build --strict -d _public/docs
           cp -r webapp/frontend/dist _public/app

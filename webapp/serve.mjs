@@ -1,7 +1,7 @@
 // Music Generator — Copyright (c) 2026 Galen Spikes. MIT License.
 // Serve the public site the way GitHub Pages lays it out (.github/workflows/pages.yml),
 // for ./start-webapp and the browser tests alike:
-//   /              -> site, with webapp/shared's visits.js, theme.css and fonts/
+//   /              -> site, with webapp/shared's visits.js, theme.css, icon.svg and fonts/
 //   /app/          -> webapp/frontend/dist
 //   /docs/         -> _site_docs, the docs site as MkDocs builds it (./start-webapp
 //                     builds it; the browser tests don't need it)
@@ -27,6 +27,7 @@ const MOUNTS = {
 const FILES = {
   "/visits.js": path.join(webapp, "shared", "visits.js"),
   "/theme.css": path.join(webapp, "shared", "theme.css"),
+  "/icon.svg": path.join(webapp, "shared", "icon.svg"),
   "/build.js": path.join(webapp, "shared", "build.js"),
 };
 const DOCS = path.join(webapp, "..", "docs");
