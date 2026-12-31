@@ -15,7 +15,8 @@ const AHEAD = 4; // seconds of audio ready to play: the rest stays 16-bit, at ha
  *  that one take can follow another without a gap; "start" and "stop" say when it changes, and "error" that it
  *  can't play. With `loop` it starts over every so many seconds. The take renders
  *  much faster than it plays, so it can start before it has all been rendered; played
- *  from past what's made, it waits there until it is, and says so. It keeps the take as
+ *  from past what's made, it waits there until it is, and says so, and started before
+ *  any of it is made, it starts once some is (a second start, or stop, calls that off). It keeps the take as
  *  16-bit samples, as its WAV holds them, and turns them into sound a few seconds ahead
  *  of where it plays. The audio clock says when to make more, not a timer, which a
  *  page in the background may hold back for up to a minute. */
@@ -105,8 +106,13 @@ export class SongPlayer extends HTMLElement {
   start(at) {
     unlock();
     if (this.#font.state === "failed") { useFont(this.#font.font); return; } // try again
-    if (this.playing || !this.canPlay) return;
-    if (this.#ahead()) { this.#startNext = true; this.#show(); return; }
+    if (this.playing) return;
+    // None of it made yet, or not as far as where it stands: it starts once it is.
+    if (!this.canPlay || this.#ahead()) {
+      if (this.#src || this.#midi) this.#startNext = true;
+      this.#show();
+      return;
+    }
     this.#play(at);
     this.dispatchEvent(new Event("start"));
     this.#show();
@@ -128,7 +134,7 @@ export class SongPlayer extends HTMLElement {
     this.#show();
   }
 
-  toggle() { if (this.playing || (this.#startNext && this.canPlay)) this.stop(); else this.start(); }
+  toggle() { if (this.playing || this.#startNext) this.stop(); else this.start(); }
 
   /** What it plays, as a 16-bit WAV file. */
   async wav() {

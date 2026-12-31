@@ -2344,6 +2344,32 @@ test.describe("the Docs tab", () => {
   });
 });
 
+// Space just after a take was made, before the synth had made any of its sound, did nothing.
+test("Space pressed before any of the take's sound is made plays it once some is, and again calls it off", async ({ page }) => {
+  await bootApp(page, "/app/");
+  await expect(status(page)).toHaveText("ready");
+  const pressedWhileMaking = (presses) => player(page).evaluate(async (el, presses) => {
+    window.take ||= await (await fetch(el.src)).arrayBuffer();
+    const midi = window.take.slice(0);
+    document.activeElement?.blur();
+    el.load(midi); // the take, again: none of its sound is made yet
+    const made = el.canPlay;
+    for (let i = 0; i < presses; i += 1) {
+      document.body.dispatchEvent(new KeyboardEvent("keydown", { key: " ", bubbles: true }));
+    }
+    return made;
+  }, presses);
+  expect(await pressedWhileMaking(1)).toBe(false);
+  await expect.poll(() => player(page).evaluate((el) => el.playing)).toBe(true);
+  await page.keyboard.press("Space");
+  await expect.poll(() => player(page).evaluate((el) => el.playing)).toBe(false);
+
+  expect(await pressedWhileMaking(2)).toBe(false); // pressed twice: started, then called off
+  await expect.poll(() => player(page).evaluate((el) => el.canPlay)).toBe(true);
+  await page.waitForTimeout(500);
+  expect(await player(page).evaluate((el) => el.playing)).toBe(false);
+});
+
 // Space scrolled the page; play and stop were ⌘/Ctrl+Enter alone, which nobody guesses.
 test("Space plays and stops, unless it's typing, pressing a button or reading the docs", async ({ page }) => {
   const playing = () => player(page).evaluate((el) => el.playing);
