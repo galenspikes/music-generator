@@ -285,6 +285,21 @@ test("every page has the icon, the amber diamond from the shared files", async (
   }
 });
 
+// The chord page's stop was "■" to a screen reader. Its index's "7", "9" and "13" are
+// recipes' names, so a name may be a number; it may not be a symbol alone.
+test("every button on the site's pages says what it does, not only a symbol", async ({ page }) => {
+  for (const url of ["/", "/chords.html", "/live.html"]) {
+    await page.goto(url);
+    await page.waitForLoadState("networkidle");
+    const tree = await page.locator("body").ariaSnapshot();
+    const wordless = tree.split("\n").map((line) => line.match(/^\s*- button "?([^"\[:]*)"?/)?.[1])
+      .filter((name) => name !== undefined && !/[\p{L}\p{N}]/u.test(name));
+    expect(wordless, url).toEqual([]);
+  }
+  await page.goto("/chords.html");
+  await expect(page.getByRole("button", { name: "Stop", exact: true })).toHaveCount(1);
+});
+
 // A missing address showed GitHub's own "Page not found".
 test("an address that isn't there says so on the site's own page, with the ways on", async ({ browser, baseURL }) => {
   // Its own page: the browser logs each 404 as an error, which the usual page fails on.

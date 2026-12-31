@@ -33,7 +33,7 @@ export function InstrumentPicker({ value, label, instruments, catalog = [], onCh
           placeholder="epiano, strings, 0–127…"
           onChange={(e) => onChange(e.target.value)}
         />
-        <button className="preview-btn" title="preview this sound"
+        <button className="preview-btn" title="preview this sound" aria-label={`Preview ${value || label}`}
           disabled={previewing || !value} onClick={() => onPreview(value)}>
           {previewing ? "…" : "▶"}
         </button>
@@ -113,7 +113,7 @@ export function VoiceInstrumentPicker({ value = [], instruments, sound, onChange
             onChange={(e) => setVoice(voice, e.target.value)}
           />
           {map[voice] && (
-            <button className="preview-btn" title={`preview ${voice}`}
+            <button className="preview-btn" title={`preview ${voice}`} aria-label={`Preview ${voice}: ${map[voice]}`}
               onClick={() => onPreview(map[voice])}>▶</button>
           )}
         </div>

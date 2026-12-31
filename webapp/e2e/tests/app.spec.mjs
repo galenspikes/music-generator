@@ -2221,6 +2221,33 @@ test.describe("the Docs tab", () => {
   });
 });
 
+// A screen reader heard the Song tab's ↑, ↓, ⧉ and ✕ by their symbols, once for each
+// section, and the Editor's ▶ beside each sound as "▶": nothing said what they did, or to what.
+test("every button says in words what it does, on every tab", async ({ page }) => {
+  await bootApp(page, "/app/");
+  await openFromLibrary(page, "Leaving Home");
+  const wordless = {};
+  for (const tab of ["Listen", "Library", "Song", "Editor"]) {
+    await page.locator(".tabbar .tab", { hasText: tab }).click();
+    if (tab === "Editor") {
+      await page.locator(".browse-toggle").first().click(); // the sounds, each with its ▶
+      for (const voice of ["soprano", "bass"]) await page.getByRole("combobox", { name: voice, exact: true }).fill("strings");
+    }
+    await page.waitForTimeout(300);
+    const tree = await page.locator("body").ariaSnapshot();
+    const found = tree.split("\n").map((line) => line.match(/^\s*- button "?([^"\[:]*)"?/)?.[1])
+      .filter((name) => name !== undefined && !/\p{L}/u.test(name));
+    if (found.length) wordless[tab] = found;
+  }
+  expect(wordless).toEqual({});
+  // Each section's names its section.
+  await page.locator(".tabbar .tab", { hasText: "Song" }).click();
+  const first = await page.locator(".song-section-name").first().inputValue();
+  await expect(page.getByRole("button", { name: `Take out ${first}`, exact: true })).toHaveCount(1);
+  await expect(page.getByRole("button", { name: `Duplicate ${first}`, exact: true })).toHaveCount(1);
+  await expect(page.getByRole("button", { name: `Move ${first} down`, exact: true })).toHaveCount(1);
+});
+
 test.describe("the header", () => {
   test("is the name, who made it and the transport; the site's links are in the footer, once", async ({ page }) => {
     await bootApp(page, "/app/");

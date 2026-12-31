@@ -52,7 +52,7 @@ export const DRUM_GRID = {
     await drums.getByRole("button", { name: "grid", exact: true }).click();
     const bar = drums.locator(".seq-bar");
     await bar.getByRole("button", { name: "8th", exact: true }).click();
-    await bar.getByRole("button", { name: "8", exact: true }).click();
+    await bar.getByRole("button", { name: "8 steps", exact: true }).click();
     const taps = { "Bass Drum 1": [1, 5], "Acoustic Snare": [3, 7], "Closed Hi-Hat": [2, 4, 5, 6, 8] };
     for (const [drum, steps] of Object.entries(taps)) {
       for (const step of steps) {

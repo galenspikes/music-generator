@@ -93,7 +93,7 @@ function PercSequencer({ value, onChange, drums, lengths }) {
       <div className="seq-bar">
         <span className="seq-lbl">steps</span>
         {[...new Set([...SEQ_SIZES, steps])].sort((a, b) => a - b).map((n) => (
-          <button key={n} className={"seq-opt" + (steps === n ? " on" : "")}
+          <button key={n} className={"seq-opt" + (steps === n ? " on" : "")} aria-label={`${n} steps`}
             onClick={() => write(withLength(pattern, n * beats))}>{n}</button>
         ))}
         <span className="seq-lbl">grid</span>

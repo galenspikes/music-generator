@@ -266,6 +266,7 @@ export default function SongEditor({ draft, source, onOpen, onEdit, vocab, param
           const last = i === sections.length - 1;
           const lead = leadOf(defaults.lead, sec.lead);
           const leadIdle = lead ? "" : " idle";
+          const named = sec.name || `Section ${i + 1}`; // what its buttons say they act on
           return (
             <div className="song-section" key={i}>
               <div className="song-section-head">
@@ -289,10 +290,10 @@ export default function SongEditor({ draft, source, onOpen, onEdit, vocab, param
                     onChange={(e) => setSection(i, { tempo: numberOrPath(e) })} />
                 </label>
                 <div className="song-section-ctrls">
-                  <button title="move up" onClick={() => moveSection(i, -1)} disabled={i === 0}>↑</button>
-                  <button title="move down" onClick={() => moveSection(i, 1)} disabled={i === sections.length - 1}>↓</button>
-                  <button title="duplicate" onClick={() => dupSection(i)}>⧉</button>
-                  <button title="delete" className="danger" onClick={() => removeSection(i)} disabled={sections.length === 1}>✕</button>
+                  <button title="move up" aria-label={`Move ${named} up`} onClick={() => moveSection(i, -1)} disabled={i === 0}>↑</button>
+                  <button title="move down" aria-label={`Move ${named} down`} onClick={() => moveSection(i, 1)} disabled={i === sections.length - 1}>↓</button>
+                  <button title="duplicate" aria-label={`Duplicate ${named}`} onClick={() => dupSection(i)}>⧉</button>
+                  <button title="delete" aria-label={`Take out ${named}`} className="danger" onClick={() => removeSection(i)} disabled={sections.length === 1}>✕</button>
                 </div>
               </div>
 
