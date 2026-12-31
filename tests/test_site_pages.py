@@ -18,6 +18,20 @@ PAGES = {  # address on the live site -> source
     "live.html": "site/live.html",
     "app/": "webapp/frontend/index.html",
 }
+# Pages in site/ that aren't pages of their own, and why.
+LEFT_OUT = {
+    "site/chordbuilder/index.html": "sends the old chord builder's address on to the instrument",
+}
+SITE_PAGES = [source for source in PAGES.values() if source.startswith("site/")]
+
+
+def test_every_page_in_the_site_is_listed():
+    """A page left off PAGES gets none of these checks, as live.html once didn't."""
+    found = sorted(p.relative_to(ROOT).as_posix() for p in (ROOT / "site").rglob("*.html"))
+    assert [p for p in found if p not in PAGES.values() and p not in LEFT_OUT] == []
+    assert [p for p in LEFT_OUT if p not in found] == []
+    # Not in the sitemap, so not for search engines either.
+    assert [p for p in LEFT_OUT if 'name="robots" content="noindex"' not in (ROOT / p).read_text()] == []
 
 
 def _meta(html, key):
@@ -49,7 +63,7 @@ def test_make_pictures_retakes_every_preview():
     assert previews and [p for p in previews if f"${{PREVIEWS}}{p}" not in script] == []
 
 
-@pytest.mark.parametrize("source", ["site/index.html", "site/chords.html", "site/live.html", "mkdocs.yml"])
+@pytest.mark.parametrize("source", [*SITE_PAGES, "mkdocs.yml"])
 def test_page_counts_visits_and_says_so(source):
     """The apps take both from visits.js; the static pages have their own copy."""
     script = (ROOT / "webapp/shared/visits.js").read_text(encoding="utf-8")
@@ -63,9 +77,9 @@ def test_page_counts_visits_and_says_so(source):
     assert "cp webapp/shared/visits.js _public/" in workflow
 
 
-@pytest.mark.parametrize("page", ["index.html", "chords.html", "live.html"])
+@pytest.mark.parametrize("page", SITE_PAGES)
 def test_page_links_to_and_plays_files_that_exist(page):
-    html = (ROOT / "site" / page).read_text(encoding="utf-8")
+    html = (ROOT / page).read_text(encoding="utf-8")
     # chords.html#maj7 and the like are the page's own business; visits.js, build.js and
     # theme.css are put there by pages.yml (test_serve_layout.py)
     # app/ and docs/ are built beside it (pages.yml); the docs are checked below
