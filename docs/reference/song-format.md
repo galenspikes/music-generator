@@ -32,8 +32,10 @@ Section 'solo': keys: Unknown chord recipe 'mni9' in token 'A::mni9'. Did you me
 Section 'solo': perc.main: Unknown drum letter '!' in token 'q!'. Letters here: …
 ```
 
-Put patterns and `start:end` pairs in quotes: YAML reads a bare `1:0` as the
-number 60.
+A song reads as YAML 1.2 does: a bare `2:6` or `1:0` is the text it looks like, a range
+or a [path](#paths), and `on`, `off`, `yes` and `no` are words; only `true` and `false`
+are true and false. Drum patterns and chords with commas still go in quotes inside
+`{ … }`.
 
 The settings a song shares with the command line and the web rack, with their
 limits and defaults, are defined in `musicgen/settings.py`, and the rest in
@@ -52,11 +54,41 @@ checks that this page names every setting.
 | `defaults` | settings for every section (below) | the ground state |
 | `sections` | list of sections, played in order | |
 | `blocks` | named sections, for `form` to play | |
-| `form` | list of block names; `{name: {…}}` changes settings for one occurrence | |
+| `form` | what plays, in order: block names, and rules that draw it each take ([below](#form)) | |
 | `layers` | parts on their own timeline, beside the sections ([below](#layers)) | none |
 
 A song has either `sections`, or `blocks` and `form`. `form` wins if both are there. A song
 of only `layers` needs neither.
+
+## Form
+
+`form` lists what plays, in order. It can be written out, or set going by a rule that
+draws it each take. Each entry is one of:
+
+| Entry | Plays |
+|---|---|
+| `verse` | the block |
+| `{verse: {tempo: 130}}` | the block, with these settings laid over it this once |
+| `{verse: {times: 3}}` | the block three times in a row; `times: "2:6"` draws how many, 1 to 9999 |
+| `{choose: [verse, bridge]}` | one of them; `{choose: {verse: 3, bridge: 1}}` draws each as often as its weight |
+| `{shuffle: [a, b, c, d]}` | each of them once, in a drawn order |
+| `{walk: {from: a, moves: {a: [b, c], b: [a], c: [a, b]}, steps: 24}}` | from block to block, each move drawn from where it is (a list, or `{block: weight}`) |
+
+- **Entries nest.** `choose` and `shuffle` take entries, so a `choose` among blocks with
+  `times`, or a `shuffle` inside a written form, reads as it says.
+- **A walk** ends after `steps` blocks, the first one included (1 to 9999), or with
+  `until: { seconds: N }` once N seconds have played, the last block whole. Every block it
+  can reach needs its own moves.
+- **Each take draws its own form,** from a source of the form's own made from the seed:
+  the same seed gives the same form, and a form that draws nothing plays exactly as it
+  would written out. With `length`, each pass round the song draws again.
+- **Names.** Each occurrence is named after its block: `verse`, then `verse-2`, `verse-3`.
+- **Mistakes** are told in the song's way: a block that isn't there gets the nearest name,
+  a range written backwards is turned round with a warning, and a walk with no end, or a
+  move to a block that isn't there, is an error.
+
+The instrument opens a form that draws as it is, and its Song tab lists the sections of
+the take that's playing; a form that draws nothing opens written out as its sections.
 
 However it's written, a song plays for an hour and a half at most: one whose sections add
 up to more stops at 5400 seconds, with a warning.
@@ -96,6 +128,7 @@ wins over the default. `defaults` are laid over the engine's own
 | `dynamics` | `intensity`, 0 or more; 1 is normal | 1 |
 | `mix` | per voice, `lead` or `drums`: `vol`, `pan`, `reverb`, `chorus` (0–127) | carries on; at first volume 96 (drums 118), the `pan_spread` pan, no reverb or chorus |
 | `transition` | `fill` (beats, e.g. `4` or `8beats`) and `crash` (true or false) | a hard cut |
+| `process` | the melody, the chords or the drums changed each pass (below); in a section or a block, not under `defaults` | none |
 
 ### `perc`
 
@@ -126,6 +159,48 @@ The library's grooves are in `library/percussion_library.json`.
 | `density` | 0–1: how busy a generated motif is | 0.5 |
 | `rests` | 0–1: how often an answering phrase stays silent | 0.3 |
 | `register` | `low`, `mid`, `high` | `high` |
+
+### `process`
+
+A process changes one material each time it comes round, as in Philip Glass's additive
+figures or Steve Reich's phasing patterns. It counts the material in items: a melody's
+notes, the chart's chords, or the main drum pattern's slots (rests count too).
+
+| Setting | Value | Default |
+|---|---|---|
+| `on` | `melody`, `keys` (the chord chart) or `drums` (the `main` pattern) | |
+| `kind` | `add`, `subtract` or `rotate` | |
+| `from` | `add` starts with this many items and `subtract` ends with them; 1 to 9999 | 1 |
+| `step` | items added, taken away, or rotated each pass; 1 to 9999 | 1 |
+| `back` | `add` and `subtract` only: true goes back again to where it started | false |
+| `times` | each pass plays its figure this many times round; 1 to 9999 | 1 |
+| `beats` | or each pass lasts this many beats, its figure repeated and cut there | |
+
+- **`add`** plays the first `from` items, then `step` more each pass until the material
+  is whole. **`subtract`** goes the other way, from whole down to `from`.
+- **`rotate`** starts `step` items later each pass, the start wrapping round, until the
+  figure is back where it began. Against parts that don't rotate, it shifts.
+- **How long it lasts.** A section with a process and no `beats` or `repeat` lasts one
+  run of it. With a written length, `rotate` carries on round and the others hold their
+  last figure until the section ends.
+- A `keys` process plays one pass of the chart, as written, changed pass by pass: bare
+  roots choose their chords once. A pass of `beats` ends with the chord that sounds
+  across its end.
+- A `drums` process can't share a section with `stages`, and `--no-perc` drops it
+  (the section keeps the length the process gave it).
+
+*Additive Melody*'s 13 sections, written as one. The melody is the same, note for note;
+the bass's arpeggio runs on through the one section where it started again at each of the
+13. `beats: 108` holds the last figure four beats longer, as the song's last section does:
+
+```yaml
+sections:
+- name: additive
+  beats: 108
+  keys: A::min*4, F::maj/A*4, D::min/A*4, E::sus4/A*2, E::maj/A*2, D::min/A*2, F::maj/A*4, A::min*5
+  melody: e1 e2 e3 e4 e5 e6 e7 e1'
+  process: { on: melody, kind: add, from: 2, back: true, beats: 8 }
+```
 
 ## Paths
 

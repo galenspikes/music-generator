@@ -12,7 +12,7 @@ import pytest
 import yaml
 
 from musicgen import song_schema
-from musicgen.arrangement import BASE_DEFAULTS, build_events, build_spec
+from musicgen.arrangement import BASE_DEFAULTS, build_events, build_spec, parse_song
 from musicgen.errors import InvalidSongError
 from musicgen.notes import MIX_CONTROLS
 from musicgen.settings import SETTINGS, Text
@@ -276,7 +276,7 @@ class TestWhatIsFine:
 class TestTheDocs:
     def test_every_example_in_the_how_to_is_valid(self):
         text = Path("docs/how-to/create-an-arrangement.md").read_text()
-        examples = [yaml.safe_load(block) for block in re.findall(r"```yaml\n(.*?)```", text, re.S)]
+        examples = [parse_song(block) for block in re.findall(r"```yaml\n(.*?)```", text, re.S)]
         assert len(examples) >= 10
         assert [p for song in examples for p in problems(song)] == []
 
@@ -286,6 +286,6 @@ class TestTheDocs:
         nested = {"style", "step", "lock_kick", "main", "interrupters", "fill_rate", "ghost_rate",
                   "ghost_note", "pocket", "main_key", "interrupter_keys", "stages", "suspension_prob", "anticipation_prob", "motif", "density",
                   "rests", "register", "intensity", "fill", "crash", "seconds",
-                  *MIX_CONTROLS}
+                  "on", "kind", "from", "back", "times", *MIX_CONTROLS}
         settings = set(SONG) | set(DEFAULTS) | set(SECTION) | set(LAYER) | set(LAYER_STEP)
         assert (settings | nested) - named == set()

@@ -29,6 +29,7 @@ from __future__ import annotations
 
 import copy
 import hashlib
+import itertools
 import math
 import random
 from bisect import bisect_right
@@ -39,6 +40,7 @@ from pathlib import Path
 from musicgen import errors
 from musicgen import feel as feelmod
 from musicgen import form as form_rules
+from musicgen import process as proc
 from musicgen.chord_tokens import key_roots
 from musicgen.composition import build_progression
 from musicgen.events import Control, DrumHits, Event, Program, Tempo, render_events, sort_events
@@ -46,6 +48,7 @@ from musicgen.instruments import resolve_instrument
 from musicgen.lanes import (
     Drums, Layer, LayerStep, Lead, Melody, Section, VoiceLeading, build_layer, build_section)
 from musicgen.lead import LEAD_DEFAULTS
+from musicgen.melody import parse_melody
 from musicgen.midiout import MidiOut
 from musicgen.notes import DUR_MAP, MIX_CONTROLS, VOICE_ORDER, ChordDef
 from musicgen.percussion.drum_map import drum_note, get_drum_map, load_drum_map_from
@@ -155,10 +158,15 @@ def form_as_sections(raw: dict) -> dict:
     """A song written with ``blocks`` and ``form``, written out as the ``sections`` it
     plays (:func:`_expand_form`), for an editor that knows only sections. Nothing
     else changes; a song without a form is returned as it is. Its own ``sections``,
-    if it has both, are left out: the form is what plays."""
+    if it has both, are left out: the form is what plays.
+
+    A form set going by a rule is returned as it is too: each take draws it again
+    (:func:`played_sections` says what one take drew)."""
     if not raw.get("form"):
         return raw
     check_song(raw)  # a form written wrong says so in the song's way, before it's written out
+    if form_rules.draws(raw["form"]):
+        return raw
     rest = {key: value for key, value in raw.items() if key not in ("sections", "blocks", "form")}
     return {**rest, "sections": _expand_form(raw)}
 
@@ -234,9 +242,10 @@ def resolve_defaults(raw: dict) -> dict:
     return defaults
 
 
-def _resolve_section(sec: object, i: int, defaults: dict, no_perc: bool) -> dict:
+def _resolve_section(sec: object, i: int, defaults: dict, no_perc: bool,
+                     library: str | None = None) -> dict:
     """Section ``i`` as it plays: the song's defaults, under its feel, under its own
-    settings."""
+    settings. A section with a process and no length lasts one run of it."""
     if not isinstance(sec, dict):
         raise errors.InvalidSongError(f"Section #{i + 1} must be a mapping.")
     sec_base = defaults
@@ -247,6 +256,12 @@ def _resolve_section(sec: object, i: int, defaults: dict, no_perc: bool) -> dict
     if not merged.get("keys"):
         raise errors.InvalidSongError(
             f"Section '{merged['name']}' is missing 'keys'.")
+    process = merged.get("process")
+    if process:
+        _has_material(merged)
+        if (merged.get("beats") is None and merged.get("repeat") is None
+                and not (process["on"] == "keys" and is_path(merged["chord_length"]))):
+            merged["beats"] = _process_beats(merged, library)
     if is_path(merged["chord_length"]) and merged.get("beats") is None:
         raise errors.InvalidSongError(
             f"Section '{merged['name']}': chord_length moves, so the section needs "
@@ -255,10 +270,95 @@ def _resolve_section(sec: object, i: int, defaults: dict, no_perc: bool) -> dict
         merged["repeat"] = 1  # default: one pass through the chart
     if no_perc:  # a transition is a drum fill and a crash
         merged |= {"perc": {}, "transition": None}
+        if process and process["on"] == "drums":
+            merged.pop("process")
     return merged
 
 
-def _block_seconds(raw: dict) -> Callable[[str], float]:
+_MATERIAL = {"melody": "notes in its melody", "keys": "chords in its chart",
+             "drums": "slots in its drum pattern"}
+
+
+def _has_material(sec: dict) -> None:
+    """Raise if a section's process acts on something it doesn't have."""
+    on, name = sec["process"]["on"], sec["name"]
+    perc = sec.get("perc") or {}
+    if on == "melody" and not str(sec.get("melody") or "").strip():
+        raise errors.InvalidSongError(
+            f"Section '{name}': its process is on the melody, and it has none.")
+    if on == "drums" and not (perc.get("main") or perc.get("main_key")):
+        raise errors.InvalidSongError(
+            f"Section '{name}': its process is on the drums, and it has no main pattern.")
+    if on == "drums" and perc.get("stages"):
+        raise errors.InvalidSongError(
+            f"Section '{name}': its process changes the main drum pattern pass by pass, "
+            "so it can't have stages as well.")
+
+
+def _process_items(sec: dict, library: str | None = None) -> list:
+    """What a section's process acts on: its melody's notes, its chart's chords
+    (as written), or its main drum pattern's slots."""
+    on = sec["process"]["on"]
+    if on == "melody":
+        return parse_melody(str(sec["melody"]))
+    if on == "keys":
+        return key_roots(sec["keys"])
+    return plan_percussion(sec.get("perc") or {}, None, library).main
+
+
+def _process_beats(sec: dict, library: str | None = None) -> float | None:
+    """How long one run of a section's process lasts, in beats (None: no time)."""
+    process = proc.Process.read(sec["process"])
+    items = _process_items(sec, library)
+    if process.on == "keys":
+        _chords, beats = _keys_passes(items, process, _chord_beats(sec["chord_length"]))
+        return beats or None
+    passes = proc.timeline(process, items, (
+        (lambda notes: sum(note.beats for note in notes)) if process.on == "melody"
+        else (lambda pattern: sum(dur for dur, _hits in pattern))))
+    return passes[-1][1] if passes else None
+
+
+def _keys_passes(chart: list, process: proc.Process, chord_len: Value,
+                 total: float | None = None) -> tuple[list, float]:
+    """A chart written out pass by pass, for :func:`place_chords` to play straight
+    through, and the beat it ends on: one run, or passes until ``total`` beats. A
+    pass of ``beats`` ends with the chord that sounds across its end."""
+    out: list = []
+    when = 0.0
+    passes = proc.figures(process, chart)
+    if total is None:
+        passes = itertools.islice(passes, proc.run_length(process, chart))
+    for shown in passes:
+        if total is not None and when >= total - 1e-9:
+            break
+        end = when + process.beats if process.beats is not None else math.inf
+        for k in itertools.count():
+            if (k >= len(shown) * process.times if process.beats is None
+                    else when >= end - 1e-9):
+                break
+            out.append(shown[k % len(shown)])
+            when += at(chord_len, when)
+    return out, when
+
+
+def _process_warnings(sections: list[dict], library: str | None) -> list[str]:
+    """A warning for each process that starts past the end of its material."""
+    out: list[str] = []
+    for sec in sections:
+        process = sec.get("process")
+        if not process or process["kind"] == "rotate" or process.get("from", 1) <= 1:
+            continue
+        whole = len(_process_items(sec, library))
+        if process["from"] > whole:
+            warning = (f"Section '{sec['name']}': process from {process['from']} is past the "
+                       f"{whole} {_MATERIAL[process['on']]}, so it starts whole.")
+            if warning not in out:
+                out.append(warning)
+    return out
+
+
+def _block_seconds(raw: dict, library: str | None = None) -> Callable[[str], float]:
     """How long each of a song's blocks lasts, in seconds, at the song's own tempo
     (a tempo from outside it changes how long the walk takes, not where it goes)."""
     defaults = resolve_defaults(raw)
@@ -266,7 +366,8 @@ def _block_seconds(raw: dict) -> Callable[[str], float]:
 
     def seconds(name: str) -> float:
         if name not in lasts:
-            sec = _resolve_section(dict(raw["blocks"][name], name=name), 0, defaults, False)
+            sec = _resolve_section(dict(raw["blocks"][name], name=name), 0, defaults, False,
+                                   library)
             lasts[name] = _section_seconds(sec, _beats(sec))
         return lasts[name]
     return seconds
@@ -305,7 +406,7 @@ def build_spec(raw: dict,
     layers lasts as long as its longest, or loops them to its ``length``.
     """
     raw, warnings = check_song(raw, library)
-    seconds_of = _block_seconds(raw) if raw.get("form") else None
+    seconds_of = _block_seconds(raw, library) if raw.get("form") else None
     written = (_expand_form(raw, _stream(rng, "form", "form"), seconds_of) if raw.get("form")
                else raw.get("sections"))
     written_defaults = raw.get("defaults") or {}  # as the file says, for its warnings
@@ -321,14 +422,16 @@ def build_spec(raw: dict,
             "Song file needs a non-empty 'sections' list (or 'form' + "
             "'blocks', or 'layers').")
 
-    sections = [_resolve_section(sec, i, defaults, no_perc) for i, sec in enumerate(sections_raw)]
+    sections = [_resolve_section(sec, i, defaults, no_perc, library)
+                for i, sec in enumerate(sections_raw)]
     next_pass = None
     if raw.get("form") and form_rules.draws(raw["form"]):
         def next_pass() -> list[dict]:
-            return [_resolve_section(sec, i, defaults, no_perc)
+            return [_resolve_section(sec, i, defaults, no_perc, library)
                     for i, sec in enumerate(_expand_form(raw, form_rng, seconds_of))]
 
     warnings += _settings_that_do_nothing(sections, written or [], written_defaults, library)
+    warnings += _process_warnings(sections, library)
     target_seconds = (raw.get("length") or {}).get("seconds")
     tempo = float(defaults["tempo"])
     pass_beats = (sum(_beats(sec) for sec in sections) if sections
@@ -553,7 +656,8 @@ _LOADER = None
 
 
 def _song_loader():
-    """PyYAML's safe loader without YAML 1.1's base-60 numbers (``1:30`` = 90)."""
+    """PyYAML's safe loader read as YAML 1.2 reads numbers and true or false: no
+    base-60 numbers (``1:30`` = 90), and ``on``, ``off``, ``yes`` and ``no`` are words."""
     global _LOADER
     if _LOADER is None:
         import re
@@ -565,7 +669,8 @@ def _song_loader():
 
         SongLoader.yaml_implicit_resolvers = {
             first: [(tag, regexp) for tag, regexp in resolvers
-                    if tag not in ("tag:yaml.org,2002:int", "tag:yaml.org,2002:float")]
+                    if tag not in ("tag:yaml.org,2002:int", "tag:yaml.org,2002:float",
+                                   "tag:yaml.org,2002:bool")]
             for first, resolvers in yaml.SafeLoader.yaml_implicit_resolvers.items()}
         SongLoader.add_implicit_resolver("tag:yaml.org,2002:int", re.compile(
             r"""^(?:[-+]?0b[0-1_]+|[-+]?0[0-7_]+|[-+]?(?:0|[1-9][0-9_]*)|[-+]?0x[0-9a-fA-F_]+)$""",
@@ -573,6 +678,8 @@ def _song_loader():
         SongLoader.add_implicit_resolver("tag:yaml.org,2002:float", re.compile(
             r"""^(?:[-+]?(?:[0-9][0-9_]*)\.[0-9_]*(?:[eE][-+][0-9]+)?|\.[0-9][0-9_]*(?:[eE][-+][0-9]+)?
                 |[-+]?\.(?:inf|Inf|INF)|\.(?:nan|NaN|NAN))$""", re.X), list("-+0123456789."))
+        SongLoader.add_implicit_resolver("tag:yaml.org,2002:bool", re.compile(
+            r"^(?:true|True|TRUE|false|False|FALSE)$"), list("tTfF"))
         _LOADER = SongLoader
     return _LOADER
 
@@ -582,7 +689,8 @@ def parse_song(text: str, name: str = "The song") -> object:
     Broken YAML is a :class:`errors.InvalidSongError` saying where.
 
     ``2:6`` unquoted is read as the text it looks like, a range or a path, as YAML 1.2
-    reads it, not as the base-60 number (126) of YAML 1.1."""
+    reads it, not as the base-60 number (126) of YAML 1.1; and ``on`` (a process's
+    material) is the word, not true."""
     import yaml
     try:
         return yaml.load(text, Loader=_song_loader())
@@ -695,6 +803,13 @@ def _progression(sec: dict, rng) -> list[ChordDef]:
     if "progression" in sec:
         return sec["progression"]
     roots = key_roots(sec["keys"])
+    process = sec.get("process")
+    if process and process["on"] == "keys":  # one pass of the chart, changed pass by pass
+        chart = build_progression(roots, sec["chords"], sec["chords_order"],
+                                  max_chords=len(roots), rng=rng)
+        return _keys_passes(chart, proc.Process.read(process),
+                            _moving(sec["chord_length"], _span(sec), _chord_beats),
+                            _beats(sec))[0]
     passes = 1
     if any(":" not in root for root in roots):
         beats = _beats(sec)
@@ -740,7 +855,15 @@ def _section(sec: dict, spec: SongSpec, drum_map: dict[str, int] | None, rng) ->
         key=str(sec["key"]) if sec.get("key") else None,
         mode=sec.get("mode"),
         melody=Melody(melody, sec.get("melody_relative", "key")) if melody else None,
-        lead=_lead(sec.get("lead"), span))
+        lead=_lead(sec.get("lead"), span),
+        process=proc.Process.read(sec["process"]) if sec.get("process") else None)
+
+
+def played_sections(spec: SongSpec) -> list[dict]:
+    """The sections a take plays, in order, as ``{name, beats, keys}``: the form it
+    drew, if it was set going by a rule, and each pass of a song that loops."""
+    return [{"name": str(sec["name"]), "beats": _beats(sec), "keys": str(sec["keys"])}
+            for sec in spec.sections]
 
 
 def song_seconds(spec: SongSpec) -> float:

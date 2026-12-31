@@ -64,7 +64,7 @@ these rules.
 | **`events`** | The event stream a piece is made of: the event types (`Tempo`, `Program`, `Control`, `Note`, `BlockChord`, `DenseChord`, `DrumHits`, and `Rest`, which states each lane's silences), swing, and `render_events`, which dispatches events onto a `MidiOut`. | midiout |
 | **`settings`** | The one table of generation settings (`SETTINGS`): each one's kind, default, limits, help text and place on the web rack. The CLI's flags, the web controls and the song format's shared settings are all made from it. `clamp_settings` moves an out-of-range number to the nearest limit and returns a warning; `idle_reasons` says why a setting can't change anything, from what each one `needs`: the web instrument greys those out, and `idle_settings` warns about them on the command line. | errors, suggest, ground, notes, chord_tokens, composition, voicing |
 | **`params`** | The CLI parser made from that table (`build_parser`), and spec resolution shared by every front end: `--vamp`, settings that depend on each other (`apply_arg_normalization`), song overrides, the CLI's "was this flag set?" predicate. | settings, song_schema, errors, paths |
-| **`lanes`** | A `Section` (a stretch of music, resolved) → its events: `build_section`, one builder per lane (chords, drums, harmony and bass, melody, lead), each able to read the lanes before it. A song's `Layer` → its events, on its own timeline across the sections: `build_layer`. | composition, events, percussion, melody, lead, ramp |
+| **`lanes`** | A `Section` (a stretch of music, resolved) → its events: `build_section`, one builder per lane (chords, drums, harmony and bass, melody, lead), each able to read the lanes before it. A song's `Layer` → its events, on its own timeline across the sections: `build_layer`. | composition, events, percussion, melody, lead, ramp, process |
 
 Key entry points:
 
@@ -93,12 +93,17 @@ Key entry points:
 - **`form`** → (leaf, no deps). Form as a rule: a song's `form` written out as the
   sections one take plays, set going by `times`, `choose`, `shuffle` and `walk`,
   drawn from a stream of the form's own so the same seed gives the same form.
-- **`song_schema`** → core, settings, lead, melody, feel, form, ramp. The song file format: every
+- **`process`** → (leaf, no deps). A section's `process`: its melody's notes, its
+  chart's chords or its drum pattern's slots changed each pass (`add`, `subtract`,
+  `rotate`), and how long each pass lasts. `lanes` plays a melody or drum process;
+  `arrangement` writes a chord process out as the chart and gives a section with a
+  process and no length one run of it.
+- **`song_schema`** → core, settings, lead, melody, feel, form, process, ramp. The song file format: every
   setting and what it accepts; the ones shared with the CLI and the rack come
   from `settings`. `check_song` reports misspelled settings and values, and moves
   out-of-range numbers to their limits with a warning; `arrangement.build_spec`
   runs it first. `to_song`/`from_song` convert between the two spellings.
-- **`arrangement`** → core, lanes, song_schema, form. The arrangement layer: a *song* is global
+- **`arrangement`** → core, lanes, song_schema, form, process. The arrangement layer: a *song* is global
   settings plus an ordered list of *sections*, each built by `lanes` and
   concatenated into one evolving piece. Driven by YAML song files (`songs/*.yml`).
 
@@ -199,13 +204,13 @@ musicgen.web         │          generator_api ──► param_schema, results,
 rendering              groove          params
                          │               │
                          ▼               │
-                    arrangement ──► song_schema, feel, form
+                    arrangement ──► song_schema, feel, form, process
                          │               │
                          │               ▼
                          │            settings
                          └────┬──────────┘
                               ▼
-                            lanes ──► lead, melody
+                            lanes ──► lead, melody, process
                               │
                               ▼
 engine        composition ──► chord_tokens, voicing    events ──► midiout

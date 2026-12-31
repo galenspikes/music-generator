@@ -40,6 +40,7 @@ from musicgen.notes import (
 from musicgen.percussion.drum_map import drum_note, load_drum_map_from
 from musicgen.percussion.timeline import library_grooves, plan_percussion
 from musicgen.percussion.tokens import parse_chord_interrupters, parse_pattern, parse_pocket_spec
+from musicgen.process import KINDS, MATERIALS
 from musicgen.ramp import ends, is_path
 from musicgen.settings import (
     PROGRAM, SETTINGS, Choice, Flag, ListOf, Number, NumberOrPath, Setting, Text, clamp, clamp_text, mix_entries, mix_of,
@@ -422,6 +423,52 @@ def _chord_length(value, where, report):
 MIN_STEP = 0.125
 
 
+def _whole(low: int, high: int) -> Check:
+    """A whole number, rounded to one and moved to ``low`` or ``high`` if it is past
+    it, each with a warning."""
+    inner = _number(low, high)
+
+    def check(value, where, report):
+        value = inner(value, where, report)
+        if isinstance(value, (int, float)) and not isinstance(value, bool) and value != round(value):
+            report.warnings.append(f"{where}: {value:g} isn't a whole number, using {round(value)}.")
+            return int(round(value))
+        return int(value) if isinstance(value, float) and value.is_integer() else value
+    return check
+
+
+_PROCESS: dict[str, Check] = {
+    "on": _one_of(MATERIALS),
+    "kind": _one_of(KINDS),
+    "from": _whole(1, MAX_REPEAT),
+    "step": _whole(1, MAX_REPEAT),
+    "back": _flag,
+    "times": _whole(1, MAX_REPEAT),
+    "beats": _number(MIN_STEP, MAX_BEATS),
+}
+
+
+def _process(value, where, report):
+    """A process: ``on`` a material, of a ``kind``, with how it goes."""
+    if not isinstance(value, dict):
+        report.problems.append(f"{where} should hold settings ({', '.join(_PROCESS)}), "
+                               f"not {value!r}.")
+        return value
+    out = _check_settings(value, _PROCESS, f"{where}.", report)
+    for needed, choices in (("on", MATERIALS), ("kind", KINDS)):
+        if needed not in value:
+            report.problems.append(f"{where} needs {needed}: one of {', '.join(choices)}.")
+    if value.get("kind") == "rotate":
+        for only in ("from", "back"):
+            if only in value:
+                report.problems.append(f"{where}.{only} is for add and subtract: rotate starts "
+                                       "where the material starts and comes back round to it.")
+    if "times" in value and "beats" in value:
+        report.problems.append(f"{where}: each pass lasts its times round or its beats, "
+                               "not both.")
+    return out
+
+
 def _section_table(moving: bool) -> dict[str, Check]:
     """What a section can set. ``moving``: its settings in MOVING take paths (a
     section's, a block's, a form entry's); otherwise they hold one value
@@ -457,6 +504,7 @@ def _section_table(moving: bool) -> dict[str, Check]:
             "rests": _share, "register": _one_of(LEAD_REGISTERS, any_case=True)}))),
         "dynamics": _or_none(_group(group("dynamics", {"intensity": _number(0.0)}))),
         "transition": _or_none(_group({"fill": _or_blank(_fill), "crash": _or_none(_flag)})),
+        **({"process": _or_none(_process)} if moving else {}),
     }
 
 

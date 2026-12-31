@@ -28,10 +28,11 @@ from __future__ import annotations
 import logging
 import math
 import random
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 
 from musicgen import lead as leadgen
 from musicgen import melody as mel
+from musicgen import process as proc
 from musicgen.composition import (
     build_harmony_events, place_chords, voice_chords, voice_dense)
 from musicgen.events import (
@@ -111,6 +112,7 @@ class Section:
     mode: str | None = None
     melody: Melody | None = None
     lead: Lead | None = None
+    process: proc.Process | None = None            # its melody or drums, changed each pass
 
 
 @dataclass(frozen=True)
@@ -166,7 +168,8 @@ def build_section(section: Section, start: float = 0.0,
     if chords:
         soprano, _alto, _tenor, bass = chords[-1][2]
         voices = VoiceLeading(soprano, bass)
-    built = Built(placed, chords, _drum_timeline(section.drums, section.beats, rng))
+    drums = _in_passes(section.drums, section.process, section.beats)
+    built = Built(placed, chords, _drum_timeline(drums, section.beats, rng))
 
     events = drum_events(built.drums, start, start + section.beats)
     for lane in (_harmony, _melody, _lead):
@@ -175,6 +178,18 @@ def build_section(section: Section, start: float = 0.0,
 
 
 # --- drums ---------------------------------------------------------------------------
+
+def _in_passes(drums: Drums, process: proc.Process | None, beats: float) -> Drums:
+    """``drums`` with a drum process's passes as its stages, one for each."""
+    if process is None or process.on != "drums" or not drums.main:
+        return drums
+    passes = proc.timeline(process, drums.main, _pattern_beats, beats)
+    return replace(drums, stages=[PercStage(end - when, shown) for when, end, shown in passes])
+
+
+def _pattern_beats(pattern: Pattern) -> float:
+    return sum(dur for dur, _hits in pattern)
+
 
 def _drum_timeline(drums: Drums, beats: float, rng) -> DrumTimeline:
     if drums.stages:
@@ -278,29 +293,49 @@ def _chord_spans(section: Section) -> list[tuple[float, float, ChordDef]]:
 
 
 def _melody(section: Section, built: Built, start: float, rng) -> list[Event]:
-    """The tune on the soprano's channel, repeated to fill the section."""
+    """The tune on the soprano's channel, repeated to fill the section, or a melody
+    process's figures, each repeated to fill its pass."""
     if not section.melody:
         return []
     tune = mel.parse_melody(section.melody.text)
-    tune_beats = sum(note.beats for note in tune)
-    if tune_beats <= 0:
-        return []
+    process = section.process if section.process and section.process.on == "melody" else None
+    passes = (proc.timeline(process, tune, _tune_beats, section.beats) if process
+              else [(0.0, section.beats, tune)])
     tonic, mode = _key(section)
     relative = section.melody.relative
     roots = ([(a, b, chord.root_pc) for a, b, chord in _chord_spans(section)]
              if relative == "chord" else None)
-    repeats = max(1, math.ceil(section.beats / tune_beats))
-    low, high = SOP_RANGE
     events: list[Event] = []
+    for when, end, figure in passes:
+        shifted = ([(a - when, b - when, pc) for a, b, pc in roots if b > when and a < end]
+                   if roots else None)
+        events += [Note(start + when + offset, dur, "soprano", note) for offset, dur, note in
+                   _figure(figure, end - when, tonic, mode, relative, shifted)]
+    return events
+
+
+def _tune_beats(tune: list[mel.MelodyNote]) -> float:
+    return sum(note.beats for note in tune)
+
+
+def _figure(tune: list[mel.MelodyNote], beats: float, tonic: int, mode: str, relative: str,
+            roots: list[tuple[float, float, int]] | None) -> list[tuple[float, float, int]]:
+    """``tune`` played round and round for ``beats``, its last note cut there."""
+    tune_beats = _tune_beats(tune)
+    if tune_beats <= 0:
+        return []
+    repeats = max(1, math.ceil(beats / tune_beats))
+    low, high = SOP_RANGE
+    notes = []
     for when, dur, note in mel.realize_melody(
             tune * repeats, tonic, mode, base_octave=5, lo=low, hi=high,
             relative=relative, chord_roots=roots):
-        if when >= section.beats:
+        if when >= beats:
             break
-        dur = min(dur, section.beats - when)
+        dur = min(dur, beats - when)
         if dur > 0:
-            events.append(Note(start + when, dur, "soprano", note))
-    return events
+            notes.append((when, dur, note))
+    return notes
 
 
 def _lead(section: Section, built: Built, start: float, rng) -> list[Event]:
