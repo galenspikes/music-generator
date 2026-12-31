@@ -53,7 +53,7 @@ def test_swing_leaves_a_tuplet_alone_and_swings_the_eighths_around_it():
     mid = _midi(_song({"swing": 0.5}, melody="[e1 e2 e3]=q [e1 e2 e3]=q e1 e2 e3 e4",
                       perc={"main": "[eb,eb,eb]=q,[eb,eb,eb]=q,eb,eb,eb,eb"}))
     tick = 1 / mid.ticks_per_beat
-    swung = [2.0, 2.75, 3.0, 3.75]           # swing 0.5 puts the offbeat at 0.75 of the beat
+    swung = [2.0, 2 + 2 / 3, 3.0, 3 + 2 / 3]  # swing 0.5 puts the offbeat on the triplet
     for channel in (MELODY_CH, DRUM_CH):
         starts = _starts(mid, channel)
         assert starts == pytest.approx(THIRDS + swung, abs=tick), channel
@@ -108,5 +108,5 @@ def test_the_leads_motif_and_a_layers_melody_and_drums_take_tuplets_too():
     tick = 1 / mid.ticks_per_beat
     lead, bells = 4, 5
     assert _starts(mid, lead)[:4] == pytest.approx([0, 1 / 3, 2 / 3, 1], abs=tick)
-    assert _starts(mid, bells)[:5] == pytest.approx([0, 1 / 3, 2 / 3, 1, 1.75], abs=tick)
-    assert _starts(mid, DRUM_CH)[:7] == pytest.approx([0, 0.2, 0.4, 0.6, 0.8, 1, 1.75], abs=tick)
+    assert _starts(mid, bells)[:5] == pytest.approx([0, 1 / 3, 2 / 3, 1, 1 + 2 / 3], abs=tick)
+    assert _starts(mid, DRUM_CH)[:7] == pytest.approx([0, 0.2, 0.4, 0.6, 0.8, 1, 1 + 2 / 3], abs=tick)

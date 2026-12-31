@@ -98,7 +98,7 @@ def test_vocab_sends_the_feels_as_the_rack_sets_them():
     assert list(feels) == ["tight", "laidback", "swing", "funk"]  # in the order they're written
     assert feels["tight"] == {"swing": 0, "perc_ghost_rate": 0, "perc_pocket": None,
                               "bass_lock_kick": False}
-    assert feels["funk"] == {"swing": 0.15, "perc_ghost_rate": 0.22,
+    assert feels["funk"] == {"swing": 0.225, "perc_ghost_rate": 0.22,
                              "perc_pocket": "c:0.015,d:0.015", "bass_lock_kick": True}
 
 

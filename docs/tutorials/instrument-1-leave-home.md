@@ -104,7 +104,7 @@ Three changes:
 
 - **Bass › Style**: **walking**.
 - **Voices › Motion**: **counterpoint**. Each voice gets a line of its own.
-- **Feel › Swing**: **0.3**, typed under the knob as before. The off-beats lean late.
+- **Feel › Swing**: **0.45**, typed under the knob as before. The off-beats lean late.
 
 Play it on the **Listen** tab and watch the voices go their own ways. Some hang on too
 long into the next chord, some arrive early: suspensions and anticipations.

@@ -259,7 +259,7 @@ Sets **Swing**, **Ghosts**, **Pocket** and **Lock to kick** to one feel's values
 
 ### Swing
 
-Delays each off-beat for a swung feel. 0 = straight eighths, 0.5 = triplet swing, 0.75 at most.
+Delays each off-beat for a swung feel. 0 = straight eighths, 0.5 = triplet swing, 0.75 = a dotted eighth and a sixteenth, the most.
 
 **Takes:** 0 to 0.75. **Starts at:** 0. **In a song file:** `swing`. **Command line:** `--swing`.
 

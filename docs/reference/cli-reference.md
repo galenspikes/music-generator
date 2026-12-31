@@ -259,7 +259,8 @@ options:
                         bass). Off = merge into one track.
   --no-split-stems      Turn off --split-stems.
   --swing SWING         Delays each off-beat for a swung feel. 0 = straight
-                        eighths, 0.5 = triplet swing, 0.75 at most.
+                        eighths, 0.5 = triplet swing, 0.75 = a dotted eighth
+                        and a sixteenth, the most.
   --pan-spread PAN_SPREAD
                         Spreads the voices across the stereo field. 0 =
                         centred, 1 = wide. Needs --split-stems.

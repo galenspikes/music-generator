@@ -111,7 +111,7 @@
         "perc_ghost_rate": 0.3,
         "perc_ghost_note": "c",
         "perc_pocket": "c:0.02",
-        "swing": 0.12,
+        "swing": 0.18,
         "velocity_mode_drums": "human",
         "velocity_mode_chords": "human",
         "pan_spread": 0.4,

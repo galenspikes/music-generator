@@ -176,15 +176,17 @@ def _swing_time(t: float, s: float) -> float:
     """Warp a beat position ``t`` for a swing amount ``s`` (0 = straight).
 
     Each beat is split at its midpoint into two eighths; the on-beat eighth is
-    stretched by ``(1 + s)`` and the off-beat compressed by ``(1 - s)``, so the
-    "and" is delayed toward the back of the beat while beat boundaries (whole
-    numbers) stay put. At ``s = 0.5`` the off-beat lands on the triplet (0.75).
+    stretched and the off-beat squeezed, so the "and" lands at ``0.5 + s/3`` of the
+    beat while beat boundaries (whole numbers) stay put. At ``s = 0.5`` it is on the
+    triplet (2/3); at 0.75, the most the setting takes, a dotted eighth and a
+    sixteenth (3/4).
     """
+    k = s * 2 / 3
     b = math.floor(t)
     f = t - b
     if f < 0.5:
-        return b + f * (1.0 + s)
-    return b + 0.5 * (1.0 + s) + (f - 0.5) * (1.0 - s)
+        return b + f * (1.0 + k)
+    return b + 0.5 * (1.0 + k) + (f - 0.5) * (1.0 - k)
 
 
 def apply_swing(events: list[Event], swing_at: Callable[[float], float]) -> list[Event]:

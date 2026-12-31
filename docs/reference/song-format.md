@@ -120,7 +120,7 @@ wins over the default. `defaults` are laid over the engine's own
 | `chords_order` | `roundrobin` or `random` | `roundrobin` |
 | `perc` | the drums (below) | no drums |
 | `feel` | `tight`, `laidback`, `swing`, `funk` | none |
-| `swing` | 0–0.75: 0 is straight, 0.5 is triplet swing | 0 |
+| `swing` | 0–0.75: 0 is straight, 0.5 is triplet swing, 0.75 a dotted eighth and a sixteenth | 0 |
 | `key` | tonic for `melody` and `lead`, e.g. `Eb` or `Am` | from the chords |
 | `mode` | `major`, `minor`, `dorian`, `phrygian`, `lydian`, `mixolydian`, `locrian`, `harmonic_minor`, `melodic_minor` (also `ionian`, `aeolian`) | from the chords |
 | `melody` | a tune in scale degrees ([token grammar](token-grammar.md)), replacing the soprano | none |

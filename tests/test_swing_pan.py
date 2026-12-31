@@ -44,8 +44,8 @@ def test_swing_delays_the_offbeat():
     # on-beat note is unmoved; off-beat "and" is pushed later
     assert straight[0] == 0.0 and swung[0] == 0.0
     assert swung[1] > straight[1]
-    # s=0.4 places the "and" at 0.5*(1+0.4) = 0.7 of the beat
-    assert abs(swung[1] - 0.7) < 1e-6
+    # s=0.4 places the "and" at 0.5 + 0.4/3 of the beat
+    assert swung[1] == pytest.approx(0.5 + 0.4 / 3, abs=1e-4)
 
 
 def test_swing_zero_is_identity():
@@ -62,16 +62,16 @@ def test_notes_that_met_still_meet_where_the_swing_changes():
     for before, after in zip(swung, swung[1:]):
         assert before.when + before.dur == pytest.approx(after.when)
     assert [n.when for n in swung[::2]] == list(range(8))
-    assert [n.when % 1 for n in swung[1::2]] == pytest.approx([(1 + s) / 2 for s in amounts])
-    assert (held.when, held.when + held.dur) == pytest.approx((0.5, 6.65))
+    assert [n.when % 1 for n in swung[1::2]] == pytest.approx([0.5 + s / 3 for s in amounts])
+    assert (held.when, held.when + held.dur) == pytest.approx((0.5, 6.6))
 
 
 def test_apply_swing_recomputes_durations():
     # start+end both warped so durations stay consistent with warped positions
     warped = apply_swing([Note(0.5, 0.5, "soprano", 60)], lambda beat: 0.4)
     when, dur = warped[0].when, warped[0].dur
-    assert abs(when - 0.7) < 1e-6
-    assert abs((when + dur) - 1.0) < 1e-6  # lands exactly on the next beat
+    assert when == pytest.approx(0.5 + 0.4 / 3)
+    assert when + dur == pytest.approx(1.0)  # lands exactly on the next beat
 
 
 # --- pan ----------------------------------------------------------------------
@@ -152,25 +152,35 @@ def _offbeats(sections, **song):
 
 def test_each_section_swings_by_its_own_amount():
     bar = {"keys": "C::maj7", "beats": 4}
-    assert _offbeats([bar, {**bar, "swing": 0.5}, bar]) == [0.5] * 4 + [0.75] * 4 + [0.5] * 4
+    assert _offbeats([bar, {**bar, "swing": 0.5}, bar]) == [0.5] * 4 + [0.67] * 4 + [0.5] * 4
     # over the song's own, down to straight
     assert (_offbeats([bar, {**bar, "swing": 0}], defaults={"swing": 0.3})
-            == [0.65] * 4 + [0.5] * 4)
+            == [0.6] * 4 + [0.5] * 4)
+
+
+def test_swing_half_is_triplet_swing():
+    """0.5 put the "and" at 0.75, a dotted eighth and a sixteenth, though the setting, the
+    swing feel and the docs all called it triplet swing. It is on the triplet now, and the
+    dotted feel is 0.75, the top of the range."""
+    bar = {"keys": "C::maj7", "beats": 4}
+    assert _swing_time(0.5, 0.5) == pytest.approx(2 / 3)
+    assert _offbeats([{**bar, "swing": 0.5}]) == [0.67] * 4
+    assert _offbeats([{**bar, "swing": 0.75}]) == [0.75] * 4
 
 
 def test_a_sections_feel_brings_its_swing():
     bar = {"keys": "C::maj7", "beats": 4}
-    assert _offbeats([bar, {**bar, "feel": "swing"}]) == [0.5] * 4 + [0.75] * 4
+    assert _offbeats([bar, {**bar, "feel": "swing"}]) == [0.5] * 4 + [0.67] * 4
     assert _offbeats([bar, {**bar, "feel": "tight"}], defaults={"feel": "swing"}) == (
-        [0.75] * 4 + [0.5] * 4)
-    assert _offbeats([{**bar, "feel": "swing", "swing": 0.2}]) == [0.6] * 4
+        [0.67] * 4 + [0.5] * 4)
+    assert _offbeats([{**bar, "feel": "swing", "swing": 0.2}]) == [0.57] * 4
 
 
 def test_a_section_that_starts_mid_beat_swings_from_its_first_whole_beat():
     # 1.5 beats straight, then swung: beat 1 stays straight to its end.
     assert _offbeats([{"keys": "C::maj7, F::maj7, G::7", "repeat": 1},
                       {"keys": "C::maj7", "beats": 4, "swing": 0.5}]) == [
-        0.5, 0.5, 0.75, 0.75, 0.75]
+        0.5, 0.5, 0.67, 0.67, 0.67]
 
 
 def test_api_schema_exposes_swing_and_pan():

@@ -27,7 +27,7 @@ STORY: dict[str, list[str]] = {
     "story_drums": [*_DRUMS, "--bass-style", "octaves", "--seconds", "16"],
     "story_interrupters": [*_INTERRUPTED, "--bass-style", "octaves", "--seconds", "32"],
     "story_voices": [*_INTERRUPTED, "--bass-style", "walking", "--satb-style", "counterpoint",
-                     "--swing", "0.3", "--seconds", "32"],
+                     "--swing", "0.45", "--seconds", "32"],
 }
 
 

@@ -457,7 +457,7 @@ SETTINGS: tuple[Setting, ...] = (
             Rack("Mix", label="Separate tracks")),
     Setting("swing", Number(0.0, 0.75), 0.0,
             "Delays each off-beat for a swung feel. 0 = straight eighths, 0.5 = "
-            "triplet swing, 0.75 at most.",
+            "triplet swing, 0.75 = a dotted eighth and a sixteenth, the most.",
             Rack("Feel", low=0, high=0.75, step=0.01, label="Swing"), song="swing"),
     Setting("pan_spread", _SHARE, 0.0,
             "Spreads the voices across the stereo field. 0 = centred, 1 = wide. "

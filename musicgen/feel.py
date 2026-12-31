@@ -30,7 +30,7 @@ FEEL_PRESETS: dict[str, dict] = {
     },
     # A relaxed backbeat: snare sits behind the grid, light ghosts.
     "laidback": {
-        "swing": 0.10,
+        "swing": 0.15,
         "perc": {"ghost_rate": 0.10, "pocket": {"c": 0.035, "d": 0.035}},
     },
     # Triplet swing with a slightly settled snare — jazz / shuffle.
@@ -40,7 +40,7 @@ FEEL_PRESETS: dict[str, dict] = {
     },
     # Syncopated and busy: heavy ghosts, a hint of swing, bass on the kick.
     "funk": {
-        "swing": 0.15,
+        "swing": 0.225,
         "perc": {"ghost_rate": 0.22, "pocket": {"c": 0.015, "d": 0.015}},
         "bass": {"lock_kick": True},
     },

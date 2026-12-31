@@ -41,6 +41,6 @@ export const STEPS = [
   { stop: "story_voices", async do(page) {
     await param(page, "bass_style").locator("select").selectOption("walking");
     await param(page, "satb_style").getByRole("button", { name: "counterpoint", exact: true }).click();
-    await knob(page, "swing", 0.3);
+    await knob(page, "swing", 0.45);
   } },
 ];
