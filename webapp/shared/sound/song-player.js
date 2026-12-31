@@ -41,7 +41,7 @@ export class SongPlayer extends HTMLElement {
   #problem = "";
   #voice = newVoice({
     onAudio: ({ samples }) => this.#add(samples),
-    onEnd: () => { this.#complete = true; this.dispatchEvent(new Event("rendered")); },
+    onEnd: () => { this.#complete = true; this.#show(); this.dispatchEvent(new Event("rendered")); },
     onError: (error) => this.#fail(error),
   });
 

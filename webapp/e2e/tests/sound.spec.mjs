@@ -239,6 +239,18 @@ test.describe("what it plays", () => {
     await expect(player.locator(".say")).toBeHidden();
   });
 
+  test("once a take is all made, the line saying how far it's made goes, stopped or not", async ({ page }) => {
+    await bootApp(page, "/app/");
+    const player = page.locator("song-player").first();
+    const rendered = player.evaluate((el) => new Promise((done) => el.addEventListener("rendered", done, { once: true })));
+    await page.locator(".song-actions input[type=file]").setInputFiles({
+      name: "60.json", mimeType: "application/json",
+      buffer: Buffer.from(JSON.stringify({ name: "60 s", controls: { keys: "C::maj7, A::min9", seconds: 60 } })) });
+    await rendered;
+    expect(await player.evaluate((el) => el.playing)).toBe(false);
+    await expect(player.locator(".track")).not.toHaveClass(/\bmaking\b/);
+  });
+
   // The live page starts each take where the one before it ends, often well ahead.
   test("a take started for later on the audio clock plays then", async ({ page }) => {
     await page.addInitScript(() => {
