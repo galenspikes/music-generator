@@ -236,6 +236,26 @@ tools/        chord_reference ──► pcset        render_story
 Keep it that way — it's what lets each layer be tested and reasoned about in
 isolation.
 
+## Building on it
+
+Nothing here is a stable API yet. Nobody depends on the project, so names and
+signatures change when the code is better for it, with no deprecation step; the
+commit history says what changed. If you build on it anyway:
+
+- **`generate(spec)` in `musicgen.web.generator_api` is the seam the instrument
+  uses**: a spec of CLI flag names in, MIDI bytes, track info and warnings out, in
+  memory. The rest of `musicgen.web` (above) is what the web backend builds on, and
+  the JSON it sends is the `.as_dict()` of the `results` types.
+- **The token parsers are the grammar's reference implementations**
+  ([Token grammar](../reference/token-grammar.md)): `chord_tokens`,
+  `percussion.tokens`, `melody`. A token they can't read raises a
+  `TokenSyntaxError` (a `ValueError`) with an `error_type` and a `code`
+  ([Error codes](../reference/error-codes.md)).
+- **A name that starts with an underscore is internal**, in every module.
+- **Import a name from the module that defines it.** `music_generator.py` is the
+  command line only and gives nothing to import; `tools/` and `sound.py` are driven
+  by their command lines.
+
 ## Data flow, in detail
 
 1. **Input.** Tokens arrive via the CLI (`--keys`, `--perc-main`, …),
