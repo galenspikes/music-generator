@@ -31,6 +31,7 @@ from dataclasses import dataclass, field
 from musicgen.chord_tokens import key_roots
 from musicgen.errors import InvalidSongError, SpecError
 from musicgen.feel import FEEL_PRESETS
+from musicgen.form import MAX_WALK, RULES
 from musicgen.instruments import resolve_instrument
 from musicgen.lead import LEAD_REGISTERS
 from musicgen.melody import SCALES, parse_melody
@@ -492,24 +493,190 @@ def _blocks(value, where, report):
     return out
 
 
+def _times(value, where, report):
+    """How many times an occurrence plays in a row: a whole number, or a range
+    ``"2:6"`` drawn each take. Past its limits it moves to them, and a range written
+    backwards is read the right way round, each with a warning."""
+    text = str(value).strip() if isinstance(value, (str, int, float)) and not isinstance(value, bool) else ""
+    parts = text.split(":") if text else []
+    try:
+        numbers = [float(part) for part in parts]
+    except ValueError:
+        numbers = []
+    if len(numbers) not in (1, 2) or not all(math.isfinite(n) for n in numbers):
+        report.problems.append(f"{where} should be a number of times, or a range such as "
+                               f"\"2:6\", not {value!r}.")
+        return value
+    used = []
+    for number in numbers:
+        whole = clamp(_TIMES, float(round(number)))
+        if whole != number:
+            hint = (" (a range goes in quotes: \"2:6\")"
+                    if len(numbers) == 1 and number > _TIMES.high else "")
+            report.warnings.append(out_of_range(where, number, whole) + hint)
+        used.append(int(whole))
+    if len(used) == 2 and used[0] > used[1]:
+        report.warnings.append(f"{where}: \"{text}\" runs backwards, using "
+                               f"\"{used[1]}:{used[0]}\".")
+        used.reverse()
+    return used[0] if len(used) == 1 or used[0] == used[1] else f"{used[0]}:{used[1]}"
+
+
+_TIMES = Number(1, MAX_REPEAT)
+_WEIGHT = _number(0.0)
+_WALK_STEPS = _number(1, MAX_WALK)
+
+
+def _weights(value: dict, where, report) -> dict:
+    """``{name: weight}``: how likely each is, against the others."""
+    out = {name: _WEIGHT(weight, f"{where}.{name}", report) for name, weight in value.items()}
+    if out and not any(isinstance(w, (int, float)) and w > 0 for w in out.values()):
+        report.problems.append(f"{where}: every weight is 0, so none can be drawn.")
+    return out
+
+
+def _form_entry(entry, where, report):
+    """One entry of a form: a block's name; ``{name: settings}``, with ``times``
+    among them; or a rule (``choose``, ``shuffle``, ``walk``), whose entries are
+    checked in turn. The names are checked against the blocks afterwards."""
+    if isinstance(entry, str):
+        return entry
+    if not isinstance(entry, dict) or len(entry) != 1:
+        report.problems.append(f"{where} should be a block's name, {{block: settings}}, or "
+                               f"one of {', '.join(RULES)}, not {entry!r}.")
+        return entry
+    (name, value), = entry.items()
+    if name in ("choose", "shuffle"):
+        if isinstance(value, list) and value:
+            value = [_form_entry(item, f"{where} ({name} #{i + 1})", report)
+                     for i, item in enumerate(value)]
+        elif name == "choose" and isinstance(value, dict) and value:
+            value = _weights(value, f"{where} (choose)", report)
+        else:
+            report.problems.append(
+                f"{where}: {name} takes a list of entries"
+                + (", or {block: weight}" if name == "choose" else "") + f", not {value!r}.")
+        return {name: value}
+    if name == "walk":
+        return {name: _walk(value, f"{where} (walk)", report)}
+    if isinstance(value, dict):
+        settings = {key: v for key, v in value.items() if key != "times"}
+        settings = _check_settings(settings, SECTION, f"{where} ({name}): ", report)
+        if "times" in value:
+            settings["times"] = _times(value["times"], f"{where} ({name}): times", report)
+        return {name: settings}
+    if value:
+        report.problems.append(f"{where} ({name}) should hold a section's settings, not {value!r}.")
+    return {name: value}
+
+
+def _walk(value, where, report):
+    if not isinstance(value, dict):
+        report.problems.append(f"{where} should hold from, moves, and steps or until, not {value!r}.")
+        return value
+    known = ("from", "moves", "steps", "until")
+    for key in value:
+        if key not in known:
+            report.problems.append(f"{where}: {key} isn't part of a walk.{did_you_mean(key, known)}"
+                                   f" A walk has: {', '.join(known)}.")
+    out = dict(value)
+    if not isinstance(value.get("from"), str):
+        report.problems.append(f"{where} needs from: the block it starts on.")
+    moves = value.get("moves")
+    if not isinstance(moves, dict) or not moves:
+        report.problems.append(f"{where} needs moves: for each block, the blocks it can go to next.")
+    else:
+        out["moves"] = {}
+        for block, targets in moves.items():
+            place = f"{where} moves.{block}"
+            if isinstance(targets, list) and targets and all(isinstance(t, str) for t in targets):
+                out["moves"][block] = targets
+            elif isinstance(targets, dict) and targets:
+                out["moves"][block] = _weights(targets, place, report)
+            else:
+                report.problems.append(f"{place} should list the blocks it can go to, or "
+                                       f"{{block: weight}}, not {targets!r}.")
+                out["moves"][block] = targets
+    has_steps, has_until = value.get("steps") is not None, value.get("until") is not None
+    if has_steps == has_until:
+        report.problems.append(f"{where} needs one end: steps (how many blocks it plays) or "
+                               "until: {seconds: N}.")
+    elif has_steps:
+        out["steps"] = _WALK_STEPS(value["steps"], f"{where} steps", report)
+    elif isinstance(value["until"], dict) and set(value["until"]) == {"seconds"}:
+        out["until"] = {"seconds": _seconds(value["until"]["seconds"], f"{where} until.seconds", report)}
+    else:
+        report.problems.append(f"{where} until should be {{seconds: N}}, not {value['until']!r}.")
+    return out
+
+
 def _form(value, where, report):
     if not isinstance(value, list):
         return value
-    out = []
-    for i, entry in enumerate(value):
-        if isinstance(entry, dict):  # {block: overrides}; _expand_form checks the shape
-            checked = {}
-            for name, overrides in entry.items():
-                where = f"Form entry {i + 1} ({name})"
-                if isinstance(overrides, dict):
-                    overrides = _check_settings(overrides, SECTION, f"{where}: ", report)
-                elif overrides:
-                    report.problems.append(
-                        f"{where} should hold a section's settings, not {overrides!r}.")
-                checked[name] = overrides
-            entry = checked
-        out.append(entry)
-    return out
+    return [_form_entry(entry, f"Form entry {i + 1}", report) for i, entry in enumerate(value)]
+
+
+def _named_in(form) -> list[tuple[str, str]]:
+    """Every block a form names, with where: ``(name, where)``."""
+    found = []
+
+    def visit(entry, where):
+        if isinstance(entry, str):
+            found.append((entry, where))
+        elif isinstance(entry, dict) and len(entry) == 1:
+            (name, value), = entry.items()
+            if name in ("choose", "shuffle"):
+                for item in (value if isinstance(value, list) else value if isinstance(value, dict) else []):
+                    visit(item, f"{where} ({name})")
+            elif name == "walk" and isinstance(value, dict):
+                moves = value.get("moves") if isinstance(value.get("moves"), dict) else {}
+                if isinstance(value.get("from"), str):
+                    found.append((value["from"], f"{where} (walk from)"))
+                for block, targets in moves.items():
+                    found.append((block, f"{where} (walk moves)"))
+                    for target in targets if isinstance(targets, (list, dict)) else []:
+                        found.append((target, f"{where} (walk moves.{block})"))
+            elif name not in RULES:
+                found.append((name, where))
+
+    for i, entry in enumerate(form if isinstance(form, list) else []):
+        visit(entry, f"Form entry {i + 1}")
+    return found
+
+
+def _check_form_names(song: dict, report: Report) -> None:
+    """A form names only blocks there are, and a walk can always move on."""
+    blocks = song.get("blocks") if isinstance(song.get("blocks"), dict) else {}
+    for name in blocks:
+        if name in RULES:
+            report.problems.append(f"Block {name!r}: {name} is a rule of the form; give the "
+                                   "block another name.")
+    if not blocks:
+        return
+    for name, where in _named_in(song.get("form")):
+        if str(name) not in blocks:
+            report.problems.append(f"{where} names the block {name!r}, which isn't one of "
+                                   f"{', '.join(blocks)}.{did_you_mean(name, blocks)}")
+
+    def walks(entry):
+        if isinstance(entry, list):
+            for item in entry:
+                yield from walks(item)
+        elif isinstance(entry, dict) and len(entry) == 1:
+            (name, value), = entry.items()
+            if name == "walk" and isinstance(value, dict) and isinstance(value.get("moves"), dict):
+                yield value
+            elif name in ("choose", "shuffle") and isinstance(value, list):
+                yield from walks(value)
+
+    for walk in walks(song.get("form")):
+        moves = walk["moves"]
+        ends = [walk.get("from")] + [t for targets in moves.values()
+                                     if isinstance(targets, (list, dict)) for t in targets]
+        for block in dict.fromkeys(end for end in ends if isinstance(end, str)):
+            if block in blocks and block not in moves:
+                report.problems.append(f"The walk can reach {block!r} but has no moves from "
+                                       "it: list where it goes next under moves.")
 
 
 def _defaults(value, where, report):
@@ -671,6 +838,8 @@ follow, none, root, octaves, fifths, walking, arp. Did you mean 'walking'?
         raise InvalidSongError("Song file must be a mapping at the top level.")
     report = Report(library=library)
     checked = _check_settings(song, SONG, "", report)
+    if checked.get("form"):
+        _check_form_names(checked, report)
     if report.problems:
         raise InvalidSongError("\n".join(report.problems))
     return checked, report.warnings

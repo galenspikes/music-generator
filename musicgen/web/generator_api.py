@@ -215,7 +215,8 @@ def _generate_impl(spec: dict) -> GenerationResult:
             vel_mode_drums=args.velocity_mode_drums,
             overrides=_rack_changes(spec, args, raw),
             no_perc=args.no_perc,
-            library=args.perc_lib)
+            library=args.perc_lib,
+            rng=rng)
         return _render(piece, "song", warnings, rng, drum_map, idle)
 
     # ----- a groove -----

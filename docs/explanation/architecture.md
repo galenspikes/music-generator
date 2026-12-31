@@ -90,12 +90,15 @@ Key entry points:
   groove knobs (swing, ghost notes, pocket, kick-locked bass) that
   `arrangement.build_spec` expands between engine defaults and explicit values
   (`feel:` in `songs/*.yml`).
-- **`song_schema`** → core, settings, lead, melody, feel, ramp. The song file format: every
+- **`form`** → (leaf, no deps). Form as a rule: a song's `form` written out as the
+  sections one take plays, set going by `times`, `choose`, `shuffle` and `walk`,
+  drawn from a stream of the form's own so the same seed gives the same form.
+- **`song_schema`** → core, settings, lead, melody, feel, form, ramp. The song file format: every
   setting and what it accepts; the ones shared with the CLI and the rack come
   from `settings`. `check_song` reports misspelled settings and values, and moves
   out-of-range numbers to their limits with a warning; `arrangement.build_spec`
   runs it first. `to_song`/`from_song` convert between the two spellings.
-- **`arrangement`** → core, lanes, song_schema. The arrangement layer: a *song* is global
+- **`arrangement`** → core, lanes, song_schema, form. The arrangement layer: a *song* is global
   settings plus an ordered list of *sections*, each built by `lanes` and
   concatenated into one evolving piece. Driven by YAML song files (`songs/*.yml`).
 
@@ -196,7 +199,7 @@ musicgen.web         │          generator_api ──► param_schema, results,
 rendering              groove          params
                          │               │
                          ▼               │
-                    arrangement ──► song_schema, feel
+                    arrangement ──► song_schema, feel, form
                          │               │
                          │               ▼
                          │            settings

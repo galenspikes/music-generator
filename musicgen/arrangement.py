@@ -38,6 +38,7 @@ from pathlib import Path
 
 from musicgen import errors
 from musicgen import feel as feelmod
+from musicgen import form as form_rules
 from musicgen.chord_tokens import key_roots
 from musicgen.composition import build_progression
 from musicgen.events import Control, DrumHits, Event, Program, Tempo, render_events, sort_events
@@ -132,42 +133,22 @@ class SongSpec:
     defaults: dict = field(default_factory=dict)  # what plays under a song of only layers
 
 
-def _expand_form(raw: dict) -> list[dict]:
-    """Expand a DRY `blocks` + `form` song into a flat sections list.
+def _expand_form(raw: dict, rng: random.Random | None = None,
+                 seconds_of: Callable[[str], float] | None = None) -> list[dict]:
+    """A song's ``blocks`` + ``form`` as the flat list of sections one take plays.
 
-    ``blocks`` names reusable section configs; ``form`` sequences them by
-    name (optionally with a ``{block_name: overrides}`` entry to tweak one
-    occurrence, e.g. a louder second chorus). Returns a new list of section
-    dicts, each carrying a default ``name`` (the block name, disambiguated
-    with a ``-2``, ``-3``, ... suffix on repeat occurrences).
+    ``blocks`` names reusable section configs; ``form`` sequences them, by name or as
+    ``{block_name: overrides}`` for one occurrence (a louder second chorus), and may
+    set them going by a rule: ``times``, ``choose``, ``shuffle``, ``walk``
+    (:mod:`musicgen.form`), drawn from ``rng``. Each section carries a default
+    ``name``: the block's, with ``-2``, ``-3``, ... on repeat occurrences.
+    ``seconds_of`` says how long a block lasts, for a walk that ends ``until`` a time.
     """
     form = raw.get("form")
     blocks = raw.get("blocks") or {}
     if not blocks:
         raise errors.InvalidSongError("Song file has 'form' but no 'blocks' to reference.")
-    counts: dict[str, int] = {}
-    sections: list[dict] = []
-    for i, entry in enumerate(form):
-        if isinstance(entry, str):
-            block_name, entry_override = entry, None
-        elif isinstance(entry, dict) and len(entry) == 1:
-            block_name, entry_override = next(iter(entry.items()))
-        else:
-            raise errors.InvalidSongError(
-                f"Form entry #{i + 1} must be a block name or a "
-                "{block_name: overrides} mapping.")
-        if block_name not in blocks:
-            raise errors.InvalidSongError(f"Form references unknown block '{block_name}'.")
-        sec = copy.deepcopy(blocks[block_name])
-        if entry_override:
-            sec = _lay_over(sec, entry_override)
-        counts[block_name] = counts.get(block_name, 0) + 1
-        sec.setdefault(
-            "name",
-            block_name if counts[block_name] == 1
-            else f"{block_name}-{counts[block_name]}")
-        sections.append(sec)
-    return sections
+    return form_rules.write_out(form, blocks, rng or random.Random(), _lay_over, seconds_of)
 
 
 def form_as_sections(raw: dict) -> dict:
@@ -177,11 +158,13 @@ def form_as_sections(raw: dict) -> dict:
     if it has both, are left out: the form is what plays."""
     if not raw.get("form"):
         return raw
+    check_song(raw)  # a form written wrong says so in the song's way, before it's written out
     rest = {key: value for key, value in raw.items() if key not in ("sections", "blocks", "form")}
     return {**rest, "sections": _expand_form(raw)}
 
 
-def _extend_to_length(sections: list[dict], target_seconds: float) -> list[dict]:
+def _extend_to_length(sections: list[dict], target_seconds: float,
+                      next_pass: Callable[[], list[dict]] | None = None) -> list[dict]:
     """Loop the full section sequence (respecting each section's tempo, so
     beats->seconds varies per section) until `target_seconds` is reached,
     trimming the final repeat to land exactly on target.
@@ -189,6 +172,8 @@ def _extend_to_length(sections: list[dict], target_seconds: float) -> list[dict]
     Uses only each section's beat *count* (via `_section_beats`, itself fed
     by the RNG-free `key_roots`), so it's safe to call once during
     `build_spec` without perturbing the chord-progression RNG stream.
+    ``next_pass`` gives the sections of each pass after the first, for a form that
+    draws a new one each time round.
     """
     if not sections or target_seconds <= 0:
         return sections
@@ -198,7 +183,7 @@ def _extend_to_length(sections: list[dict], target_seconds: float) -> list[dict]
     loop_idx = 0
     while elapsed < target_seconds:
         progressed = False
-        for sec in sections:
+        for sec in (next_pass() if next_pass and loop_idx > 0 else sections):
             remaining = target_seconds - elapsed
             if remaining <= 1e-9:
                 break
@@ -249,12 +234,51 @@ def resolve_defaults(raw: dict) -> dict:
     return defaults
 
 
+def _resolve_section(sec: object, i: int, defaults: dict, no_perc: bool) -> dict:
+    """Section ``i`` as it plays: the song's defaults, under its feel, under its own
+    settings."""
+    if not isinstance(sec, dict):
+        raise errors.InvalidSongError(f"Section #{i + 1} must be a mapping.")
+    sec_base = defaults
+    if sec.get("feel"):
+        sec_base = _deep_merge(defaults, feelmod.expand_feel(sec["feel"]))
+    merged = _lay_over(sec_base, sec)
+    merged.setdefault("name", f"section{i + 1}")
+    if not merged.get("keys"):
+        raise errors.InvalidSongError(
+            f"Section '{merged['name']}' is missing 'keys'.")
+    if is_path(merged["chord_length"]) and merged.get("beats") is None:
+        raise errors.InvalidSongError(
+            f"Section '{merged['name']}': chord_length moves, so the section needs "
+            "beats: how long it lasts, for the path to run across.")
+    if merged.get("beats") is None and merged.get("repeat") is None:
+        merged["repeat"] = 1  # default: one pass through the chart
+    if no_perc:  # a transition is a drum fill and a crash
+        merged |= {"perc": {}, "transition": None}
+    return merged
+
+
+def _block_seconds(raw: dict) -> Callable[[str], float]:
+    """How long each of a song's blocks lasts, in seconds, at the song's own tempo
+    (a tempo from outside it changes how long the walk takes, not where it goes)."""
+    defaults = resolve_defaults(raw)
+    lasts: dict[str, float] = {}
+
+    def seconds(name: str) -> float:
+        if name not in lasts:
+            sec = _resolve_section(dict(raw["blocks"][name], name=name), 0, defaults, False)
+            lasts[name] = _section_seconds(sec, _beats(sec))
+        return lasts[name]
+    return seconds
+
+
 def build_spec(raw: dict,
                vel_mode_chords: str = "human",
                vel_mode_drums: str = "human",
                overrides: dict | None = None,
                no_perc: bool = False,
-               library: str | None = None) -> SongSpec:
+               library: str | None = None,
+               rng: random.Random | None = None) -> SongSpec:
     """Validate a raw song dict and resolve per-section configs (merged over
     the song's defaults).
 
@@ -267,22 +291,28 @@ def build_spec(raw: dict,
 
     A song may define sections directly (``sections: [...]``) or via a DRY
     ``blocks`` + ``form`` pair (define each section once, sequence by name;
-    see :func:`_expand_form`). ``form`` wins if both are present.
+    see :func:`_expand_form`). ``form`` wins if both are present. A form set going
+    by a rule draws from a stream of its own, made from ``rng`` without drawing from
+    it (:func:`_stream`): the same seed gives the same form, and a song whose form
+    draws nothing plays as it did.
 
     A top-level ``length: {seconds: N}`` loops the whole section sequence
     (once fully resolved) until the arrangement reaches that real-world
     duration, trimming the final repeat to land exactly on target (see
-    :func:`_extend_to_length`).
+    :func:`_extend_to_length`). A form that draws is drawn again for each pass.
 
     ``layers`` start again with each pass through the sections. A song of only
     layers lasts as long as its longest, or loops them to its ``length``.
     """
     raw, warnings = check_song(raw, library)
-    written = _expand_form(raw) if raw.get("form") else raw.get("sections")
+    seconds_of = _block_seconds(raw) if raw.get("form") else None
+    written = (_expand_form(raw, _stream(rng, "form", "form"), seconds_of) if raw.get("form")
+               else raw.get("sections"))
     written_defaults = raw.get("defaults") or {}  # as the file says, for its warnings
     raw = with_overrides(raw, overrides)
     defaults = resolve_defaults(raw)
-    sections_raw = _expand_form(raw) if raw.get("form") else raw.get("sections")
+    form_rng = _stream(rng, "form", "form")  # the same draws as `written`, then the next passes'
+    sections_raw = _expand_form(raw, form_rng, seconds_of) if raw.get("form") else raw.get("sections")
     layers = _layers(raw.get("layers") or [], defaults, no_perc, alone=not sections_raw)
     if not sections_raw and layers:
         sections_raw = []
@@ -291,29 +321,12 @@ def build_spec(raw: dict,
             "Song file needs a non-empty 'sections' list (or 'form' + "
             "'blocks', or 'layers').")
 
-    sections: list[dict] = []
-    for i, sec in enumerate(sections_raw):
-        if not isinstance(sec, dict):
-            raise errors.InvalidSongError(f"Section #{i + 1} must be a mapping.")
-        # Same precedence per section: defaults < section feel < explicit
-        # section values.
-        sec_base = defaults
-        if sec.get("feel"):
-            sec_base = _deep_merge(defaults, feelmod.expand_feel(sec["feel"]))
-        merged = _lay_over(sec_base, sec)
-        merged.setdefault("name", f"section{i + 1}")
-        if not merged.get("keys"):
-            raise errors.InvalidSongError(
-                f"Section '{merged['name']}' is missing 'keys'.")
-        if is_path(merged["chord_length"]) and merged.get("beats") is None:
-            raise errors.InvalidSongError(
-                f"Section '{merged['name']}': chord_length moves, so the section needs "
-                "beats: how long it lasts, for the path to run across.")
-        if merged.get("beats") is None and merged.get("repeat") is None:
-            merged["repeat"] = 1  # default: one pass through the chart
-        if no_perc:  # a transition is a drum fill and a crash
-            merged |= {"perc": {}, "transition": None}
-        sections.append(merged)
+    sections = [_resolve_section(sec, i, defaults, no_perc) for i, sec in enumerate(sections_raw)]
+    next_pass = None
+    if raw.get("form") and form_rules.draws(raw["form"]):
+        def next_pass() -> list[dict]:
+            return [_resolve_section(sec, i, defaults, no_perc)
+                    for i, sec in enumerate(_expand_form(raw, form_rng, seconds_of))]
 
     warnings += _settings_that_do_nothing(sections, written or [], written_defaults, library)
     target_seconds = (raw.get("length") or {}).get("seconds")
@@ -322,12 +335,12 @@ def build_spec(raw: dict,
                   else max(layer["beats"] for layer in layers))
     layer_beats = 0.0 if sections else pass_beats
     if target_seconds:
-        sections = _extend_to_length(sections, float(target_seconds))
+        sections = _extend_to_length(sections, float(target_seconds), next_pass)
         layer_beats = 0.0 if sections else float(target_seconds) * tempo / 60.0
     elif (lasts := _seconds(sections) or layer_beats * 60.0 / tempo) > MAX_SECONDS + 1e-6:
         warnings.append(f"The song lasts {lasts:.0f} seconds, above the maximum: "
                         f"it stops at {MAX_SECONDS:g}.")
-        sections = _extend_to_length(sections, MAX_SECONDS)
+        sections = _extend_to_length(sections, MAX_SECONDS, next_pass)
         layer_beats = 0.0 if sections else MAX_SECONDS * tempo / 60.0
 
     return SongSpec(
@@ -460,24 +473,31 @@ def with_overrides(raw: dict, overrides: dict | None) -> dict:
     path (the rack's fill ramp) goes into each section instead, as ``defaults`` hold
     one value, and moves across each. A new tempo goes at the top, and scales every
     section's own tempo with it, so the song speeds up or slows down as a whole. A
-    form is written out as its sections.
+    form is written out as its sections, unless it draws (:func:`form_rules.draws`):
+    then its blocks and occurrences take what the sections would, and the rule stays.
 
     What :func:`build_spec` plays of ``raw`` with ``overrides``, it plays of this
     without them. ``raw`` itself isn't changed; with no overrides it is returned.
     """
     if not overrides:
         return raw
-    song = copy.deepcopy(form_as_sections(raw))
+    drawn = form_rules.draws(raw.get("form")) and isinstance(raw.get("blocks"), dict)
+    song = copy.deepcopy(raw if drawn else form_as_sections(raw))
     old_tempo = int(song.get("tempo", BASE_DEFAULTS["tempo"]))
     defaults = _lay_over(song.get("defaults") or {}, overrides)
     for key in ("voices", "mix"):
         if key in overrides:
             defaults[key] = copy.deepcopy(overrides[key])
-    sections = song.get("sections") if isinstance(song.get("sections"), list) else []
     paths = _take_paths(defaults)
-    if paths:
-        song["sections"] = sections = [_lay_over(paths, sec) if isinstance(sec, dict) else sec
-                                       for sec in sections]
+    if drawn:  # a form set going by a rule keeps it: the blocks take what sections would
+        song["blocks"] = {name: _lay_over(paths, block) if paths and isinstance(block, dict) else block
+                          for name, block in song["blocks"].items()}
+        sections = list(song["blocks"].values()) + [s for _, s in form_rules.occurrences(song["form"])]
+    else:
+        sections = song.get("sections") if isinstance(song.get("sections"), list) else []
+        if paths:
+            song["sections"] = sections = [_lay_over(paths, sec) if isinstance(sec, dict) else sec
+                                           for sec in sections]
     if "tempo" in overrides:
         song["tempo"] = defaults.pop("tempo")
 
@@ -529,12 +549,43 @@ def _settings_that_do_nothing(sections: list[dict], written: list, defaults: dic
             for (place, reason), names in idle.items()]
 
 
+_LOADER = None
+
+
+def _song_loader():
+    """PyYAML's safe loader without YAML 1.1's base-60 numbers (``1:30`` = 90)."""
+    global _LOADER
+    if _LOADER is None:
+        import re
+
+        import yaml
+
+        class SongLoader(yaml.SafeLoader):
+            pass
+
+        SongLoader.yaml_implicit_resolvers = {
+            first: [(tag, regexp) for tag, regexp in resolvers
+                    if tag not in ("tag:yaml.org,2002:int", "tag:yaml.org,2002:float")]
+            for first, resolvers in yaml.SafeLoader.yaml_implicit_resolvers.items()}
+        SongLoader.add_implicit_resolver("tag:yaml.org,2002:int", re.compile(
+            r"""^(?:[-+]?0b[0-1_]+|[-+]?0[0-7_]+|[-+]?(?:0|[1-9][0-9_]*)|[-+]?0x[0-9a-fA-F_]+)$""",
+            re.X), list("-+0123456789"))
+        SongLoader.add_implicit_resolver("tag:yaml.org,2002:float", re.compile(
+            r"""^(?:[-+]?(?:[0-9][0-9_]*)\.[0-9_]*(?:[eE][-+][0-9]+)?|\.[0-9][0-9_]*(?:[eE][-+][0-9]+)?
+                |[-+]?\.(?:inf|Inf|INF)|\.(?:nan|NaN|NAN))$""", re.X), list("-+0123456789."))
+        _LOADER = SongLoader
+    return _LOADER
+
+
 def parse_song(text: str, name: str = "The song") -> object:
     """A song file's YAML ``text``, read but not checked (see :func:`build_spec`).
-    Broken YAML is a :class:`errors.InvalidSongError` saying where."""
+    Broken YAML is a :class:`errors.InvalidSongError` saying where.
+
+    ``2:6`` unquoted is read as the text it looks like, a range or a path, as YAML 1.2
+    reads it, not as the base-60 number (126) of YAML 1.1."""
     import yaml
     try:
-        return yaml.safe_load(text)
+        return yaml.load(text, Loader=_song_loader())
     except yaml.YAMLError as exc:
         mark, problem = getattr(exc, "problem_mark", None), getattr(exc, "problem", None)
         where = f"line {mark.line + 1}, column {mark.column + 1}: {problem}" if mark else exc
@@ -546,7 +597,8 @@ def load_spec(path: str,
               vel_mode_drums: str = "human",
               overrides: dict | None = None,
               no_perc: bool = False,
-              library: str | None = None) -> SongSpec:
+              library: str | None = None,
+              rng: random.Random | None = None) -> SongSpec:
     """:func:`build_spec` for the song file at ``path``."""
     try:
         text = Path(path).read_text(encoding="utf-8")
@@ -555,7 +607,7 @@ def load_spec(path: str,
     except UnicodeDecodeError as exc:
         raise errors.InvalidSongError(f"The song {path} isn't a text file.") from exc
     return build_spec(parse_song(text, f"The song {path}"), vel_mode_chords,
-                      vel_mode_drums, overrides, no_perc, library)
+                      vel_mode_drums, overrides, no_perc, library, rng)
 
 
 def _pocket_offsets(cfg, drum_map: dict[str, int] | None = None) -> dict[int, float]:
