@@ -11,8 +11,10 @@ let folder = "sound/";
 /** For the pages next to the instrument: they share its files, so they download once. */
 export const soundsAt = (path) => { folder = path; };
 
-/** The SoundFont everyone starts with. build_sound.py puts it next to the worker. */
-export const DEFAULT_FONT = { id: "default", label: "MuseScore General",
+/** The SoundFont everyone starts with. build_sound.py puts it next to the worker. Its size,
+ *  in bytes, is for "loading sounds 40%": GitHub Pages sends it gzipped, and then says only
+ *  the gzipped length. sound.py pins the file, and a browser test checks the size. */
+export const DEFAULT_FONT = { id: "default", label: "MuseScore General", size: 39_900_972,
                               get path() { return `${folder}MuseScore_General.sf3`; } };
 
 let worker = null;
@@ -42,12 +44,13 @@ function start() {
   worker.onerror = (e) => { e.preventDefault(); report({ state: "failed", error: e.message || "no synth" }); };
 }
 
-/** Play everything with `font`: { id, label } and a `path` on this site or a `file`. */
+/** Play everything with `font`: { id, label } and a `path` on this site (and its `size`, if
+ *  known) or a `file`. */
 export function useFont(font) {
   if (!worker || fontStatus.state === "failed") { worker?.terminate(); start(); }
   loading = { id: Symbol.for(`${font.id}:${performance.now()}`).description, font };
   report({ state: "loading", font, size: 0, total: 0, error: "" });
-  worker.postMessage({ type: "font", id: loading.id, file: font.file,
+  worker.postMessage({ type: "font", id: loading.id, file: font.file, size: font.size,
                        url: font.path && new URL(font.path, document.baseURI).href });
 }
 

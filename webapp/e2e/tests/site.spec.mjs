@@ -1,5 +1,8 @@
 // Music Generator — Copyright (c) 2026 Galen Spikes. MIT License.
 // The public home page (site/): its story plays, and fits a phone.
+import { readFile } from "node:fs/promises";
+import { createServer } from "node:http";
+import { gzipSync } from "node:zlib";
 import { bootApp, expect, FONT, systemFonts, test } from "./fixtures.mjs";
 
 test.describe("home page", () => {
@@ -55,6 +58,39 @@ test.describe("home page", () => {
     await first.click(); // what came instead wasn't kept
     await expect(first).toHaveAttribute("data-state", "playing", { timeout: 60_000 });
     await expect(page.locator("#sound-problem")).toBeHidden();
+  });
+
+  test("how much of the sounds is here counts to 100%, from a server that compresses them", async ({ page }) => {
+    // GitHub Pages sends the SoundFont gzipped, and says the gzipped length: the count went
+    // on to 112%. This server sends it the same way, and the page is sent there for it.
+    const font = await readFile(new URL("../../frontend/dist/sound/MuseScore_General.sf3", import.meta.url));
+    const packed = gzipSync(font, { level: 1 });
+    const server = createServer((_, answer) => {
+      answer.writeHead(200, { "content-encoding": "gzip", "content-length": packed.length,
+                              "access-control-allow-origin": "*" });
+      answer.end(packed);
+    });
+    await new Promise((listening) => server.listen(0, "127.0.0.1", listening));
+    try {
+      const there = `http://127.0.0.1:${server.address().port}/MuseScore_General.sf3`;
+      await page.context().route(FONT, (route) => route.fulfill({ status: 302, headers: { location: there } }));
+      await page.goto("/");
+      await page.evaluate(() => {
+        window.counted = [];
+        new MutationObserver(() => {
+          const percent = document.querySelector(".loading-text")?.textContent.match(/(\d+)%/);
+          if (percent) window.counted.push(Number(percent[1]));
+        }).observe(document.body, { subtree: true, childList: true, characterData: true });
+      });
+      const first = page.locator(".way > button").first();
+      await first.click();
+      await expect(first).toHaveAttribute("data-state", "playing", { timeout: 60_000 });
+      const counted = await page.evaluate(() => window.counted);
+      expect(counted.length).toBeGreaterThan(0);
+      expect(Math.max(...counted)).toBe(100);
+    } finally {
+      server.close();
+    }
   });
 
   test("the instrument doesn't download the sounds again", async ({ page }) => {

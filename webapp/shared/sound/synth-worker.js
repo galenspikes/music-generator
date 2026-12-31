@@ -28,11 +28,13 @@ const pause = () => new Promise((resolve) => setTimeout(resolve)); // lets messa
 
 const keptFonts = () => caches.open("soundfonts").catch(() => null); // not on every http page
 
-/** A file from the site. Reports how much is in. */
-async function download(url, id) {
+/** A file from the site, of `total` bytes if that's known. Reports how much is in. */
+async function download(url, id, total) {
   const answer = await fetch(url);
   if (!answer.ok) throw new Error(`HTTP ${answer.status}`);
-  const total = Number(answer.headers.get("content-length")) || 0;
+  // What it counts is the file as it unpacks. A server that compresses it gives the
+  // compressed length, which the count passes before the end.
+  if (!total && !answer.headers.has("content-encoding")) total = Number(answer.headers.get("content-length")) || 0;
   const parts = [];
   let size = 0;
   for (const reader = answer.body.getReader(); ;) {
@@ -71,11 +73,11 @@ function open() {
   throw new Error("this isn't a SoundFont it can read");
 }
 
-async function loadFont({ id, url, file }) {
+async function loadFont({ id, url, file, size }) {
   await started;
   sound = await settingsFile;
   const kept = file || await (await (await keptFonts())?.match(url))?.blob();
-  const font = kept || await download(url, id);
+  const font = kept || await download(url, id, size);
   const bytes = await font.arrayBuffer();
   if (synth) close(synth);
   synth = null;
