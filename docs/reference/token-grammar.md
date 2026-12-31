@@ -64,6 +64,10 @@ list lives in `library/chord_recipes.py`.
 > Slash bass only works **inside a colon token** (`G::maj/C`). A bare `E/A`
 > without a colon is not routed to the slash parser.
 
+Chord symbols as a lead sheet writes them (`Dm7`, `G7`, `Cmaj7`, `C/E`) aren't read:
+the error says how each is written here (`D::min7`, `G::7`, `C::maj7`, `C::maj/E`), and
+chords with spaces but no comma between them are told to take one.
+
 ---
 
 ## 2. Percussion tokens (`--perc-main`, `--perc-interrupters`, `--chord-interrupters`)

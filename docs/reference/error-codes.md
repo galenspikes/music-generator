@@ -18,7 +18,7 @@ with more than one, it is `invalid_song`.
 
 | Code | error_type | Exception (`errors.py`) | Meaning | Suggested fix shown |
 |---|---|---|---|---|
-| `ERR_CHORD_001` | `invalid_chord` | `InvalidKeyError` | A chord root / key name isn't a note name (`Bad key 'ZZ'`). | Lists valid roots (C, Db, D, …) and the `C::maj7` form. |
+| `ERR_CHORD_001` | `invalid_chord` | `InvalidKeyError` | A chord root / key name isn't a note name (`Bad key 'ZZ'`). A chord symbol such as `Dm7` says how it's written (`D::min7`). | Lists valid roots (C, Db, D, …) and the `C::maj7` form. |
 | `ERR_CHORD_002` | `invalid_recipe` | `InvalidRecipeError` | Unknown chord recipe name, or a recipe with no tones. | Points at Docs → Chord Recipes for valid names. |
 | `ERR_CHORD_003` | `invalid_chord` | `InvalidBassError` | Slash chord with a missing or unparseable bass note. | Shows the `C::maj7/G` form. |
 | `ERR_PERC_001` | `invalid_drum` | `InvalidDrumLetterError` | A percussion letter not in the active drum map. | Lists the valid drum letters from the active map. |

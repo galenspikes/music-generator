@@ -199,6 +199,58 @@ def test_key_roots_rejects_bad_keys(keys, error, match):
         key_roots(keys)
 
 
+# --- a chord written as a lead sheet writes it -----------------------------------
+# Not read (ADR-0001), but the error says how this notation writes it, and every
+# spelling it gives plays.
+
+@pytest.mark.parametrize("symbol, written", [
+    ("Dm7", "D::min7"), ("G7", "G::7"), ("Cmaj7", "C::maj7"), ("C/E", "C::maj/E"),
+    ("Am7/G", "A::min7/G"), ("Bbm7", "Bb::min7"), ("F#m7b5", "F#::m7b5"), ("CM7", "C::maj7"),
+    ("C-7", "C::min7"), ("Cø", "C::hdim7"),
+    ("Cø7", "C::hdim7"), ("C°7", "C::dim7"), ("Co", "C::dim"), ("C+", "C::aug"),
+    ("C6", "C::majadd6"), ("Cm6", "C::minadd6"), ("Cadd9", "C::majadd9"), ("Cmadd9", "C::minadd9"),
+    ("Csus", "C::sus4"), ("Csus2", "C::sus2"), ("C9", "C::9"), ("Cm9", "C::min9"),
+    ("CmMaj7", "C::mmaj7"), ("C7#9", "C::7#9"), ("Ebmaj7", "Eb::maj7"), ("dm7", "D::min7"),
+])
+def test_a_chord_symbol_says_how_it_is_written(symbol, written):
+    with pytest.raises(InvalidKeyError) as raised:
+        key_roots(f"C, {symbol}")
+    assert str(raised.value) == (
+        f"Bad key '{symbol}': write it {written}, the root, two colons, then the chord's name.")
+    key_roots(written)  # and it plays
+
+
+def test_a_chord_symbol_keeps_its_repeat():
+    with pytest.raises(InvalidKeyError, match=r"write it D::min7\*4,"):
+        key_roots("Dm7*4")
+
+
+@pytest.mark.parametrize("keys, error, said", [
+    ("Dm7 G7 Cmaj7", InvalidKeyError,
+     "'Dm7 G7 Cmaj7' is 3 chords: put a comma between them, D::min7, G::7, C::maj7."),
+    ("C::maj7 F::maj7", TokenSyntaxError,
+     "'C::maj7 F::maj7' is 2 chords: put a comma between them, C::maj7, F::maj7."),
+    ("C::maj7*2 Dm7", InvalidRepetitionError,
+     "'C::maj7*2 Dm7' is 2 chords: put a comma between them, C::maj7*2, D::min7."),
+])
+def test_chords_with_no_comma_between_say_to_put_one(keys, error, said):
+    with pytest.raises(error) as raised:
+        key_roots(keys)
+    assert str(raised.value) == said
+
+
+@pytest.mark.parametrize("keys", ["Gx", "H", "Zz", "C::maj7 Zz", "Q7"])
+def test_what_is_no_chord_symbol_keeps_its_message(keys):
+    with pytest.raises(ValueError) as raised:
+        key_roots(keys)
+    assert "write it" not in str(raised.value) and "put a comma" not in str(raised.value)
+
+
+def test_spaces_inside_a_chord_still_play():
+    # Spaces around a colon, a slash or a repeat have always been allowed.
+    assert key_roots("C: :maj7, G::maj / C, A::min7 * 2") == ["C: :maj7", "G::maj / C", "A::min7", "A::min7"]
+
+
 @pytest.mark.parametrize("keys", ["C*10000000", "[C,G]*6000"])
 def test_a_chart_past_the_most_chords_a_piece_takes_is_an_error(keys):
     with pytest.raises(InvalidRepetitionError, match="9999 chords"):

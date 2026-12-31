@@ -200,6 +200,76 @@ def _normalize_key_token(base_token: str) -> str:
     return t + "m" if minor else t
 
 
+# A chord as lead sheets write it: a root, the chord's mark, and a bass after a slash.
+# Not read (ADR-0001); an error says how this notation writes it.
+_CHORD_SYMBOL = re.compile(r"([A-Ga-g][b#♭♯]?)([^/\s:]*)(?:/([A-Ga-g][b#♭♯]?))?")
+_WHOLE_MARKS = {"ø": "hdim7", "sus": "sus4"}
+_SIGNS = (("-", "min"), ("ø", "hdim"), ("°", "dim"), ("o", "dim"), ("+", "aug"))
+
+
+def _recipe_for(mark: str) -> str | None:
+    """The recipe a lead sheet's mark means (m7, M7, -7, ø, °7, +, 6, add9…), if any."""
+    word = _WHOLE_MARKS.get(mark, mark)
+    for sign, name in _SIGNS:
+        if word.startswith(sign):
+            word = name + word[len(sign):]
+    if word[:1] == "M" and not word.lower().startswith("maj"):
+        word = "maj" + word[1:]
+    elif word[:1] == "m" and not word.startswith(("maj", "min", "mmaj", "m7b5")):
+        word = "min" + word[1:]
+    for name in (mark, word, "maj" + word, "majadd" + word, word.replace("min", "minadd", 1)):
+        if get_chord_recipe(name) is not None:
+            return name.lower()
+    return None
+
+
+def _note(name: str) -> str:
+    """``bb`` or ``B♭`` as the notation spells it: ``Bb``."""
+    return name[0].upper() + name[1:].replace("♭", "b").replace("♯", "#")
+
+
+def _written_here(symbol: str) -> str | None:
+    """``Dm7`` as this notation writes it (``D::min7``), or None if it isn't a chord symbol."""
+    found = _CHORD_SYMBOL.fullmatch(symbol)
+    recipe = found and (_recipe_for(found[2]) if found[2] else "maj")
+    if not recipe:
+        return None
+    token = f"{_note(found[1])}::{recipe}" + (f"/{_note(found[3])}" if found[3] else "")
+    try:
+        parse_colon_key_token(token)
+    except ValueError:
+        return None
+    return token
+
+
+def _spelled(part: str) -> str | None:
+    """One chord, ``*N`` and all, as this notation writes it, or None if it can't tell."""
+    try:
+        base, count = parse_repetition_token(part)
+    except ValueError:
+        return None
+    try:
+        _normalize_key_token(base)
+        written = base
+    except ValueError:
+        written = _written_here(base)
+    return written and written + (f"*{count}" if "*" in part else "")
+
+
+def _how_to_write(tok: str) -> str | None:
+    """What to say of a token that failed when it's chords as a lead sheet writes them, or
+    several with no comma between: how to write them here."""
+    parts = tok.split()
+    spelled = [_spelled(part) for part in parts]
+    if not parts or None in spelled:
+        return None
+    if len(parts) > 1:
+        return f"'{tok}' is {len(parts)} chords: put a comma between them, {', '.join(spelled)}."
+    if spelled[0] == tok:
+        return None  # it plays as it is: something else failed
+    return f"Bad key '{tok}': write it {spelled[0]}, the root, two colons, then the chord's name."
+
+
 CIRCLE_OF_FIFTHS = ("C", "G", "D", "A", "E", "B", "Gb", "Db", "Ab", "Eb", "Bb", "F")
 
 
@@ -209,11 +279,18 @@ MAX_CHORDS = 9999
 
 def _emit_key_token(tok: str, out: list[str]) -> None:
     """Expand one comma token (with optional ``*N``) into normalized keys."""
-    base_token, count = parse_repetition_token(tok)
+    try:
+        base_token, count = parse_repetition_token(tok)
+        key = _normalize_key_token(base_token)
+    except ValueError as exc:
+        said = _how_to_write(tok)
+        if said is None:
+            raise
+        raise type(exc)(said) from exc
     if len(out) + count > MAX_CHORDS:
         raise InvalidRepetitionError(
             f"'{tok}' takes a chart past {MAX_CHORDS} chords, the most one can have.")
-    out.extend([_normalize_key_token(base_token)] * count)
+    out.extend([key] * count)
 
 
 def _emit_key_chain(chain_token: str, out: list[str]) -> None:

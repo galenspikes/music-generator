@@ -83,6 +83,14 @@ def test_an_error_points_at_the_offending_token():
     assert keys[start:end].strip() == "A::bogus"
 
 
+def test_a_chord_symbol_says_under_the_chart_how_it_is_written():
+    keys = "C::maj7, Dm7, G7"
+    r = parse_keys(keys)
+    assert r["error"] == "Bad key 'Dm7': write it D::min7, the root, two colons, then the chord's name."
+    assert keys[slice(*r["error_span"])].strip() == "Dm7"
+    assert "put a comma between them, D::min7, G::7." in parse_keys("Dm7 G7")["error"]
+
+
 def test_an_error_inside_a_group_points_at_the_group():
     keys = "C, [F, ZZ]*2"
     r = parse_keys(keys)
