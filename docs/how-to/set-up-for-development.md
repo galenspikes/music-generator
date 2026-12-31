@@ -91,9 +91,10 @@ first.
 - **Pictures.** `make pictures` retakes the pictures in
   [Leave home](../tutorials/instrument-1-leave-home.md) and the how-to guides from the
   instrument's build (`webapp/e2e/pictures.mjs`), taking the same steps as their browser
-  tests (`webapp/e2e/tutorial-1.mjs`, `webapp/e2e/guides.mjs`), and the pictures a link to
-  the home page or the instrument shows on other sites (`site/assets/previews/`). Run it
-  when the instrument or the home page changes how it looks.
+  tests (`webapp/e2e/tutorial-1.mjs`, `webapp/e2e/guides.mjs`), and the pictures a link
+  shows on other sites (`site/assets/previews/`): the instrument's, and the home page's,
+  which the docs and the site's other pages show too. Run it when the instrument or the
+  home page changes how it looks.
 - **Design decisions.** A new [ADR](../explanation/decisions/index.md) follows the
   sections of the ones already there, and takes the next number.
 

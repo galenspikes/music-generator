@@ -2,9 +2,12 @@
 """What search engines and link previews get from each public page."""
 
 import json
+import os
 import pathlib
 import re
 import struct
+import subprocess
+import sys
 
 import pytest
 
@@ -55,6 +58,31 @@ def test_page_says_what_it_is(address):
     picture = ROOT / "site" / _meta(html, "og:image").removeprefix(BASE)
     size = struct.unpack(">II", picture.read_bytes()[16:24])
     assert size == (1200, 630)
+
+
+@pytest.fixture(scope="module")
+def docs(tmp_path_factory):
+    pytest.importorskip("mkdocs")  # CI's Python tests don't install it; the nightly's docs build runs it
+    built = tmp_path_factory.mktemp("docs")
+    run = subprocess.run([sys.executable, "-m", "mkdocs", "build", "--strict", "-q", "-d", str(built)],
+                         cwd=ROOT, capture_output=True, text=True, env={**os.environ, "NO_MKDOCS_2_WARNING": "1"})
+    assert run.returncode == 0, run.stderr
+    return built
+
+
+def test_a_docs_page_shared_shows_its_title_and_a_picture(docs):
+    """A link to the docs showed no picture wherever it was shared, where the site's show one."""
+    pages = sorted(p for p in docs.rglob("*.html") if p.name != "404.html")  # Material's, not served
+    assert len(pages) > 30
+    for page in pages:
+        html = page.read_text(encoding="utf-8")
+        assert _meta(html, "og:title") == re.search(r"<title>(.+?)</title>", html).group(1), page
+        assert _meta(html, "og:description") == _meta(html, "description")
+        assert _meta(html, "og:url") == re.search(r'<link rel="canonical" href="([^"]+)"', html).group(1)
+        # The home page's picture, which test_page_says_what_it_is measures
+        assert _meta(html, "og:image") == _meta((ROOT / PAGES[""]).read_text(encoding="utf-8"), "og:image")
+        assert (_meta(html, "og:image:width"), _meta(html, "og:image:height")) == ("1200", "630")
+        assert _meta(html, "twitter:card") == "summary_large_image"
 
 
 def test_make_pictures_retakes_every_preview():
