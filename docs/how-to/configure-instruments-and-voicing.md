@@ -11,7 +11,8 @@ is a way to set it moving. In the instrument first; the [command line](#on-the-c
 ## In the instrument
 
 The controls are on the **Editor** tab, in the **Voices**, **Bass**, **Feel** and **Mix**
-modules along the bottom and the **Lead** under them, with each chord's touch in **Chords**. A control that can't change what plays is greyed out; hold the pointer over it to
+modules along the bottom and the **Lead** under them, with each chord's touch and the
+pedal in **Chords**. A control that can't change what plays is greyed out; hold the pointer over it to
 see what it's waiting for.
 
 ![The Voices module: the sound, a sound for each voice, the motion, the voicing, and the line speed, suspensions and anticipations](pictures/voicing.png)
@@ -47,6 +48,21 @@ chance it moves to the next chord early.
 chord across the register on the **Sound**, stacked as its recipe is written: fourths
 as fourths, a thirteenth spread upward. Large chords (elevenths, thirteenths,
 clusters) ring out whole in `dense`, which has no motion of its own.
+
+### The pedal
+
+**Chords › Pedal** is the sustain pedal, on the voices and a tune, not the lead or the
+drums. It is what a piano's harmony wants: sounds that overlap, hang and die away.
+
+- `off`, home's: each note stops when it ends, so a chord before a rest goes dry.
+- `held`: down for the whole take, or, in a song, for the whole section, and on across
+  the next section if that is held too. Everything struck rings on together, a wash.
+- `change`: lifted as each chord sounds and pressed again a 32nd note later, as a
+  pianist pedals a progression: each chord rings into the next without blurring with it.
+
+Held to the very end, the pedal comes up two seconds after the last note, so the last
+chord dies away rather than stopping. In the **Song** tab each section has its own
+**pedal**, under its melody; the song's default is in the row at the top.
 
 ### The bass
 
@@ -136,6 +152,10 @@ style `--bass-style`, and so on ([The instrument's controls](../reference/instru
 --satb-style arpeggio --counterpoint-step 0.125
 
 --velocity-mode-chords human
+
+# the sustain pedal: held throughout, or lifted at each chord
+--instrument piano --pedal held
+--instrument piano --pedal change
 
 # a lead over the voices
 --lead --lead-instrument flute --lead-register mid

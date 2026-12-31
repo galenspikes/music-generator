@@ -46,9 +46,9 @@ nothing you make leaves your device. New to it? Start with the tutorial
 A piece in sections, played in order. ([Create an arrangement](../how-to/create-an-arrangement.md))
 
 - A title, a tempo, and defaults for every section: key, mode, instrument, voicing, chord
-  length and feel (`tight`, `laidback`, `swing` or `funk`).
-- Each section has its own chords, a melody in scale degrees, a groove (a drum pattern,
-  fill patterns and how often they break in, and a feel), a lead and a mix. It can repeat,
+  length, feel (`tight`, `laidback`, `swing` or `funk`) and pedal.
+- Each section has its own chords, a melody in scale degrees, a sustain pedal, a groove
+  (a drum pattern, fill patterns and how often they break in, and a feel), a lead and a mix. It can repeat,
   change the tempo, and lead into the next with a fill and a crash.
 - Move, copy and delete sections; **+ Add section** adds one.
 - A song's layers are listed under its sections: each one's name, what plays it and how
@@ -83,6 +83,9 @@ song open, the ones the song decides are locked.
   order**, how the next family is chosen.
 - **Chord rhythms** and **Rhythm rate**: rhythm motifs that break up the chords,
   and how often. ([Why interrupters](../explanation/stasis-and-function.md))
+- **Pedal**, the sustain pedal on the voices: off, held throughout, or lifted at each
+  chord and pressed again a 32nd note later.
+  ([The pedal](../how-to/configure-instruments-and-voicing.md#the-pedal))
 
 **Drums.** ([Build percussion patterns](../how-to/build-percussion-patterns.md)) The
 **Drums switch**, on the module, silences them.
