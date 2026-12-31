@@ -57,6 +57,42 @@ test.describe("home page", () => {
     }
   });
 
+  test("the line runs on unbroken where one stop's piece meets the next", async ({ page }) => {
+    // Each piece ended flat, square to the slanting line, and every join showed a hairline.
+    for (const width of [390, 1024]) {
+      await page.setViewportSize({ width, height: 800 });
+      await page.goto("/");
+      const joins = await page.locator(".way").evaluateAll((all) => all.slice(1).map((e) => {
+        const box = e.getBoundingClientRect();
+        return { x: box.left, y: box.top + scrollY, width: box.width };
+      }));
+      for (const [i, join] of joins.entries()) {
+        await page.evaluate((y) => scrollTo(0, y - 300), join.y);
+        const top = await page.evaluate((y) => y - scrollY, join.y);
+        const picture = await page.screenshot({ clip: { x: join.x, y: top - 6, width: join.width, height: 12 } });
+        // How much of the line each row of pixels holds: amber is red, not blue; grey is both.
+        const rows = await page.evaluate(async (png) => {
+          const image = new Image();
+          image.src = `data:image/png;base64,${png}`;
+          await image.decode();
+          const canvas = new OffscreenCanvas(image.width, image.height).getContext("2d");
+          canvas.drawImage(image, 0, 0);
+          const pixels = canvas.getImageData(0, 0, image.width, image.height).data;
+          return Array.from({ length: image.height }, (_, row) => {
+            let amber = 0;
+            for (let x = 0; x < image.width; x++) {
+              const at = (row * image.width + x) * 4;
+              amber += Math.max(0, pixels[at] - pixels[at + 2]);
+            }
+            return amber;
+          });
+        }, picture.toString("base64"));
+        const usual = [...rows].sort((a, b) => a - b)[rows.length >> 1];
+        expect(Math.min(...rows) / usual, `the join below stop ${i + 1}, at ${width}`).toBeGreaterThan(0.8);
+      }
+    }
+  });
+
   test("the trip keeps the page's margin and its distance from the text, and so does what loads", async ({ page }) => {
     await page.context().route(FONT, () => {}); // the sounds never come: it says it's loading
     for (const width of [320, 390, 700, 701, 768, 879, 880, 1024]) {
