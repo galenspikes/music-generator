@@ -13,7 +13,7 @@ const player = (page) => page.locator("song-player").first();
  *  and all. */
 /** What the take sends besides notes: its controllers, [channel, control, value], and its
  *  sound changes, [channel, program], in order. */
-const takeSends = (page) => player(page).evaluate(async (el) => {
+const takeSends = (page, which = player(page)) => which.evaluate(async (el) => {
   const m = new Uint8Array(await (await fetch(el.src)).arrayBuffer());
   const sent = [], programs = [];
   let at = 14; // past the header
@@ -1792,6 +1792,28 @@ test.describe("the Editor", () => {
     for (const [role, name, count] of named) {
       await expect(page.getByRole(role, { name, exact: true }), `${role} ${name}`).toHaveCount(count);
     }
+  });
+
+  // A sound's ▶ in the browser was a span inside the button that picks it: Tab passed it
+  // by, and a screen reader heard one button, "▶ Vibraphone", that only picked.
+  test("each sound in the browser can be heard from the keyboard before it's picked", async ({ page }) => {
+    await editor(page);
+    const sound = page.locator(".instrument-picker").first().getByRole("combobox"); // not the SoundFont's
+    const before = await sound.inputValue();
+    await page.locator(".browse-toggle").first().click();
+    await page.getByRole("button", { name: "Music Box", exact: true }).focus();
+    await page.keyboard.press("Tab");
+    const hear = page.getByRole("button", { name: "Preview Vibraphone", exact: true });
+    await expect(hear).toBeFocused();
+    await page.keyboard.press("Enter");
+    const audition = page.locator("song-player[hidden]");
+    await expect.poll(() => audition.evaluate((el) => el.src || "")).not.toBe("");
+    expect((await takeSends(page, audition)).programs.map(([, program]) => program)).toContain(11);
+    await expect(sound).toHaveValue(before); // heard, not picked
+    await page.keyboard.press("Tab");
+    await expect(page.getByRole("button", { name: "Vibraphone", exact: true })).toBeFocused();
+    await page.keyboard.press("Enter");
+    await expect(sound).toHaveValue("Vibraphone");
   });
 
   test("the drum grid is one stop for Tab, with arrows inside, and says which steps play", async ({ page }) => {

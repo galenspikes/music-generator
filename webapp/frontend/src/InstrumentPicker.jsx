@@ -58,19 +58,12 @@ export function InstrumentPicker({ value, label, instruments, catalog = [], onCh
                 <div className="instrument-group-label">{family}</div>
                 <div className="instrument-group-items">
                   {entries.map((e) => (
-                    <button
-                      key={e.program}
-                      className={"ichip" + (current === e.name.toLowerCase() ? " on" : "")}
-                      title={`GM ${e.program}`}
-                      onClick={() => onChange(e.name)}
-                    >
-                      <span
-                        className="ichip-play"
-                        title={`preview ${e.name}`}
-                        onClick={(ev) => { ev.stopPropagation(); onPreview(e.name); }}
-                      >▶</span>
-                      {e.name}
-                    </button>
+                    <span key={e.program} className={"ichip" + (current === e.name.toLowerCase() ? " on" : "")}>
+                      <button className="ichip-play" title={`preview ${e.name}`} aria-label={`Preview ${e.name}`}
+                        onClick={() => onPreview(e.name)}>▶</button>
+                      <button className="ichip-pick" title={`GM ${e.program}`}
+                        onClick={() => onChange(e.name)}>{e.name}</button>
+                    </span>
                   ))}
                 </div>
               </div>

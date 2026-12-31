@@ -1035,10 +1035,12 @@ song-player .say:empty { display: none; }
 .ichip {
   display: inline-flex; align-items: center; gap: 6px;
   font-family: var(--mono); font-size: 11px; border: 1px solid var(--line-hi);
-  background: var(--panel); color: var(--muted); border-radius: 999px; padding: 5px 11px; cursor: pointer;
+  background: var(--panel); color: var(--muted); border-radius: 999px; padding: 0 0 0 11px;
 }
 .ichip.on { color: #fff; border-color: var(--accent); background: color-mix(in srgb, var(--accent) 18%, transparent); box-shadow: 0 0 8px color-mix(in srgb, var(--accent) 35%, transparent); }
-.ichip-play { color: var(--accent); cursor: pointer; }
+.ichip-play, .ichip-pick { font: inherit; line-height: normal; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
+.ichip-play { color: var(--accent); padding: 5px 0; }
+.ichip-pick { padding: 5px 11px 5px 0; } /* the pill's right side picks, as it did */
 .instrument-empty { color: var(--muted); font-size: 12px; padding: 6px 0; }
 
 /* the voices' own sounds, side by side */
