@@ -4,6 +4,13 @@ and the steps that turn a take into audio: render, normalize, play.
 
 ``webapp/shared/sound/settings.json`` has the settings, by FluidSynth's names. The
 browser reads the same file, and a test compares the two by their audio.
+
+Its polyphony, 1024 voices, is for the sustain pedal. Held for two minutes over dense
+piano chords struck every quarter note, a take keeps about 2,000 voices sounding, each
+dying away for half a minute. At FluidSynth's default of 256, the quietest are cut off
+and the take differs from one with no limit by -55 dB; at 1024, by -90 dB, and it
+renders in three fifths of the time that no limit takes. Without the pedal no song or demo
+reaches 50 voices (measured December 31, 2026).
 """
 
 from __future__ import annotations

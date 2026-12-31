@@ -1,6 +1,7 @@
 {
   "synth.sample-rate": 44100,
   "synth.gain": 0.5,
+  "synth.polyphony": 1024,
   "synth.reverb.active": 1,
   "synth.reverb.engine": "fdn",
   "synth.reverb.room-size": 0.5,
