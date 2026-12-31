@@ -16,6 +16,7 @@ from pathlib import Path
 import mido
 
 ALL_NOTES_OFF = 123
+SUSTAIN = 64
 
 
 def output_names() -> list[str]:
@@ -44,9 +45,11 @@ def play_to(port, midi: str | Path, *, now=time.monotonic, sleep=time.sleep,
     """Send the take in ``midi`` to ``port`` (anything with ``send``) in real time.
     However it ends (at the end of the take, on Ctrl+C or when sending fails), each
     note still down gets its note-off and each channel it used All Notes Off, so none
-    hangs; the exception, if any, goes on up. ``speed`` is for tests."""
+    hangs, and a sustain pedal still down comes up first; the exception, if any, goes on
+    up. ``speed`` is for tests."""
     down: set[tuple[int, int]] = set()  # (channel, note) sounding now
     channels: set[int] = set()
+    pedalled: set[int] = set()  # channels whose sustain pedal is down
     try:
         start, at = now(), 0.0
         for message in mido.MidiFile(midi):  # times in seconds, its tempo changes followed
@@ -63,15 +66,21 @@ def play_to(port, midi: str | Path, *, now=time.monotonic, sleep=time.sleep,
                 down.add((message.channel, message.note))
             elif message.type in ("note_on", "note_off"):
                 down.discard((message.channel, message.note))
+            elif message.type == "control_change" and message.control == SUSTAIN:
+                (pedalled.add if message.value >= 64 else pedalled.discard)(message.channel)
     finally:
-        silence(port, down, channels)
+        silence(port, down, channels, pedalled)
 
 
-def silence(port, down: set[tuple[int, int]], channels: set[int]) -> None:
-    """A note-off for each note in ``down``, then All Notes Off on each channel. Sends
-    what it can: a port that has failed may refuse the rest."""
-    messages = [mido.Message("note_off", channel=channel, note=note)
-                for channel, note in sorted(down)]
+def silence(port, down: set[tuple[int, int]], channels: set[int],
+            pedalled: set[int] = frozenset()) -> None:
+    """The sustain pedal up on each channel in ``pedalled`` (All Notes Off leaves what it
+    holds sounding), a note-off for each note in ``down``, then All Notes Off on each
+    channel. Sends what it can: a port that has failed may refuse the rest."""
+    messages = [mido.Message("control_change", channel=channel, control=SUSTAIN, value=0)
+                for channel in sorted(pedalled)]
+    messages += [mido.Message("note_off", channel=channel, note=note)
+                 for channel, note in sorted(down)]
     messages += [mido.Message("control_change", channel=channel, control=ALL_NOTES_OFF)
                  for channel in sorted(channels)]
     for message in messages:

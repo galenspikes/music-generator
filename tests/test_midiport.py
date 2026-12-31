@@ -122,6 +122,25 @@ def test_ctrl_c_partway_lets_every_sounding_note_go(take):
     assert all_notes_off(port.sent) == [0, 4, 9]
 
 
+def test_ctrl_c_under_the_sustain_pedal_lifts_it_before_letting_the_notes_go(tmp_path):
+    midi = mido.MidiFile(ticks_per_beat=480)
+    midi.tracks.append(mido.MidiTrack([
+        mido.Message("control_change", channel=0, control=64, value=127, time=0),
+        mido.Message("control_change", channel=1, control=64, value=127, time=0),
+        mido.Message("note_on", channel=0, note=60, velocity=80, time=0),
+        mido.Message("control_change", channel=1, control=64, value=0, time=240),
+        mido.Message("note_off", channel=0, note=60, time=240),
+        mido.Message("control_change", channel=0, control=64, value=0, time=480)]))
+    midi.save(tmp_path / "held.mid")
+    clock = Clock(stop_after=2)  # stopped after the note ends, the pedal holding it
+    port = Port(clock)
+    with pytest.raises(KeyboardInterrupt):
+        midiport.play_to(port, tmp_path / "held.mid", now=clock.now, sleep=clock.sleep)
+    # Channel 1's pedal came up in the take; channel 0's is lifted, then both are cleared.
+    assert [(m.channel, m.control, m.value) for _, m in port.sent[-3:]] == [
+        (0, 64, 0), (0, 123, 0), (1, 123, 0)]
+
+
 def test_a_port_that_fails_partway_still_gets_what_it_takes_and_the_error_goes_on(take):
     clock = Clock()
     port = Port(clock, fail_after=1)
