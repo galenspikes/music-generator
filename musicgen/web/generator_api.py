@@ -152,7 +152,8 @@ def song_as_it_plays(spec: dict, title: str | None = None,
     ``(file name, text)``.
 
     The rack's changes are written into it (:func:`arrangement.with_overrides`) and a
-    form is written out as its sections, as the Song tab shows it. What a song file
+    form is written out as its sections, as the Song tab shows it; a form set going by
+    a rule stays a rule, and the comment's seed draws this take's form again. What a song file
     can't hold, the settings that change a song from outside it (the seed, the
     touch, the drums switch), is in a comment at the top: the command that plays
     this take. ``title`` names a song that has none; ``heard_with`` is a SoundFont
@@ -236,4 +237,6 @@ def _render(piece: arrangement.SongSpec, mode: str, warnings: list[str],
     result = result_from_bytes(midi.to_bytes(), mode)
     result.warnings.extend(piece.warnings + warnings)
     result.idle = idle
+    if mode == "song":
+        result.sections = arrangement.played_sections(piece)
     return result

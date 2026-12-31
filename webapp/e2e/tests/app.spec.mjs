@@ -1440,6 +1440,83 @@ test.describe("web instrument", () => {
     expect(text).toContain("- name: hand drum\n");
   });
 
+  test("a song set going by a rule draws its form each take, shows what the take drew, and keeps the rule", async ({ page }) => {
+    await bootApp(page, "/app/");
+    await importFile(page, "rule.yml", [
+      "title: Rule Song", "tempo: 120",
+      "blocks:",
+      "  a: {keys: 'A::min7', beats: 4}", "  b: {keys: 'D::min7', beats: 4}", "  c: {keys: 'E::min7', beats: 4}",
+      "  d: {keys: 'C::maj7', melody: 'e1 e2 e3', process: {on: melody, kind: add}}",
+      "form: [{shuffle: [a, b, c]}, d]", ""].join("\n"));
+    await expect(page.locator(".song-current")).toHaveText("Rule Song");
+    await expect.poll(() => playerNotes(page)).toBeGreaterThan(0);
+    await expect.poll(() => player(page).evaluate((el) => Math.round(el.seconds * 2))).toBe(15); // 15 beats
+
+    await openTab(page, "Song");
+    await expect(page.locator(".song-by-rule")).toHaveText(
+      "Set going by a rule: each take draws its form; edit the rule in the file.");
+    await expect(page.locator(".song-section")).toHaveCount(0); // nothing to edit
+    await expect(page.getByRole("button", { name: "+ Add section" })).toHaveCount(0);
+    const rows = page.locator(".song-take .song-layer");
+    const drawn = () => rows.evaluateAll((all) => all.map((row) => row.innerText.replace(/\s+/g, " ")));
+    await expect(rows).toHaveCount(4);
+    const first = await drawn();
+    expect([...first.slice(0, 3)].sort()).toEqual(["a 4 beats A::min7", "b 4 beats D::min7", "c 4 beats E::min7"]);
+    expect(first[3]).toBe("d 3 beats C::maj7"); // the process's one run: 1, 2, then 3 eighths
+
+    // A new take draws again (one in six draws the same order, so try a few).
+    let again = first;
+    for (let i = 0; i < 8 && again.join() === first.join(); i += 1) {
+      const before = await player(page).evaluate((el) => el.src);
+      await page.getByRole("button", { name: "⚄ new take" }).click();
+      await page.waitForFunction((old) => document.querySelector("song-player").src !== old, before);
+      await openTab(page, "Song");
+      again = await drawn();
+    }
+    expect(again).not.toEqual(first);
+
+    // An edit, played, then saved and written out: the rule stays a rule.
+    await page.locator(".song-title-input").fill("Rule Song, kept");
+    const before = await player(page).evaluate((el) => el.src);
+    await page.getByRole("button", { name: "▸ Generate & Play" }).click();
+    await page.waitForFunction((old) => document.querySelector("song-player").src !== old, before);
+    await openTab(page, "Song");
+    await expect(page.locator(".song-by-rule")).toBeVisible();
+    await page.getByRole("button", { name: "Save song" }).click();
+    await expect(page.locator(".song-savemsg")).toHaveText("saved as “Rule Song, kept”");
+    await expect(page.locator(".song-by-rule")).toBeVisible();
+    const downloading = page.waitForEvent("download");
+    await page.getByRole("button", { name: "⤓ .yml" }).click();
+    const text = await readFile(await (await downloading).path(), "utf8");
+    expect(text).toMatch(/\nform:\n- shuffle:\n  - a\n  - b\n  - c\n- d\n/);
+    expect(text).toContain("process:\n      'on': melody\n      kind: add");
+    expect(text).not.toContain("sections:");
+  });
+
+  test("a section with a process says so, and an edit keeps it", async ({ page }) => {
+    await bootApp(page, "/app/");
+    await importFile(page, "process.yml", [
+      "title: Process Song", "tempo: 120",
+      "sections:", "  - {name: grow, keys: 'C::maj7', melody: 'e1 e2 e3 e4', process: {on: melody, kind: add, back: true}}",
+      ""].join("\n"));
+    await expect(page.locator(".song-current")).toHaveText("Process Song");
+    await expect.poll(() => player(page).evaluate((el) => Math.round(el.seconds * 2))).toBe(8); // 1+2+3+4+3+2+1 eighths
+    await openTab(page, "Song");
+    await expect(page.locator(".song-process")).toHaveText(
+      "Its melody changes each pass, by add: edit the process in the song file.");
+    await page.locator(".song-section-name").first().fill("growing");
+    const before = await player(page).evaluate((el) => el.src);
+    await page.getByRole("button", { name: "▸ Generate & Play" }).click();
+    await page.waitForFunction((old) => document.querySelector("song-player").src !== old, before);
+    await expect.poll(() => player(page).evaluate((el) => Math.round(el.seconds * 2))).toBe(8);
+    const downloading = page.waitForEvent("download");
+    await openTab(page, "Song");
+    await page.getByRole("button", { name: "⤓ .yml" }).click();
+    const text = await readFile(await (await downloading).path(), "utf8");
+    expect(text).toContain("name: growing");
+    expect(text).toContain("process:\n    'on': melody\n    kind: add\n    back: true");
+  });
+
   test("a song of only layers opens, plays as long as its longest, and saves", async ({ page }) => {
     await bootApp(page, "/app/");
     await importFile(page, "phase.yml", [

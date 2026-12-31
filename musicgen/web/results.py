@@ -41,6 +41,8 @@ class GenerationResult:
     # Settings that can't change this take, and why (settings.idle_reasons):
     # the instrument greys them out rather than warning.
     idle: dict[str, str] = field(default_factory=dict)
+    # A song's sections as this take plays them (arrangement.played_sections)
+    sections: list[dict] = field(default_factory=list)
 
     def as_dict(self) -> dict:
         return {
@@ -50,6 +52,7 @@ class GenerationResult:
             "warnings": self.warnings,
             "envelope": self.envelope,
             "idle": self.idle,
+            "sections": self.sections,
         }
 
 

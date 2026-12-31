@@ -99,11 +99,13 @@ class TestResults:
 
     def test_as_dict_is_everything_but_the_midi(self):
         r = GenerationResult(b"MThd", [TrackInfo(0, "bass", 32, 3, 5)], 2.0, "song",
-                             warnings=["w"], envelope=[1.0], idle={"swing": "does nothing"})
+                             warnings=["w"], envelope=[1.0], idle={"swing": "does nothing"},
+                             sections=[{"name": "a", "beats": 4.0, "keys": "C::maj7"}])
         assert r.as_dict() == {
             "tracks": [{"index": 0, "name": "bass", "program": 32, "channel": 3, "notes": 5}],
             "duration_seconds": 2.0, "mode": "song", "warnings": ["w"], "envelope": [1.0],
-            "idle": {"swing": "does nothing"}}
+            "idle": {"swing": "does nothing"},
+            "sections": [{"name": "a", "beats": 4.0, "keys": "C::maj7"}]}
 
 
 def test_a_songs_lead_is_called_lead():

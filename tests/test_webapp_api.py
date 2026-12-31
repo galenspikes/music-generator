@@ -433,6 +433,38 @@ def test_a_song_written_with_a_form_can_be_saved(tmp_path, monkeypatch):
     assert saved["sections"] == song["sections"] and "form" not in saved
 
 
+RULE_SONG = """title: Rule
+tempo: 120
+blocks:
+  a: {keys: "A::min7", beats: 4}
+  b: {keys: "D::min7", beats: 4}
+  c: {keys: "E::min7", beats: 4}
+  d: {keys: "C::maj7", melody: "e1 e2 e3", process: {on: melody, kind: add, back: true}}
+form: [{shuffle: [a, b, c]}, {d: {times: "1:3"}}]
+"""
+
+
+def test_a_song_set_going_by_a_rule_opens_saves_and_exports_as_a_rule(tmp_path, monkeypatch):
+    import yaml
+    from musicgen.web import storage
+    monkeypatch.setattr(storage, "USER_SONGS_DIR", tmp_path / "songs")
+    opened = client.post("/api/song/open", json={"spec": {"song_yaml": RULE_SONG}}).json()
+    assert opened["written_out"] is None
+    assert opened["song"] == yaml.safe_load(RULE_SONG.replace("{on:", "{'on':"))
+    r = client.post("/api/songs", json={"song": opened["song"]})
+    assert r.status_code == 200, r.text
+    assert client.get(f"/api/songs/{r.json()['name']}/raw").json()["song"] == opened["song"]
+
+    spec = _as_the_instrument_plays(RULE_SONG, {})
+    played = client.post("/api/generate", json={"spec": spec}).json()
+    names = [s["name"].split("-")[0] for s in played["sections"]]
+    assert sorted(names[:3]) == ["a", "b", "c"] and set(names[3:]) == {"d"}
+    assert played["sections"][-1]["beats"] == 0.5 * (1 + 2 + 3 + 2 + 1)
+    exported, midi = _exported_take(spec, tmp_path, monkeypatch)
+    assert yaml.safe_load(exported)["form"] == opened["song"]["form"]
+    assert _events(midi) == _events(base64.b64decode(played["midi"]))  # the same take
+
+
 @pytest.mark.parametrize("text", [FORM_WITH_LAYERS, ONLY_LAYERS])
 def test_a_song_with_layers_keeps_them_when_opened_saved_and_exported(text, tmp_path, monkeypatch):
     import yaml

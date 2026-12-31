@@ -18,6 +18,8 @@ export function useGeneration(pushToast) {
   const [envelope, setEnvelope] = useState([]);
   // The settings that can't change the last take, and why: the rack greys them out.
   const [idle, setIdle] = useState({});
+  // A song's sections as the last take played them: a form set going by a rule draws its own.
+  const [sections, setSections] = useState([]);
   const [downloadUrl, setDownloadUrl] = useState("");
   const playerRef = useRef(null);
   const startedRef = useRef(0);
@@ -31,6 +33,7 @@ export function useGeneration(pushToast) {
     setTracks(data.tracks || []);
     setEnvelope(data.envelope || []);
     setIdle(data.idle || {});
+    setSections(data.sections || []);
   };
 
   // What the engine had to change to play the take (an out-of-range value).
@@ -99,6 +102,6 @@ export function useGeneration(pushToast) {
     count("downloaded");
   };
 
-  return { status, elapsed, tracks, envelope, idle, downloadUrl, playerRef,
+  return { status, elapsed, tracks, envelope, idle, sections, downloadUrl, playerRef,
            render, togglePlay, downloadMidi };
 }

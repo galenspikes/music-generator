@@ -89,6 +89,15 @@ const ownSoundFont = (font) =>
   `This song asks for the SoundFont ${String(font).split(/[\\/]/).pop()}: the instrument `
   + "plays its own, chosen in the top bar.";
 
+// A song whose form is set going by a rule (choose, shuffle, walk, a range of times)
+// opens as it is: the Song tab shows what the take that plays drew, not for editing.
+const RULE_LINE = "Set going by a rule: each take draws its form; edit the rule in the file.";
+
+// A section with a process changes its melody, chords or drums each pass.
+const PROCESSED = { melody: "melody changes", keys: "chords change", drums: "drums change" };
+const processLine = ({ kind, on }) =>
+  `Its ${PROCESSED[on] || on} each pass, by ${kind}: edit the process in the song file.`;
+
 // A song's layers, listed: each one's name, what plays it and how long its steps last.
 // They're edited in the song file; everything here keeps them as they are.
 const LAYERS_LINE = "Edited in the song file. Changes here, Save song and ⤓ .yml keep them as they are.";
@@ -108,7 +117,7 @@ const exportedLine = ({ fileName, unplayed }) => unplayed
   ? `wrote ${fileName} as it plays: your changes since it last played aren't in it (▸ Generate & Play first)`
   : `wrote ${fileName}`;
 
-export default function SongEditor({ draft, source, onOpen, onEdit, vocab, params, rackMix, onPlay, onSave, onExport }) {
+export default function SongEditor({ draft, source, onOpen, onEdit, take = [], vocab, params, rackMix, onPlay, onSave, onExport }) {
   const [openError, setOpenError] = useState("");
   const [saveMsg, setSaveMsg] = useState("");
   const song = draft?.song;
@@ -140,7 +149,8 @@ export default function SongEditor({ draft, source, onOpen, onEdit, vocab, param
     );
   }
 
-  const sections = song.sections || [];
+  const byRule = Boolean(song.form); // a form that doesn't draw opens written out
+  const sections = byRule ? [] : song.sections || [];
   const defaults = song.defaults || {};
 
   // --- immutable updates (unknown fields are always preserved) ---------------
@@ -247,6 +257,7 @@ export default function SongEditor({ draft, source, onOpen, onEdit, vocab, param
         </div>
         <p className="song-plays">{playsLine(draft)}</p>
         {draft.writtenOut && <p className="song-plays song-written-out">{WRITTEN_OUT[draft.writtenOut]}</p>}
+        {byRule && <p className="song-plays song-by-rule">{RULE_LINE}</p>}
         {song.soundfont && <p className="song-plays song-own-soundfont">{ownSoundFont(song.soundfont)}</p>}
       </div>
 
@@ -297,6 +308,7 @@ export default function SongEditor({ draft, source, onOpen, onEdit, vocab, param
                 </div>
               </div>
 
+              {sec.process && <p className="song-plays song-process">{processLine(sec.process)}</p>}
               <label className="song-field">
                 <span>chords</span>
                 <textarea className="mono" rows={2} value={sec.keys || ""} placeholder="C::maj7, A::min9, D::min7, G::13"
@@ -411,7 +423,22 @@ export default function SongEditor({ draft, source, onOpen, onEdit, vocab, param
             </div>
           );
         })}
-        <button className="song-add" onClick={addSection}>+ Add section</button>
+        {byRule ? (
+          <div className="song-layers song-take">
+            <div className="song-defaults-label">This take</div>
+            {draft.inPatch && take.length ? (
+              <div className="song-layer-list">
+                {take.map((sec, i) => (
+                  <div className="song-layer" key={i}>
+                    <span className="song-layer-name">{sec.name}</span>
+                    <span>{sec.beats} beats</span>
+                    <span>{sec.keys}</span>
+                  </div>
+                ))}
+              </div>
+            ) : <p className="song-plays">Its sections show here once it plays.</p>}
+          </div>
+        ) : <button className="song-add" onClick={addSection}>+ Add section</button>}
         <datalist id="registers">{REGISTERS.map((r) => <option key={r} value={r} />)}</datalist>
       </div>
 

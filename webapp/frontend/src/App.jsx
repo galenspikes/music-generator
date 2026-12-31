@@ -208,6 +208,7 @@ export default function App() {
           source={spec.song_yaml || spec.song}
           onOpen={patch.openDraft}
           onEdit={patch.editDraft}
+          take={generation.sections}
           vocab={vocab}
           params={params}
           rackMix={{ mix: spec.mix, panSpread: spec.pan_spread }}
