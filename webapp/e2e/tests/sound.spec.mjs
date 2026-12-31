@@ -90,6 +90,11 @@ test.describe("what it plays", () => {
                  { ...sends("swell", "60:0", 0), keys: "C::maj7", chord_length: 8,
                    mix: Object.fromEntries(all.map((part) =>
                      [part, { vol: "30:120", pan: 64, reverb: "60:0", chorus: 0 }])) },
+                 // A piano chord struck for a quarter note, then three beats' rest, under
+                 // the sustain pedal: it rings on through the rest.
+                 { ...sends("pedal", 0, 0), keys: "C::maj7", pedal: "held",
+                   voices: { soprano: 0, alto: 0, tenor: 0, bass: 0 },
+                   chord_interrupters: ["qc,hr,qr"], chord_fill_rate: 1 },
                  { ...section("layers", []), mix: { ...mix([]), lead: { vol: 0 } } }] };
     // Two layers, heard in the last section alone: a vibraphone on a channel of its
     // own, placed left, and a drum layer on the drum channel.
@@ -150,6 +155,11 @@ test.describe("what it plays", () => {
     for (const [take, db] of [[played, 0], [rendered, gain]]) {
       const swell = (from) => level(take.left, at("swell") + from, at("swell") + from + 0.5) - db;
       expect(swell(3.4) - swell(0.2), "the held chord swells").toBeGreaterThan(6);
+      // The chord's notes end half a second in; the pedal holds them on to the next
+      // stroke at two seconds, in both (and the quarters above match how long).
+      // Measured: the piano dies away 16 dB by then held, and 57 dB without the pedal.
+      const pedal = (from, to) => level(take.left, at("pedal") + from, at("pedal") + to) - db;
+      expect(pedal(1.5, 2) - pedal(0, 0.5), "the pedal holds it").toBeGreaterThan(-30);
     }
   });
 

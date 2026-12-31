@@ -1,7 +1,7 @@
 // Music Generator — Copyright (c) 2026 Galen Spikes. MIT License.
 // https://github.com/galenspikes/music-generator
 import React, { useEffect, useMemo, useState } from "react";
-import { Toggle } from "./controls.jsx";
+import { Segmented, Toggle } from "./controls.jsx";
 import { SEND_LABEL, parseMix, startingMix } from "./Mixer.jsx";
 import { PercList } from "./PercEditor.jsx";
 import { friendlyError } from "./util.js";
@@ -50,6 +50,8 @@ const REGISTERS = ["low", "mid", "high"];
 // A section's lead, its own laid over the song's (a section's `lead: null` has none).
 const leadOf = (songLead, lead) =>
   lead === null ? null : lead || songLead ? { ...(songLead || {}), ...(lead || {}) } : null;
+const PEDAL_HINT = "The sustain pedal on the voices: off; held down for the whole section; "
+  + "or lifted at each chord and pressed again a 32nd note later.";
 const NOTHING_NEXT = "Does nothing on the last section: nothing comes after it.";
 // A section's beats win over its × (arrangement._section_beats).
 const BEATS_SET = "Does nothing while beats is set.";
@@ -278,6 +280,7 @@ export default function SongEditor({ draft, source, onOpen, onEdit, take = [], v
         <Field label="voicing" value={defaults.satb} placeholder={paramOf("satb_style").default} onChange={(v) => setDefault("satb", v)} list={paramOf("satb_style").choices} listId="satb" />
         <Field label="chord len" value={defaults.chord_length} placeholder={paramOf("chord_len").default} onChange={(v) => setDefault("chord_length", v)} list={paramOf("chord_len").choices} listId="clen" />
         <Field label="feel" value={defaults.feel} placeholder="none" onChange={(v) => setDefault("feel", v)} list={feels} listId="feels" />
+        <Field label="pedal" value={defaults.pedal} placeholder={paramOf("pedal").default} onChange={(v) => setDefault("pedal", v)} list={paramOf("pedal").choices} listId="pedals" />
       </div>
 
       <div className="song-sections">
@@ -329,6 +332,13 @@ export default function SongEditor({ draft, source, onOpen, onEdit, take = [], v
                   placeholder={defaults.melody || "scale degrees, e.g. q1 q2 q3 h5  (blank = no melody)"}
                   onChange={(e) => setSection(i, { melody: textOf(e) })} />
               </label>
+              <div className="song-field song-pedal" title={PEDAL_HINT}>
+                <span>pedal</span>
+                {/* The song's own, unless the section says otherwise: choosing it again clears the section's. */}
+                <Segmented label={`${named}'s sustain pedal`} options={paramOf("pedal").choices}
+                  value={sec.pedal ?? defaults.pedal ?? paramOf("pedal").default}
+                  onChange={(v) => setSection(i, { pedal: v === (defaults.pedal ?? paramOf("pedal").default) ? undefined : v })} />
+              </div>
 
               <details className="song-advanced">
                 <summary>groove</summary>

@@ -2160,6 +2160,21 @@ test.describe("the Editor", () => {
     await noWarning(page);
   });
 
+  test("the sustain pedal: chosen on the rack, the take holds the voices with it", async ({ page }) => {
+    await editor(page);
+    const pedal = control(page, "pedal");
+    const choice = (name) => pedal.getByRole("button", { name, exact: true });
+    await expect(choice("off")).toHaveClass(/\bon\b/);
+    await expect.poll(() => takeHas(page, [0, 64, 127])).toBe(false);
+    await newTake(page, () => choice("held").click());
+    await expect(choice("held")).toHaveClass(/\bon\b/);
+    const sent = (await takeSends(page)).sent.filter(([, c]) => c === 64);
+    // Down and up on each voice's channel, and nowhere else.
+    expect(sent.map(([ch, , v]) => [ch, v]).sort()).toEqual(
+      [[0, 0], [0, 127], [1, 0], [1, 127], [2, 0], [2, 127], [3, 0], [3, 127]]);
+    await noWarning(page);
+  });
+
   test("at home the empty chart says what it plays: home's one chord", async ({ page }) => {
     await editor(page);
     const chart = control(page, "keys");
@@ -2306,6 +2321,34 @@ test.describe("the Song tab", () => {
     await expect(fold.locator(".song-fold-state")).toHaveText("off");
     await play();
     await expect.poll(leadNotes).toBe(0);
+  });
+  test("a section's pedal: the song's unless it says otherwise, played, and kept in ⤓ .yml", async ({ page }) => {
+    await bootWith(page, { songs: { pedalled: { title: "Pedalled", tempo: 120, defaults: { pedal: "held" },
+      sections: [{ name: "A", keys: "C::maj7", beats: 4 }, { name: "B", keys: "F::maj7", beats: 4, chord_length: "w", pedal: "off" }] } } });
+    await expect.poll(() => player(page).evaluate((el) => el.src)).not.toBe("");
+    const home = await player(page).evaluate((el) => el.src);
+    await openFromLibrary(page, "Pedalled");
+    await expect.poll(() => player(page).evaluate((el) => el.src)).not.toBe(home); // its own take
+    await openTab(page, "Song");
+    const pedalOf = (name) => page.getByRole("group", { name: `${name}'s sustain pedal` });
+    await expect(pedalOf("A").getByRole("button", { name: "held" })).toHaveClass(/\bon\b/); // the song's
+    await expect(pedalOf("B").getByRole("button", { name: "off" })).toHaveClass(/\bon\b/);
+    await pedalOf("B").getByRole("button", { name: "change" }).click();
+    await expect(pedalOf("B").getByRole("button", { name: "change" })).toHaveClass(/\bon\b/);
+
+    const before = await player(page).evaluate((el) => el.src);
+    await page.getByRole("button", { name: /Generate & Play/ }).click();
+    await expect.poll(() => player(page).evaluate((el) => el.src)).not.toBe(before);
+    await openTab(page, "Song");
+    const soprano = (await takeSends(page)).sent.filter(([ch, c]) => ch === 0 && c === 64).map(([, , v]) => v);
+    // A held, then B pressed under its one chord: lifted at the join and pressed again.
+    expect(soprano).toEqual([127, 0, 127, 0]);
+
+    const downloading = page.waitForEvent("download");
+    await page.getByRole("button", { name: "⤓ .yml" }).click();
+    const text = await readFile(await (await downloading).path(), "utf8");
+    expect(text).toMatch(/defaults:\n(  .*\n)*  pedal: held\n/);
+    expect(text).toMatch(/- name: B\n(  .*\n)*  pedal: change\n/);
   });
 });
 
