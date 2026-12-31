@@ -10,7 +10,8 @@ const FADE = 0.05; // seconds, so that stopping doesn't click
  *
  *  `src` is the file's URL, or `load(midi)` takes its bytes; `notes`, `seconds` and `bpm` are what's in it once it
  *  has loaded ("load"). `start()`, `stop()`, `playing` and `currentTime` (settable)
- *  are the transport; "start" and "stop" say when it changes, and "error" that it
+ *  are the transport, and `start(at)` starts it at a time on the page's audio clock, so
+ *  that one take can follow another without a gap; "start" and "stop" say when it changes, and "error" that it
  *  can't play. With `loop` it starts over every so many seconds. The take renders
  *  much faster than it plays, so it can start before it has all been rendered; played
  *  from past what's made, it waits there until it is, and says so. */
@@ -96,12 +97,12 @@ export class SongPlayer extends HTMLElement {
     this.#show();
   }
 
-  start() {
+  start(at) {
     unlock();
     if (this.#font.state === "failed") { useFont(this.#font.font); return; } // try again
     if (this.playing || !this.canPlay) return;
     if (this.#ahead()) { this.#startNext = true; this.#show(); return; }
-    this.#play();
+    this.#play(at);
     this.dispatchEvent(new Event("start"));
     this.#show();
   }
@@ -214,10 +215,10 @@ export class SongPlayer extends HTMLElement {
     this.#show(); // how far it's made
   }
 
-  #play() {
+  #play(at = audio().currentTime + LEAD) {
     // On a sample, so that one piece follows the other without a seam.
     const from = Math.round(this.#resting * RATE);
-    this.#origin = (Math.ceil((audio().currentTime + LEAD) * RATE) - from) / RATE;
+    this.#origin = (Math.ceil(at * RATE) - from) / RATE;
     this.#out = new GainNode(audio());
     this.#out.connect(audio().destination);
     this.#passes = 0;

@@ -143,3 +143,48 @@ test.describe("chord reference", () => {
     await expect(page.locator("#p-say")).toBeEmpty();
   });
 });
+
+test.describe("live page", () => {
+  test("loads here, from the instrument's engine beside it", async ({ page }) => {
+    // It asked for /music-generator/app/, the public site's address, and said "Engine error".
+    await page.goto("/live.html");
+    await expect(page.locator("#status")).toHaveText("Ready", { timeout: 150_000 });
+    await expect(page.locator("#go")).toBeEnabled();
+  });
+
+  test("plays on the instrument's synth, each take where the one before ends", async ({ page }) => {
+    // Takes of 4 seconds, so that three come round quickly.
+    await page.route("**/live.html", async (route) => {
+      const html = await (await route.fetch()).text();
+      await route.fulfill({ body: html.replace("seconds: 40,", "seconds: 4,"),
+                            headers: { "content-type": "text/html; charset=utf-8" } });
+    });
+    // It once played its own oscillators and noise, not the shared FluidSynth.
+    await page.addInitScript(() => {
+      window.__oscillators = 0;
+      const make = BaseAudioContext.prototype.createOscillator;
+      BaseAudioContext.prototype.createOscillator = function () { window.__oscillators++; return make.call(this); };
+      window.OscillatorNode = class extends OscillatorNode {
+        constructor(...a) { super(...a); window.__oscillators++; } };
+    });
+    await page.goto("/live.html");
+    await expect(page.locator("#go")).toBeEnabled({ timeout: 150_000 });
+    await page.locator("#go").click();
+    await expect(page.locator("#status")).toHaveText("Playing", { timeout: 60_000 });
+    await expect.poll(() => page.evaluate(() => playing.length), { timeout: 60_000 }).toBeGreaterThanOrEqual(3);
+    const takes = await page.evaluate(async () => {
+      const { audio } = await import("./app/sound/player.js");
+      const now = audio().currentTime;
+      return playing.map(({ player, at, length }) => (
+        { at, length, heard: player.currentTime, expected: Math.min(Math.max(0, now - at), length),
+          notes: player.notes.length }));
+    });
+    for (let i = 1; i < takes.length; i++) expect(takes[i].at).toBeCloseTo(takes[i - 1].at + takes[i - 1].length, 6);
+    for (const take of takes) {
+      expect(take.notes).toBeGreaterThan(0);
+      expect(Math.abs(take.heard - take.expected)).toBeLessThan(0.01); // it started at its time
+    }
+    expect(await page.evaluate(() => window.__oscillators)).toBe(0);
+    await expect(page.locator("song-player")).toHaveCount(takes.length);
+  });
+});

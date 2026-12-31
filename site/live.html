@@ -24,8 +24,8 @@ const SPEC = {
   perc_main_key: "jazz:4/4:swing",
   seconds: 40,            // length of one take; a new seed follows each one
 };
-// Where the Capricorn web instrument already publishes the engine.
-const ENGINE = "/music-generator/app/";
+// The instrument's engine and sounds, beside this page here and on the public site.
+const ENGINE = "app/";
 
 // ---- Engine: Python in a background worker ----
 const workerCode = `
@@ -45,7 +45,8 @@ import io, json, mido
 from musicgen.web import generator_api
 
 def take(spec_json):
-    midi = generator_api.generate(json.loads(spec_json)).midi
+    global last_midi
+    midi = last_midi = generator_api.generate(json.loads(spec_json)).midi
     now, on, notes = 0.0, {}, []
     mid = mido.MidiFile(file=io.BytesIO(midi))
     for msg in mid:
@@ -63,7 +64,11 @@ onmessage = async ({ data }) => {
   try {
     ready = ready || boot(data.base);
     await ready;
-    postMessage(JSON.parse(py.globals.get("take")(JSON.stringify(data.spec))));
+    const take = JSON.parse(py.globals.get("take")(JSON.stringify(data.spec)));
+    const midi = py.globals.get("last_midi");
+    take.midi = midi.toJs().slice().buffer; // the take itself, for the synth to play
+    midi.destroy();
+    postMessage(take, [take.midi]);
   } catch (e) { postMessage({ error: String(e.message || e) }); }
 };
 `;
@@ -72,11 +77,13 @@ const worker = new Worker(URL.createObjectURL(new Blob([workerCode], { type: "te
 const go = document.getElementById("go");
 const status = document.getElementById("status");
 let seed = Math.floor(Math.random() * 100000);
-let waiting = null;      // the next take, ready to be queued
+let waiting = null;      // the next take from the engine, not yet given to a player
 let asking = false;
-let audio = null, out, noise, endOfQueue = 0;
-let queue = [];          // notes not yet handed to the audio clock
+let next = null;         // the next take on its player: { player, notes, length, ready }
+let playing = [];        // takes started, in order: { player, at, length }
+let endOfQueue = 0;      // where the last take started ends, on the audio clock
 let shown = [];          // notes to draw, with their audio-clock start times
+let started = false;
 
 function ask() {
   if (asking || waiting) return;
@@ -87,83 +94,73 @@ worker.onmessage = ({ data }) => {
   asking = false;
   if (data.error) { status.textContent = "Engine error: " + data.error; return; }
   waiting = data;
-  if (!audio) { go.disabled = false; status.textContent = "Ready"; }
+  enable();
 };
 worker.onerror = () => { status.textContent = "Couldn't start the engine."; };
 
-// ---- Sound: a tiny synth ----
-function voice(t, n) {
-  const [, dur, pitch, vel, ch] = n;
-  const g = audio.createGain();
-  g.connect(out);
-  const level = vel / 127;
-  if (ch === 9) {                              // drums
-    const kick = pitch === 35 || pitch === 36;
-    const len = kick ? 0.18 : 0.07;
-    let src;
-    if (kick) {
-      src = audio.createOscillator();
-      src.frequency.setValueAtTime(120, t);
-      src.frequency.exponentialRampToValueAtTime(45, t + len);
-      src.connect(g);
-    } else {
-      src = audio.createBufferSource();
-      src.buffer = noise;
-      const hp = audio.createBiquadFilter();
-      hp.type = "highpass";
-      hp.frequency.value = pitch < 41 ? 1500 : 6000;
-      src.connect(hp).connect(g);
-    }
-    g.gain.setValueAtTime(level * (kick ? 0.6 : 0.15), t);
-    g.gain.exponentialRampToValueAtTime(0.001, t + len);
-    src.start(t); src.stop(t + len);
-    return;
-  }
-  const osc = audio.createOscillator();
-  osc.type = "triangle";
-  osc.frequency.value = 440 * 2 ** ((pitch - 69) / 12);
-  g.gain.setValueAtTime(0, t);
-  g.gain.linearRampToValueAtTime(level * 0.18, t + 0.02);
-  g.gain.setTargetAtTime(0, t + Math.max(dur, 0.05), 0.08);
-  osc.connect(g);
-  osc.start(t); osc.stop(t + dur + 0.5);
+// ---- Sound: the instrument's own synth and SoundFont (webapp/shared/sound/), as on
+// every page of the site. Each take plays on a <song-player> of its own, started where
+// the one before ends. The sounds (40 MB) load at the first press.
+let sound = null;
+let font = {};           // the SoundFont, and how much of it is here
+import("./app/sound/player.js").then((module) => {
+  module.soundsAt("app/sound/");
+  module.onFont((now) => {
+    font = now;
+    if (!started) return;
+    if (font.state === "loading") status.textContent = module.loadingText(font);
+    else if (font.state === "failed") status.textContent = "The sounds didn't load. Press Play to try again.";
+    else status.textContent = playingNow() ? "Playing" : "Paused";
+  });
+  sound = module;
+  enable();
+}, () => { status.textContent = "Couldn't load the sounds."; });
+
+function enable() {
+  if (sound && waiting && !started) { go.disabled = false; status.textContent = "Ready"; }
+}
+const playingNow = () => sound.audio().state === "running";
+
+function load(take) {
+  const player = document.createElement("song-player");
+  player.hidden = true;
+  document.body.append(player);
+  const entry = { player, notes: take.notes, length: take.length, ready: false };
+  player.addEventListener("rendered", () => { entry.ready = true; }, { once: true });
+  player.addEventListener("error", () => { status.textContent = "A take didn't play. Reload the page."; });
+  player.load(take.midi);
+  return entry;
 }
 
 function tick() {
-  if (audio.state !== "running") return;
-  const now = audio.currentTime;
-  if (waiting && endOfQueue - now < 10) {      // append the next take
+  if (!playingNow()) return;
+  const now = sound.audio().currentTime;
+  if (next?.ready) {                            // on the end of what's playing
     const at = Math.max(endOfQueue, now + 0.1);
-    for (const n of waiting.notes) queue.push({ t: at + n[0], n });
-    endOfQueue = at + waiting.length;
-    waiting = null;
+    next.player.start(at);
+    for (const n of next.notes) shown.push({ t: at + n[0], n });
+    playing.push({ player: next.player, at, length: next.length });
+    endOfQueue = at + next.length;
+    next = null;
   }
+  if (!next && waiting && endOfQueue - now < 10) { next = load(waiting); waiting = null; }
   if (endOfQueue - now < 25) ask();
-  while (queue.length && queue[0].t < now + 1.5) {
-    const { t, n } = queue.shift();
-    voice(Math.max(t, now), n);
-    shown.push({ t, n });
-  }
+  // A take's player goes once its last notes have rung out.
+  for (const take of playing.filter(({ at, length }) => at + length + 10 < now)) take.player.remove();
+  playing = playing.filter(({ at, length }) => at + length + 10 >= now);
 }
 
 go.onclick = async () => {
-  if (!audio) {
-    audio = new AudioContext();
-    out = audio.createDynamicsCompressor();
-    out.connect(audio.destination);
-    noise = audio.createBuffer(1, audio.sampleRate / 2, audio.sampleRate);
-    const d = noise.getChannelData(0);
-    for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
-    await audio.resume();
-    setInterval(tick, 100);
-  } else if (audio.state === "running") {
-    await audio.suspend();
+  if (!started || sound.audio().state === "suspended") {
+    if (!started) setInterval(tick, 100);
+    if (!started || font.state === "failed") sound.useFont(sound.DEFAULT_FONT);
+    started = true;
+    await sound.audio().resume();
   } else {
-    await audio.resume();
+    await sound.audio().suspend();
   }
-  const on = audio.state === "running";
-  go.textContent = on ? "Pause" : "Play";
-  status.textContent = on ? "Playing" : "Paused";
+  go.textContent = playingNow() ? "Pause" : "Play";
+  if (font.state === "ready") status.textContent = playingNow() ? "Playing" : "Paused";
 };
 
 // ---- Picture: each note is a circle. Pitch = height and color, loudness = size ----
@@ -185,9 +182,9 @@ new p5((p) => {
   };
   p.windowResized = () => { p.resizeCanvas(p.windowWidth, p.windowHeight); clear(1); };
   p.draw = () => {
-    if (!audio || audio.state !== "running") return;
+    if (!started || !playingNow()) return;
     clear(0.14);                               // see-through, so notes leave trails
-    const now = audio.currentTime;
+    const now = sound.audio().currentTime;
     shown = shown.filter(({ t }) => now - t < 3);
     for (const { t, n } of shown) {
       const age = now - t;
