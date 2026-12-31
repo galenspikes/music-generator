@@ -46,7 +46,7 @@ Each step is a length and the drums that sound on it, separated by commas:
 | `er` | an eighth's rest |
 | `qc[vel+10]` | a snare, harder than the rest |
 | `qg[prob0.5]` | a hi-hat that plays half the time |
-| `qc[flam0.1]` | a snare with a grace note just before it |
+| `qc[flam0.1]` | a snare, and a softer second hit a tenth of a beat after it |
 | `qb*4` | four quarters of kick |
 | `[eb, eg]*2` | kick, hi-hat, kick, hi-hat |
 | `[eb, eb, eb]=q` | three kicks in the time of a quarter: a triplet |

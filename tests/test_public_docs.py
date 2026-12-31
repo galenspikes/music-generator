@@ -60,6 +60,15 @@ def test_the_front_pages_open_in_plain_words():
     assert "token DSL" not in docs_home and "token DSL" not in readme_opening
 
 
+def test_a_flam_is_told_as_it_plays():
+    """The drum how-to put a flam's grace note just before the hit; the engine plays a softer
+    second hit after it (tests/test_midiout.py)."""
+    found = [f"{page.relative_to(ROOT)}: {line.strip()}" for page in PAGES
+             for line in page.read_text(encoding="utf-8").splitlines()
+             if "flam" in line and re.search(r"\bbefore\b", line)]
+    assert found == []
+
+
 def test_the_adr_template_is_not_a_decision():
     assert not list((ROOT / "docs/explanation/decisions").glob("0000-*"))
 
