@@ -164,7 +164,8 @@ Run each from the repository root as a module (`python -m tools.<name>`).
   `/api/schema`. `Param.jsx` draws one control in its cell.
 - **`webapp/shared/browser-engine/`** — the engine in the page: a Web Worker runs
   the engine and `app.py` under Pyodide, and the page's `fetch("/api/...")`
-  calls are routed to it. There is no server. `engine.zip` holds `musicgen/`, the
+  calls are routed to it. The live page (`site/live.html`) starts the same engine from
+  the instrument's build (`app/engine.js`) and asks it for takes. There is no server. `engine.zip` holds `musicgen/`, the
   backend and the data they read — not the CLI or the tools. User data (presets,
   saved songs) persists per device in IndexedDB. GitHub Pages serves the build at
   `/app/`, and `./start-webapp` serves it the same way (`webapp/serve.mjs`). The

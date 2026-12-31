@@ -51,53 +51,6 @@ const SPEC = {
 // The instrument's engine and sounds, beside this page here and on the public site.
 const ENGINE = "app/";
 
-// ---- Engine: Python in a background worker ----
-const workerCode = `
-let py, ready;
-async function boot(base) {
-  const m = await (await fetch(base + "engine.json", { cache: "no-cache" })).json();
-  const indexURL = "https://cdn.jsdelivr.net/pyodide/v" + m.pyodide + "/full/";
-  const { loadPyodide } = await import(indexURL + "pyodide.mjs");
-  py = await loadPyodide({ indexURL });
-  await py.loadPackage(m.packages);
-  const res = await fetch(base + "engine.zip?v=" + m.build);
-  if (!res.ok) throw new Error("engine.zip: HTTP " + res.status);
-  py.unpackArchive(await res.arrayBuffer(), "zip", { extractDir: "/engine" });
-  py.runPython("import sys, os\\nsys.path[:0] = ['/engine', '/engine/" + m.vendor + "']\\nos.chdir('/engine')");
-  py.runPython(\`
-import io, json, mido
-from musicgen.web import generator_api
-
-def take(spec_json):
-    global last_midi
-    midi = last_midi = generator_api.generate(json.loads(spec_json)).midi
-    now, on, notes = 0.0, {}, []
-    mid = mido.MidiFile(file=io.BytesIO(midi))
-    for msg in mid:
-        now += msg.time
-        if msg.type == "note_on" and msg.velocity:
-            on.setdefault((msg.channel, msg.note), []).append((now, msg.velocity))
-        elif msg.type in ("note_on", "note_off") and on.get((msg.channel, msg.note)):
-            start, vel = on[(msg.channel, msg.note)].pop(0)
-            notes.append([start, now - start, msg.note, vel, msg.channel])
-    notes.sort()
-    return json.dumps({"length": mid.length, "notes": notes})
-\`);
-}
-onmessage = async ({ data }) => {
-  try {
-    ready = ready || boot(data.base);
-    await ready;
-    const take = JSON.parse(py.globals.get("take")(JSON.stringify(data.spec)));
-    const midi = py.globals.get("last_midi");
-    take.midi = midi.toJs().slice().buffer; // the take itself, for the synth to play
-    midi.destroy();
-    postMessage(take, [take.midi]);
-  } catch (e) { postMessage({ error: String(e.message || e) }); }
-};
-`;
-const worker = new Worker(URL.createObjectURL(new Blob([workerCode], { type: "text/javascript" })), { type: "module" });
-
 const go = document.getElementById("go");
 const status = document.getElementById("status");
 let seed = Math.floor(Math.random() * 100000);
@@ -109,18 +62,32 @@ let endOfQueue = 0;      // where the last take started ends, on the audio clock
 let shown = [];          // notes to draw, with their audio-clock start times
 let started = false;
 
-function ask() {
-  if (asking || waiting) return;
+// ---- Engine: the instrument's, asked for each take as the instrument asks ----
+let engine = null;
+import("./" + ENGINE + "engine.js").then(({ startEngine }) => {
+  const at = (file) => new URL(ENGINE + file, location.href).href;
+  engine = startEngine({ manifestUrl: at("engine.json"), engineUrl: at("engine.zip"),
+                         onStatus: (text) => { if (!started) status.textContent = text; } });
+  engine.ready.catch((e) => { status.textContent = "Couldn't start the engine: " + e.message; });
+  ask();
+}, () => { status.textContent = "Couldn't load the engine."; });
+
+async function ask() {
+  if (asking || waiting || !engine) return;
   asking = true;
-  worker.postMessage({ base: new URL(ENGINE, location.href).href, spec: { ...SPEC, seed: seed++ } });
+  try {
+    const answer = await engine.request("POST", "/api/generate", JSON.stringify({ spec: { ...SPEC, seed: seed++ } }));
+    const take = await answer.json();
+    if (!answer.ok) throw new Error(take.detail?.message || take.detail || "HTTP " + answer.status);
+    const midi = Uint8Array.from(atob(take.midi), (c) => c.charCodeAt(0)).buffer;
+    waiting = { midi, length: take.duration_seconds };
+    enable();
+  } catch (e) {
+    status.textContent = "Engine error: " + e.message;
+  } finally {
+    asking = false;
+  }
 }
-worker.onmessage = ({ data }) => {
-  asking = false;
-  if (data.error) { status.textContent = "Engine error: " + data.error; return; }
-  waiting = data;
-  enable();
-};
-worker.onerror = () => { status.textContent = "Couldn't start the engine."; };
 
 // ---- Sound: the instrument's own synth and SoundFont (webapp/shared/sound/), as on
 // every page of the site. Each take plays on a <song-player> of its own, started where
@@ -149,10 +116,11 @@ function load(take) {
   const player = document.createElement("song-player");
   player.hidden = true;
   document.body.append(player);
-  const entry = { player, notes: take.notes, length: take.length, ready: false };
+  const entry = { player, length: take.length, ready: false };
   player.addEventListener("rendered", () => { entry.ready = true; }, { once: true });
   player.addEventListener("error", () => { status.textContent = "A take didn't play. Reload the page."; });
   player.load(take.midi);
+  entry.notes = player.notes; // what's in it, for the picture
   return entry;
 }
 
@@ -162,7 +130,7 @@ function tick() {
   if (next?.ready) {                            // on the end of what's playing
     const at = Math.max(endOfQueue, now + 0.1);
     next.player.start(at);
-    for (const n of next.notes) shown.push({ t: at + n[0], n });
+    for (const n of next.notes) shown.push({ t: at + n.start, n });
     playing.push({ player: next.player, at, length: next.length });
     endOfQueue = at + next.length;
     next = null;
@@ -214,18 +182,17 @@ new p5((p) => {
     for (const { t, n } of shown) {
       const age = now - t;
       if (age < 0) continue;
-      const [, , pitch, vel, ch] = n;
+      const { pitch, velocity, channel, drum } = n;
       const x = p.width - (age / 3) * p.width;
-      const y = ch === 9 ? floor - 20 : p.map(pitch, 30, 90, floor - 60, 70, true);
+      const y = drum ? floor - 20 : p.map(pitch, 30, 90, floor - 60, 70, true);
       p.drawingContext.globalAlpha = 1 - age / 3;
-      p.fill(ch === 9 ? drums : parts[ch % parts.length]);
-      p.circle(x, y, (ch === 9 ? 0.12 : 0.3) * vel);
+      p.fill(drum ? drums : parts[channel % parts.length]);
+      p.circle(x, y, (drum ? 0.12 : 0.3) * velocity);
     }
     p.drawingContext.globalAlpha = 1;
   };
 });
 
-ask();
 </script>
 <script type="module" src="visits.js"></script>
 </body>

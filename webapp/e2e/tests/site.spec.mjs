@@ -168,6 +168,18 @@ test.describe("live page", () => {
     await expect(page.locator("#go")).toBeEnabled();
   });
 
+  // It once had a copy of how the engine starts, in a worker of its own, which could drift
+  // from the instrument's.
+  test("starts the instrument's engine, not a copy of its own", async ({ page }) => {
+    const workers = [];
+    page.on("worker", (worker) => workers.push(worker.url()));
+    await page.goto("/live.html");
+    await expect(page.locator("#status")).toHaveText("Ready", { timeout: 150_000 });
+    const engines = workers.filter((url) => !url.includes("/sound/")); // not the synth's
+    expect(engines).toHaveLength(1);
+    expect(engines[0]).toMatch(/\/app\/assets\/engine-worker-[\w-]+\.js$/);
+  });
+
   test("plays on the instrument's synth, each take where the one before ends", async ({ page }) => {
     // Takes of 4 seconds, so that three come round quickly.
     await page.route("**/live.html", async (route) => {

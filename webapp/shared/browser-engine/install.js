@@ -1,7 +1,8 @@
 // Music Generator — Copyright (c) 2026 Galen Spikes. MIT License.
-// Page side of the engine: starts the engine worker and routes the app's
+// Page side of the engine: starts it (./engine.js) and routes the app's
 // same-origin fetch("/api/...") calls to it, so the React code calls the API as
 // if it were on a server. Each frontend's main.jsx installs it before rendering.
+import { startEngine } from "./engine.js";
 
 const SPLASH_ID = "mg-engine-splash";
 
@@ -28,31 +29,20 @@ function splash(text, { error = false } = {}) {
 }
 
 export function installBrowserEngine() {
-  const worker = new Worker(new URL("./engine-worker.js", import.meta.url), { type: "module" });
-  const pending = new Map();
-  let nextId = 1;
-
   splash("Starting the engine…");
-  worker.onmessage = ({ data }) => {
-    if (data.type === "status") splash(data.text);
-    else if (data.type === "ready") {
+  const engine = startEngine({
+    manifestUrl: new URL("engine.json", document.baseURI).href,
+    engineUrl: new URL("engine.zip", document.baseURI).href,
+    onStatus: (text) => splash(text),
+  });
+  engine.ready.then(
+    (data) => {
       document.getElementById(SPLASH_ID)?.remove();
       const timings = { pageToBoot: Math.round(data.bootStart - performance.timeOrigin), ...data.timings };
       console.info("[engine] ready; ms since start, per phase:", timings);
-    }
-    else if (data.type === "failed") splash(`The engine failed to load: ${data.error}`, { error: true });
-    else if (data.type === "response") {
-      const resolve = pending.get(data.id);
-      pending.delete(data.id);
-      const empty = data.status === 204 || data.status === 304 || data.body.byteLength === 0;
-      resolve(new Response(empty ? null : data.body, { status: data.status, headers: data.headers }));
-    }
-  };
-  worker.postMessage({
-    type: "boot",
-    manifestUrl: new URL("engine.json", document.baseURI).href,
-    engineUrl: new URL("engine.zip", document.baseURI).href,
-  });
+    },
+    (err) => splash(`The engine failed to load: ${err.message}`, { error: true }),
+  );
 
   const realFetch = window.fetch.bind(window);
   window.fetch = async (input, init) => {
@@ -64,12 +54,6 @@ export function installBrowserEngine() {
     const req = input instanceof Request ? new Request(input, init) : new Request(url, init);
     const body = req.method === "GET" || req.method === "HEAD"
       ? null : new Uint8Array(await req.arrayBuffer());
-    const id = nextId++;
-    const reply = new Promise((resolve) => pending.set(id, resolve));
-    worker.postMessage(
-      { type: "request", id, method: req.method, path: url.pathname, body },
-      body ? [body.buffer] : [],
-    );
-    return reply;
+    return engine.request(req.method, url.pathname, body);
   };
 }

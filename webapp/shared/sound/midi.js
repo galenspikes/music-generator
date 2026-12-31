@@ -1,7 +1,7 @@
 // Music Generator — Copyright (c) 2026 Galen Spikes. MIT License.
 // What's in a MIDI file, for drawing and for its length. Playing it is FluidSynth's job.
 
-/** { notes: [{ pitch, start, end, channel, drum }], seconds, bpm }, times in seconds. */
+/** { notes: [{ pitch, velocity, start, end, channel, drum }], seconds, bpm }, times in seconds. */
 export function readMidi(buffer) {
   const bytes = new DataView(buffer);
   // Anything else reads as no notes, and FluidSynth plays it as silence.
@@ -35,8 +35,8 @@ export function readMidi(buffer) {
         const b = kind === 12 || kind === 13 ? 0 : u8();
         if (kind !== 8 && kind !== 9) continue;
         const key = channel * 128 + a, began = open.get(key);
-        if (began !== undefined) spans.push({ pitch: a, channel, from: began, to: tick });
-        if (kind === 9 && b) open.set(key, tick); else open.delete(key);
+        if (began !== undefined) spans.push({ pitch: a, velocity: began.velocity, channel, from: began.tick, to: tick });
+        if (kind === 9 && b) open.set(key, { tick, velocity: b }); else open.delete(key);
       }
     }
     at = end;
@@ -57,8 +57,8 @@ export function readMidi(buffer) {
     }
     return map[low].time + (tick - map[low].tick) / ticksPerBeat * map[low].beat;
   };
-  const notes = spans.map(({ pitch, channel, from, to }) =>
-    ({ pitch, channel, drum: channel === 9, start: seconds(from), end: seconds(to) }))
+  const notes = spans.map(({ pitch, velocity, channel, from, to }) =>
+    ({ pitch, velocity, channel, drum: channel === 9, start: seconds(from), end: seconds(to) }))
     .sort((a, b) => a.start - b.start);
   // The tempo it starts at: the last at its first tick, as FluidSynth plays it.
   const first = map.findLast((m) => m.tick === 0);

@@ -17,11 +17,13 @@ export default defineConfig({
   worker: { format: "es" },
   build: {
     rolldownOptions: {
-      // The player by itself, for the home page (site/story.js) to import.
-      input: { index: "index.html", player: path.resolve(__dirname, "../shared/sound/player.js") },
+      // The player by itself, for the site's pages to import (site/story.js), and the
+      // engine by itself, for the live page (site/live.html): each at an address of its own.
+      input: { index: "index.html", player: path.resolve(__dirname, "../shared/sound/player.js"),
+               engine: path.resolve(__dirname, "../shared/browser-engine/engine.js") },
       preserveEntrySignatures: "exports-only",
-      output: { entryFileNames: (entry) =>
-        (entry.name === "player" ? "sound/player.js" : "assets/[name]-[hash].js") },
+      output: { entryFileNames: (entry) => ({ player: "sound/player.js", engine: "engine.js" })[entry.name]
+        ?? "assets/[name]-[hash].js" },
     },
   },
 });

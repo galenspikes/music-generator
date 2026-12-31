@@ -63,8 +63,11 @@ How it works (`shared/browser-engine/`):
   the engine and serves requests through `backend/inproc.py`, which answers each
   call in-process with `app.py`'s own function: the same addresses, answers and
   error envelopes that `tests/test_webapp_api.py` tests.
-- `install.js` routes the page's same-origin `fetch("/api/...")` calls to the
-  worker and shows a loading screen while it starts (a few seconds the first
+- `engine.js` starts the worker and answers requests through it. The build puts it
+  at `app/engine.js` as well, where the live page (`site/live.html`) imports it to
+  ask for takes, as the instrument does.
+- `install.js` routes the instrument's same-origin `fetch("/api/...")` calls through
+  `engine.js` and shows a loading screen while it starts (a few seconds the first
   time, about 1.5 s after that; the first visit downloads about 7 MB, cached
   after that). The console logs how long
   each startup phase took (`[engine] ready …`).
