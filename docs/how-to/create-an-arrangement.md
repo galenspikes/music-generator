@@ -141,7 +141,10 @@ loudness arc, a target length, each section's own bass and voices, more
 [layers](#layers-parts-with-their-own-lengths). The Song tab keeps all of it when you edit a
 song that has it, and lists the layers.
 A song written with [`blocks` and `form`](#write-each-section-once-blocks-form) opens there
-as the sections it plays, and is saved that way, as the tab says.
+as the sections it plays, and is saved that way, as the tab says. A form
+[set going by a rule](#a-form-set-going-by-a-rule) opens as it is: the tab lists the
+sections the playing take drew, and the rule is edited in the file. A section with a
+[process](#material-that-changes-each-pass-process) says so, and keeps it through edits.
 
 To bring a song file into the instrument, open it with **⤒ Import**. It's read as the command
 line reads it, so a mistake in it gets the same message, and nothing changes until it reads.
@@ -152,8 +155,9 @@ in its top bar, and the Song tab says so.
 To take a song back out, press **⤓ .yml** on the Song tab. It writes the song as it plays:
 whatever you changed on the Editor's controls is written into its `defaults` (a section's
 own setting still wins, and a new tempo scales each section's own), and a form is written
-out as its sections. A song file can't hold the seed, the touch or the drums switch, so the
-first lines say how to play this same take:
+out as its sections, unless it's set going by a rule, which stays a rule. A song file can't
+hold the seed, the touch or the drums switch, so the first lines say how to play this same
+take (with a rule, the seed draws the same form again):
 
 ```text
 # This take: venv/bin/python music_generator.py --song night-drive.yml --seed 417 --velocity-mode-chords uniform --velocity-mode-drums uniform
@@ -316,6 +320,69 @@ The instrument's Song tab edits sections only: a song written this way opens the
 written out as the sections it plays (`verse`, `chorus`, `verse-2`, …, each with its own
 changes), and **Save song** keeps it as those sections. The file it came from doesn't
 change.
+
+### A form set going by a rule
+
+A form can also be a rule that each take plays out its own way: how many times a block
+repeats, which of several comes next, what order they come in, or a walk from one to
+another. Riley's *In C* lets each player choose how long to stay on a cell; an open form
+deals its fragments in a new order every time.
+
+```yaml
+blocks:
+  drone: { keys: "A::sus2", beats: 8 }
+  rise:  { keys: "F::maj7/A, G::sus2/A", beats: 8 }
+  far:   { keys: "D::min9/A", beats: 8 }
+  near:  { keys: "E::sus4/A", beats: 8 }
+
+form:
+  - { drone: { times: "2:4" } }        # two to four times, drawn each take
+  - { shuffle: [rise, far, near] }     # each once, in a drawn order
+  - { choose: { drone: 3, far: 1 } }   # drone three times as often as far
+```
+
+A walk moves from block to block, each move drawn from where it is, for a number of
+`steps` or `until` a time has passed; with `length`, a song that loops draws its form
+again each pass, so a long piece never quite repeats:
+
+```yaml
+length: { seconds: 180 }
+form:
+  - walk:
+      from: drone
+      moves: { drone: [rise, far], rise: [drone, near], far: [drone], near: [drone, rise] }
+      until: { seconds: 60 }
+```
+
+The same seed draws the same form, and **⚄ new take** draws another. Every entry is in the
+[song format](../reference/song-format.md#form).
+
+### Material that changes each pass: `process`
+
+A process changes one part of a section each time it comes round. `add` grows a figure a
+note at a time, as Philip Glass does; `subtract` takes notes away; `rotate` starts the
+figure one note later each pass, so it slides against everything that stays put, as in
+Steve Reich's phasing pieces. It acts `on` the `melody`, the chords (`keys`) or the
+drums' `main` pattern:
+
+```yaml
+sections:
+  - name: grows
+    keys: "A::min*4, F::maj/A*4, D::min/A*4, E::sus4/A*4"
+    melody: "e1 e2 e3 e4 e5 e6 e7 e1'"
+    process: { on: melody, kind: add, from: 2, back: true, beats: 8 }
+  - name: shifts
+    keys: "C::maj7"
+    perc: { main: "sb,sr,sq,sr,sb,sb,sq,sr,sq,sr,sb,sr" }
+    melody: "s1 s2 s5 s1 s2 s5 s2 s1 s5 s2 s1 s3"
+    process: { on: melody, kind: rotate, times: 4 }
+```
+
+`grows` plays the first two notes for eight beats, then three, and so on up to all eight
+and back down. `shifts` plays its tune four times round, then again a sixteenth later,
+over drums that don't move, until the tune is back where it began. A section with a
+process and no `beats` lasts one run of it; with `beats`, `rotate` carries on round and
+the others hold their last figure. See [`process`](../reference/song-format.md#process).
 
 ### Transitions between sections
 

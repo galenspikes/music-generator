@@ -53,6 +53,9 @@ A piece in sections, played in order. ([Create an arrangement](../how-to/create-
 - Move, copy and delete sections; **+ Add section** adds one.
 - A song's layers are listed under its sections: each one's name, what plays it and how
   long. They're edited in the song file, and kept through everything done here.
+- A song whose form is set going by a rule lists the sections the playing take drew;
+  **⚄ new take** draws another. A section with a process says what it changes each pass.
+  Both are edited in the song file and kept through everything done here.
 - **▸ Generate & Play** makes a take of the whole song; **Save song**, the tab's only Save,
   keeps it in the Library. A line under the title says whether this song is the one playing.
 
@@ -158,7 +161,10 @@ The same engine, from a text file or a terminal, with more to reach for.
 - **Song files** add, beyond what the Song tab edits: a lead for every section at once,
   dynamics, any setting changed for one section, settings that move across a section
   (tempo, chord length, loudness, the mix, how often fills and ghost notes come), sections
-  written once and played by name, and layers: melodies and drums that run beside the sections, each looping
+  written once and played by name, forms set going by a rule (a block repeated a drawn
+  number of times, one chosen from several, a shuffled order, a walk from block to block),
+  processes that grow, shrink or rotate a melody, the chords or the drums each pass, and
+  layers: melodies and drums that run beside the sections, each looping
   at its own length through every section change. The instrument plays such songs; Leaving Home is one.
   ([Create an arrangement](../how-to/create-an-arrangement.md),
   [Song format](song-format.md))
