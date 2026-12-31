@@ -300,6 +300,69 @@ test("every button on the site's pages says what it does, not only a symbol", as
   await expect(page.getByRole("button", { name: "Stop", exact: true })).toHaveCount(1);
 });
 
+// The small engraved labels (--engrave-dim: the tabs not chosen, the words under the knobs,
+// a switch's other settings, the chord page's headings) were 2.9 to 3.9 to 1 on the metal
+// they sit on. Small text wants 4.5. Measured on the pixels behind each, since the metal
+// is a gradient: one of each kind, its text hidden, the commonest colour in its box.
+test("the small engraved labels stand out 4.5 to 1 from what's behind them", async ({ page }) => {
+  const lum = ([r, g, b]) => [r, g, b].map((x) => { x /= 255; return x <= 0.03928 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4; })
+    .reduce((sum, x, i) => sum + x * [0.2126, 0.7152, 0.0722][i], 0);
+  const faint = [];
+  let checked = 0;
+  for (const [url, tabs] of [["/app/", ["Listen", "Song", "Editor"]], ["/chords.html", [null]]]) {
+    if (url === "/app/") await bootApp(page, url); else await page.goto(url);
+    for (const tab of tabs) {
+      if (tab) await page.locator(".tabbar .tab", { hasText: tab }).click();
+      await page.mouse.move(0, 0); // no tab lit by the pointer
+      // A tab fades to its colours: measured mid-fade, the chosen one is neither.
+      await page.waitForFunction(() => !document.getAnimations().some((a) => a instanceof CSSTransition));
+      const kinds = await page.evaluate(() => {
+        const probe = document.createElement("i");
+        probe.style.color = "var(--engrave-dim)";
+        document.body.append(probe);
+        const dim = getComputedStyle(probe).color;
+        probe.remove();
+        const seen = new Map();
+        for (const el of document.querySelectorAll("[data-probe]")) el.removeAttribute("data-probe");
+        for (const el of document.querySelectorAll("body *")) {
+          const style = getComputedStyle(el);
+          if (style.color !== dim || !el.checkVisibility() || el.closest("[disabled], .idle")) continue;
+          if (![...el.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim())) continue;
+          const kind = `${el.className || el.tagName} ${style.fontSize}`;
+          if (seen.has(kind)) continue;
+          seen.set(kind, el.textContent.trim().slice(0, 20));
+          el.dataset.probe = seen.size;
+        }
+        return [...seen.entries()];
+      });
+      for (const [i, [kind, text]] of kinds.entries()) {
+        const el = page.locator(`[data-probe="${i + 1}"]`);
+        await el.scrollIntoViewIfNeeded();
+        await el.evaluate((e) => e.style.setProperty("color", "transparent", "important"));
+        const shot = (await el.screenshot()).toString("base64");
+        await el.evaluate((e) => e.style.removeProperty("color"));
+        const [behind, fore] = await page.evaluate(async ([png, at]) => {
+          const image = await createImageBitmap(await (await fetch(`data:image/png;base64,${png}`)).blob());
+          const canvas = new OffscreenCanvas(image.width, image.height);
+          const pen = canvas.getContext("2d");
+          pen.drawImage(image, 0, 0);
+          const px = pen.getImageData(0, 0, image.width, image.height).data;
+          const count = new Map();
+          for (let p = 0; p < px.length; p += 4) { const k = `${px[p]},${px[p + 1]},${px[p + 2]}`; count.set(k, (count.get(k) || 0) + 1); }
+          const common = [...count.entries()].sort((a, b) => b[1] - a[1])[0][0].split(",").map(Number);
+          return [common, getComputedStyle(document.querySelector(`[data-probe="${at}"]`)).color.match(/\d+/g).map(Number)];
+        }, [shot, i + 1]);
+        const [hi, lo] = [lum(fore), lum(behind)].sort((a, b) => b - a);
+        const ratio = Math.round(((hi + 0.05) / (lo + 0.05)) * 100) / 100;
+        checked++;
+        if (ratio < 4.5) faint.push(`${url} ${tab ?? ""} ${kind} "${text}": ${ratio}`);
+      }
+    }
+  }
+  expect(checked).toBeGreaterThan(5);
+  expect(faint).toEqual([]);
+});
+
 // A missing address showed GitHub's own "Page not found".
 test("an address that isn't there says so on the site's own page, with the ways on", async ({ browser, baseURL }) => {
   // Its own page: the browser logs each 404 as an error, which the usual page fails on.
