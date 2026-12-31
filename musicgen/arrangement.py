@@ -56,7 +56,7 @@ from musicgen.percussion.timeline import PercPlan, plan_percussion
 from musicgen.percussion.tokens import PercHit, parse_chord_interrupters, parse_pocket_spec
 from musicgen.ramp import Ramp, Scaled, Value, at, ends, highest, is_path
 from musicgen.settings import MAX_SECONDS, SETTINGS, clamp
-from musicgen.song_schema import MOVING, check_song, to_song
+from musicgen.song_schema import MIN_STEP, MOVING, check_song, to_song
 
 _TEMPO = next(s.kind for s in SETTINGS if s.name == "bpm")  # its limits
 
@@ -279,19 +279,20 @@ _MATERIAL = {"melody": "notes in its melody", "keys": "chords in its chart",
              "drums": "slots in its drum pattern"}
 
 
-def _has_material(sec: dict) -> None:
-    """Raise if a section's process acts on something it doesn't have."""
-    on, name = sec["process"]["on"], sec["name"]
+def _has_material(sec: dict, where: str | None = None) -> None:
+    """Raise if a section's (or a layer step's) process acts on something it doesn't
+    have. ``where`` names it in the message (default: the section)."""
+    on = sec["process"]["on"]
+    where = where or f"Section '{sec['name']}'"
     perc = sec.get("perc") or {}
     if on == "melody" and not str(sec.get("melody") or "").strip():
-        raise errors.InvalidSongError(
-            f"Section '{name}': its process is on the melody, and it has none.")
+        raise errors.InvalidSongError(f"{where}: its process is on the melody, and it has none.")
     if on == "drums" and not (perc.get("main") or perc.get("main_key")):
         raise errors.InvalidSongError(
-            f"Section '{name}': its process is on the drums, and it has no main pattern.")
+            f"{where}: its process is on the drums, and it has no main pattern.")
     if on == "drums" and perc.get("stages"):
         raise errors.InvalidSongError(
-            f"Section '{name}': its process changes the main drum pattern pass by pass, "
+            f"{where}: its process changes the main drum pattern pass by pass, "
             "so it can't have stages as well.")
 
 
@@ -414,7 +415,8 @@ def build_spec(raw: dict,
     defaults = resolve_defaults(raw)
     form_rng = _stream(rng, "form", "form")  # the same draws as `written`, then the next passes'
     sections_raw = _expand_form(raw, form_rng, seconds_of) if raw.get("form") else raw.get("sections")
-    layers = _layers(raw.get("layers") or [], defaults, no_perc, alone=not sections_raw)
+    layers = _layers(raw.get("layers") or [], defaults, no_perc, alone=not sections_raw,
+                     rng=rng, library=library)
     if not sections_raw and layers:
         sections_raw = []
     elif not (sections_raw and isinstance(sections_raw, list)):
@@ -464,23 +466,45 @@ def build_spec(raw: dict,
     )
 
 
-def _layers(written: list[dict], defaults: dict, no_perc: bool, alone: bool) -> list[dict]:
+def _layers(written: list[dict], defaults: dict, no_perc: bool, alone: bool,
+            rng: random.Random | None = None, library: str | None = None) -> list[dict]:
     """A song's layers as they play: each step with its key, mode and
     ``melody_relative`` (its own, else its layer's), a melodic layer with its
     instrument (its own, else the song's), and a drum layer with ``instrument:
     None``. With ``no_perc``, a drum layer's steps are silences. A song of only
-    layers gives them the key and mode of its ``defaults``."""
+    layers gives them the key and mode of its ``defaults``.
+
+    A layer's ``steps`` are written out as a form is (:func:`form_rules.write_out`),
+    from its ``cells``, drawing from a stream of the layer's own: once a take. A step
+    with a process and no ``beats`` lasts one run of it."""
     out = []
+    tempo = float(defaults["tempo"])
     for layer in written:
-        drums = any(step.get("perc") for step in layer["steps"])
-        inherited = {name: layer.get(name, defaults.get(name) if alone else None)
-                     for name in ("key", "mode", "melody_relative")}
+        name = str(layer["name"])
+        cells = layer.get("cells") or {}
+
+        def seconds_of(cell: str, cells=cells) -> float:
+            step = cells[cell]
+            beats = step.get("beats")
+            return float(beats if beats is not None else _process_beats(step, library) or 0.0) * 60.0 / tempo
+
+        played = form_rules.write_out(layer["steps"], cells, _stream(rng, name, "steps"), _lay_over,
+                                      seconds_of, form_rules.written_in_place(cells))
+        drums = any(step.get("perc") for step in played)
+        inherited = {key: layer.get(key, defaults.get(key) if alone else None)
+                     for key in ("key", "mode", "melody_relative")}
         steps = []
-        for step in layer["steps"]:
+        for i, step in enumerate(played):
             step = {**{k: v for k, v in inherited.items() if v is not None},
-                    **{k: v for k, v in step.items() if v is not None}}
+                    **{k: v for k, v in step.items() if v is not None and k != "name"}}
+            if step.get("process"):
+                _has_material(step, f"Layer '{name}', step {i + 1}")
+                if step.get("beats") is None:
+                    step["beats"] = _process_beats(step, library) or MIN_STEP
             if no_perc:
                 step.pop("perc", None)
+                if (step.get("process") or {}).get("on") == "drums":
+                    step.pop("process")
             steps.append(step)
         out.append({"name": str(layer["name"]),
                     "instrument": None if drums else layer.get("instrument")
@@ -1013,7 +1037,8 @@ def _layer(written: dict, drum_map: dict[str, int] | None, library: str | None) 
             melody=Melody(melody, step.get("melody_relative") or "key") if melody else None,
             drums=_drums(step, drum_map, library) if step.get("perc") else None,
             key=str(step["key"]) if step.get("key") else None,
-            mode=step.get("mode")))
+            mode=step.get("mode"),
+            process=proc.Process.read(step["process"]) if step.get("process") else None))
     instrument = written["instrument"]
     return Layer(
         name=written["name"], steps=tuple(steps),

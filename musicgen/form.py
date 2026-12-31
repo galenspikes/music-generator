@@ -18,6 +18,10 @@ A form is a list of entries, each one of:
 Entries nest: ``choose`` and ``shuffle`` take entries, so a ``choose`` among blocks
 with ``times`` or a ``shuffle`` inside a written form reads as it says.
 
+A layer's ``steps`` are written out the same way, from its ``cells``: there an entry
+can also be a step written in place, which ``inline`` recognises, with ``times`` among
+its settings.
+
 Everything is drawn from the random source given (a stream of the form's own, made
 from the seed), so the same seed gives the same form. A form that draws nothing uses
 no draws at all. :mod:`musicgen.song_schema` checks a form before it gets here.
@@ -46,8 +50,11 @@ def draws(form: object) -> bool:
     ``choose``, ``shuffle`` or ``walk``, or a ``times`` that is a range."""
     if isinstance(form, list):
         return any(draws(entry) for entry in form)
-    if not isinstance(form, dict) or len(form) != 1:
+    if not isinstance(form, dict):
         return False
+    if len(form) != 1 or "times" in form:  # a layer's step written in place
+        low, high = times_range(form.get("times", 1))
+        return low != high
     (name, value), = form.items()
     if name in RULES:
         return True
@@ -62,8 +69,10 @@ class _Writer:
 
     def __init__(self, blocks: dict, rng: random.Random,
                  lay_over: Callable[[dict, dict | None], dict],
-                 seconds_of: Callable[[str], float] | None):
+                 seconds_of: Callable[[str], float] | None,
+                 inline: Callable[[dict], bool] | None = None):
         self.blocks, self.rng, self.lay_over, self.seconds_of = blocks, rng, lay_over, seconds_of
+        self.inline = inline
         self.counts: dict[str, int] = {}
 
     def occurrence(self, name: str, settings: dict | None) -> dict:
@@ -78,6 +87,9 @@ class _Writer:
     def entry(self, entry: object) -> list[dict]:
         if isinstance(entry, str):
             return [self.occurrence(entry, None)]
+        if self.inline and self.inline(entry):  # a step written in place
+            step = copy.deepcopy(entry)
+            return [copy.deepcopy(step) for _ in range(self.count(step.pop("times", 1)))]
         (name, value), = entry.items()
         if name == "choose":
             return self.entry(self.pick(value))
@@ -88,9 +100,11 @@ class _Writer:
         if name == "walk":
             return self.walk(value)
         settings = dict(value or {})
-        low, high = times_range(settings.pop("times", 1))
-        count = low if low == high else self.rng.randint(low, high)
-        return [self.occurrence(name, settings) for _ in range(count)]
+        return [self.occurrence(name, settings) for _ in range(self.count(settings.pop("times", 1)))]
+
+    def count(self, times: object) -> int:
+        low, high = times_range(times)
+        return low if low == high else self.rng.randint(low, high)
 
     def pick(self, among: list | dict) -> object:
         if isinstance(among, dict):  # {name: weight}
@@ -115,6 +129,13 @@ class _Writer:
         return played
 
 
+def written_in_place(cells: dict) -> Callable[[object], bool]:
+    """Which of a layer's step entries (checked already) are steps written in place:
+    every one that isn't a rule or a cell."""
+    named = (*RULES, *cells)
+    return lambda entry: isinstance(entry, dict) and not (len(entry) == 1 and next(iter(entry)) in named)
+
+
 def occurrences(form: object):
     """Every ``{name: settings}`` in ``form``, however deep, as ``(name, settings)``:
     the dicts themselves, to change in place."""
@@ -131,9 +152,11 @@ def occurrences(form: object):
 
 def write_out(form: list, blocks: dict, rng: random.Random,
               lay_over: Callable[[dict, dict | None], dict],
-              seconds_of: Callable[[str], float] | None = None) -> list[dict]:
+              seconds_of: Callable[[str], float] | None = None,
+              inline: Callable[[dict], bool] | None = None) -> list[dict]:
     """``form`` as the sections it plays this time: each block's settings, with an
     occurrence's laid over them (``lay_over``) and a ``name``. ``seconds_of`` says how
-    long a block lasts, for a walk that ends ``until`` a number of seconds."""
-    writer = _Writer(blocks, rng, lay_over, seconds_of)
+    long a block lasts, for a walk that ends ``until`` a number of seconds. ``inline``
+    says which entries are a layer's steps written in place."""
+    writer = _Writer(blocks, rng, lay_over, seconds_of, inline)
     return [sec for entry in form for sec in writer.entry(entry)]

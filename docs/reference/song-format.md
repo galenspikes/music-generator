@@ -271,19 +271,42 @@ layers:
 | `instrument` | as for a section, for a layer that plays a melody | the song's `instrument` |
 | `mix` | `vol`, `pan`, `reverb`, `chorus` (0–127), from its start | volume 96, centred, no reverb or chorus |
 | `key`, `mode`, `melody_relative` | as for a section, for each of its steps that doesn't say | the section's under each note |
-| `steps` | list of steps, played one after another | |
+| `cells` | steps by name, `{name: step}`, for `steps` to play as a form plays blocks | none |
+| `steps` | list of steps, played one after another; also cells by name and the form's rules (below) | |
 
 Each step:
 
 | Setting | Value | Default |
 |---|---|---|
-| `beats` | how long it plays, 0.125 to 40000 | needed |
+| `beats` | how long it plays, 0.125 to 40000 | needed, unless it has a `process` |
 | `melody` | a tune in scale degrees ([token grammar](token-grammar.md)), in the soprano's range | |
 | `perc` | drums, as for a section ([`perc`](#perc)) | |
+| `process` | its melody or drums changed each pass, as for a section ([`process`](#process)); with no `beats`, the step lasts one run | none |
 | `key`, `mode`, `melody_relative` | as for a section | the layer's |
 
 A step plays a `melody`, or `perc`, or neither, for a silence. A late start is a silent step
 first, or a rest at the front of the material. A layer plays a melody or drums, not both.
+
+- **Steps set going by a rule.** `steps` take what a [form](#form) takes: a step written in
+  place (with `times` among its settings), a cell's name, `{cell: {times: "2:8"}}`,
+  `choose`, `shuffle` and `walk` among cells. Each layer draws its steps from a source of
+  its own, once a take, so layers on the same cells part company. A walk `until` a time
+  counts at the song's tempo. Four layers on the same cells:
+
+  ```yaml
+  layers:
+    - name: one
+      instrument: marimba
+      cells: &cells
+        c1: { beats: 1, melody: "e1 e3" }
+        c2: { beats: 1.5, melody: "e1 e3 e4" }
+        c3: { beats: 2, melody: "q5 er e4" }
+      steps: &steps
+        - { c1: { times: "2:8" } }
+        - { c2: { times: "2:8" } }
+        - { c3: { times: "2:8" } }
+    - { name: two, instrument: vibraphone, cells: *cells, steps: *steps }
+  ```
 
 - **Key.** A melody takes the key and mode of the section sounding under each note, and with
   `melody_relative: chord` its chord, unless the step or the layer names a `key` or `mode`.

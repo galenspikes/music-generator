@@ -1517,6 +1517,30 @@ test.describe("web instrument", () => {
     expect(text).toContain("process:\n    'on': melody\n    kind: add\n    back: true");
   });
 
+  test("layers set going by a rule play, say their length is drawn, and keep their cells through ⤓ .yml", async ({ page }) => {
+    await bootApp(page, "/app/");
+    const cells = "{c1: {beats: 1, melody: 'e1 e3'}, c2: {beats: 1.5, melody: 'e1 e3 e4'}}";
+    const steps = "[{c1: {times: '2:8'}}, {c2: {times: '2:8'}}]";
+    await importFile(page, "cells.yml", [
+      "title: Cells", "tempo: 120",
+      `layers:`,
+      `  - {name: one, instrument: marimba, cells: ${cells}, steps: ${steps}}`,
+      `  - {name: two, instrument: vibraphone, cells: ${cells}, steps: ${steps}}`,
+      `  - {name: three, instrument: celesta, steps: [{melody: 'e1 e2 e3', process: {on: melody, kind: add}}]}`,
+      ""].join("\n"));
+    await expect(page.locator(".song-current")).toHaveText("Cells");
+    await expect.poll(() => player(page).evaluate((el) => new Set(el.notes.map((n) => n.channel)).size)).toBe(3);
+    await openTab(page, "Song");
+    const rows = page.locator(".song-layer");
+    expect(await rows.evaluateAll((all) => all.map((row) => row.innerText.replace(/\s+/g, " ")))).toEqual(
+      ["one marimba drawn each take", "two vibraphone drawn each take", "three celesta as long as its processes run"]);
+    const downloading = page.waitForEvent("download");
+    await page.getByRole("button", { name: "⤓ .yml" }).click();
+    const text = await readFile(await (await downloading).path(), "utf8");
+    expect(text).toContain("  cells:\n    c1:\n      beats: 1\n");
+    expect(text).toContain("  - c1:\n      times: '2:8'\n");
+  });
+
   test("a song of only layers opens, plays as long as its longest, and saves", async ({ page }) => {
     await bootApp(page, "/app/");
     await importFile(page, "phase.yml", [

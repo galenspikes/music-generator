@@ -583,42 +583,59 @@ def _weights(value: dict, where, report) -> dict:
     return out
 
 
-def _form_entry(entry, where, report):
+@dataclass(frozen=True)
+class _Entries:
+    """What a form's entries name, and what an occurrence can set: a song's blocks and
+    a section's settings, or a layer's cells and a step's, where a step can also be
+    written in place (``inline`` recognises one, and ``step`` checks it)."""
+    what: str = "block"
+    table: dict | None = None
+    inline: Callable[[object], bool] | None = None
+    step: Check | None = None
+
+
+def _form_entry(entry, where, report, kind: _Entries = _Entries()):
     """One entry of a form: a block's name; ``{name: settings}``, with ``times``
     among them; or a rule (``choose``, ``shuffle``, ``walk``), whose entries are
-    checked in turn. The names are checked against the blocks afterwards."""
+    checked in turn. The names are checked against the blocks afterwards. In a layer's
+    steps (``kind``), a cell's name, or a step written in place."""
+    what = kind.what
     if isinstance(entry, str):
         return entry
+    if kind.inline and kind.inline(entry):
+        return kind.step(entry, where, report)
     if not isinstance(entry, dict) or len(entry) != 1:
-        report.problems.append(f"{where} should be a block's name, {{block: settings}}, or "
+        written = ", a step," if kind.inline else ""
+        report.problems.append(f"{where} should be a {what}'s name, {{{what}: settings}}{written} or "
                                f"one of {', '.join(RULES)}, not {entry!r}.")
         return entry
     (name, value), = entry.items()
     if name in ("choose", "shuffle"):
         if isinstance(value, list) and value:
-            value = [_form_entry(item, f"{where} ({name} #{i + 1})", report)
+            value = [_form_entry(item, f"{where} ({name} #{i + 1})", report, kind)
                      for i, item in enumerate(value)]
         elif name == "choose" and isinstance(value, dict) and value:
             value = _weights(value, f"{where} (choose)", report)
         else:
             report.problems.append(
                 f"{where}: {name} takes a list of entries"
-                + (", or {block: weight}" if name == "choose" else "") + f", not {value!r}.")
+                + (f", or {{{what}: weight}}" if name == "choose" else "") + f", not {value!r}.")
         return {name: value}
     if name == "walk":
-        return {name: _walk(value, f"{where} (walk)", report)}
+        return {name: _walk(value, f"{where} (walk)", report, what)}
     if isinstance(value, dict):
         settings = {key: v for key, v in value.items() if key != "times"}
-        settings = _check_settings(settings, SECTION, f"{where} ({name}): ", report)
+        settings = _check_settings(settings, kind.table or SECTION, f"{where} ({name}): ", report)
         if "times" in value:
             settings["times"] = _times(value["times"], f"{where} ({name}): times", report)
         return {name: settings}
     if value:
-        report.problems.append(f"{where} ({name}) should hold a section's settings, not {value!r}.")
+        report.problems.append(f"{where} ({name}) should hold "
+                               f"{'a step' if kind.inline else 'a section'}'s settings, not {value!r}.")
     return {name: value}
 
 
-def _walk(value, where, report):
+def _walk(value, where, report, what: str = "block"):
     if not isinstance(value, dict):
         report.problems.append(f"{where} should hold from, moves, and steps or until, not {value!r}.")
         return value
@@ -629,10 +646,10 @@ def _walk(value, where, report):
                                    f" A walk has: {', '.join(known)}.")
     out = dict(value)
     if not isinstance(value.get("from"), str):
-        report.problems.append(f"{where} needs from: the block it starts on.")
+        report.problems.append(f"{where} needs from: the {what} it starts on.")
     moves = value.get("moves")
     if not isinstance(moves, dict) or not moves:
-        report.problems.append(f"{where} needs moves: for each block, the blocks it can go to next.")
+        report.problems.append(f"{where} needs moves: for each {what}, the {what}s it can go to next.")
     else:
         out["moves"] = {}
         for block, targets in moves.items():
@@ -642,12 +659,12 @@ def _walk(value, where, report):
             elif isinstance(targets, dict) and targets:
                 out["moves"][block] = _weights(targets, place, report)
             else:
-                report.problems.append(f"{place} should list the blocks it can go to, or "
-                                       f"{{block: weight}}, not {targets!r}.")
+                report.problems.append(f"{place} should list the {what}s it can go to, or "
+                                       f"{{{what}: weight}}, not {targets!r}.")
                 out["moves"][block] = targets
     has_steps, has_until = value.get("steps") is not None, value.get("until") is not None
     if has_steps == has_until:
-        report.problems.append(f"{where} needs one end: steps (how many blocks it plays) or "
+        report.problems.append(f"{where} needs one end: steps (how many {what}s it plays) or "
                                "until: {seconds: N}.")
     elif has_steps:
         out["steps"] = _WALK_STEPS(value["steps"], f"{where} steps", report)
@@ -664,13 +681,17 @@ def _form(value, where, report):
     return [_form_entry(entry, f"Form entry {i + 1}", report) for i, entry in enumerate(value)]
 
 
-def _named_in(form) -> list[tuple[str, str]]:
-    """Every block a form names, with where: ``(name, where)``."""
+def _named_in(form, label: str = "Form entry",
+              inline: Callable[[object], bool] | None = None) -> list[tuple[str, str]]:
+    """Every block a form names, with where: ``(name, where)``. ``inline``: a layer's
+    steps written in place, which name nothing."""
     found = []
 
     def visit(entry, where):
         if isinstance(entry, str):
             found.append((entry, where))
+        elif inline and inline(entry):
+            return
         elif isinstance(entry, dict) and len(entry) == 1:
             (name, value), = entry.items()
             if name in ("choose", "shuffle"):
@@ -688,7 +709,7 @@ def _named_in(form) -> list[tuple[str, str]]:
                 found.append((name, where))
 
     for i, entry in enumerate(form if isinstance(form, list) else []):
-        visit(entry, f"Form entry {i + 1}")
+        visit(entry, f"{label} {i + 1}")
     return found
 
 
@@ -699,12 +720,18 @@ def _check_form_names(song: dict, report: Report) -> None:
         if name in RULES:
             report.problems.append(f"Block {name!r}: {name} is a rule of the form; give the "
                                    "block another name.")
-    if not blocks:
-        return
-    for name, where in _named_in(song.get("form")):
+    if blocks:
+        _check_names(song.get("form"), blocks, report)
+
+
+def _check_names(form, blocks: dict, report: Report, what: str = "block",
+                 label: str = "Form entry", inline: Callable[[object], bool] | None = None) -> None:
+    """A form names only ``blocks`` there are, and a walk can always move on."""
+    for name, where in _named_in(form, label, inline):
         if str(name) not in blocks:
-            report.problems.append(f"{where} names the block {name!r}, which isn't one of "
-                                   f"{', '.join(blocks)}.{did_you_mean(name, blocks)}")
+            listed = f", which isn't one of {', '.join(blocks)}" if blocks else f": there are no {what}s"
+            report.problems.append(f"{where} names the {what} {name!r}{listed}."
+                                   f"{did_you_mean(name, blocks)}")
 
     def walks(entry):
         if isinstance(entry, list):
@@ -717,7 +744,7 @@ def _check_form_names(song: dict, report: Report) -> None:
             elif name in ("choose", "shuffle") and isinstance(value, list):
                 yield from walks(value)
 
-    for walk in walks(song.get("form")):
+    for walk in walks(form):
         moves = walk["moves"]
         ends = [walk.get("from")] + [t for targets in moves.values()
                                      if isinstance(targets, (list, dict)) for t in targets]
@@ -735,46 +762,101 @@ def _defaults(value, where, report):
 
 
 # What a layer's step can set: how long it plays, and one of a melody or drums (or
-# neither, for a silence).
+# neither, for a silence), and a process that changes them each pass.
 LAYER_STEP: dict[str, Check] = {
     "beats": _or_none(_number(MIN_STEP, MAX_BEATS)),
     "melody": DEFAULTS["melody"],
     "perc": DEFAULTS["perc"],
+    "process": _or_none(_process),
     **{name: DEFAULTS[name] for name in ("key", "mode", "melody_relative")},
 }
 
 
-def _steps(value, where, report):
-    if not isinstance(value, list) or not value:
-        report.problems.append(f"{where} should be a list of steps, each with beats, "
-                               f"not {value!r}.")
+def _step(value, where, report, *, cell: bool = False):
+    """A step: written in place in a layer's ``steps`` (with ``times`` among its
+    settings), or one of its ``cells``."""
+    if not isinstance(value, dict):
+        report.problems.append(f"{where} should hold a step's settings (beats, and a "
+                               f"melody or perc), not {value!r}.")
         return value
-    out = []
-    for i, step in enumerate(value):
-        place = f"{where} #{i + 1}"
-        if not isinstance(step, dict):
-            report.problems.append(f"{place} should hold a step's settings (beats, and a "
-                                   f"melody or perc), not {step!r}.")
+    step = _check_settings({k: v for k, v in value.items() if k != "times"}, LAYER_STEP,
+                           f"{where}: ", report)
+    if "times" in value:
+        if cell:
+            report.problems.append(f"{where}: times goes where the cell is played, in steps: "
+                                   "{cell: {times: 3}}.")
         else:
-            step = _check_settings(step, LAYER_STEP, f"{place}: ", report)
-            if step.get("beats") is None:
-                report.problems.append(f"{place} needs beats: how long it plays.")
-            if step.get("melody") and step.get("perc"):
-                report.problems.append(f"{place} has a melody and perc: a step plays one "
-                                       "of them, or neither for a silence.")
-        out.append(step)
+            step["times"] = _times(value["times"], f"{where}: times", report)
+    process = step.get("process")
+    if step.get("beats") is None and not process:
+        report.problems.append(f"{where} needs beats: how long it plays (or a process, for "
+                               "one run of it).")
+    if step.get("melody") and step.get("perc"):
+        report.problems.append(f"{where} has a melody and perc: a step plays one "
+                               "of them, or neither for a silence.")
+    if isinstance(process, dict) and process.get("on") == "keys":
+        report.problems.append(f"{where}: a layer has no chords of its own: a step's "
+                               "process is on its melody or drums.")
+    return step
+
+
+def _cells(value, where, report):
+    """A layer's steps by name, for its ``steps`` to play as a form plays blocks."""
+    if not isinstance(value, dict) or not value:
+        report.problems.append(f"{where} should name steps, {{name: step}}, not {value!r}.")
+        return value
+    out = {}
+    for name, cell in value.items():
+        if name in RULES or name in LAYER_STEP or name == "times":
+            report.problems.append(f"{where} {name!r}: {name} means something in a step; "
+                                   "give the cell another name.")
+        out[name] = _step(cell, f"{where} {name!r}", report, cell=True)
+    return out
+
+
+def _layer_steps(steps, cells: dict, where: str, report: Report) -> list:
+    """A layer's ``steps``, as a form: steps written in place, its cells by name, and
+    the form's rules (``times``, ``choose``, ``shuffle``, ``walk``)."""
+    if not isinstance(steps, list) or not steps:
+        report.problems.append(f"{where} should be a list of steps, each with beats, "
+                               f"not {steps!r}.")
+        return steps
+
+    def inline(entry) -> bool:
+        if not isinstance(entry, dict):
+            return False
+        if len(entry) != 1:
+            return True
+        name, = entry
+        return name not in RULES and name not in cells and (name in LAYER_STEP or name == "times")
+
+    kind = _Entries(what="cell", table=LAYER_STEP, inline=inline, step=_step)
+    out = [_form_entry(entry, f"{where} #{i + 1}", report, kind) for i, entry in enumerate(steps)]
+    _check_names(out, cells, report, what="cell", label=f"{where} #", inline=inline)
     return out
 
 
 # What a layer can set. Its key, mode and melody_relative are its steps' unless a
-# step says otherwise.
+# step says otherwise. Its steps are checked with its cells (_layers).
 LAYER: dict[str, Check] = {
     "name": _label,
     "instrument": _instrument,
     "mix": _or_none(_mix),
-    "steps": _steps,
+    "cells": _or_none(_cells),
+    "steps": lambda value, where, report: value,
     **{name: DEFAULTS[name] for name in ("key", "mode", "melody_relative")},
 }
+
+
+def _written_steps(entries) -> list:
+    """Every step a layer's ``steps`` write in place, however deep in its rules."""
+    found = []
+    for entry in entries if isinstance(entries, list) else []:
+        if isinstance(entry, dict) and len(entry) == 1 and next(iter(entry)) in ("choose", "shuffle"):
+            found += _written_steps(next(iter(entry.values())))
+        elif isinstance(entry, dict) and (len(entry) != 1 or next(iter(entry)) in LAYER_STEP):
+            found.append(entry)
+    return found
 
 
 def _layers(value, where, report):
@@ -791,6 +873,9 @@ def _layers(value, where, report):
         name = layer.get("name")
         prefix = f"Layer {name!r}" if name is not None else f"Layer {i + 1}"
         layer = _check_settings(layer, LAYER, f"{prefix}: ", report)
+        cells = layer.get("cells") if isinstance(layer.get("cells"), dict) else {}
+        if "steps" in layer:
+            layer["steps"] = _layer_steps(layer["steps"], cells, f"{prefix}: steps", report)
         if name is None or str(name).strip() == "":
             report.problems.append(f"{prefix} needs a name.")
         elif str(name) in MIX_PARTS:
@@ -801,7 +886,8 @@ def _layers(value, where, report):
         names.add(str(name))
         if "steps" not in layer:
             report.problems.append(f"{prefix} needs steps: what it plays, and for how long.")
-        steps = [s for s in layer.get("steps") or [] if isinstance(s, dict)]
+        steps = [*cells.values(), *_written_steps(layer.get("steps"))]
+        steps = [s for s in steps if isinstance(s, dict)]
         drums = any(s.get("perc") for s in steps)
         if drums and any(s.get("melody") for s in steps):
             report.problems.append(f"{prefix} plays a melody and drums: make them two layers.")

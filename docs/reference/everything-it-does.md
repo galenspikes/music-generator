@@ -165,7 +165,7 @@ The same engine, from a text file or a terminal, with more to reach for.
   number of times, one chosen from several, a shuffled order, a walk from block to block),
   processes that grow, shrink or rotate a melody, the chords or the drums each pass, and
   layers: melodies and drums that run beside the sections, each looping
-  at its own length through every section change. The instrument plays such songs; Leaving Home is one.
+  at its own length through every section change, their steps set going by the same rules. The instrument plays such songs; Leaving Home is one.
   ([Create an arrangement](../how-to/create-an-arrangement.md),
   [Song format](song-format.md))
 - **The command line** makes MIDI and audio files without a browser, plays them, evens out

@@ -124,6 +124,7 @@ class LayerStep:
     drums: Drums | None = None
     key: str | None = None                         # None: the key of the section under it
     mode: str | None = None
+    process: proc.Process | None = None            # its melody or drums, changed each pass
 
 
 @dataclass(frozen=True)
@@ -377,19 +378,25 @@ def build_layer(layer: Layer, start: float, end: float, under: Under,
             break
         until = min(when + step.beats, end)
         if step.melody:
-            events += _layer_melody(layer.name, step, when, until, under)
+            tune = mel.parse_melody(step.melody.text)
+            process = step.process if step.process and step.process.on == "melody" else None
+            passes = (proc.timeline(process, tune, _tune_beats, until - when) if process
+                      else [(0.0, until - when, tune)])
+            for begin, finish, figure in passes:
+                events += _layer_melody(layer.name, step, figure, when + begin, when + finish, under)
         elif step.drums:
+            drums = _in_passes(step.drums, step.process, until - when)
             events += [DrumHits(when + at, dur, tuple(hits), layer.name)
-                       for at, dur, hits in _drum_timeline(step.drums, until - when, rng)
+                       for at, dur, hits in _drum_timeline(drums, until - when, rng)
                        if hits]
         when += step.beats
     return events
 
 
-def _layer_melody(voice: str, step: LayerStep, start: float, end: float,
-                  under: Under) -> list[Event]:
-    """A step's tune, from ``start``, round and round until ``end``."""
-    tune = mel.parse_melody(step.melody.text)
+def _layer_melody(voice: str, step: LayerStep, tune: list[mel.MelodyNote], start: float,
+                  end: float, under: Under) -> list[Event]:
+    """A step's ``tune`` (its melody, or a pass of its process), from ``start``, round
+    and round until ``end``."""
     if sum(note.beats for note in tune) <= 0:
         return []
     keys: dict[int, tuple[int, str]] = {}

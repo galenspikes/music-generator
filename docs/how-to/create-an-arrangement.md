@@ -537,6 +537,40 @@ layers play on the drum channel. Every layer draws from its own random source, s
 changes nothing else the song plays. A layer stops where the song ends, and a song can be
 only layers, as long as its longest. See [Layers](../reference/song-format.md#layers).
 
+A layer's steps can be set going by a rule, as a [form](#a-form-set-going-by-a-rule) can.
+Name its steps as `cells` and play them by name, each a drawn number of `times`, and every
+layer draws its own way. After Terry Riley's *In C*, with three cells and two players:
+
+```yaml
+title: Three Cells
+tempo: 120
+defaults: { key: C, mode: major }
+layers:
+  - name: one
+    instrument: marimba
+    cells:
+      c1: { beats: 1, melody: "e1 e3" }
+      c2: { beats: 1.5, melody: "e1 e3 e4" }
+      c3: { beats: 2, melody: "q5 er e4" }
+    steps:
+      - { c1: { times: "2:8" } }
+      - { c2: { times: "2:8" } }
+      - { c3: { times: "2:8" } }
+  - name: two
+    instrument: vibraphone
+    cells:
+      c1: { beats: 1, melody: "e1 e3" }
+      c2: { beats: 1.5, melody: "e1 e3 e4" }
+      c3: { beats: 2, melody: "q5 er e4" }
+    steps:
+      - { c1: { times: "2:8" } }
+      - { c2: { times: "2:8" } }
+      - { c3: { times: "2:8" } }
+```
+
+A step can have a [`process`](#material-that-changes-each-pass-process) too, on its melody
+or its drums.
+
 ### Mix / FX per section
 
 Set volume (CC7), pan (CC10), reverb send (CC91), and chorus send (CC93) per

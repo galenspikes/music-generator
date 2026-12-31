@@ -101,13 +101,22 @@ const processLine = ({ kind, on }) =>
 // A song's layers, listed: each one's name, what plays it and how long its steps last.
 // They're edited in the song file; everything here keeps them as they are.
 const LAYERS_LINE = "Edited in the song file. Changes here, Save song and ⤓ .yml keep them as they are.";
+// A layer whose steps are set going by a rule (a cell's name, times, choose, shuffle,
+// walk) has no one length: each take draws its own. A step with a process and no beats
+// lasts one run of it.
+const RULED = (step) => !step || typeof step !== "object" || "times" in step
+  || (Object.keys(step).length === 1 && ["choose", "shuffle", "walk"].includes(Object.keys(step)[0]))
+  || (Object.keys(step).length === 1 && typeof Object.values(step)[0] === "object" && !("perc" in step));
+const layerLength = (steps) => steps.some(RULED) ? "drawn each take"
+  : steps.some((step) => !(Number(step.beats) > 0)) ? "as long as its processes run"
+    : `${steps.reduce((sum, step) => sum + Number(step.beats), 0)} beats`;
 const layerRows = (layers, instrument) => (Array.isArray(layers) ? layers : []).map((layer, i) => {
   const steps = Array.isArray(layer?.steps) ? layer.steps : [];
-  const drums = steps.some((step) => step?.perc);
+  const drums = [...steps, ...Object.values(layer?.cells || {})].some((step) => step?.perc);
   return {
     name: String(layer?.name ?? `Layer ${i + 1}`),
     plays: drums ? "drums" : String(layer?.instrument ?? instrument),
-    beats: steps.reduce((sum, step) => sum + (Number(step?.beats) || 0), 0),
+    long: layerLength(steps),
   };
 });
 
@@ -450,7 +459,7 @@ export default function SongEditor({ draft, source, onOpen, onEdit, take = [], v
               <div className="song-layer" key={i}>
                 <span className="song-layer-name">{row.name}</span>
                 <span>{row.plays}</span>
-                <span>{row.beats} beats</span>
+                <span>{row.long}</span>
               </div>
             ))}
           </div>

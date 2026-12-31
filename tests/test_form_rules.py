@@ -190,3 +190,85 @@ def test_a_rule_written_wrong_says_how_it_is_written():
     assert "every weight is 0" in problems([{"choose": {"a": 0, "b": 0}}])
     assert "a rule of the form" in problems(["a"], {"a": {"keys": "C"}, "walk": {"keys": "D"}})
     assert "one of choose, shuffle, walk" in problems([{"a": {}, "b": {}}])
+
+
+# --- in a layer's steps ------------------------------------------------------------
+
+CELLS = {"c1": {"beats": 2, "melody": "q1 q2"}, "c2": {"beats": 2, "melody": "q3 q5"},
+         "c3": {"beats": 3, "melody": "q5 q3 q1"}}
+
+
+def layer_steps(steps, seed=1, cells=CELLS, layers=("one",), **layer):
+    song = {"tempo": 120, "layers": [{"name": name, "instrument": "marimba", "cells": cells,
+                                      "steps": steps, **layer} for name in layers]}
+    spec = A.build_spec(song, rng=random.Random(seed))
+    return [[step.get("melody") for step in played["steps"]] for played in spec.layers]
+
+
+def test_a_layer_plays_its_cells_by_name_each_a_drawn_number_of_times():
+    one, = layer_steps([{"c1": {"times": "2:4"}}, {"c2": {"times": "2:4"}}, "c3"])
+    assert 2 <= one.count("q1 q2") <= 4 and 2 <= one.count("q3 q5") <= 4
+    assert one[-1] == "q5 q3 q1" and one == sorted(one, key=["q1 q2", "q3 q5", "q5 q3 q1"].index)
+    assert layer_steps([{"c1": {"times": "2:4"}}], seed=5) == layer_steps([{"c1": {"times": "2:4"}}], seed=5)
+
+
+def test_layers_on_the_same_cells_draw_each_its_own_way_as_in_in_c():
+    steps = [{cell: {"times": "2:8"}} for cell in CELLS]
+    takes = layer_steps(steps, layers=("one", "two", "three", "four"))
+    assert len({len(take) for take in takes}) > 1  # they part company
+    assert all(take[0] == "q1 q2" and take[-1] == "q5 q3 q1" for take in takes)
+
+
+def test_steps_written_in_place_take_times_and_the_rules():
+    one, = layer_steps([{"beats": 2, "melody": "q1 q2", "times": 3},
+                        {"shuffle": [{"beats": 1, "melody": "q3"}, {"beats": 1, "melody": "q4"}]},
+                        {"choose": ["c1", "c2"]}], cells=CELLS)
+    assert one[:3] == ["q1 q2"] * 3 and sorted(one[3:5]) == ["q3", "q4"] and one[5] in ("q1 q2", "q3 q5")
+
+
+def test_a_layer_walks_from_cell_to_cell():
+    one, = layer_steps([{"walk": {"from": "c1", "moves": {"c1": ["c2", "c3"], "c2": ["c1"],
+                                                          "c3": ["c1"]}, "steps": 9}}])
+    assert len(one) == 9 and one[0] == "q1 q2"
+    assert all(a == "q1 q2" or b == "q1 q2" for a, b in zip(one, one[1:]))
+
+
+def test_a_layers_draws_change_nothing_else_a_seed_plays():
+    sections = [{"name": "a", "keys": "C::maj7", "beats": 16, "satb": "counterpoint"}]
+    def notes(steps):
+        song = {"sections": sections, "layers": [{"name": "x", "instrument": "marimba",
+                                                  "cells": CELLS, "steps": steps}]}
+        events, _ = A.build_events(A.build_spec(song, rng=random.Random(4)), rng=random.Random(4))
+        return [e for e in events if getattr(e, "voice", None) in ("soprano", "alto", "tenor", "bass")]
+    assert notes([{"shuffle": ["c1", "c2", "c3"]}]) == notes(["c1", "c2", "c3"])
+
+
+def test_a_layer_step_with_a_process_lasts_one_run_of_it():
+    song = {"tempo": 120, "layers": [
+        {"name": "x", "instrument": "marimba", "steps": [
+            {"melody": "e1 e2 e3", "process": {"on": "melody", "kind": "add"}}]},
+        {"name": "y", "steps": [{"perc": {"main": "eb,er,ew"}, "process": {"on": "drums", "kind": "rotate"}}]}]}
+    spec = A.build_spec(song, rng=random.Random(1))
+    assert [layer["steps"][0]["beats"] for layer in spec.layers] == [3.0, 4.5]  # 0.5+1+1.5; 3 x 1.5
+    events, beats = A.build_events(spec, rng=random.Random(1))
+    tune = [e.pitch for e in events if getattr(e, "voice", None) == "x" and hasattr(e, "pitch")]
+    assert tune == [60, 60, 62, 60, 62, 64]  # 1; 1 2; 1 2 3
+
+
+@pytest.mark.parametrize("layer, says", [
+    ({"cells": CELLS, "steps": ["c4"]}, "names the cell 'c4', which isn't one of c1, c2, c3"),
+    ({"steps": ["c1"]}, "names the cell 'c1': there are no cells"),
+    ({"cells": {"c1": {"beats": 2, "melody": "q1", "times": 2}}, "steps": ["c1"]},
+     "times goes where the cell is played"),
+    ({"cells": {"melody": {"beats": 2}}, "steps": ["melody"]}, "give the cell another name"),
+    ({"steps": [{"melody": "q1"}]}, "needs beats"),
+    ({"steps": [{"beats": 2, "melody": "q1", "process": {"on": "keys", "kind": "add"}}]},
+     "a layer has no chords of its own"),
+    ({"steps": [{"beats": 2, "process": {"on": "melody", "kind": "add"}}]},
+     "Layer 'x', step 1: its process is on the melody, and it has none"),
+    ({"cells": CELLS, "steps": [{"walk": {"from": "c1", "moves": {"c1": ["c2"]}, "steps": 3}}]},
+     "The walk can reach 'c2' but has no moves from it"),
+])
+def test_a_layers_rules_written_wrong_say_why(layer, says):
+    with pytest.raises(InvalidSongError, match=says):
+        A.build_spec({"layers": [{"name": "x", "instrument": "marimba", **layer}]})
