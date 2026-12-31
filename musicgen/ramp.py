@@ -10,9 +10,10 @@ plain number plays exactly as it always has.
 from __future__ import annotations
 
 from dataclasses import dataclass
+from fractions import Fraction
 from typing import Union
 
-__all__ = ["Ramp", "Scaled", "Value", "at", "ends", "highest", "is_path"]
+__all__ = ["Ramp", "Scaled", "Value", "at", "ends", "highest", "is_fraction", "is_path", "number"]
 
 
 @dataclass(frozen=True)
@@ -62,7 +63,20 @@ def ends(value: object) -> tuple[str, str]:
     return start.strip(), end.strip()
 
 
+def is_fraction(value: object) -> bool:
+    """Whether a song file's value is a fraction of a beat, like ``"2/3"``."""
+    if not isinstance(value, str) or value.count("/") != 1:
+        return False
+    top, bottom = (part.strip() for part in value.split("/"))
+    return top.isdigit() and bottom.isdigit() and int(bottom) > 0
+
+
+def number(value: object) -> float:
+    """A song file's number as written: ``0.5``, ``"0.5"``, or a fraction ``"2/3"``."""
+    return float(Fraction(value.replace(" ", ""))) if is_fraction(value) else float(value)
+
+
 def highest(value: object) -> float:
     """The most a setting reaches: a path's higher end, or the number itself (``None``
     is 0)."""
-    return max(float(end) for end in ends(value)) if is_path(value) else float(value or 0.0)
+    return max(number(end) for end in ends(value)) if is_path(value) else number(value or 0.0)

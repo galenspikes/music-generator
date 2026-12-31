@@ -54,7 +54,7 @@ from musicgen.notes import DUR_MAP, MIX_CONTROLS, SUSTAIN, VOICE_ORDER, ChordDef
 from musicgen.percussion.drum_map import drum_note, get_drum_map, load_drum_map_from
 from musicgen.percussion.timeline import PercPlan, plan_percussion
 from musicgen.percussion.tokens import PercHit, parse_chord_interrupters, parse_pocket_spec
-from musicgen.ramp import Ramp, Scaled, Value, at, ends, highest, is_path
+from musicgen.ramp import Ramp, Scaled, Value, at, ends, highest, is_path, number
 from musicgen.settings import MAX_SECONDS, SETTINGS, clamp
 from musicgen.song_schema import MIN_STEP, MOVING, check_song, to_song
 
@@ -912,7 +912,7 @@ def _span(sec: dict) -> float:
     return float(sec.get("path_beats") or _beats(sec))
 
 
-def _moving(value, span: float, convert: Callable[[object], float] = float) -> Value:
+def _moving(value, span: float, convert: Callable[[object], float] = number) -> Value:
     """A section's setting as it plays: a number, or from a path a :class:`Ramp`
     across ``span`` beats. ``convert`` reads each value."""
     if is_path(value):
@@ -922,8 +922,8 @@ def _moving(value, span: float, convert: Callable[[object], float] = float) -> V
 
 
 def _chord_beats(value) -> float:
-    """A chord length, as a note's letter or a number of beats, in beats."""
-    return DUR_MAP[value] if value in DUR_MAP else float(value)
+    """A chord length, as a note's letter or a number of beats (``"2/3"`` too), in beats."""
+    return DUR_MAP[value] if value in DUR_MAP else number(value)
 
 
 # How often a moving tempo is written into the tempo map, in beats.

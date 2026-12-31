@@ -41,7 +41,7 @@ from musicgen.percussion.drum_map import drum_note, load_drum_map_from
 from musicgen.percussion.timeline import library_grooves, plan_percussion
 from musicgen.percussion.tokens import parse_chord_interrupters, parse_pattern, parse_pocket_spec
 from musicgen.process import KINDS, MATERIALS
-from musicgen.ramp import ends, is_path
+from musicgen.ramp import ends, is_fraction, is_path, number
 from musicgen.settings import (
     PROGRAM, SETTINGS, Choice, Flag, ListOf, Number, NumberOrPath, Setting, Text, clamp, clamp_text, mix_entries, mix_of,
     out_of_range)
@@ -341,6 +341,21 @@ def _shared(setting: Setting) -> Check:
 
 _mix = _group(dict.fromkeys(MIX_CONTROLS, _number(0, 127)))
 
+def _or_fraction(inner: Check, low: float, high: float | None = None) -> Check:
+    """``inner``, or a fraction of a beat written ``"2/3"``, kept as written, moved to
+    ``low`` or ``high`` if it is past it."""
+    def check(value, where, report):
+        if not is_fraction(value):
+            return inner(value, where, report)
+        beats = number(value)
+        used = clamp(Number(low, high), beats)
+        if used != beats:
+            report.warnings.append(out_of_range(where, beats, used))
+            return used
+        return value.replace(" ", "")
+    return check
+
+
 # The shared settings a song writes in its own way.
 _OWN_FORM: dict[str, Check] = {
     "mix": _or_none(_group(dict.fromkeys(MIX_PARTS, _mix))),
@@ -354,6 +369,9 @@ _OWN_FORM: dict[str, Check] = {
     "perc_stages": _or_blank(_list_of(_stage)),
     "perc_ghost_note": _or_blank(_drum_letter),
     "chord_interrupters": _or_blank(_list_of(_chord_rhythm)),
+    # beats a note, so a line can move in triplets: "2/3"
+    **{setting.name: _or_fraction(_shared(setting), setting.kind.low, setting.kind.high)
+       for setting in SETTINGS if setting.name in ("bass_step", "counterpoint_step")},
 }
 
 # Every shared setting's check, under its place in a song; a group is a dict.
@@ -408,9 +426,11 @@ def _one_value(inner: Check) -> Check:
 
 
 def _chord_length(value, where, report):
-    """A note length's letter, or a number of beats."""
+    """A note length's letter, or a number of beats (a fraction, ``"2/3"``, too)."""
     if isinstance(value, str) and value.strip() in DUR_MAP:
         return value.strip()
+    if is_fraction(value):
+        return _or_fraction(_text, MIN_STEP, MAX_BEATS)(value, where, report)
     if isinstance(value, (int, float)) or isinstance(value, str) and re.fullmatch(
             r"\s*[-+]?(\d+(\.\d*)?|\.\d+)\s*", value):
         return _number(MIN_STEP, MAX_BEATS)(value, where, report)
@@ -556,12 +576,12 @@ def _times(value, where, report):
                                f"\"2:6\", not {value!r}.")
         return value
     used = []
-    for number in numbers:
-        whole = clamp(_TIMES, float(round(number)))
-        if whole != number:
+    for count in numbers:
+        whole = clamp(_TIMES, float(round(count)))
+        if whole != count:
             hint = (" (a range goes in quotes: \"2:6\")"
-                    if len(numbers) == 1 and number > _TIMES.high else "")
-            report.warnings.append(out_of_range(where, number, whole) + hint)
+                    if len(numbers) == 1 and count > _TIMES.high else "")
+            report.warnings.append(out_of_range(where, count, whole) + hint)
         used.append(int(whole))
     if len(used) == 2 and used[0] > used[1]:
         report.warnings.append(f"{where}: \"{text}\" runs backwards, using "
