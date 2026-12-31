@@ -236,6 +236,21 @@ test.describe("live page", () => {
     await expect(page.locator("#go")).toBeEnabled();
   });
 
+  test("its top bar fits a phone, while it loads and whatever it says", async ({ page }) => {
+    await page.context().route("**/pyodide.mjs", () => {}); // the engine never comes
+    await page.setViewportSize({ width: 320, height: 640 });
+    await page.goto("/live.html");
+    const status = page.locator("#status");
+    await expect(status).toHaveText("Loading the Python runtime…");
+    for (const said of [null, "The sounds didn't load. Press Play to try again."]) { // the longest
+      if (said) await status.evaluate((e, text) => { e.textContent = text; }, said);
+      for (const box of await page.locator("#bar > *").evaluateAll((all) => all.map((e) => e.getBoundingClientRect().toJSON()))) {
+        expect(box.left, said ?? "loading").toBeGreaterThanOrEqual(12);
+        expect(box.right, said ?? "loading").toBeLessThanOrEqual(320 - 12);
+      }
+    }
+  });
+
   // It once had a copy of how the engine starts, in a worker of its own, which could drift
   // from the instrument's.
   test("starts the instrument's engine, not a copy of its own", async ({ page }) => {
