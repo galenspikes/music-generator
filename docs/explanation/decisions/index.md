@@ -15,7 +15,7 @@ accepted — to change a decision, write a new ADR that supersedes the old one.*
 | [0001](0001-colon-chord-tokens.md) | Colon-delimited chord tokens (`root:inv:recipe/bass`) | Accepted |
 | [0002](0002-named-chord-recipes.md) | Named chord recipes (vs. fixed quality families) | Accepted |
 | [0003](0003-probability-in-the-token.md) | Probability inside the percussion token (`[prob]`) | Accepted |
-| [0004](0004-shared-operator-algebra.md) | One shared operator algebra (`*N`, `[...]*N`) across sub-languages | Accepted |
+| [0004](0004-shared-operator-algebra.md) | One shared operator algebra (`*N`, `[...]*N`, `[...]=d`) across sub-languages | Accepted |
 | [0005](0005-scale-degree-melody.md) | Scale degrees (not absolute pitches) for melody | Accepted |
 | [0006](0006-interrupters.md) | Interrupters as probabilistic pattern substitution | Accepted |
 | [0007](0007-no-progression-generation.md) | No progression generation — voice leading is the engine's intelligence | Accepted |

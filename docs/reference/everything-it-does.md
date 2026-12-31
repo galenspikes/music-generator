@@ -122,7 +122,7 @@ high. ([Shape the voices and bass](../how-to/configure-instruments-and-voicing.m
 
 **Feel.** Four buttons, `tight`, `laidback`, `swing` and `funk`, each setting swing, the
 ghosts, the pocket and the bass lock in one press; the one they match stays lit. **Swing**
-delays the off-beats.
+delays the off-beats, except a tuplet's notes, which are written where they go.
 
 **Time.** **Length**, how long a take lasts, up to an hour and a half; **Seed**, which take you
 hear.
@@ -176,5 +176,8 @@ The same engine, from a text file or a terminal, with more to reach for.
   port, for TouchDesigner or a DAW.
   ([Your first groove, on the command line](../tutorials/command-line-1-first-groove.md),
   [Save and export](../how-to/save-and-export.md#on-the-command-line), [CLI reference](cli-reference.md))
-- **The notation** under all of it: chords, drums and melodies as short text.
+- **The notation** under all of it: chords, drums and melodies as short text, with one
+  set of operators for all three: repeats (`*N`), groups, and tuplets, a group fitted to
+  a length (`[e1 e2 e3]=q`), which land exactly and which swing leaves alone. A song's
+  chord length and steps can be fractions of a beat (`"2/3"`).
   ([Token grammar](token-grammar.md))

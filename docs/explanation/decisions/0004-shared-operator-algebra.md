@@ -1,5 +1,5 @@
 ---
-description: Why the notations for chords, drums and melody share the same two ways to repeat, token*N and [a,b]*N.
+description: Why the notations for chords, drums and melody share one set of operators, token*N, [a,b]*N and the fitted group [a,b]=d, read by one expander.
 ---
 
 # ADR-0004: One shared operator algebra across the sub-languages
@@ -15,12 +15,16 @@ percussion, melody — each face the same repetition problem.
 
 ## Decision
 
-Provide two repetition operators, used **identically across all three
-sub-languages**:
+Provide one set of operators, used **identically across all the sub-languages**
+(chord charts, drum patterns, chord rhythms, melodies), and read by **one expander**,
+`musicgen/operators.py`, which each language hands its own reader:
 
-- `token*N` — repeat one token N times (`C::maj7*4`, `qb*8`).
-- `[a,b,c]*N` — repeat a group; inner tokens may carry their own `*N`
-  (`[C,G]*2` → `C,G,C,G`).
+- `token*N`: repeat one token N times (`C::maj7*4`, `qb*8`).
+- `[a,b,c]`: a group; groups nest, and inner tokens may carry their own `*N`.
+- `[a,b,c]*N`: repeat a group (`[C,G]*2` → `C,G,C,G`).
+- `[a,b,c]=d`: fit a group to the length `d`, keeping its proportions: a tuplet
+  (`[e1 e2 e3]=q`, `[eb,eb,eb,eb,eb]=h`). Only a language with durations has it, so a
+  chord chart refuses `=`.
 
 So `G:1:sus2add6*32` is a 32-bar pedal section in one token.
 
@@ -50,9 +54,18 @@ uniformity; even that is a tasteful design choice, not an invention.
 - **Enables** compact charts and is the strongest support for the "it's one
   language, not three parsers" framing.
 - **Cost:** the operators must be expanded consistently *before* every sub-language
-  parses; an inconsistency would fork the grammar. Pinned by `tests/test_tokens.py`.
+  parses; an inconsistency would fork the grammar. For a while it did: each parser
+  had its own expansion, and drum patterns and chord rhythms had none, so `qb*4` was
+  an error while this record said it worked. One expander for all of them (December
+  2026) made the claim true and is what keeps it true. Pinned by
+  `tests/test_operators.py`, which also checks that everything written in the songs,
+  demos and percussion library reads as it did before.
+- A fitted group's notes are placed from exact fractions of the pattern's start, so
+  they land where they belong however long the pattern runs, and are marked so swing
+  leaves them alone.
 
 ## Status / follow-ups
 
-Accepted. This is the cleanest "system-level" claim the project has; lead with it in
-any write-up about the notation's design.
+Accepted. The fitted group (`=d`) was added in December 2026, for tuplets. This is the
+cleanest "system-level" claim the project has; lead with it in any write-up about the
+notation's design.

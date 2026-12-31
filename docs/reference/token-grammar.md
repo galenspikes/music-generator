@@ -6,12 +6,13 @@ description: The exact rules of the written notation for chords, drums and melod
 
 The single source of truth for the mini-languages used on the command line.
 Behavior here is pinned by `tests/test_chord_tokens.py` (chord tokens),
-`tests/test_percussion_tokens.py` (percussion tokens) and `tests/test_melody.py`
-(melody tokens).
+`tests/test_percussion_tokens.py` (percussion tokens), `tests/test_melody.py`
+(melody tokens) and `tests/test_operators.py` (the operators they share).
 
-There are two token languages: **chord tokens** (used by `--keys`) and
+There are three token languages: **chord tokens** (used by `--keys`),
 **percussion tokens** (used by `--perc-main`, `--perc-interrupters`,
-`--chord-interrupters`). Both support the **repetition** and **chain** operators.
+`--chord-interrupters`) and **melody tokens** (a song's `melody`). All three share
+the [operators](#3-operators-repeat-group-fit): repeat, group and fit.
 
 ---
 
@@ -124,16 +125,41 @@ low tom, and pedal hat. `qc[to0.03]` — a quarter snare laid back slightly.
 
 ---
 
-## 3. Repetition & chain operators (both languages)
+## 3. Operators: repeat, group, fit
 
-- **`token*N`** — repeat a token N times: `C::maj*4`, `Am*3`.
-- **`[a,b,c]*N`** — repeat a whole group N times: `[C,G]*2` → `C,G,C,G`.
-- A chart takes at most **9999 chords**: a `*N` (or a chain) that would go past that is an error, not a
-  long wait. `C*10000000` is refused.
-  Inner tokens may carry their own `*N`: `[A:1:maj*2,B::min]*3`.
+Chord charts, drum patterns, chord rhythms and melodies share one set of operators,
+played out before each language reads its tokens.
+
+- **`token*N`**: the token N times. `C::maj7*4`, `qb*8`, `q5*3`.
+- **`[a, b, c]`**: a group, its tokens in order. Groups nest, and a token inside keeps
+  its own `*N`: `[A:1:maj*2, B::min]*3`.
+- **`[a, b, c]*N`**: the group N times. `[C, G]*2` → `C, G, C, G`.
+- **`[a, b, c]=d`**: the group fitted to the length `d`, its notes keeping their
+  proportions: a tuplet. `d` is one of `w h q e s t`, dotted in a melody (`=q.`).
+  - `[e1 e2 e3]=q` is a triplet: three eighths in the time of a quarter.
+  - `[eb, eb, eb, eb, eb]=h` is a quintuplet over a half note.
+  - `[q1 e2]=q` plays a quarter and an eighth in one beat: two thirds of it, then one.
+  - `=` comes before `*N`: `[eb, eb, eb]=q*4` is four beats of triplets.
+  - A fitted group can hold another: `[[e1 e2 e3]=q e5]=h`.
+  - Chord charts have no durations, so there's no `=` in one.
+
+Inside a group, tokens are separated as the language separates them: by spaces in a
+melody (`[e1 e2 e3]=q`), by commas in a drum pattern or chord rhythm (`[eb, eb, eb]=q`).
+A drum's own `[vel+5,prob0.5]` comes after its first letter, so it's never read as a
+group.
+
+A fitted group's notes land where they belong: 600 beats of triplets end on beat 600,
+and a septuplet's notes are within a tick (1/480 of a beat) of exact. Swing leaves them
+there, since they're already written uneven; the notes around them swing as before.
+
+A chart takes at most **9999 chords**: a `*N` (or a group) that would go past that is an
+error, not a long wait. `C*10000000` is refused.
 
 These let you write long charts compactly, e.g. one pedal chord 32 times over as
 `G:1:sus2add6*32`.
+
+A mistake says what's wrong: a group with no `]`, an empty group, or an `=` with no
+length or an unknown one (which names the lengths).
 
 ---
 
@@ -150,7 +176,8 @@ Form: **`<duration>[.] ( [#|b]<1-7>['|,]* | r )`**
 - **octave marks** (after): `'` up, `,` down (repeatable). *(Note: `,` is the
   octave-down mark, so melodies are space-separated, not comma-separated.)*
 - **rest**: `r` (e.g. `qr`).
-- operators `*N` and `[ ... ]*N` work here too.
+- the [operators](#3-operators-repeat-group-fit) work here too: `q5*3`,
+  `[q1 q2]*2`, and tuplets, `[e1 e2 e3]=q`.
 
 Example: `q1 e2 e3 q5 q3 | h2 q1 qr`
 

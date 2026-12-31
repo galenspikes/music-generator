@@ -106,12 +106,12 @@ wins over the default. `defaults` are laid over the engine's own
 | `beats` | length in beats, 1 to 40000; past that is moved to 40000 with a warning. There are no bars: a meter comes only from what the song writes | |
 | `repeat` | times through the chords, if `beats` isn't set (beside `beats` it does nothing, and says so); 0.25 to 9999 | 1 |
 | `tempo` | beats per minute, 20–960 | the song's |
-| `chord_length` | `w` `h` `q` `e` `s` `t` (whole note to 32nd); in a section, also a number of beats, 0.125 to 40000 | `e` |
+| `chord_length` | `w` `h` `q` `e` `s` `t` (whole note to 32nd); in a section, also a number of beats, 0.125 to 40000, or a fraction in quotes: `"2/3"` puts chords in triplets | `e` |
 | `instrument` | short name (`epiano`), General MIDI name, or program 0–127 | `epiano` |
 | `voices` | an instrument per voice: `soprano`, `alto`, `tenor`, `bass` | `instrument` |
 | `satb` | `static`, `block`, `arpeggio`, `counterpoint` | `static` |
-| `counterpoint` | `step`: beats per note, 0.1 or more, for `counterpoint` and `arpeggio`; `suspension_prob` and `anticipation_prob` (0–1), for `counterpoint` | 0.5, 0.3, 0.25 |
-| `bass` | `style` (`follow`, `none`, `root`, `octaves`, `fifths`, `walking`, `arp`), `step` (beats, 0.0625 or more), `lock_kick` (true or false) | `follow`, 0.5, false |
+| `counterpoint` | `step`: beats per note, 0.1 or more (a fraction too, like `"2/3"`), for `counterpoint` and `arpeggio`; `suspension_prob` and `anticipation_prob` (0–1), for `counterpoint` | 0.5, 0.3, 0.25 |
+| `bass` | `style` (`follow`, `none`, `root`, `octaves`, `fifths`, `walking`, `arp`), `step` (beats, 0.0625 or more, or a fraction, like `"2/3"`), `lock_kick` (true or false) | `follow`, 0.5, false |
 | `voicing` | `satb`, or `dense`: every chord tone across the register, shared out among the four voices. `satb` and `bass` then play no part | `satb` |
 | `chord_interrupters` | list of rhythm motifs, like `ec,er,sc` (`c` plays the chord, `r` rests), that break up the chords | none |
 | `chord_fill_rate` | 0–1: how often one of those motifs replaces a straight chord | 0 |

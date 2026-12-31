@@ -52,12 +52,13 @@ these rules.
 | **`suggest`** | Wording for unknown-name errors: the real names, and "Did you mean…?" for a near miss. | — |
 | **`paths`** | Where the engine's data lives: `library/`, `songs/`, `presets/`. | — |
 | **`ground`** | The ground state `HOME`: what plays when nothing is asked for (one Cmaj7, straight eighths, e-piano, 120 bpm, static voicing, no drums). The one definition the CLI flag defaults, the song format's `BASE_DEFAULTS` and the percussion fallback all read. | — |
-| **`ramp`** | Numbers that move: a section's setting written as a path, `"start:end"`, is a `Ramp` from its first beat to its last; `at(value, beat)` reads a setting, moving or not, where it's used. | — |
+| **`ramp`** | Numbers that move: a section's setting written as a path, `"start:end"`, is a `Ramp` from its first beat to its last; `at(value, beat)` reads a setting, moving or not, where it's used. `number` reads a song's number, a fraction of a beat (`"2/3"`) too. | — |
+| **`operators`** | The operators every token language shares: `*N`, groups, and groups fitted to a length (`[e1 e2 e3]=q`, a tuplet). `expand(text, language)` plays them out and hands each token to the language's own reader; a `Language` says how its tokens are separated, read, measured and fitted. A fitted group's notes are placed from exact fractions and marked `straight`, so swing leaves them alone. | errors |
 | **`notes`** | Note names and pitch classes, key-name parsing, token durations, `ChordDef`, the four voices' order, ranges and MIDI channels, register helpers. | errors |
 | **`instruments`** | General MIDI: the short aliases (`epiano`), the 128-program catalog grouped into families, `resolve_instrument`. | errors, suggest |
 | **`recipes`** | The chord-recipe catalog, loaded once from `library/chord_recipes.py`. | paths |
-| **`chord_tokens`** | Chord DSL: `parse_colon_key_token`, `*N`/`[...]*N` repetition, `key_roots` expansion. | notes, recipes |
-| **`percussion`** | Three layers: **`drum_map`** (letter → GM drum note, the active map), **`tokens`** (the drum DSL, `PercHit`, pocket specs), **`timeline`** (`PercStage`/`PercPlan`, drum-timeline builders, `plan_percussion`). | notes, paths, ramp |
+| **`chord_tokens`** | Chord DSL: `parse_colon_key_token`; `key_roots`, a chart played out through `operators`. | notes, recipes, operators |
+| **`percussion`** | Three layers: **`drum_map`** (letter → GM drum note, the active map), **`tokens`** (the drum DSL, `PercHit`, pocket specs), **`timeline`** (`PercStage`/`PercPlan`, drum-timeline builders, `plan_percussion`). | notes, paths, ramp, operators |
 | **`voicing`** | `realize_SATB`, `realize_dense`, `build_bass_line`, `build_arpeggio_events`, `build_counterpoint_lines` + voice-leading helpers. | notes, ramp |
 | **`midiout`** | The `MidiOut` writer — mido-backed Type-1 serializer with stem splitting, humanisation, drum/chord scheduling. | notes, percussion.tokens |
 | **`composition`** | `build_progression` + the chord families (`CHORD_FAMILIES`), `place_chords` (when each sounds), `voice_chords` and `voice_dense` (its notes), `build_harmony_events`. | notes, chord_tokens, voicing, ramp |
@@ -71,7 +72,7 @@ Key entry points:
 | Concern | Function | Location |
 |---|---|---|
 | chord token → `ChordDef` | `parse_colon_key_token` | [musicgen/chord_tokens.py](https://github.com/galenspikes/music-generator/blob/main/musicgen/chord_tokens.py) |
-| operator expansion (`*N`) | `parse_repetition_token` / `parse_chain_repetition` | [musicgen/chord_tokens.py](https://github.com/galenspikes/music-generator/blob/main/musicgen/chord_tokens.py) |
+| operator expansion (`*N`, groups, `=d`) | `expand` | [musicgen/operators.py](https://github.com/galenspikes/music-generator/blob/main/musicgen/operators.py) |
 | percussion token → hits | `parse_single_token` | [musicgen/percussion/tokens.py](https://github.com/galenspikes/music-generator/blob/main/musicgen/percussion/tokens.py) |
 | interrupter substitution | `choose_perc_pattern` | [musicgen/percussion/timeline.py](https://github.com/galenspikes/music-generator/blob/main/musicgen/percussion/timeline.py) |
 | a section → its events | `build_section` | [musicgen/lanes.py](https://github.com/galenspikes/music-generator/blob/main/musicgen/lanes.py) |
@@ -119,7 +120,7 @@ What the web backend builds on, one module per job. Nothing else in
 - **`results`** → notes. The result types and their serializer.
 - **`generation_errors`** → errors, percussion. `GenerationError` and
   the classifier that adds a code and a suggestion to every failure.
-- **`token_inspect`** → chord_tokens, percussion. `parse_keys` / `parse_perc`:
+- **`token_inspect`** → chord_tokens, percussion, operators. `parse_keys` / `parse_perc`:
   tokens described for the editors' chip strips.
 - **`storage`** → arrangement, params, paths, param_schema. Songs and presets on disk, and
   the demos (`library/demos.json`).

@@ -47,11 +47,21 @@ Each step is a length and the drums that sound on it, separated by commas:
 | `qc[vel+10]` | a snare, harder than the rest |
 | `qg[prob0.5]` | a hi-hat that plays half the time |
 | `qc[flam0.1]` | a snare with a grace note just before it |
+| `qb*4` | four quarters of kick |
+| `[eb, eg]*2` | kick, hi-hat, kick, hi-hat |
+| `[eb, eb, eb]=q` | three kicks in the time of a quarter: a triplet |
+| `[ec, ec, ec, ec, ec]=h` | five snares across a half note |
 
 The lengths are `w`, `h`, `q`, `e`, `s` and `t`, from a whole note to a 32nd; eight `e` steps
 make a bar of 4/4. **? letters** shows what each letter plays, and **syntax ↗** opens the
 full [percussion grammar](../reference/token-grammar.md). The grid keeps whatever you
 write in brackets: a step's accent, chance or flam stays when you tap around it.
+
+`*N` repeats a step or a group, and `=` fits a group to a length, as a tuplet. Its hits
+play where they fall, exactly, and swing leaves them there. The grid only draws steps on
+its own lengths, so a pattern with repeats, groups or tuplets stays in its written form:
+**grid** shows it as text, says it can't draw it, and never rewrites it. Change it in
+**code**.
 
 ### Or choose one from the library
 
