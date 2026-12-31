@@ -13,11 +13,13 @@ from __future__ import annotations
 
 import json
 import re
+from fractions import Fraction
 
-from musicgen.web.generation_errors import classify_error, classify_exception
+from musicgen.web.generation_errors import classify_exception
 from musicgen.notes import DUR_MAP, parse_key_name
 from musicgen.percussion.drum_map import DEFAULT_PERC_LIB, get_drum_map
-from musicgen.percussion.tokens import parse_single_token
+from musicgen.operators import expand
+from musicgen.percussion.tokens import CHORD_RHYTHM, drum_language
 from musicgen.chord_tokens import key_roots, parse_colon_key_token
 
 
@@ -101,10 +103,9 @@ def _segment_keys(keys: str) -> list[dict]:
             reps = int(m.group(1))
             body = t[:m.start()].strip()
         if body.startswith("[") and body.endswith("]"):
-            inner = [x.strip() for x in body[1:-1].split(",") if x.strip()]
             segs.append({
                 "type": "group", "reps": reps,
-                "chords": [_describe_token(x) for x in inner],
+                "chords": [_describe_token(x) for x in key_roots(body[1:-1])],
             })
         else:
             d = _describe_token(body)
@@ -164,56 +165,56 @@ def _drum_note_labels() -> dict:
             if isinstance(info, dict) and "note" in info}
 
 
-def _describe_drum_token(tok: str, drum_map, note_labels: dict) -> dict:
-    try:
-        beats, hits = parse_single_token(tok, drum_map)
-        return {
-            "token": tok, "ok": True, "dur": tok.strip()[0].lower(),
-            "beats": beats, "rest": len(hits) == 0,
-            "hits": [note_labels.get(h.note, f"n{h.note}") for h in hits],
-        }
-    except Exception as exc:
-        return {"token": tok, "ok": False, "error": str(exc),
-                "suggestion": classify_exception(exc)[1]}
+def _length_name(beats: float) -> str:
+    """A step's length as written (``q``), or as a fraction of a beat for a step of a
+    fitted group (``1/3``)."""
+    named = {length: name for name, length in DUR_MAP.items()}
+    return named.get(beats) or str(Fraction(beats).limit_denominator(960))
 
 
-def _describe_chord_interrupt_token(tok: str) -> dict:
-    t = tok.strip()
-    ln = t[:1].lower()
-    if ln not in DUR_MAP:
-        return {"token": tok, "ok": False, "error": f"Bad duration in '{tok}'"}
-    flag = t[1:].strip().lower()
-    if flag not in ("c", "r"):
-        return {"token": tok, "ok": False,
-                "error": f"Must end with c (chord) or r (rest): '{tok}'"}
-    return {"token": tok, "ok": True, "dur": ln, "beats": DUR_MAP[ln],
-            "rest": flag == "r", "hits": [] if flag == "r" else ["chord"]}
+def _chip(written: str, beats: float, hits: list[str]) -> dict:
+    return {"token": written, "ok": True, "dur": _length_name(beats), "beats": beats,
+            "rest": not hits, "hits": hits}
 
 
 def parse_perc(pattern: str, kind: str = "drums") -> dict:
-    """Parse a percussion / interrupter motif into per-token structured info.
+    """Parse a percussion / interrupter motif into one chip per step it plays.
 
     ``kind='drums'`` uses the active drum map (perc_main / perc_interrupters);
     ``kind='chord'`` is the chord-interrupter grammar (``c``=play chord, ``r``=rest).
+    ``*N`` and groups are played out, so ``qb*4`` is four chips and a fitted group's
+    steps are as long as it makes them. A piece that can't be read is one bad chip, and
+    the rest are still described.
     Returns ``{ok, tokens:[{token, dur, beats, rest, hits, ok, error?}], error}``.
     """
     pattern = pattern or ""
-    note_labels = _drum_note_labels() if kind == "drums" else {}
-    drum_map = get_drum_map() if kind == "drums" else None
+    if kind == "drums":
+        note_labels = _drum_note_labels()
+        language = drum_language(get_drum_map())
+    else:
+        language = CHORD_RHYTHM
     tokens, first_err, suggestion = [], None, None
-    # Split on commas but not inside [...] modifier blocks (e.g. qk[vel+10,prob0.5]).
+    # Each top-level piece on its own, so a mistake is marked where it is. A group,
+    # or a drum's [vel+10,prob0.5], is one piece.
     for raw, _off in _split_top_level(pattern):
-        tok = raw.strip()
-        if not tok:
+        written = raw.strip()
+        if not written:
             continue
-        d = (_describe_chord_interrupt_token(tok) if kind == "chord"
-             else _describe_drum_token(tok, drum_map, note_labels))
-        tokens.append(d)
-        if not d["ok"] and first_err is None:
-            first_err = d["error"]
-            # Typed classification stashed by _describe_drum_token; the
-            # chord-interrupter grammar only has message-based fallback.
-            suggestion = d.get("suggestion") or classify_error(first_err)[1]
+        try:
+            steps = expand(written, language)
+        except Exception as exc:
+            _etype, said, _code = classify_exception(exc)
+            tokens.append({"token": written, "ok": False, "error": str(exc), "suggestion": said})
+            if first_err is None:
+                first_err, suggestion = str(exc), said
+            continue
+        for step in steps:
+            if kind == "drums":
+                beats, hits = step
+                tokens.append(_chip(written, beats,
+                                    [note_labels.get(h.note, f"n{h.note}") for h in hits]))
+            else:
+                beats, flag, _straight = step
+                tokens.append(_chip(written, beats, ["chord"] if flag == "c" else []))
     return {"ok": first_err is None, "tokens": tokens, "error": first_err,
             "suggestion": suggestion}
-

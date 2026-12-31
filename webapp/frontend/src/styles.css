@@ -980,6 +980,8 @@ song-player .say:empty { display: none; }
 .seq-clear { margin-left: auto; font-family: var(--mono); font-size: 11px; border: 1px solid var(--line-hi); background: transparent; color: var(--muted); border-radius: 6px; padding: 3px 9px; cursor: pointer; }
 .seq-clear:hover { color: var(--error-text); border-color: color-mix(in srgb, var(--error) 40%, transparent); }
 .seq-note { font-family: var(--mono); font-size: 10.5px; color: var(--amber-hi); }
+.seq-written { display: flex; flex-direction: column; gap: 6px; }
+.seq-written code { font-family: var(--mono); font-size: 12px; color: var(--ink-bright); overflow-wrap: anywhere; }
 
 .seq-grid { display: flex; flex-direction: column; gap: 3px; font-family: var(--mono); font-size: 10.5px; } /* the names' font, so ch is theirs */
 .seq-row { display: flex; align-items: center; gap: 8px; }

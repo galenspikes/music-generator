@@ -843,6 +843,33 @@ test.describe("web instrument", () => {
     expect(await hits()).toEqual(["Bass Drum 1 step 1", "Bass Drum 1 step 9"]);
   });
 
+  test("a drum pattern in triplets: thirds in the chips and the take, and the grid leaves it as written", async ({ page }) => {
+    await bootApp(page, "/app/");
+    await page.getByRole("button", { name: "+ New" }).click();
+    await expect.poll(() => player(page).evaluate((el) => el.src)).not.toBe("");
+    const before = await player(page).evaluate((el) => el.src);
+    const drums = field(page, "perc_main");
+    const triplets = "[eb,eb,eb]=q, qc";
+    await drums.getByRole("button", { name: "code", exact: true }).click();
+    await drums.locator("input.perc-text").fill(triplets);
+    await drums.locator("input.perc-text").press("Enter");
+    await expect(drums.locator(".pchip .dur")).toHaveText(["1/3", "1/3", "1/3", "q"]);
+
+    await expect.poll(() => player(page).evaluate((el) => el.src)).not.toBe(before);
+    const beats = await player(page).evaluate((el) => el.notes.filter((n) => n.drum)
+      .map((n) => n.start * el.bpm / 60).sort((a, b) => a - b).slice(0, 4));
+    [0, 1 / 3, 2 / 3, 1].forEach((at, i) => expect(beats[i]).toBeCloseTo(at, 2));
+
+    // The grid would write it back as plain steps: it shows it, and leaves it.
+    await drums.getByRole("button", { name: "grid" }).click();
+    await expect(drums.locator(".seq-written code")).toHaveText(triplets);
+    await expect(drums.locator(".seq-note")).toContainText("can't draw");
+    await expect(drums.locator(".seq-cell")).toHaveCount(0);
+    await drums.getByRole("button", { name: "code" }).click();
+    await expect(drums.locator("input.perc-text")).toHaveValue(triplets);
+    await noWarning(page);
+  });
+
   test("the drum fields suggest the percussion library, and name drums as the drum map does", async ({ page }) => {
     await bootApp(page, "/app/");
     await page.getByRole("button", { name: "+ New" }).click();
@@ -2349,6 +2376,33 @@ test.describe("the Song tab", () => {
     const text = await readFile(await (await downloading).path(), "utf8");
     expect(text).toMatch(/defaults:\n(  .*\n)*  pedal: held\n/);
     expect(text).toMatch(/- name: B\n(  .*\n)*  pedal: change\n/);
+  });
+
+  test("a song in tuplets and thirds of a beat opens, plays, and keeps them in ⤓ .yml", async ({ page }) => {
+    const melody = "[e1 e2 e3]=q [e5 e4 e3 e2 e1]=h";
+    await bootWith(page, { songs: { thirds: { title: "Thirds", tempo: 60, sections: [
+      { name: "A", keys: "C::maj7, F::maj7", beats: 6, chord_length: "2/3", melody }] } } });
+    await expect.poll(() => player(page).evaluate((el) => el.src)).not.toBe("");
+    const home = await player(page).evaluate((el) => el.src);
+    await openFromLibrary(page, "Thirds");
+    await expect.poll(() => player(page).evaluate((el) => el.src)).not.toBe(home);
+    const tune = () => player(page).evaluate((el) => el.notes.filter((n) => n.channel === 0)
+      .map((n) => n.start * el.bpm / 60).sort((a, b) => a - b).slice(0, 5));
+    const starts = await tune();
+    [0, 1 / 3, 2 / 3, 1, 1.4].forEach((at, i) => expect(starts[i]).toBeCloseTo(at, 2));
+    const chords = await player(page).evaluate((el) => [...new Set(el.notes.filter((n) => n.channel === 1)
+      .map((n) => Math.round(n.start * el.bpm / 60 * 3)))].slice(0, 4));
+    expect(chords).toEqual([0, 2, 4, 6]); // a chord every 2/3 of a beat, in thirds
+
+    await openTab(page, "Song");
+    const pedal = page.getByRole("group", { name: "A's sustain pedal" });
+    await pedal.getByRole("button", { name: "held" }).click(); // an edit
+    const downloading = page.waitForEvent("download");
+    await page.getByRole("button", { name: "⤓ .yml" }).click();
+    const text = await readFile(await (await downloading).path(), "utf8");
+    expect(text).toMatch(new RegExp(`melody: (['"])${melody.replace(/[[\]]/g, "\\$&")}\\1\n`)); // quoted: YAML reads [ as a list
+    expect(text).toMatch(/chord_length: ['"]?2\/3['"]?\n/);
+    await noWarning(page);
   });
 });
 

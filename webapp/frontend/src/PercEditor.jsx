@@ -3,7 +3,7 @@
 import React, { useEffect, useId, useRef, useState } from "react";
 import { parsePerc } from "@shared/backend.js";
 import { Control, Knob, TagList } from "./controls.jsx";
-import { fitsGrid, patternBeats, readPattern, toggleHit, withLength, writePattern } from "./percPattern.js";
+import { fitsGrid, patternBeats, readPattern, toggleHit, withLength, writePattern, writtenOut } from "./percPattern.js";
 
 // The engine's percussion grammar, on the docs site.
 const SYNTAX = "../docs/reference/token-grammar/#2-percussion-tokens-perc-main-perc-interrupters-chord-interrupters";
@@ -53,6 +53,15 @@ function PercSequencer({ value, onChange, drums, lengths }) {
   const [chosen, setChosen] = useState("s");
   const [at, setAt] = useState([0, 0]); // the cell Tab comes to: the last one used
   const others = useRef(new Set()); // drums in the pattern that aren't in SEQ_ROWS
+  if (writtenOut(value)) {
+    // Drawn on the grid, it would come back as plain steps: shown, and left as written.
+    return (
+      <div className="seq-written">
+        <code>{value}</code>
+        <div className="seq-note">The grid can't draw repeats, groups or tuplets: this pattern plays as written. Change it in code.</div>
+      </div>
+    );
+  }
   const pattern = readPattern(value, lengths);
   if (!pattern) {
     return <div className="seq-note">⚠ there's a mistake in this pattern — fix it in code</div>;

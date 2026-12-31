@@ -91,6 +91,15 @@ def test_a_chord_symbol_says_under_the_chart_how_it_is_written():
     assert "put a comma between them, D::min7, G::7." in parse_keys("Dm7 G7")["error"]
 
 
+def test_a_nested_group_shows_its_chords_as_they_play():
+    r = parse_keys("[C::maj7, [F::maj7, G::7]*2]*2, D::min7")
+    assert r["ok"] and r["total"] == 11
+    group, last = r["segments"]
+    assert (group["reps"], [c["label"] for c in group["chords"]]) == (
+        2, ["Cmaj7", "Fmaj7", "G7", "Fmaj7", "G7"])
+    assert last["label"] == "Dmin7"
+
+
 def test_an_error_inside_a_group_points_at_the_group():
     keys = "C, [F, ZZ]*2"
     r = parse_keys(keys)
@@ -132,11 +141,27 @@ def test_chord_interrupters_are_chord_or_rest():
         ("e", 0.5, False, ["chord"]), ("e", 0.5, True, []), ("s", 0.25, False, ["chord"])]
 
 
-@pytest.mark.parametrize("bad, error", [
-    ("xc", "Bad duration"), ("qb", "Must end with c (chord) or r (rest)")])
-def test_bad_chord_interrupters(bad, error):
+@pytest.mark.parametrize("bad", ["xc", "qb"])
+def test_bad_chord_interrupters_say_what_the_engine_says(bad):
     r = parse_perc(bad, kind="chord")
-    assert not r["ok"] and r["error"].startswith(error) and r["suggestion"]
+    assert not r["ok"] and r["suggestion"]
+    assert r["error"].startswith(f"Bad chord interrupter token '{bad}'")
+
+
+@pytest.mark.parametrize("kind, pattern", [("drums", "qb*2, [eb,eb,eb]=q"),
+                                           ("chord", "qc*2, [ec,ec,ec]=q")])
+def test_repeats_and_tuplets_are_played_out_one_chip_a_step(kind, pattern):
+    r = parse_perc(pattern, kind=kind)
+    assert r["ok"]
+    assert [(t["token"], t["dur"]) for t in r["tokens"]] == (
+        [(pattern.split(", ")[0], "q")] * 2 + [(pattern.split(", ")[1], "1/3")] * 3)
+    assert sum(t["beats"] for t in r["tokens"]) == 3.0
+
+
+def test_a_group_with_a_mistake_in_it_is_one_bad_chip():
+    r = parse_perc("qb, [eb,e@]=q, qc")
+    assert [(t["token"], t["ok"]) for t in r["tokens"]] == [
+        ("qb", True), ("[eb,e@]=q", False), ("qc", True)]
 
 
 def test_an_empty_pattern_is_ok():

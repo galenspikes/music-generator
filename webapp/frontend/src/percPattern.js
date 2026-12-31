@@ -14,6 +14,10 @@
 const splitTokens = (text) =>
   (text.match(/(?:\[[^\]]*\]|[^,])+/g) || []).map((t) => t.trim()).filter(Boolean);
 
+/** Whether a pattern repeats (`*N`), groups or fits (`[eb,eb,eb]=q`) its tokens, which
+ *  the grid can't draw. A `[` inside a token is that drum's own [vel+5,prob0.5]. */
+export const writtenOut = (text) => /[*=[]/.test((text || "").replace(/(?<=[^\s,[])\[[^\]]*\]/g, ""));
+
 const endOf = (pattern) => (pattern.length ? pattern.at(-1).at + pattern.at(-1).beats : 0);
 
 /** A pattern's steps, or null if its tokens have a mistake in them. */
