@@ -285,6 +285,30 @@ test("every page has the icon, the amber diamond from the shared files", async (
   }
 });
 
+// A missing address showed GitHub's own "Page not found".
+test("an address that isn't there says so on the site's own page, with the ways on", async ({ browser, baseURL }) => {
+  // Its own page: the browser logs each 404 as an error, which the usual page fails on.
+  const page = await browser.newPage();
+  const errors = [];
+  page.on("pageerror", (error) => errors.push(error.message));
+  for (const url of ["/no-such-page", "/app/no/such/thing", "/chords/maj7/"]) {
+    const failed = [];
+    page.on("response", (answer) => { if (answer.status() >= 400 && answer.request().resourceType() !== "document") failed.push(answer.url()); });
+    const answer = await page.goto(new URL(url, baseURL).href);
+    expect(answer.status(), url).toBe(404);
+    await expect(page.locator("h1"), url).toHaveText("There’s no page here.");
+    // Its theme, styles, icon and scripts come from the site's top, however deep the address.
+    await page.waitForLoadState("networkidle");
+    expect(failed, url).toEqual([]);
+    expect(await page.locator("link[rel=stylesheet]").evaluateAll((all) => all.map((l) => !!l.sheet)), url).toEqual([true, true]);
+    const ways = await page.locator("main a").evaluateAll((all) => all.map((a) => new URL(a.href).pathname));
+    expect(ways, url).toEqual(["/music-generator/app/", "/music-generator/index.html", "/music-generator/docs/"]);
+    page.removeAllListeners("response");
+  }
+  expect(errors).toEqual([]);
+  await page.close();
+});
+
 // Plex has none of ◇ → ♭ ↻ and the like: they come with the pages (tools/symbol_font.py).
 test("every symbol on the site's pages is drawn in a font it comes with", async ({ page }) => {
   for (const url of ["/", "/chords.html", "/live.html"]) {

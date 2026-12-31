@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <!-- GitHub Pages shows this page at any address of the site that isn't there, however
+       deep, so its links start from the site's top (webapp/serve.mjs answers there too). -->
+  <base href="/music-generator/" />
+  <title>Page not found — Capricorn</title>
+  <meta name="description" content="There’s no page at this address. Open the instrument, or start at the home page or the docs." />
+  <meta name="robots" content="noindex" />
+  <meta name="theme-color" content="#101215" />
+  <link rel="icon" href="icon.svg" type="image/svg+xml" />
+  <link rel="stylesheet" href="theme.css" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+
+  <nav class="site-nav wrap">
+    <a class="nav-brand" href="index.html"><span aria-hidden="true">◇</span> Capricorn</a>
+    <ul>
+      <li><a href="chords.html">Chords</a></li>
+      <li><a href="docs/">Docs</a></li>
+    </ul>
+  </nav>
+
+  <main class="wrap">
+    <header class="hero">
+      <h1>There’s no page here.</h1>
+      <p class="lede">The link may be mistyped, or the page may have moved. Everything is a step away.</p>
+      <p class="actions">
+        <a class="btn btn-go" href="app/">Open the instrument</a>
+        <a class="btn" href="index.html">The home page</a>
+        <a class="btn" href="docs/">The docs</a>
+      </p>
+    </header>
+  </main>
+
+  <footer>
+    <div class="wrap footer-inner">
+      <p>Capricorn · free and open source (MIT) · by <a href="https://galenspikes.github.io/">Galen Spikes</a></p>
+      <p class="footer-links">
+        <a href="app/">Instrument</a>
+        <a href="chords.html">Chords</a>
+        <a href="docs/">Docs</a>
+        <a href="docs/reference/everything-it-does/">Everything it does</a>
+        <a href="https://github.com/galenspikes/music-generator">GitHub</a>
+        <a href="https://github.com/galenspikes/music-generator/discussions/categories/show-and-tell">Tell me what you made</a>
+      </p>
+      <p>The public site counts visits (country, browser and the site you came from) and whether something was played, saved or downloaded. Never your music, titles or settings.</p>
+      <p class="build" data-build="build.json"></p>
+    </div>
+  </footer>
+
+  <script type="module" src="visits.js"></script>
+  <script type="module" src="build.js"></script>
+</body>
+</html>

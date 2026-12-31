@@ -21,6 +21,7 @@ PAGES = {  # address on the live site -> source
 # Pages in site/ that aren't pages of their own, and why.
 LEFT_OUT = {
     "site/chordbuilder/index.html": "sends the old chord builder's address on to the instrument",
+    "site/404.html": "what GitHub Pages shows at any address that isn't there",
 }
 SITE_PAGES = [source for source in PAGES.values() if source.startswith("site/")]
 
@@ -63,7 +64,7 @@ def test_make_pictures_retakes_every_preview():
     assert previews and [p for p in previews if f"${{PREVIEWS}}{p}" not in script] == []
 
 
-@pytest.mark.parametrize("source", [*SITE_PAGES, "mkdocs.yml"])
+@pytest.mark.parametrize("source", [*SITE_PAGES, "site/404.html", "mkdocs.yml"])
 def test_page_counts_visits_and_says_so(source):
     """The apps take both from visits.js; the static pages have their own copy."""
     script = (ROOT / "webapp/shared/visits.js").read_text(encoding="utf-8")
@@ -77,9 +78,10 @@ def test_page_counts_visits_and_says_so(source):
     assert "cp webapp/shared/visits.js _public/" in workflow
 
 
-@pytest.mark.parametrize("page", SITE_PAGES)
+@pytest.mark.parametrize("page", [*SITE_PAGES, "site/404.html"])
 def test_page_links_to_and_plays_files_that_exist(page):
-    html = (ROOT / page).read_text(encoding="utf-8")
+    # 404.html's <base> is where its links start from, not a file it needs
+    html = re.sub(r"<base [^>]*>", "", (ROOT / page).read_text(encoding="utf-8"))
     # chords.html#maj7 and the like are the page's own business; visits.js, build.js,
     # theme.css and icon.svg are put there by pages.yml (test_serve_layout.py)
     # app/ and docs/ are built beside it (pages.yml); the docs are checked below

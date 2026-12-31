@@ -9,6 +9,8 @@
 //                     whether or not the docs site is built
 //   /build.json    -> says this is the development build, where the public site's says
 //                     which nightly it is (pages.yml writes that one; webapp/shared/build.js)
+//   anything else  -> site/404.html, as GitHub Pages answers an address that isn't there
+//   /music-generator/… -> the same as at /, the public site's own addresses
 // Usage: node webapp/serve.mjs [port]   (build the app with `npm run build` first)
 
 import { createReadStream, existsSync, statSync } from "node:fs";
@@ -49,7 +51,9 @@ for (const mount of ["/app/", "/"]) {
 
 const port = Number(process.argv[2] || 4173);
 createServer((req, res) => {
-  const { pathname } = new URL(req.url, "http://localhost");
+  // The public site's own addresses work here too, as the 404 page's links and the docs'
+  // visits.js ask for them.
+  const pathname = new URL(req.url, "http://localhost").pathname.replace(/^\/music-generator(?=\/)/, "");
   if (pathname === "/build.json") {
     res.writeHead(200, { "content-type": TYPES[".json"], "cache-control": "no-store" });
     return res.end(BUILD);
@@ -66,9 +70,13 @@ createServer((req, res) => {
   if (![root, webapp].some((dir) => file.startsWith(dir))) { res.writeHead(403); return res.end(); }
   if (existsSync(file) && statSync(file).isDirectory()) file = path.join(file, "index.html");
   if (!existsSync(file)) {
-    res.writeHead(404, { "content-type": "text/plain; charset=utf-8" });
-    return res.end(mount === "/docs/" && !existsSync(root)
-      ? "The docs site isn't built here: ./start-webapp builds it.\n" : "");
+    if (mount === "/docs/" && !existsSync(root)) {
+      res.writeHead(404, { "content-type": "text/plain; charset=utf-8" });
+      return res.end("The docs site isn't built here: ./start-webapp builds it.\n");
+    }
+    // GitHub Pages answers any address that isn't there with the site's 404.html.
+    res.writeHead(404, { "content-type": TYPES[".html"] });
+    return createReadStream(path.join(MOUNTS["/"], "404.html")).pipe(res);
   }
   res.writeHead(200, { "content-type": TYPES[path.extname(file)] || "application/octet-stream" });
   createReadStream(file).pipe(res);
