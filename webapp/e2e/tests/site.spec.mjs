@@ -43,9 +43,23 @@ test.describe("home page", () => {
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
   });
 
-  test("on a phone the trip keeps the page's margin, and so does what loads", async ({ page }) => {
+  test("the story's text is never narrower on a wider screen", async ({ page }) => {
+    // From 701 px the trip took 380 px whatever the width, and the text fell from 565 to 233.
+    // It gives up room only to the page's margins, which grow at 701.
+    await page.goto("/");
+    let before = 0;
+    for (const width of [320, 390, 600, 700, 701, 768, 834, 879, 880, 900, 1024, 1280]) {
+      await page.setViewportSize({ width, height: 800 });
+      const margin = (await page.locator(".hero .btn").first().boundingBox()).x;
+      const now = await page.locator(".stop-text p").first().evaluate((e) => e.getBoundingClientRect().width);
+      expect(now + 2 * margin, `at ${width}`).toBeGreaterThanOrEqual(before - 1);
+      before = now + 2 * margin;
+    }
+  });
+
+  test("the trip keeps the page's margin and its distance from the text, and so does what loads", async ({ page }) => {
     await page.context().route(FONT, () => {}); // the sounds never come: it says it's loading
-    for (const width of [320, 390, 700]) {
+    for (const width of [320, 390, 700, 701, 768, 879, 880, 1024]) {
       await page.setViewportSize({ width, height: 800 });
       await page.goto("/");
       const margin = (await page.locator(".hero .btn").first().boundingBox()).x;
@@ -57,6 +71,10 @@ test.describe("home page", () => {
           expect(box.left, `${what} at ${width}`).toBeGreaterThanOrEqual(margin);
           expect(box.right, `${what} at ${width}`).toBeLessThanOrEqual(width - margin);
         }
+      }
+      const text = (await page.locator(".stop-text").first().boundingBox()).x;
+      for (const right of await page.locator(".way > button").evaluateAll((all) => all.map((e) => e.getBoundingClientRect().right))) {
+        expect(right, `a button at ${width}`).toBeLessThanOrEqual(text - 8);
       }
     }
   });
