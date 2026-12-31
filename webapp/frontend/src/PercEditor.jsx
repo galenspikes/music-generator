@@ -51,6 +51,7 @@ const SEQ_LENGTHS = [["e", "8th"], ["s", "16th"], ["t", "32nd"]];
 
 function PercSequencer({ value, onChange, drums, lengths }) {
   const [chosen, setChosen] = useState("s");
+  const [at, setAt] = useState([0, 0]); // the cell Tab comes to: the last one used
   const others = useRef(new Set()); // drums in the pattern that aren't in SEQ_ROWS
   const pattern = readPattern(value, lengths);
   if (!pattern) {
@@ -74,6 +75,19 @@ function PercSequencer({ value, onChange, drums, lengths }) {
   const rows = [...SEQ_ROWS, ...[...others.current].sort()].map(
     (letter) => ({ letter, name: drumLabel(drums?.[letter]) || letter }));
 
+  // The grid is one stop for Tab; the arrows move inside it, Home and End along a row.
+  const [row, step] = [Math.min(at[0], rows.length - 1), Math.min(at[1], steps - 1)];
+  const MOVES = { ArrowUp: [row - 1, step], ArrowDown: [row + 1, step], ArrowLeft: [row, step - 1],
+                  ArrowRight: [row, step + 1], Home: [row, 0], End: [row, steps - 1] };
+  const move = (e) => {
+    if (!MOVES[e.key]) return;
+    e.preventDefault();
+    const [r, i] = MOVES[e.key];
+    const to = [Math.max(0, Math.min(r, rows.length - 1)), Math.max(0, Math.min(i, steps - 1))];
+    setAt(to);
+    e.currentTarget.querySelector(`[data-at="${to[0]} ${to[1]}"]`)?.focus();
+  };
+
   return (
     <div className="seq">
       <div className="seq-bar">
@@ -91,19 +105,23 @@ function PercSequencer({ value, onChange, drums, lengths }) {
         <button className="seq-clear" onClick={() => write(withLength([], steps * beats))}>clear</button>
       </div>
 
-      <div className="seq-grid">
-        {rows.map((row) => (
-          <div className="seq-row" key={row.letter}>
-            <span className="seq-name" title={`${row.name} (${row.letter})`}>{row.name}</span>
+      <div className="seq-grid" role="group" aria-label="Drum steps: the arrows move between them" onKeyDown={move}>
+        {rows.map((drum, r) => (
+          <div className="seq-row" key={drum.letter}>
+            <span className="seq-name" title={`${drum.name} (${drum.letter})`}>{drum.name}</span>
             <div className="seq-cells">
               {Array.from({ length: steps }).map((_, i) => {
-                const hit = hitAt(row.letter, i);
+                const hit = hitAt(drum.letter, i);
                 return (
                   <button
                     key={i}
                     className={"seq-cell" + (hit ? " on" : "") + (Number.isInteger(i * beats) ? " beat" : "")}
-                    onClick={() => write(toggleHit(full, row.letter, i * beats))}
-                    aria-label={`${row.name} step ${i + 1}`}
+                    onClick={() => write(toggleHit(full, drum.letter, i * beats))}
+                    onFocus={() => setAt([r, i])}
+                    tabIndex={r === row && i === step ? 0 : -1}
+                    data-at={`${r} ${i}`}
+                    aria-label={`${drum.name} step ${i + 1}`}
+                    aria-pressed={!!hit}
                     title={hit?.mods || undefined}
                   />
                 );
@@ -314,7 +332,8 @@ export function FillRate({ param, value, onChange }) {
       <div className={"ramp" + (ramp ? "" : " unset")} title="A ramp: the fill rate from the start to the end">
         {["start", "end"].map((end, i) => (
           <div className="ramp-dial" key={end} data-end={end}>
-            <Knob value={ramp ? ramp[i] : rate} min={0} max={1} step={0.05} onChange={put(i)} />
+            <Knob value={ramp ? ramp[i] : rate} min={0} max={1} step={0.05} onChange={put(i)}
+              label={`${param.label} at the ${end}`} />
             <small>{end}</small>
           </div>
         ))}

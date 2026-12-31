@@ -10,7 +10,7 @@ const tab = (page, name) => page.locator(".tabbar .tab", { hasText: name }).clic
 const type = async (field, text) => { await field.fill(text); await field.press("Tab"); };
 const knob = async (page, name, value) => {
   await param(page, name).locator(".knob-val").first().click(); // the control's own dial, before any of its parts
-  await type(param(page, name).locator("input"), String(value));
+  await type(param(page, name).locator(".knob-edit"), String(value)); // the number, not the sliders beside it
 };
 
 /** Each step, with the home page stop it makes (site/assets/midi/<stop>.mid). */

@@ -87,6 +87,11 @@ export function ShortcutsDialog({ onClose }) {
         <li><span><kbd>⌘/Ctrl</kbd> + <kbd>S</kbd></span> Download MIDI</li>
         <li><span><kbd>?</kbd></span> Show / hide this help</li>
         <li><span><kbd>Esc</kbd></span> Close dialogs</li>
+        <li><span><kbd>Arrows</kbd></span> Turn a knob, or move in the drum grid</li>
+        <li><span><kbd>Page Up</kbd> / <kbd>Down</kbd></span> Turn a knob a tenth of the way</li>
+        <li><span><kbd>Home</kbd> / <kbd>End</kbd></span> Turn a knob all the way down / up</li>
+        <li><span><kbd>Enter</kbd></span> Type a knob's number</li>
+        <li><span><kbd>Space</kbd></span> Set or clear a drum step</li>
       </ul>
       <p className="shortcut-note">Home, Export and Import live in the bar above
         the player.</p>

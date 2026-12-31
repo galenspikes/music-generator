@@ -207,6 +207,7 @@ test.describe("web instrument", () => {
     for (const name of ["keys", "seconds", "random_roots"]) {
       await expect(field(page, name)).toHaveJSProperty("disabled", true);
     }
+    await expect(field(page, "seconds").getByRole("slider")).toBeDisabled(); // no key turns it either
     for (const name of ["chords", "seed", "swing", "voicing", "perc_main"]) {
       await expect(field(page, name)).toHaveJSProperty("disabled", false);
     }
@@ -1733,6 +1734,73 @@ test.describe("the Editor", () => {
     await bootApp(page, "/app/");
     await page.locator(".tabbar .tab", { hasText: "Editor" }).click();
   };
+
+  // 260 presses of Tab never reached one of the Editor's knobs, and crossing the drum grid
+  // took one press for each of its 128 cells.
+  test("every knob is a slider the keyboard reaches and turns, and its number can be typed", async ({ page }) => {
+    await editor(page);
+    const knobs = page.locator(".knob");
+    expect(await knobs.count()).toBeGreaterThan(30);
+    const names = await knobs.getByRole("slider").evaluateAll((all) => all.map((s) => s.getAttribute("aria-label")));
+    expect(names).toHaveLength(await knobs.count());
+    expect(names.filter((name) => !name)).toEqual([]);
+    const unnamed = await page.getByRole("slider").evaluateAll((all) => all.filter((s) => !s.getAttribute("aria-label")).length);
+    expect(unnamed).toBe(0); // the sliders for whole numbers too
+
+    let presses = 0; // Tab reaches one, as it does a button
+    while (!(await page.evaluate(() => !!document.activeElement.closest(".knob"))) && presses++ < 120) {
+      await page.keyboard.press("Tab");
+    }
+    expect(presses).toBeLessThan(120);
+
+    const length = control(page, "seconds").locator(".knob");
+    const shown = async () => Number(await length.locator(".knob-val").innerText());
+    await length.getByRole("slider").focus();
+    await expect(length.getByRole("slider")).toHaveAttribute("aria-valuetext", "60");
+    await page.keyboard.press("ArrowUp");
+    expect(await shown()).toBeGreaterThan(60);
+    await page.keyboard.press("ArrowDown");
+    expect(await shown()).toBe(60);
+    await page.keyboard.press("Home");
+    const least = await shown();
+    await page.keyboard.press("PageUp");
+    expect(await shown()).toBeGreaterThan(least);
+    await page.keyboard.press("End");
+    expect(await shown()).toBe(5400); // an hour and a half
+    await page.keyboard.press("Enter"); // the number, to type
+    await page.keyboard.press("ControlOrMeta+A");
+    await page.keyboard.type("90");
+    await page.keyboard.press("Enter");
+    expect(await shown()).toBe(90);
+    await expect(length.getByRole("slider")).toBeFocused(); // and the knob has the keys again
+  });
+
+  test("the drum grid is one stop for Tab, with arrows inside, and says which steps play", async ({ page }) => {
+    await editor(page);
+    const drums = control(page, "perc_main");
+    const cells = drums.locator(".seq-cell");
+    await expect(cells.first()).toBeVisible();
+    expect(await cells.evaluateAll((all) => all.filter((c) => c.tabIndex === 0).length)).toBe(1);
+    const focused = () => page.evaluate(() => document.activeElement.getAttribute("aria-label"));
+    await cells.first().focus();
+    const [first] = (await focused()).split(" step ");
+    await page.keyboard.press("ArrowRight");
+    expect(await focused()).toBe(`${first} step 2`);
+    await page.keyboard.press("ArrowDown");
+    const [second] = (await focused()).split(" step ");
+    expect(second).not.toBe(first);
+    await page.keyboard.press("End");
+    const last = await focused();
+    expect(last).toBe(`${second} step ${await drums.locator(".seq-row").nth(1).locator(".seq-cell").count()}`);
+    const cell = drums.getByRole("button", { name: last, exact: true });
+    const was = await cell.getAttribute("aria-pressed");
+    await page.keyboard.press("Space");
+    await expect(cell).toHaveAttribute("aria-pressed", was === "true" ? "false" : "true");
+    await page.keyboard.press("Tab"); // out of the grid in one press
+    expect(await page.evaluate(() => !!document.activeElement.closest(".seq-grid"))).toBe(false);
+    await page.keyboard.press("Shift+Tab"); // and back, where it was
+    expect(await focused()).toBe(last);
+  });
 
   test("the Length knob turns finely at short lengths and still reaches an hour and a half", async ({ page }) => {
     await editor(page);

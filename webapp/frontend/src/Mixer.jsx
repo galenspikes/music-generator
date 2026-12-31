@@ -78,7 +78,7 @@ export function Mixer({ value, onChange, mixVocab, panSpread, idle }) {
                   <div className={"mixer-knob" + (isSet ? "" : " unset")} key={send} data-send={send}
                     onDoubleClick={() => isSet && clear(part, send)}>
                     <Knob value={isSet ? own[send] : start[part][send]} min={0} max={127} step={1}
-                      format={send === "pan" ? panLabel : undefined}
+                      label={`${title(part)} ${SEND_LABEL[send] || send}`} format={send === "pan" ? panLabel : undefined}
                       onChange={(v) => put(part, { ...own, [send]: v })} />
                     <small>{SEND_LABEL[send] || send}</small>
                   </div>

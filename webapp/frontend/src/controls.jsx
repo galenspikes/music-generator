@@ -25,14 +25,28 @@ const travel = (min, max, log) => (log
   ? { at: (x) => Math.log(x / min) / Math.log(max / min), to: (p) => min * (max / min) ** p }
   : { at: (x) => (x - min) / (max - min || 1), to: (p) => min + p * (max - min) });
 
+// A native range input's settings for a value: a log dial runs over 1000 places along its
+// travel. The Slider's input, and the one the keyboard turns on a Knob.
+function rangeProps(v, { min, max, step, log, onChange }) {
+  const { at, to } = travel(min, max, log);
+  return log
+    ? { min: 0, max: 1000, step: 1, value: Math.round(at(clamp(v, min, max)) * 1000),
+        onChange: (e) => onChange(snap(clamp(to(Number(e.target.value) / 1000), min, max), step, min)) }
+    : { min, max, step, value: v, onChange: (e) => onChange(snap(Number(e.target.value), step, min)) };
+}
+
 const fmt = (v, step) => {
   const decimals = (String(step ?? "").split(".")[1] || "").length;
   return typeof v === "number" ? v.toFixed(decimals) : v;
 };
 
-/* Rotary knob — vertical drag to turn. ~270° sweep. Click value to edit. */
-export function Knob({ value, min = 0, max = 1, step = 0.01, log = false, onChange, format }) {
+/* Rotary knob — vertical drag to turn. ~270° sweep. Click value to edit. From the keyboard
+   it's a slider named `label`: the arrows turn it as the wheel does, Page Up and Down by a
+   tenth, Home and End to its ends, and Enter opens its number. */
+export function Knob({ value, min = 0, max = 1, step = 0.01, log = false, label, onChange, format }) {
   const ref = useRef(null);
+  const keys = useRef(null);
+  const back = useRef(false); // typing began at the keyboard: the keys come back after
   const drag = useRef(null);
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState("");
@@ -58,15 +72,31 @@ export function Knob({ value, min = 0, max = 1, step = 0.01, log = false, onChan
     window.removeEventListener("pointermove", onMove);
     window.removeEventListener("pointerup", onUp);
   };
-  const wheel = useRef(null);
-  wheel.current = (e) => {
-    if (editing) return;
-    e.preventDefault(); // the knob turns, and the page stays where it is
-    const by = e.deltaY < 0 ? 1 : -1;
+  // A notch of the wheel, or an arrow: a step, or a ninetieth of a log dial's travel.
+  const turn = (by) => {
     const next = snap(clamp(log ? to(clamp(frac + by / 90, 0, 1)) : v + by * step, min, max), step, min);
     // A notch always moves it, where a ratio is less than a step.
     onChange(next === v ? snap(clamp(v + by * step, min, max), step, min) : next);
   };
+  const wheel = useRef(null);
+  wheel.current = (e) => {
+    if (editing) return;
+    e.preventDefault(); // the knob turns, and the page stays where it is
+    turn(e.deltaY < 0 ? 1 : -1);
+  };
+  const leap = (by) => onChange(snap(clamp(to(clamp(frac + by / 10, 0, 1)), min, max), step, min));
+  const KEYS = { ArrowUp: () => turn(1), ArrowRight: () => turn(1), ArrowDown: () => turn(-1),
+                 ArrowLeft: () => turn(-1), PageUp: () => leap(1), PageDown: () => leap(-1),
+                 Home: () => onChange(min), End: () => onChange(max) };
+  const onKey = (e) => {
+    if (e.key === "Enter") { back.current = true; startEdit(e); return; }
+    if (!KEYS[e.key]) return;
+    e.preventDefault();
+    KEYS[e.key]();
+  };
+  useEffect(() => {
+    if (!editing && back.current) { back.current = false; keys.current?.focus(); }
+  }, [editing]);
 
   // Not React's onWheel: it listens passively, so the page scrolled too and the console
   // said "Unable to preventDefault inside passive event listener invocation".
@@ -88,6 +118,7 @@ export function Knob({ value, min = 0, max = 1, step = 0.01, log = false, onChan
     setEditing(false);
   };
 
+  const shown = format ? format(v) : fmt(v, step);
   const R = 22;
   const a0 = ((-135 - 90) * Math.PI) / 180;
   const a1 = ((angle - 90) * Math.PI) / 180;
@@ -124,9 +155,13 @@ export function Knob({ value, min = 0, max = 1, step = 0.01, log = false, onChan
           step={step}
         />
       ) : (
-        <span className="knob-val" onClick={startEdit} style={{ cursor: "pointer" }}>
-          {format ? format(v) : fmt(v, step)}
-        </span>
+        <>
+          {/* What the keyboard and a screen reader reach: a slider over the dial, unseen. A
+              locked cell's fieldset turns it off. */}
+          <input ref={keys} className="knob-keys" type="range" aria-label={label} aria-valuetext={shown}
+            {...rangeProps(v, { min, max, step, log, onChange })} onKeyDown={onKey} />
+          <span className="knob-val" onClick={startEdit} style={{ cursor: "pointer" }}>{shown}</span>
+        </>
       )}
     </div>
   );
@@ -134,20 +169,9 @@ export function Knob({ value, min = 0, max = 1, step = 0.01, log = false, onChan
 
 export function Slider({ value, min = 0, max = 100, step = 1, log = false, label, onChange }) {
   const v = typeof value === "number" ? value : Number(value) || min;
-  const { at, to } = travel(min, max, log);
   return (
     <div className="slider">
-      {log ? (
-        <input
-          type="range" aria-label={label} min={0} max={1000} step={1} value={Math.round(at(clamp(v, min, max)) * 1000)}
-          onChange={(e) => onChange(snap(clamp(to(Number(e.target.value) / 1000), min, max), step, min))}
-        />
-      ) : (
-        <input
-          type="range" aria-label={label} min={min} max={max} step={step} value={v}
-          onChange={(e) => onChange(snap(Number(e.target.value), step, min))}
-        />
-      )}
+      <input type="range" aria-label={label} {...rangeProps(v, { min, max, step, log, onChange })} />
       <span className="slider-val">{fmt(v, step)}</span>
     </div>
   );
@@ -301,10 +325,10 @@ export function Control({ param, value, onChange }) {
   switch (c) {
     case "knob":
       if (COARSE)
-        return <Slider {...common} min={param.min ?? 0} max={param.max ?? 1} step={param.step ?? 0.01} log={param.log} />;
-      return <Knob {...common} min={param.min ?? 0} max={param.max ?? 1} step={param.step ?? 0.01} log={param.log} />;
+        return <Slider {...common} label={param.label} min={param.min ?? 0} max={param.max ?? 1} step={param.step ?? 0.01} log={param.log} />;
+      return <Knob {...common} label={param.label} min={param.min ?? 0} max={param.max ?? 1} step={param.step ?? 0.01} log={param.log} />;
     case "slider":
-      return <Slider {...common} min={param.min ?? 0} max={param.max ?? 100} step={param.step ?? 1} />;
+      return <Slider {...common} label={param.label} min={param.min ?? 0} max={param.max ?? 100} step={param.step ?? 1} />;
     case "int":
       return <IntField {...common} min={param.min} max={param.max} />;
     case "segmented":
