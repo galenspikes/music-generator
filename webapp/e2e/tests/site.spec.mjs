@@ -171,6 +171,20 @@ test.describe("chord reference", () => {
     await expect(page.locator(".pbtn.on")).toHaveCount(0);
   });
 
+  test("keeps a margin at both sides, on a phone and a small laptop", async ({ page }) => {
+    for (const width of [390, 1024]) {
+      await page.setViewportSize({ width, height: 800 });
+      await page.goto("/chords.html");
+      for (const what of [".chd-nav-brand", ".chd-nav-cta", ".brand-name", "#rootknob", ".manual-intro"]) {
+        const box = await page.locator(what).boundingBox();
+        expect(box.x, `${what} at ${width}`).toBeGreaterThanOrEqual(22);
+        expect(box.x + box.width, `${what} at ${width}`).toBeLessThanOrEqual(width - 22);
+      }
+    }
+    // and its way to the instrument is called that, as everywhere else
+    await expect(page.locator(".chd-nav-cta")).toHaveText("Instrument →");
+  });
+
   test("the sounds load at the first press, and say so if they don't", async ({ page }) => {
     let asked = 0;
     await page.context().route(FONT, (route) => (++asked === 1
