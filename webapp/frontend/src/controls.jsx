@@ -118,7 +118,8 @@ export function Knob({ value, min = 0, max = 1, step = 0.01, log = false, label,
   };
 
   const commitEdit = () => {
-    if (draft !== "") onChange(snap(clamp(Number(draft), min, max), step, min));
+    // An unchanged number is left alone: a feel's 0.225 doesn't snap to the step.
+    if (draft !== "" && Number(draft) !== v) onChange(snap(clamp(Number(draft), min, max), step, min));
     setEditing(false);
   };
 

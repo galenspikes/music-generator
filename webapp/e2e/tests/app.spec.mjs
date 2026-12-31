@@ -676,6 +676,11 @@ test.describe("web instrument", () => {
     const before = await player(page).evaluate((el) => el.src);
     await feels.filter({ hasText: "funk" }).click();
     await expect(knob("swing")).toHaveText("0.225"); // finer than its step, shown as it is
+    // Opening its number and pressing Enter, unchanged, leaves it as it is.
+    await knob("swing").click();
+    await expect(param("swing").locator("input.knob-edit")).toHaveValue("0.225");
+    await param("swing").locator("input.knob-edit").press("Enter");
+    await expect(knob("swing")).toHaveText("0.225");
     await expect(knob("perc_ghost_rate")).toHaveText("0.22");
     await expect(pocket).toHaveValue("c:0.015,d:0.015");
     await expect(lock).toHaveAttribute("aria-checked", "true");
