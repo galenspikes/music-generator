@@ -15,6 +15,7 @@ BASE = "https://galenspikes.github.io/music-generator/"
 PAGES = {  # address on the live site -> source
     "": "site/index.html",
     "chords.html": "site/chords.html",
+    "live.html": "site/live.html",
     "app/": "webapp/frontend/index.html",
 }
 
@@ -48,7 +49,7 @@ def test_make_pictures_retakes_every_preview():
     assert previews and [p for p in previews if f"${{PREVIEWS}}{p}" not in script] == []
 
 
-@pytest.mark.parametrize("source", ["site/index.html", "site/chords.html", "mkdocs.yml"])
+@pytest.mark.parametrize("source", ["site/index.html", "site/chords.html", "site/live.html", "mkdocs.yml"])
 def test_page_counts_visits_and_says_so(source):
     """The apps take both from visits.js; the static pages have their own copy."""
     script = (ROOT / "webapp/shared/visits.js").read_text(encoding="utf-8")
@@ -62,7 +63,7 @@ def test_page_counts_visits_and_says_so(source):
     assert "cp webapp/shared/visits.js _public/" in workflow
 
 
-@pytest.mark.parametrize("page", ["index.html", "chords.html"])
+@pytest.mark.parametrize("page", ["index.html", "chords.html", "live.html"])
 def test_page_links_to_and_plays_files_that_exist(page):
     html = (ROOT / "site" / page).read_text(encoding="utf-8")
     # chords.html#maj7 and the like are the page's own business; visits.js, build.js and

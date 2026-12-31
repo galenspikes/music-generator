@@ -4,16 +4,40 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Capricorn, live</title>
+<meta name="description" content="Capricorn plays take after take on its own, each one new, and draws every note as it sounds. Press play and leave it running." />
+<link rel="canonical" href="https://galenspikes.github.io/music-generator/live.html" />
+<meta property="og:type" content="website" />
+<meta property="og:site_name" content="Capricorn" />
+<meta property="og:title" content="Capricorn, live" />
+<meta property="og:description" content="Capricorn plays take after take on its own, each one new, and draws every note as it sounds. Press play and leave it running." />
+<meta property="og:url" content="https://galenspikes.github.io/music-generator/live.html" />
+<meta property="og:image" content="https://galenspikes.github.io/music-generator/assets/previews/home.png" />
+<meta property="og:image:width" content="1200" />
+<meta property="og:image:height" content="630" />
+<meta property="og:image:alt" content="Capricorn: make chord progressions and grooves in your browser" />
+<meta name="twitter:card" content="summary_large_image" />
+<meta name="theme-color" content="#101215" />
 <link rel="stylesheet" href="theme.css" />
 <style>
   body { margin: 0; background: var(--screen); color: var(--ink); font: 15px system-ui, sans-serif; overflow: hidden; }
   #bar { position: fixed; top: 0; left: 0; right: 0; padding: 12px; display: flex; gap: 12px; align-items: center; }
   button { font: inherit; padding: 8px 18px; }
-  a { color: var(--amber); margin-left: auto; }
+  h1 { margin: 0; font: 600 15px var(--mono); letter-spacing: 0.08em; }
+  a { color: var(--amber); }
+  #bar > a { margin-left: auto; }
+  footer { position: fixed; left: 0; right: 0; bottom: 0; padding: 8px 12px; font-size: 12px;
+           color: var(--muted); display: flex; flex-wrap: wrap; gap: 4px 16px; }
 </style>
 </head>
 <body>
-<div id="bar"><button id="go" disabled>Play</button><span id="status">Loading…</span><a href="./">Capricorn</a></div>
+<div id="bar"><h1>Capricorn, live</h1><button id="go" disabled>Play</button><span id="status">Loading…</span><a href="index.html">&larr; Capricorn</a></div>
+<footer>
+  <span>Take after take, each one new, played on the instrument's sounds.
+    By <a href="https://galenspikes.github.io/">Galen Spikes</a> &middot;
+    <a href="https://github.com/galenspikes/music-generator/discussions/categories/show-and-tell">tell me what you made</a></span>
+  <span>The public site counts visits (country, browser and the site you came from) and whether
+    something was played, saved or downloaded. Never your music, titles or settings.</span>
+</footer>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/p5.js/1.9.4/p5.min.js"></script>
 <script>
 // ---- Your music. Names are Capricorn's settings (CLI flags with underscores). ----
@@ -185,13 +209,14 @@ new p5((p) => {
     if (!started || !playingNow()) return;
     clear(0.14);                               // see-through, so notes leave trails
     const now = sound.audio().currentTime;
+    const floor = p.height - document.querySelector("footer").offsetHeight; // notes stay above it
     shown = shown.filter(({ t }) => now - t < 3);
     for (const { t, n } of shown) {
       const age = now - t;
       if (age < 0) continue;
       const [, , pitch, vel, ch] = n;
       const x = p.width - (age / 3) * p.width;
-      const y = ch === 9 ? p.height - 30 : p.map(pitch, 30, 90, p.height - 70, 70, true);
+      const y = ch === 9 ? floor - 20 : p.map(pitch, 30, 90, floor - 60, 70, true);
       p.drawingContext.globalAlpha = 1 - age / 3;
       p.fill(ch === 9 ? drums : parts[ch % parts.length]);
       p.circle(x, y, (ch === 9 ? 0.12 : 0.3) * vel);
@@ -202,5 +227,6 @@ new p5((p) => {
 
 ask();
 </script>
+<script type="module" src="visits.js"></script>
 </body>
 </html>
