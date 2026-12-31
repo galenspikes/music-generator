@@ -28,7 +28,8 @@ chord or percussion token, turn a knob, and press ▶ to hear the new take.
   is made; a line under the seek bar shows how far the rest has got, and playing from past
   it, or **⤓ WAV**, waits for it and says so.
 - **`shared/theme.css`** — the one palette and the fonts (a copy of IBM Plex in
-  `shared/fonts/`, under the Open Font License), for every page: the instrument imports
+  `shared/fonts/`, under the Open Font License, and the symbols Plex hasn't, cut from Noto
+  fonts by `tools/symbol_font.py`, so they look the same on every system), for every page: the instrument imports
   it, the home page links it, and `make chords` writes it into the chord reference.
 - **`shared/`** — `backend.js`, every call to `/api`, and `chordTokens.js`, a chord
   chart as blocks to edit and back to text.

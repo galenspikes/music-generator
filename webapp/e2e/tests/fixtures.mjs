@@ -65,3 +65,35 @@ export async function openFromLibrary(page, title) {
 /** A control in the Editor, by the setting it sets (its name in the engine, as
  *  `bass_step`): its label can change, this can't. */
 export const control = (page, name) => page.locator(`[data-param="${name}"]`);
+
+/** Text drawn in a font that didn't come with the page (a system's own), as
+ *  [the text, the font]: every element whose own text has a character past ASCII.
+ *  Chromium says which fonts drew a node. */
+export async function systemFonts(page) {
+  await page.evaluate(() => document.fonts.ready);
+  const marked = await page.evaluate(() => {
+    let n = 0;
+    for (const el of document.querySelectorAll("body *")) {
+      const own = [...el.childNodes].filter((c) => c.nodeType === 3).map((c) => c.data).join("");
+      if (/[^\x00-\x7f]/.test(own) && el.getClientRects().length) { el.dataset.symbolCheck = ""; n++; }
+    }
+    return n;
+  });
+  const cdp = await page.context().newCDPSession(page);
+  await cdp.send("DOM.enable");
+  await cdp.send("CSS.enable");
+  const { root } = await cdp.send("DOM.getDocument", { depth: -1 });
+  const { nodeIds } = await cdp.send("DOM.querySelectorAll", { nodeId: root.nodeId, selector: "[data-symbol-check]" });
+  const found = [];
+  for (const nodeId of nodeIds) {
+    const { fonts } = await cdp.send("CSS.getPlatformFontsForNode", { nodeId });
+    const system = fonts.filter((f) => !f.isCustomFont).map((f) => f.familyName);
+    if (system.length) {
+      const { outerHTML } = await cdp.send("DOM.getOuterHTML", { nodeId });
+      found.push([outerHTML.replace(/<[^>]+>/g, "").trim().slice(0, 40), system.join(", ")]);
+    }
+  }
+  await page.evaluate(() => document.querySelectorAll("[data-symbol-check]").forEach((el) => delete el.dataset.symbolCheck));
+  await cdp.detach();
+  return { checked: marked, found };
+}

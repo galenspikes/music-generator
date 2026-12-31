@@ -17,9 +17,37 @@ COLOR = re.compile(r"#[0-9a-fA-F]{3,8}\b|rgba?\(|hsla?\(")
 
 def test_the_fonts_the_theme_names_are_there():
     files = re.findall(r'url\("([^"]+)"\)', THEME.read_text())
-    assert len(files) == 10
+    assert len([f for f in files if "ibm-plex" in f]) == 10
     assert [f for f in files if not (THEME.parent / f).is_file()] == []
     assert (THEME.parent / "fonts" / "OFL.txt").is_file()
+
+
+def test_every_symbol_people_read_comes_with_the_pages():
+    """Plex or the symbol files have every character the instrument, the site, the docs
+    and the engine's messages show, so none is left to a system's own fonts."""
+    pytest.importorskip("fontTools")
+    from tools import symbol_font
+
+    missing = {ch: files[:3] for ch, files in symbol_font.missing().items()}
+    assert missing == {}, "run: venv/bin/python tools/symbol_font.py"
+
+
+def test_the_theme_says_which_symbols_each_file_has():
+    pytest.importorskip("fontTools")
+    from tools import symbol_font
+
+    faces = re.findall(r'"Capricorn Symbols(?: Mono)?".*?url\("fonts/([^"]+)"\).*?unicode-range: ([^;]+);',
+                       THEME.read_text())
+    assert faces, "theme.css has no symbol faces"
+    for name, claimed in faces:
+        codes = set()
+        for part in claimed.split(", "):
+            low, _, high = part.removeprefix("U+").partition("-")
+            codes |= set(range(int(low, 16), int(high or low, 16) + 1))
+        assert codes == symbol_font.cmap(THEME.parent / "fonts" / name), name
+    for stack, family in (("--sans", "Capricorn Symbols"), ("--mono", "Capricorn Symbols Mono"),
+                          ("--serif", "Capricorn Symbols")):
+        assert re.search(stack + r': "IBM Plex \w+", "' + family + '",', THEME.read_text()), stack
 
 
 def test_no_other_stylesheet_defines_a_color():

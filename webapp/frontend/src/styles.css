@@ -5,6 +5,12 @@
 }
 
 * { box-sizing: border-box; }
+/* Buttons and fields take the page's font, not the browser's (a system font). */
+button, input, select, textarea { font-family: inherit; }
+/* The browser's own monospace is a system font, at 13/16 of the text around it: the
+   theme's, at the same size. */
+code, samp { font-family: var(--mono); font-size: 0.8125em; }
+pre code, pre samp { font-size: 1em; }
 
 body {
   margin: 0;
@@ -29,8 +35,10 @@ body {
   gap: 16px; flex-wrap: wrap; margin-bottom: 16px;
 }
 .brand { display: flex; align-items: baseline; gap: 14px; }
+/* The ◇ is Noto's, drawn nearly twice as big as the one systems had: 0.55 of the size
+   keeps it as it was. */
 .logo {
-  font-size: 26px; color: var(--accent);
+  font-size: 14.3px; color: var(--accent);
   filter: drop-shadow(0 0 10px color-mix(in srgb, var(--accent) 60%, transparent));
 }
 .brand h1 {
@@ -378,7 +386,7 @@ song-player {
 song-player[hidden] { display: none; }
 song-player .play {
   width: 40px; height: 32px; border-radius: 8px; border: 1px solid color-mix(in srgb, var(--accent) 60%, var(--edge));
-  background: var(--metal-lo); color: var(--accent); font-size: 13px; cursor: pointer;
+  background: var(--metal-lo); color: var(--accent); font: 13px var(--mono); cursor: pointer;
 }
 song-player .play:disabled { opacity: 0.4; cursor: default; }
 song-player .time { white-space: nowrap; font-variant-numeric: tabular-nums; }
@@ -1124,7 +1132,7 @@ kbd {
   .topbar { margin-bottom: 12px; gap: 10px; }
   .brand p { display: none; }
   .brand h1 { font-size: 16px; letter-spacing: 0.08em; }
-  .logo { font-size: 20px; }
+  .logo { font-size: 11px; }
 
   /* ---- module picker (bottom sheet) ---- */
   .module-picker {

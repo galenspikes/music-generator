@@ -4,6 +4,12 @@ IBM Plex Serif: Copyright 2020 IBM Corp. All rights reserved.
 (The Latin woff2 files in this folder, from the @fontsource packages: ibm-plex-sans 5.3.1,
 ibm-plex-mono 5.3.2, ibm-plex-serif 5.3.1.)
 
+Noto Sans Mono, Noto Music, Noto Sans Symbols, Noto Sans Symbols 2, Noto Sans Math,
+Noto Emoji: Copyright 2022 The Noto Project Authors (https://github.com/notofonts).
+(The capricorn-symbols-*.woff2 files in this folder: the few characters the pages use
+that Plex hasn't, cut from those fonts by tools/symbol_font.py, from github.com/google/fonts
+at commit d50d12f162efc7bde4ce60f64b03949c56c9f317.)
+
 This Font Software is licensed under the SIL Open Font License, Version 1.1.
 This license is copied below, and is also available with a FAQ at:
 http://scripts.sil.org/OFL

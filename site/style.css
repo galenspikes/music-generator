@@ -32,7 +32,7 @@ details[open] summary { margin-bottom: 10px; }
 /* ---- top and bottom ---- */
 .site-nav { display: flex; align-items: center; justify-content: space-between; gap: 12px 20px; padding-top: 22px; padding-bottom: 22px; font: 13px var(--mono); }
 .nav-brand { color: var(--ink); font-size: 15px; font-weight: 600; letter-spacing: 0.18em; text-transform: uppercase; white-space: nowrap; }
-.nav-brand span { color: var(--amber); }
+.nav-brand span { color: var(--amber); font-size: 0.55em; } /* Noto's ◇ is nearly twice the size systems had */
 .site-nav ul { display: flex; gap: 22px; margin: 0; padding: 0; list-style: none; }
 .site-nav li a { color: var(--ink-dim); }
 
@@ -82,7 +82,7 @@ footer .build:empty { display: none; }
 .play:is([data-state="loading"], [data-state="playing"])::before { width: 17px; height: 17px; margin: 0; clip-path: none; border-radius: 2px; }
 .play[data-state="loading"] { animation: waiting 0.9s ease-in-out infinite alternate; }
 @keyframes waiting { to { filter: brightness(0.6); } }
-.arrived { display: grid; place-items: center; background: var(--rack); color: var(--amber); font-size: 40px; line-height: 1; }
+.arrived { display: grid; place-items: center; background: var(--rack); color: var(--amber); font-size: 22px; line-height: 1; }
 
 @media (max-width: 700px) {
   .wrap { padding-left: 18px; padding-right: 18px; }

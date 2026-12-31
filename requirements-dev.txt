@@ -1,3 +1,4 @@
 pytest>=8
 ruff>=0.6
 hypothesis>=6  # property-based token-parser tests (test_tokens_properties.py)
+fonttools[woff]>=4.50  # the symbol font: tools/symbol_font.py, and the test that it covers every symbol

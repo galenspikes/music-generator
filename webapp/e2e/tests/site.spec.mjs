@@ -1,6 +1,6 @@
 // Music Generator — Copyright (c) 2026 Galen Spikes. MIT License.
 // The public home page (site/): its story plays, and fits a phone.
-import { bootApp, expect, FONT, test } from "./fixtures.mjs";
+import { bootApp, expect, FONT, systemFonts, test } from "./fixtures.mjs";
 
 test.describe("home page", () => {
   test("every stop plays, one at a time, and stops when pressed again", async ({ page }) => {
@@ -148,6 +148,16 @@ test.describe("chord reference", () => {
     await expect.poll(() => playing(page), { timeout: 60_000 }).toBe(true);
     await expect(page.locator("#p-say")).toBeEmpty();
   });
+});
+
+// Plex has none of ◇ → ♭ ↻ and the like: they come with the pages (tools/symbol_font.py).
+test("every symbol on the site's pages is drawn in a font it comes with", async ({ page }) => {
+  for (const url of ["/", "/chords.html", "/live.html"]) {
+    await page.goto(url);
+    const { checked, found } = await systemFonts(page);
+    expect(found, url).toEqual([]);
+    expect(checked, url).toBeGreaterThan(0);
+  }
 });
 
 test.describe("live page", () => {

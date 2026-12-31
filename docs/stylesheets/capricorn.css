@@ -4,8 +4,8 @@
    page's own stylesheet, it gives colors a role and defines none. */
 
 body[data-md-color-scheme][data-md-color-primary] {
-  --md-text-font: "IBM Plex Sans";
-  --md-code-font: "IBM Plex Mono";
+  --md-text-font: "IBM Plex Sans", "Capricorn Symbols";
+  --md-code-font: "IBM Plex Mono", "Capricorn Symbols Mono";
 
   /* The page and its text */
   --md-default-bg-color: var(--rack);

@@ -1,7 +1,7 @@
 // Music Generator — Copyright (c) 2026 Galen Spikes. MIT License.
 // The web instrument (/app/), running its engine in the browser.
 import { readFile } from "node:fs/promises";
-import { bootApp, bootWith, expect, FONT, openFromLibrary, test, control } from "./fixtures.mjs";
+import { bootApp, bootWith, expect, FONT, openFromLibrary, systemFonts, test, control } from "./fixtures.mjs";
 
 const status = (page) => page.locator(".statustext");
 const player = (page) => page.locator("song-player").first();
@@ -2171,6 +2171,35 @@ test.describe("the header", () => {
     expect(Object.keys(heights)).toContain("IBM Plex Mono 600");
     // Ascent 1025 and descent 275 to the 1000 of its size: 130 px, give or take rounding.
     for (const [face, height] of Object.entries(heights)) expect(height, face).toBeLessThan(134);
+  });
+
+  // Plex has none of ▸ ♫ ⚙ ⤓ and the like: left to a system's fonts, they look different
+  // on a Mac and on Linux, and their buttons differ in height (tools/symbol_font.py).
+  test("every symbol on every tab is drawn in a font it comes with", async ({ page }) => {
+    await bootApp(page, "/app/");
+    const found = {};
+    let checked = 0;
+    const look = async (where) => {
+      const result = await systemFonts(page);
+      checked += result.checked;
+      if (result.found.length) found[where] = result.found;
+    };
+    await page.locator(".tabbar .tab", { hasText: "Editor" }).click();
+    await page.locator("button.hm", { hasText: "build" }).click();
+    await look("Editor, build");
+    await page.locator(".help-btn").click();
+    await look("shortcuts");
+    await page.keyboard.press("Escape");
+    await openFromLibrary(page, "Leaving Home"); // so the Song tab has all of its parts
+    await expect(page.locator("song-player").first()).toContainText("4:44", { timeout: 60_000 });
+    for (const tab of ["Listen", "Library", "Song", "Editor", "Docs"]) {
+      await page.locator(".tabbar .tab", { hasText: tab }).click();
+      if (tab === "Song") await expect(page.locator(".song-section").first()).toBeVisible();
+      if (tab === "Docs") await expect(page.locator(".docs-body h1").first()).toBeVisible();
+      await look(tab);
+    }
+    expect(found).toEqual({});
+    expect(checked).toBeGreaterThan(30);
   });
 
   test("the bar of New, Save, Home, Export and Import isn't on the Docs tab", async ({ page }) => {
