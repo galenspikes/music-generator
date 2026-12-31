@@ -302,45 +302,56 @@ test("every button on the site's pages says what it does, not only a symbol", as
 
 // The small engraved labels (--engrave-dim: the tabs not chosen, the words under the knobs,
 // a switch's other settings, the chord page's headings) were 2.9 to 3.9 to 1 on the metal
-// they sit on. Small text wants 4.5. Measured on the pixels behind each, since the metal
-// is a gradient: one of each kind, its text hidden, the commonest colour in its box.
-test("the small engraved labels stand out 4.5 to 1 from what's behind them", async ({ page }) => {
+// they sit on, and those in --muted ("Steps", "Tempo") about 4.1. Small text wants 4.5.
+// Measured on the pixels behind each, since the metal is a gradient: one of each kind, its
+// text hidden, the commonest colour in its box.
+test("the small labels in the dim colours stand out 4.5 to 1 from what's behind them", async ({ page }) => {
   const lum = ([r, g, b]) => [r, g, b].map((x) => { x /= 255; return x <= 0.03928 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4; })
     .reduce((sum, x, i) => sum + x * [0.2126, 0.7152, 0.0722][i], 0);
   const faint = [];
   let checked = 0;
-  for (const [url, tabs] of [["/app/", ["Listen", "Song", "Editor"]], ["/chords.html", [null]]]) {
+  for (const [url, tabs] of [["/app/", ["Listen", "Library", "Song", "Editor"]], ["/chords.html", [null]]]) {
     if (url === "/app/") await bootApp(page, url); else await page.goto(url);
     for (const tab of tabs) {
       if (tab) await page.locator(".tabbar .tab", { hasText: tab }).click();
       await page.mouse.move(0, 0); // no tab lit by the pointer
       // A tab fades to its colours: measured mid-fade, the chosen one is neither.
       await page.waitForFunction(() => !document.getAnimations().some((a) => a instanceof CSSTransition));
-      const kinds = await page.evaluate(() => {
-        const probe = document.createElement("i");
-        probe.style.color = "var(--engrave-dim)";
-        document.body.append(probe);
-        const dim = getComputedStyle(probe).color;
-        probe.remove();
+      const kinds = await page.evaluate((names) => {
+        const dim = new Map(names.map((name) => {
+          const probe = document.createElement("i");
+          probe.style.color = `var(${name})`;
+          document.body.append(probe);
+          const color = getComputedStyle(probe).color;
+          probe.remove();
+          return [color, name];
+        }));
         const seen = new Map();
         for (const el of document.querySelectorAll("[data-probe]")) el.removeAttribute("data-probe");
         for (const el of document.querySelectorAll("body *")) {
           const style = getComputedStyle(el);
-          if (style.color !== dim || !el.checkVisibility() || el.closest("[disabled], .idle")) continue;
+          if (!dim.has(style.color) || !el.checkVisibility() || el.closest("[disabled], .idle")) continue;
           if (![...el.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim())) continue;
-          const kind = `${el.className || el.tagName} ${style.fontSize}`;
+          const kind = `${dim.get(style.color)} ${el.className || el.tagName} ${style.fontSize}`;
           if (seen.has(kind)) continue;
           seen.set(kind, el.textContent.trim().slice(0, 20));
           el.dataset.probe = seen.size;
         }
         return [...seen.entries()];
-      });
+      }, ["--engrave-dim", "--muted"]);
       for (const [i, [kind, text]] of kinds.entries()) {
         const el = page.locator(`[data-probe="${i + 1}"]`);
-        await el.scrollIntoViewIfNeeded();
-        await el.evaluate((e) => e.style.setProperty("color", "transparent", "important"));
-        const shot = (await el.screenshot()).toString("base64");
+        // The box of the page where it is: a picture of the element itself waits for it to
+        // be still, and a folded or clipped one never is.
+        const clip = await el.evaluate((e) => {
+          e.scrollIntoView({ block: "center" });
+          e.style.setProperty("color", "transparent", "important");
+          const r = e.getBoundingClientRect();
+          return { x: Math.max(0, r.x), y: Math.max(0, r.y), width: Math.min(r.width, innerWidth - r.x), height: Math.min(r.height, innerHeight - r.y) };
+        });
+        const shot = clip.width >= 2 && clip.height >= 2 ? (await page.screenshot({ clip })).toString("base64") : null;
         await el.evaluate((e) => e.style.removeProperty("color"));
+        if (!shot) continue;
         const [behind, fore] = await page.evaluate(async ([png, at]) => {
           const image = await createImageBitmap(await (await fetch(`data:image/png;base64,${png}`)).blob());
           const canvas = new OffscreenCanvas(image.width, image.height);
