@@ -1,3 +1,7 @@
+---
+description: Pages to look things up in, complete and exact. The controls, the notation for chords, drums and melody, song files, the command line and error codes.
+---
+
 # Reference
 
 *Information-oriented. Dry, complete, accurate. Describes the machinery; does not

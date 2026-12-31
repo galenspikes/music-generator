@@ -1,3 +1,7 @@
+---
+description: How to make a piece in sections played in order, each with its own chords, melody and groove, in the Song tab or in a song file.
+---
+
 # How to create an arrangement
 
 *Goal: a piece in sections played in order, each with its own chords, melody and groove,

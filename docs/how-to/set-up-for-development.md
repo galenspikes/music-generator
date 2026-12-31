@@ -1,3 +1,7 @@
+---
+description: How to get the code running on your own machine, run the tests, and see how a change reaches the public site.
+---
+
 # Set up for development
 
 *How to get a working dev environment, run the tests, and lint before you commit.*
@@ -70,6 +74,9 @@ first.
   this. See [../explanation/architecture.md](../explanation/architecture.md).
 - **Tests are the contract.** `tests/test_integration.py` renders every mode
   end-to-end; keep it green through refactors.
+- **A docs page says what it's for.** Each page under `docs/` opens with its own
+  `description:`, at most 160 characters, which search results and shared links show
+  under its title. `tests/test_site_pages.py` fails while one is missing or repeats another.
 - **Commit hygiene.** One logical change per commit; commit/push only when asked.
 
 ## 5. Pages made from the code

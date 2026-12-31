@@ -1,3 +1,7 @@
+---
+description: Every error Capricorn can report, by type and code, with what it means and the fix it suggests.
+---
+
 # Error codes
 
 Every error the API surfaces carries a machine-readable classification:

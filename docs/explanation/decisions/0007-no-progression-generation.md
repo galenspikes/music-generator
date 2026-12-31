@@ -1,3 +1,7 @@
+---
+description: Why Capricorn never chooses chord progressions for you. You write the chords, or shuffle them openly; its intelligence is in the voice leading.
+---
+
 # ADR-0007: No progression generation — voice leading is the engine's intelligence
 
 - **Status:** Accepted

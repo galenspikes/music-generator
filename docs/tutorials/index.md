@@ -1,3 +1,7 @@
+---
+description: Lessons that take you from nothing to music you can hear, one step at a time, in the instrument in your browser or on the command line.
+---
+
 # Tutorials
 
 *Learning-oriented. Hold-your-hand lessons that take a newcomer from nothing to a

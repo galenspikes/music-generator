@@ -85,6 +85,19 @@ def test_a_docs_page_shared_shows_its_title_and_a_picture(docs):
         assert _meta(html, "twitter:card") == "summary_large_image"
 
 
+def test_every_docs_page_says_what_it_is_for(docs):
+    """Every docs page gave the docs' one description, in search results and shared links."""
+    tracked = subprocess.run(["git", "ls-files", "docs/*.md"], cwd=ROOT, check=True,
+                             capture_output=True, text=True).stdout.split()
+    said = {}
+    for source in tracked:  # what's published; a local docs/sources/ is ignored
+        page = docs / source.removeprefix("docs/").removesuffix(".md").removesuffix("index") / "index.html"
+        said[source] = _meta(page.read_text(encoding="utf-8"), "description")
+    assert len(said) > 30
+    assert [source for source, text in said.items() if len(text) > 160] == []  # longer is cut off
+    assert [source for source, text in said.items() if list(said.values()).count(text) > 1] == []
+
+
 def test_make_pictures_retakes_every_preview():
     """A preview nothing retakes goes out of date unseen, as the instrument's once did."""
     previews = sorted(p.name for p in (ROOT / "site/assets/previews").glob("*.png"))

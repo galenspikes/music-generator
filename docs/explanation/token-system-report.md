@@ -1,3 +1,7 @@
+---
+description: What Capricorn's notation for chords, drums and melody is as a whole, and where it came from.
+---
+
 # The token system — what it is, and where it came from
 
 *Explanation. This doc covers two things you won't find elsewhere: the **synthesis

@@ -1,3 +1,7 @@
+---
+description: Every setting a song file can make, for the whole song and for each of its sections.
+---
+
 # Song format
 
 *Every setting a song file (`songs/*.yml`) can make. For a walk-through, see

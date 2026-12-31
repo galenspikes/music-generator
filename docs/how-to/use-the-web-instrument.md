@@ -1,3 +1,7 @@
+---
+description: How to make music in the browser, with nothing to install and no theory needed. Turn a knob or change a chord, press play, and hear what changed.
+---
+
 # How to use the web instrument
 
 *Goal: make music in the browser — no install, no music theory required. Turn a

@@ -1,3 +1,7 @@
+---
+description: Where Capricorn's ideas about playing and controlling music come from, the counterpart to the music-theory companion, and what to read.
+---
+
 # Control-surface companion
 
 *Explanation — where this project's **control / interaction** ideas come from: the

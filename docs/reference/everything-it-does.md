@@ -1,3 +1,7 @@
+---
+description: Every part of Capricorn in one list, as the instrument lays it out, with where each is explained.
+---
+
 # Everything it does
 
 *Every part of Capricorn, as the [instrument](https://galenspikes.github.io/music-generator/app/)

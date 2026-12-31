@@ -1,3 +1,7 @@
+---
+description: A first lesson in the browser, with nothing to install. Make the five pieces the home page plays, from one held chord to drums, fills and moving voices.
+---
+
 # In the instrument 1 — Leave home
 
 *A guided lesson in the [instrument](https://galenspikes.github.io/music-generator/app/),

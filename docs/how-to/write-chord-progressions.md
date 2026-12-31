@@ -1,3 +1,7 @@
+---
+description: How to write your own chords, how long each lasts and how often the chart repeats, in the instrument or on the command line.
+---
+
 # How to write chord progressions
 
 *Goal: put your own chords in place of home's one Cmaj7, and choose how long each lasts

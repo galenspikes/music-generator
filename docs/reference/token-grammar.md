@@ -1,3 +1,7 @@
+---
+description: The exact rules of the written notation for chords, drums and melody. What each token means, and how tokens combine and repeat.
+---
+
 # Token grammar reference
 
 The single source of truth for the mini-languages used on the command line.

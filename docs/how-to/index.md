@@ -1,3 +1,7 @@
+---
+description: Short guides to one task each, for someone who knows the basics. Chords, drums, voices and bass, songs in sections, saving and exporting.
+---
+
 # How-to guides
 
 *Task-oriented. Each guide answers a single "how do I…?" for someone who already

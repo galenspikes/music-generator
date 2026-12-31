@@ -1,3 +1,7 @@
+---
+description: Why a drum hit carries its own loudness, chance and flam in brackets, such as qb[vel+10,prob0.5], rather than settings for the whole groove.
+---
+
 # ADR-0003: Probability and articulation inside the percussion token
 
 - **Status:** Accepted

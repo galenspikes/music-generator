@@ -1,3 +1,7 @@
+---
+description: Why each chord is written as one token of root, inversion, recipe and bass, separated by colons, such as C::maj7 or Bb:1:min7.
+---
+
 # ADR-0001: Colon-delimited chord tokens
 
 - **Status:** Accepted

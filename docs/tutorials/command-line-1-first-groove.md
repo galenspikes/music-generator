@@ -1,3 +1,7 @@
+---
+description: A first lesson on the command line. From a fresh copy of the code to a looping groove you can hear, in a few minutes.
+---
+
 # On the command line 1 — Your first groove
 
 *A guided lesson: from a fresh clone to a looping groove you can hear, in a few

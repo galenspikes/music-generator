@@ -1,3 +1,7 @@
+---
+description: One chart followed step by step, from the text you write to the sound you hear, with the code each step lives in.
+---
+
 # Data flow in detail
 
 *Explanation — a single trace of how input becomes sound, with the real code

@@ -1,3 +1,7 @@
+---
+description: A second lesson on the command line. Turn one looping groove into a piece in sections that develops, written as a song file.
+---
+
 # On the command line 2 — Your first song
 
 *A guided lesson: turn a single looping groove into a multi-section piece that

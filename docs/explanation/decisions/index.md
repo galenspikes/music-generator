@@ -1,3 +1,7 @@
+---
+description: The record of Capricorn's main design decisions, one short dated page each, with its context, the choice made and what follows from it.
+---
+
 # Architecture Decision Records (ADRs)
 
 *One short, dated record per significant design decision. Format:

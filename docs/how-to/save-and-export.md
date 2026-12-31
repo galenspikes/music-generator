@@ -1,3 +1,7 @@
+---
+description: How to keep what you make, take it to another device, and get it out as audio or as MIDI for a DAW.
+---
+
 # How to save and export your music
 
 *Goal: keep what you've made, take it to another device, and get it out as audio or as

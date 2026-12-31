@@ -1,3 +1,7 @@
+---
+description: Why a chord's quality names an entry in an open library of recipes, each a list of intervals, so a new chord type is a line of data.
+---
+
 # ADR-0002: Named chord recipes (vs. fixed quality families)
 
 - **Status:** Accepted

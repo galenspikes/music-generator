@@ -1,3 +1,7 @@
+---
+description: Why the notations for chords, drums and melody share the same two ways to repeat, token*N and [a,b]*N.
+---
+
 # ADR-0004: One shared operator algebra across the sub-languages
 
 - **Status:** Accepted

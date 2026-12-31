@@ -1,3 +1,7 @@
+---
+description: How a written chord becomes four voices, spaced and led smoothly from one chord to the next.
+---
+
 # How harmony works
 
 *Explanation — how a chord token becomes four voiced, voice-led notes. For the

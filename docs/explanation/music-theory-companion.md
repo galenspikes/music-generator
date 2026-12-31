@@ -1,3 +1,7 @@
+---
+description: Where Capricorn's musical ideas sit in the wider field, the prior art behind each, and what to read next.
+---
+
 # Music-theory companion
 
 *Explanation — where this project's ideas sit in the wider field, and what to read.

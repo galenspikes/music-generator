@@ -1,3 +1,7 @@
+---
+description: Why melodies are written as scale degrees of a key and mode rather than fixed pitches, with the key taken from the chords unless one is given.
+---
+
 # ADR-0005: Scale degrees (not absolute pitches) for melody
 
 - **Status:** Accepted

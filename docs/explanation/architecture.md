@@ -1,3 +1,7 @@
+---
+description: How the code is laid out. The map of its modules, which of them may use which, and how a chart becomes MIDI and sound.
+---
+
 # Architecture
 
 *Explanation — the module map, dependency layering, and data flow. Read this first

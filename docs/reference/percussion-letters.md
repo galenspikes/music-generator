@@ -1,3 +1,7 @@
+---
+description: The letter for each drum in the drum notation, and the General MIDI drum it plays.
+---
+
 # Percussion letter map
 
 *Reference — the drum-letter alphabet used in percussion tokens (e.g. `qb`, `ebg`,

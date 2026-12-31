@@ -1,3 +1,7 @@
+---
+description: Where Capricorn came from, how to contribute to it, and its license.
+---
+
 # About
 
 - **Where it came from** — how the notation arose is told in

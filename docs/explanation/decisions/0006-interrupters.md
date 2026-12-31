@@ -1,3 +1,7 @@
+---
+description: Why fills are interrupters, other patterns that take the main groove's place now and then, at a rate you set.
+---
+
 # ADR-0006: Interrupters — probabilistic pattern substitution
 
 - **Status:** Accepted

@@ -1,3 +1,7 @@
+---
+description: How to add a drum groove, on the step grid or in drum letters, and fills that break into it now and then, in the instrument or on the command line.
+---
+
 # How to build percussion patterns
 
 *Goal: add a drum groove to home, which has none, and fills that break it up now and then.

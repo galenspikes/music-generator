@@ -1,3 +1,7 @@
+---
+description: Every flag of the command line, which makes MIDI and, with --wav, audio, and what each one takes.
+---
+
 # CLI reference
 
 *Reference — the command-line flags of `music_generator.py`, which makes MIDI and,

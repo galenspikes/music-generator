@@ -1,3 +1,7 @@
+---
+description: The ground state of one held chord, and music as departure from it. What the harmony, drums and notation are for, as a statement of intent.
+---
+
 # Stasis and function — the ground state, and why music is deviation from it
 
 *Explanation — the aesthetic spine of the project: the **why behind the why**. The

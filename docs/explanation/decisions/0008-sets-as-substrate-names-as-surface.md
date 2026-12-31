@@ -1,3 +1,7 @@
+---
+description: Why the engine holds a chord as a set of pitch classes, while you name it with a familiar recipe such as maj7 or sus2add6.
+---
+
 # ADR-0008: Pitch-class sets as substrate, named recipes as surface
 
 - **Status:** Accepted

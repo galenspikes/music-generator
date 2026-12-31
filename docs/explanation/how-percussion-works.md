@@ -1,3 +1,7 @@
+---
+description: How a written drum pattern becomes a groove that varies as it goes without losing its pocket.
+---
+
 # How percussion works
 
 *Explanation — how a percussion token becomes a groove that varies without losing

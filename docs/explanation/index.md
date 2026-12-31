@@ -1,3 +1,7 @@
+---
+description: Why Capricorn works as it does. How the harmony and the drums are made, how the code is laid out, where the ideas come from, and the design decisions.
+---
+
 # Explanation
 
 *Understanding-oriented. The reasoning behind the system — concepts, mechanisms,

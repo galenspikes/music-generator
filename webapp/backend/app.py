@@ -353,6 +353,8 @@ def get_doc(slug: str) -> dict:
     if path is None:
         raise ApiError(404, "Doc not found")
     text = path.read_text()
+    if text.startswith("---\n"):  # its description, for the docs site's search results and links
+        text = text.split("\n---\n", 1)[1].lstrip("\n")
     return {"slug": slug, "title": _doc_title(text, slug), "content": text}
 
 

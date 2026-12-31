@@ -1,3 +1,7 @@
+---
+description: How to choose the sounds, how the four voices and the bass move under the chords, and a tune over them.
+---
+
 # How to shape the voices and bass
 
 *Goal: choose the sounds, how the four voices and the bass move under the chords, and a

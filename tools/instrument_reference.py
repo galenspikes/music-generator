@@ -101,6 +101,11 @@ def render() -> str:
     if unknown:
         raise ValueError(f"groups the Editor doesn't show: {unknown}")
     out = [
+        "---",
+        "description: Every control in the instrument's Editor, what it does, what it takes and where it "
+        "starts, with its name in a song file and on the command line.",
+        "---",
+        "",
         "<!-- Written by tools/instrument_reference.py (make controls) from the engine's",
         "     settings: change those, not this file. -->",
         "",

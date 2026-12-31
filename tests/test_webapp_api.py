@@ -217,6 +217,14 @@ def test_the_docs_site_has_every_page_and_the_docs_tab_opens_any():
     assert opens == on_site - {"reference/chord-recipes"}
 
 
+def test_the_docs_tab_gets_a_page_without_its_description():
+    """A page's description, at its top for search results, would show in the tab as a heading."""
+    slugs = [doc["slug"] for section in client.get("/api/docs").json()["sections"] for doc in section["docs"]]
+    found = {slug: client.get(f"/api/docs/{slug}").json()["content"]
+             for slug in slugs if slug != "reference/chord-recipes"}  # the recipe browser
+    assert [slug for slug, text in found.items() if text.startswith("---") or "\ndescription:" in text] == []
+
+
 def test_docs_fetch_nested_doc():
     r = client.get("/api/docs/tutorials/command-line-1-first-groove")
     assert r.status_code == 200
