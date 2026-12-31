@@ -35,9 +35,13 @@ function rangeProps(v, { min, max, step, log, onChange }) {
     : { min, max, step, value: v, onChange: (e) => onChange(snap(Number(e.target.value), step, min)) };
 }
 
+// A value shows as many places as its step, or as many as it has where it is finer, up to
+// four: funk's swing of 0.225 reads 0.225 on a knob that turns by 0.01.
 const fmt = (v, step) => {
-  const decimals = (String(step ?? "").split(".")[1] || "").length;
-  return typeof v === "number" ? v.toFixed(decimals) : v;
+  if (typeof v !== "number") return v;
+  let places = (String(step ?? "").split(".")[1] || "").length;
+  while (places < 4 && Number(v.toFixed(places)) !== Number(v.toFixed(4))) places++;
+  return v.toFixed(places);
 };
 
 /* Rotary knob — vertical drag to turn. ~270° sweep. Click value to edit. From the keyboard

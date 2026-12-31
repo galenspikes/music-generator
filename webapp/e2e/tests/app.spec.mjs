@@ -675,7 +675,7 @@ test.describe("web instrument", () => {
     // funk names all four.
     const before = await player(page).evaluate((el) => el.src);
     await feels.filter({ hasText: "funk" }).click();
-    await expect(knob("swing")).toHaveText("0.23"); // 0.225, shown to the knob's step
+    await expect(knob("swing")).toHaveText("0.225"); // finer than its step, shown as it is
     await expect(knob("perc_ghost_rate")).toHaveText("0.22");
     await expect(pocket).toHaveValue("c:0.015,d:0.015");
     await expect(lock).toHaveAttribute("aria-checked", "true");
