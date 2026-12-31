@@ -15,7 +15,7 @@ const GROUP_ORDER = ["Chords", "Drums", "Voices", "Bass", "Lead", "Feel", "Time"
 // the controls below that stand for a few. Every setting on the rack is placed once:
 // here, on a module's head (HEAD) or on the top bar (TOP_BAR). A browser test checks.
 const SCORE = [
-  ["Chords", [["keys"], ["chord_len", "velocity_mode_chords", "random_roots", "full_progression"],
+  ["Chords", [["keys"], ["chord_len", "pedal", "velocity_mode_chords", "random_roots", "full_progression"],
     ["chords", "chords_order"], ["chord_interrupters", "chord_fill_rate"]]],
   ["Drums", [["pattern"], ["fills"]]],
 ];

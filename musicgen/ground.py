@@ -29,6 +29,7 @@ class GroundState:
     perc_interrupters: tuple[str, ...] = ()   # no drum fills
     perc_fill_rate: float = 0.0
     chord_fill_rate: float = 0.0
+    pedal: str = "off"               # no sustain pedal: each note stops when it ends
 
 
 HOME = GroundState()

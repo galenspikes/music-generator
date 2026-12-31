@@ -61,6 +61,12 @@ Rhythm motifs like 'ec,er,sc' that break up the chord changes; Rhythm rate sets 
 
 **Starts at:** empty. **In a song file:** `chord_interrupters`. **Command line:** `--chord-interrupters`.
 
+### Pedal
+
+The sustain pedal, on the voices (and a melody on the soprano's channel), not the lead or the drums. Off: each note stops when it ends. Held: down for the whole section, and across the next if it's held too. Change: lifted at each chord and pressed again a 32nd note later, so the chords join without blurring.
+
+**Takes:** `off`, `held`, `change`. **Starts at:** `off`. **In a song file:** `pedal`. **Command line:** `--pedal`.
+
 ### Touch
 
 How hard chords are struck: uniform (even), random, or human (subtle natural variation, a little more on each beat and no beat stronger than another). Reach for human on organic jazz or classical.

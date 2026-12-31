@@ -42,6 +42,10 @@ VOICE_ORDER = ("soprano", "alto", "tenor", "bass")
 # and the MIDI control change each send is.
 MIX_PARTS = (*VOICE_ORDER, "lead", "drums")
 MIX_CONTROLS = {"vol": 7, "pan": 10, "reverb": 91, "chorus": 93}
+# The sustain pedal (CC64), on the voices' channels: off; held for a whole section;
+# or lifted at each chord and pressed again just after it.
+SUSTAIN = 64
+PEDALS = ("off", "held", "change")
 # Where a part's volume starts (CC7): the voices and the lead, and the drums.
 VOICE_VOLUME = 96
 DRUM_VOLUME = 118

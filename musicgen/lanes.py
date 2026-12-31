@@ -38,7 +38,7 @@ from musicgen.composition import (
 from musicgen.events import (
     CHORDS, BlockChord, Control, DenseChord, DrumHits, Event, Note, Program, drum_events,
     lane_rests)
-from musicgen.notes import SOP_RANGE, VOICE_ORDER, ChordDef, parse_key_name
+from musicgen.notes import SOP_RANGE, SUSTAIN, VOICE_ORDER, ChordDef, parse_key_name
 from musicgen.percussion.timeline import (
     PercStage, add_ghost_notes, apply_pocket, build_drum_segment, build_drum_timeline_stages,
     build_drum_timeline_with_fills, kick_onsets)
@@ -113,6 +113,7 @@ class Section:
     melody: Melody | None = None
     lead: Lead | None = None
     process: proc.Process | None = None            # its melody or drums, changed each pass
+    pedal: str = "off"                             # the sustain pedal: off, held or change
 
 
 @dataclass(frozen=True)
@@ -173,9 +174,35 @@ def build_section(section: Section, start: float = 0.0,
     built = Built(placed, chords, _drum_timeline(drums, section.beats, rng))
 
     events = drum_events(built.drums, start, start + section.beats)
-    for lane in (_harmony, _melody, _lead):
+    for lane in (_harmony, _melody, _lead, _pedal):
         events += lane(section, built, start, rng)
     return events, voices
+
+
+# --- the sustain pedal ---------------------------------------------------------------
+
+# How long after a chord the pedal goes down again, under ``change``: a 32nd note.
+REPRESS = 0.125
+
+
+def _pedal(section: Section, built: Built, start: float, _rng) -> list[Event]:
+    """The sustain pedal on the voices' channels (and so a melody on the soprano's), not
+    the lead's or the drums'. ``held``: down from the section's first beat to its end.
+    ``change``: pressed a 32nd note after each chord sounds and lifted as the next one
+    does, so each rings into the next without blurring with it. Lifted at the end either
+    way: a held section after a held one joins it (``arrangement.build_events``)."""
+    if section.pedal == "off":
+        return []
+    if section.pedal == "held":
+        moves = [(0.0, 127), (section.beats, 0)]
+    else:  # a chord too short to press under is left dry
+        onsets = [when for when, _dur, _chord in built.placed]
+        moves = [move for when, up in zip(onsets, onsets[1:] + [section.beats])
+                 if when + REPRESS < up for move in ((when + REPRESS, 127), (up, 0))]
+    parts = VOICE_ORDER if section.split_stems else ("ensemble",)
+    return [Control(start + when, part, SUSTAIN, value, moving=True)
+            for when, value in moves
+            for part in parts]
 
 
 # --- drums ---------------------------------------------------------------------------

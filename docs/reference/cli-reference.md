@@ -37,6 +37,7 @@ usage: music_generator.py [-h] [--song SONG] [--keys KEYS] [--random-roots]
                           [--bass-step BASS_STEP] [--bass-lock-kick]
                           [--bpm BPM] [--chord-length {w,h,q,e,s,t}]
                           [--chord-interrupters [CHORD_INTERRUPTERS ...]]
+                          [--pedal {off,held,change}]
                           [--satb-style {block,static,counterpoint,arpeggio}]
                           [--voicing {satb,dense}]
                           [--counterpoint-step COUNTERPOINT_STEP]
@@ -123,6 +124,13 @@ options:
   --chord-interrupters [CHORD_INTERRUPTERS ...]
                         Rhythm motifs like 'ec,er,sc' that break up the chord
                         changes; --chord-fill-rate sets how often.
+  --pedal {off,held,change}
+                        The sustain pedal, on the voices (and a melody on the
+                        soprano's channel), not the lead or the drums. Off:
+                        each note stops when it ends. Held: down for the whole
+                        section, and across the next if it's held too. Change:
+                        lifted at each chord and pressed again a 32nd note
+                        later, so the chords join without blurring.
   --satb-style {block,static,counterpoint,arpeggio}
                         How the four voices move. Static = hold one voicing
                         while the chord stays (no wobble). Block = re-voice

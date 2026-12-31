@@ -115,6 +115,7 @@ wins over the default. `defaults` are laid over the engine's own
 | `voicing` | `satb`, or `dense`: every chord tone across the register, shared out among the four voices. `satb` and `bass` then play no part | `satb` |
 | `chord_interrupters` | list of rhythm motifs, like `ec,er,sc` (`c` plays the chord, `r` rests), that break up the chords | none |
 | `chord_fill_rate` | 0–1: how often one of those motifs replaces a straight chord | 0 |
+| `pedal` | the sustain pedal, on the voices and a melody, not the lead or the drums: `off`; `held`, down for the whole section and across the next if it's held too; `change`, lifted at each chord and pressed again a 32nd note later. Held to the end of the song, it comes up two seconds after the last note | `off` |
 | `chords` | list of chord families for bare roots: `triads`, `sevenths`, `ninths`, `extended-chords`, `quartal`, `sus`, `add6`, `lyd-dom`, `chromatic-mediants` | triads, sevenths |
 | `chords_order` | `roundrobin` or `random` | `roundrobin` |
 | `perc` | the drums (below) | no drums |

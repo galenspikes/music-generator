@@ -34,7 +34,7 @@ import math
 import random
 from bisect import bisect_right
 from collections.abc import Callable
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from pathlib import Path
 
 from musicgen import errors
@@ -50,7 +50,7 @@ from musicgen.lanes import (
 from musicgen.lead import LEAD_DEFAULTS
 from musicgen.melody import parse_melody
 from musicgen.midiout import MidiOut
-from musicgen.notes import DUR_MAP, MIX_CONTROLS, VOICE_ORDER, ChordDef
+from musicgen.notes import DUR_MAP, MIX_CONTROLS, SUSTAIN, VOICE_ORDER, ChordDef
 from musicgen.percussion.drum_map import drum_note, get_drum_map, load_drum_map_from
 from musicgen.percussion.timeline import PercPlan, plan_percussion
 from musicgen.percussion.tokens import PercHit, parse_chord_interrupters, parse_pocket_spec
@@ -880,7 +880,8 @@ def _section(sec: dict, spec: SongSpec, drum_map: dict[str, int] | None, rng) ->
         mode=sec.get("mode"),
         melody=Melody(melody, sec.get("melody_relative", "key")) if melody else None,
         lead=_lead(sec.get("lead"), span),
-        process=proc.Process.read(sec["process"]) if sec.get("process") else None)
+        process=proc.Process.read(sec["process"]) if sec.get("process") else None,
+        pedal=sec["pedal"])
 
 
 def played_sections(spec: SongSpec) -> list[dict]:
@@ -994,6 +995,9 @@ def build_events(spec: SongSpec, rng=None,
         events += _mix_events(sec, start, section.beats, _span(sec))
 
         played, voices = build_section(section, start, voices, rng)
+        if sec["pedal"] == "held" and sec_idx and spec.sections[sec_idx - 1]["pedal"] == "held":
+            # the one before held it too: it stays down across the join
+            events, played = _without_pedal_at(events, start), _without_pedal_at(played, start)
         events += played
         under.append((start, start + section.beats, section))
         start += section.beats
@@ -1016,7 +1020,33 @@ def build_events(spec: SongSpec, rng=None,
             events += build_layer(layer, when, min(when + each, start), under,
                                   streams[layer.name])
 
+    if spec.sections and spec.sections[-1]["pedal"] != "off":
+        events, start = _pedal_rings_on(events, start, spec.sections[-1])
     return sort_events(events), start
+
+
+# How long a pedal held to the end keeps the last notes sounding before it comes up, in
+# seconds: what a render already lets the room ring after a take's last note (FluidSynth
+# writes about 2.1 seconds past a MIDI file's end, measured December 31, 2026).
+PEDAL_RING = 2.0
+
+
+def _without_pedal_at(events: list[Event], when: float) -> list[Event]:
+    return [ev for ev in events
+            if not (isinstance(ev, Control) and ev.control == SUSTAIN and abs(ev.when - when) < 1e-9)]
+
+
+def _pedal_rings_on(events: list[Event], end: float, last: dict) -> tuple[list[Event], float]:
+    """``events`` with the pedal coming up :data:`PEDAL_RING` seconds after the song's
+    last beat, at the last section's closing tempo, and the song ending there."""
+    tempo = _moving(last["tempo"], _span(last))
+    bpm = tempo.at(_beats(last)) if isinstance(tempo, Ramp) else float(tempo)
+    later = end + PEDAL_RING * bpm / 60.0
+    lifts = [ev for ev in events if isinstance(ev, Control) and ev.control == SUSTAIN
+             and abs(ev.when - end) < 1e-9]
+    if not lifts:  # its last chord was too short to press under
+        return events, end
+    return [*_without_pedal_at(events, end), *(replace(ev, when=later) for ev in lifts)], later
 
 
 def _stream(rng, name: str, purpose: str = "notes") -> random.Random:

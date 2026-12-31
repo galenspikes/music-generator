@@ -26,7 +26,7 @@ from musicgen.errors import SpecError
 from musicgen.feel import FEEL_PRESETS
 from musicgen.ground import HOME
 from musicgen.lead import LEAD_DEFAULTS, LEAD_REGISTERS
-from musicgen.notes import DRUM_VOLUME, DUR_MAP, MIX_CONTROLS, MIX_PARTS, VOICE_ORDER, VOICE_VOLUME
+from musicgen.notes import DRUM_VOLUME, DUR_MAP, MIX_CONTROLS, MIX_PARTS, PEDALS, VOICE_ORDER, VOICE_VOLUME
 from musicgen.ramp import ends, highest, is_path
 from musicgen.suggest import not_one_of
 from musicgen.voicing import BASS_STYLES, SATB_STYLES
@@ -282,6 +282,12 @@ SETTINGS: tuple[Setting, ...] = (
             "{chord_fill_rate} sets how often.",
             Rack("Chords", label="Chord rhythms"), song="chord_interrupters",
             needs=(_CHORD_FILL_RATE,)),
+    Setting("pedal", Choice(PEDALS), HOME.pedal,
+            "The sustain pedal, on the voices (and a melody on the soprano's channel), not "
+            "the lead or the drums. Off: each note stops when it ends. Held: down for the "
+            "whole section, and across the next if it's held too. Change: lifted at each "
+            "chord and pressed again a 32nd note later, so the chords join without blurring.",
+            Rack("Chords", "segmented", label="Pedal"), song="pedal"),
     Setting("satb_style", Choice(SATB_STYLES), HOME.satb_style,
             "How the four voices move. Static = hold one voicing while the chord "
             "stays (no wobble). Block = re-voice every hit. Counterpoint = flowing, "
