@@ -155,7 +155,8 @@ def test_repeats_and_tuplets_are_played_out_one_chip_a_step(kind, pattern):
     assert r["ok"]
     assert [(t["token"], t["dur"]) for t in r["tokens"]] == (
         [(pattern.split(", ")[0], "q")] * 2 + [(pattern.split(", ")[1], "1/3")] * 3)
-    assert sum(t["beats"] for t in r["tokens"]) == 3.0
+    # Thirds: Python 3.11 adds them to 3.0000000000000004, 3.12 to 3.0.
+    assert sum(t["beats"] for t in r["tokens"]) == pytest.approx(3.0)
 
 
 def test_a_group_with_a_mistake_in_it_is_one_bad_chip():

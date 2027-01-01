@@ -14,6 +14,9 @@ const player = (page) => page.locator("song-player").first();
 /** What the take sends besides notes: its controllers, [channel, control, value], and its
  *  sound changes, [channel, program], in order. */
 const takeSends = (page, which = player(page)) => which.evaluate(async (el) => {
+  // Before the first take there's no src, and fetching "" gives the page itself: read as
+  // MIDI, its HTML holds the page's only thread for some twenty seconds on a slow machine.
+  if (!el.src?.startsWith("blob:")) return { sent: [], programs: [] };
   const m = new Uint8Array(await (await fetch(el.src)).arrayBuffer());
   const sent = [], programs = [];
   let at = 14; // past the header
@@ -1859,9 +1862,11 @@ test.describe("the demos", () => {
 test.describe("the Editor", () => {
   const drumNotes = (page) => player(page).evaluate((el) => el.notes.filter((n) => n.drum).length);
   const newTake = async (page, change) => {
-    const before = await player(page).evaluate((el) => el.src);
+    const src = () => player(page).evaluate((el) => el.src ?? "");
+    await expect.poll(src).toMatch(/^blob:/); // or the first take would count as the new one
+    const before = await src();
     await change();
-    await expect.poll(() => player(page).evaluate((el) => el.src)).not.toBe(before);
+    await expect.poll(src).not.toBe(before);
   };
   const editor = async (page) => {
     await bootApp(page, "/app/");
