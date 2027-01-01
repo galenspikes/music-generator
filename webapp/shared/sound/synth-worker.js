@@ -26,7 +26,9 @@ let queue = Promise.resolve(); // there is one synth: one thing at a time
 
 const pause = () => new Promise((resolve) => setTimeout(resolve)); // lets messages in
 
-const keptFonts = () => caches.open("soundfonts").catch(() => null); // not on every http page
+// `caches` is missing on plain-http pages (WebKit, or any device on a LAN address): then
+// nothing is kept, and the font downloads each visit.
+const keptFonts = async () => globalThis.caches?.open("soundfonts").catch(() => null);
 
 /** A file from the site, of `total` bytes if that's known. Reports how much is in. */
 async function download(url, id, total) {
