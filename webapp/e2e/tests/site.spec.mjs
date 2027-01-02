@@ -343,16 +343,19 @@ test("the small labels in the dim colours stand out 4.5 to 1 from what's behind 
         const el = page.locator(`[data-probe="${i + 1}"]`);
         // The box of the page where it is: a picture of the element itself waits for it to
         // be still, and a folded or clipped one never is.
-        const clip = await el.evaluate((e) => {
+        const { clip, color } = await el.evaluate((e) => {
           e.scrollIntoView({ block: "center" });
+          // Its colour, read before it's hidden: a button fades to its colours, so just
+          // after the text is put back it can still read as transparent black.
+          const color = getComputedStyle(e).color;
           e.style.setProperty("color", "transparent", "important");
           const r = e.getBoundingClientRect();
-          return { x: Math.max(0, r.x), y: Math.max(0, r.y), width: Math.min(r.width, innerWidth - r.x), height: Math.min(r.height, innerHeight - r.y) };
+          return { color, clip: { x: Math.max(0, r.x), y: Math.max(0, r.y), width: Math.min(r.width, innerWidth - r.x), height: Math.min(r.height, innerHeight - r.y) } };
         });
         const shot = clip.width >= 2 && clip.height >= 2 ? (await page.screenshot({ clip })).toString("base64") : null;
         await el.evaluate((e) => e.style.removeProperty("color"));
         if (!shot) continue;
-        const [behind, fore] = await page.evaluate(async ([png, at]) => {
+        const behind = await page.evaluate(async (png) => {
           const image = await createImageBitmap(await (await fetch(`data:image/png;base64,${png}`)).blob());
           const canvas = new OffscreenCanvas(image.width, image.height);
           const pen = canvas.getContext("2d");
@@ -360,9 +363,9 @@ test("the small labels in the dim colours stand out 4.5 to 1 from what's behind 
           const px = pen.getImageData(0, 0, image.width, image.height).data;
           const count = new Map();
           for (let p = 0; p < px.length; p += 4) { const k = `${px[p]},${px[p + 1]},${px[p + 2]}`; count.set(k, (count.get(k) || 0) + 1); }
-          const common = [...count.entries()].sort((a, b) => b[1] - a[1])[0][0].split(",").map(Number);
-          return [common, getComputedStyle(document.querySelector(`[data-probe="${at}"]`)).color.match(/\d+/g).map(Number)];
-        }, [shot, i + 1]);
+          return [...count.entries()].sort((a, b) => b[1] - a[1])[0][0].split(",").map(Number);
+        }, shot);
+        const fore = color.match(/\d+/g).map(Number);
         const [hi, lo] = [lum(fore), lum(behind)].sort((a, b) => b - a);
         const ratio = Math.round(((hi + 0.05) / (lo + 0.05)) * 100) / 100;
         checked++;
