@@ -1,5 +1,6 @@
 // Music Generator — Copyright (c) 2026 Galen Spikes. MIT License.
 import React, { useMemo, useState } from "react";
+import { AS_TYPED } from "./util.js";
 
 /* The friendly short aliases (epiano, strings, ...) stay a plain text+datalist
    field — quick to type, and still accepts a raw GM number. "browse" reveals
@@ -27,9 +28,9 @@ export function InstrumentPicker({ value, label, instruments, catalog = [], onCh
   return (
     <div className="instrument-picker">
       <div className="instrument-row">
-        <input
+        <input {...AS_TYPED}
           className="textfield mono" list="instrument-list"
-          value={value ?? ""} spellCheck={false} aria-label={label}
+          value={value ?? ""} aria-label={label}
           placeholder="epiano, strings, 0–127…"
           onChange={(e) => onChange(e.target.value)}
         />
@@ -47,7 +48,7 @@ export function InstrumentPicker({ value, label, instruments, catalog = [], onCh
       </datalist>
       {open && (
         <div className="instrument-browser">
-          <input
+          <input {...AS_TYPED}
             className="textfield mono" placeholder="filter by name or family…"
             value={filter} onChange={(e) => setFilter(e.target.value)}
           />
@@ -99,9 +100,9 @@ export function VoiceInstrumentPicker({ value = [], instruments, sound, onChange
       {VOICES.map((voice) => (
         <div className="voice-row" key={voice}>
           <span className="voice-name">{voice}</span>
-          <input
+          <input {...AS_TYPED}
             className="textfield mono" list="instrument-list"
-            value={map[voice] || ""} spellCheck={false} aria-label={voice}
+            value={map[voice] || ""} aria-label={voice}
             placeholder={sound}
             onChange={(e) => setVoice(voice, e.target.value)}
           />

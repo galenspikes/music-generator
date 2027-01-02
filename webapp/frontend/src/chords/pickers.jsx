@@ -6,6 +6,7 @@ import React, { useMemo, useState } from "react";
 import { BARE, BARE_MINOR, ROOTS } from "@shared/chordTokens.js";
 import { Segmented } from "../controls.jsx";
 import { Modal } from "../dialogs.jsx";
+import { AS_TYPED } from "../util.js";
 
 /** A popup to choose from; a choice or a tap outside closes it. */
 function Sheet({ title, onClose, children }) {
@@ -80,7 +81,7 @@ export function RecipePicker({ value, recipes, onChange }) {
         const choose = (name) => { onChange(name); setSearch(""); close(); };
         return (
           <Sheet title="Choose chord quality" onClose={close}>
-            <input className="cc-search" type="search" placeholder="search…" value={search}
+            <input {...AS_TYPED} className="cc-search" type="search" placeholder="search…" value={search}
               onChange={(e) => setSearch(e.target.value)} />
             <div className="cc-recipes">
               <button className={"cc-recipe-btn" + (value === BARE ? " on" : "")} onClick={() => choose(BARE)}>

@@ -67,6 +67,8 @@ export const loadingText = ({ size, total }) =>
 
 /** The page's audio output. At the synth's own rate, so nothing is resampled. */
 export function audio() {
+  // An iPhone's silent switch mutes a page's sound unless it says it's playing music.
+  if (!context && navigator.audioSession) navigator.audioSession.type = "playback";
   context ||= new AudioContext({ sampleRate: RATE });
   return context;
 }

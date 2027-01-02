@@ -1,6 +1,7 @@
 // Music Generator — Copyright (c) 2026 Galen Spikes. MIT License.
 // https://github.com/galenspikes/music-generator
 import React, { useEffect, useRef, useState } from "react";
+import { AS_TYPED } from "./util.js";
 
 const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
 
@@ -283,7 +284,7 @@ export function TagList({ value = [], onChange, placeholder, label }) {
           </span>
         ))}
       </div>
-      <input
+      <input {...AS_TYPED}
         value={draft} aria-label={label}
         placeholder={placeholder || "add token…"}
         onChange={(e) => setDraft(e.target.value)}
@@ -309,14 +310,14 @@ export function TextField({ value, onChange, multiline, mono = true, placeholder
   if (multiline) {
     return (
       <textarea
-        className={cls} rows={2} spellCheck={false} placeholder={placeholder} aria-label={label}
+        className={cls} rows={2} {...AS_TYPED} placeholder={placeholder} aria-label={label}
         value={draft} onChange={(e) => setDraft(e.target.value)} onBlur={commit}
       />
     );
   }
   return (
     <input
-      className={cls} spellCheck={false} placeholder={placeholder} aria-label={label}
+      className={cls} {...AS_TYPED} placeholder={placeholder} aria-label={label}
       value={draft} onChange={(e) => setDraft(e.target.value)} onBlur={commit}
       onKeyDown={(e) => { if (e.key === "Enter") e.currentTarget.blur(); }}
     />

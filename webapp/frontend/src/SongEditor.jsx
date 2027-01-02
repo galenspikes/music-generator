@@ -4,7 +4,7 @@ import React, { useEffect, useMemo, useState } from "react";
 import { Segmented, Toggle } from "./controls.jsx";
 import { SEND_LABEL, parseMix, startingMix } from "./Mixer.jsx";
 import { PercList } from "./PercEditor.jsx";
-import { friendlyError } from "./util.js";
+import { friendlyError, AS_TYPED } from "./util.js";
 
 // The Song editor edits the multi-section *arrangement* — the part of a song
 // that lives in the YAML (defaults + a list of sections, each with its own
@@ -309,7 +309,7 @@ export default function SongEditor({ draft, source, onOpen, onEdit, take = [], v
                     onChange={(e) => setSection(i, { beats: numberOf(e) })} />
                 </label>
                 <label className="song-inline-num" title={`tempo override (blank = song tempo): ${PATH_HINT}`}>♩
-                  <input className="path" value={sec.tempo ?? ""} placeholder="—"
+                  <input {...AS_TYPED} className="path" value={sec.tempo ?? ""} placeholder="—"
                     onChange={(e) => setSection(i, { tempo: numberOrPath(e) })} />
                 </label>
                 <div className="song-section-ctrls">
@@ -323,12 +323,12 @@ export default function SongEditor({ draft, source, onOpen, onEdit, take = [], v
               {sec.process && <p className="song-plays song-process">{processLine(sec.process)}</p>}
               <label className="song-field">
                 <span>chords</span>
-                <textarea className="mono" rows={2} value={sec.keys || ""} placeholder="C::maj7, A::min9, D::min7, G::13"
+                <textarea {...AS_TYPED} className="mono" rows={2} value={sec.keys || ""} placeholder="C::maj7, A::min9, D::min7, G::13"
                   onChange={(e) => setSection(i, { keys: e.target.value })} />
               </label>
               <label className="song-field">
                 <span>melody</span>
-                <textarea className="mono" rows={2} value={sec.melody || ""}
+                <textarea {...AS_TYPED} className="mono" rows={2} value={sec.melody || ""}
                   placeholder={defaults.melody || "scale degrees, e.g. q1 q2 q3 h5  (blank = no melody)"}
                   onChange={(e) => setSection(i, { melody: textOf(e) })} />
               </label>
@@ -344,12 +344,12 @@ export default function SongEditor({ draft, source, onOpen, onEdit, take = [], v
                 <summary>groove</summary>
                 <label className="song-field">
                   <span>feel</span>
-                  <input className="mono" value={sec.feel || ""} list="feels" placeholder={defaults.feel || "none"}
+                  <input {...AS_TYPED} className="mono" value={sec.feel || ""} list="feels" placeholder={defaults.feel || "none"}
                     onChange={(e) => setSection(i, { feel: textOf(e) })} />
                 </label>
                 <label className="song-field">
                   <span>perc pattern</span>
-                  <input className="mono" value={sec.perc?.main || ""}
+                  <input {...AS_TYPED} className="mono" value={sec.perc?.main || ""}
                     placeholder={sec.perc?.main === "" ? "no drums" : "e.g. ebg,eg,ecg,eg  (blank = song default)"}
                     onChange={(e) => setSectionPerc(i, "main", textOf(e))} />
                 </label>
@@ -360,7 +360,7 @@ export default function SongEditor({ draft, source, onOpen, onEdit, take = [], v
                 </div>
                 <label className={"song-field" + (filled ? "" : " idle")} title={filled ? undefined : NO_FILLS}>
                   <span>fill rate</span>
-                  <input className="mono path" value={(sec.perc && sec.perc.fill_rate) ?? ""}
+                  <input {...AS_TYPED} className="mono path" value={(sec.perc && sec.perc.fill_rate) ?? ""}
                     placeholder="0–1, or start:end" title={PATH_HINT}
                     onChange={(e) => setSectionPerc(i, "fill_rate", numberOrPath(e))} />
                 </label>
@@ -386,32 +386,32 @@ export default function SongEditor({ draft, source, onOpen, onEdit, take = [], v
                 </div>
                 <label className={"song-field" + leadIdle} title={lead ? undefined : NO_LEAD}>
                   <span>sound</span>
-                  <input className="mono" value={sec.lead?.instrument ?? ""} list="instrs" disabled={!lead}
+                  <input {...AS_TYPED} className="mono" value={sec.lead?.instrument ?? ""} list="instrs" disabled={!lead}
                     placeholder={String(defaults.lead?.instrument ?? paramOf("lead_instrument").default)}
                     onChange={(e) => setLeadField(i, "instrument", textOf(e))} />
                 </label>
                 <label className={"song-field" + leadIdle} title={lead ? undefined : NO_LEAD}>
                   <span>motif</span>
-                  <input className="mono" value={sec.lead?.motif ?? ""} disabled={!lead}
+                  <input {...AS_TYPED} className="mono" value={sec.lead?.motif ?? ""} disabled={!lead}
                     placeholder={defaults.lead?.motif || `${paramOf("lead_motif").empty}, e.g. q1 e2 e3 h5`}
                     onChange={(e) => setLeadField(i, "motif", textOf(e))} />
                 </label>
                 <div className="song-lead-numbers">
                   <label className={"song-field" + leadIdle} title={lead ? undefined : NO_LEAD}>
                     <span>busy</span>
-                    <input className="mono path" value={sec.lead?.density ?? ""} disabled={!lead} title={PATH_HINT}
+                    <input {...AS_TYPED} className="mono path" value={sec.lead?.density ?? ""} disabled={!lead} title={PATH_HINT}
                       placeholder={String(defaults.lead?.density ?? paramOf("lead_density").default)}
                       onChange={(e) => setLeadField(i, "density", numberOrPath(e))} />
                   </label>
                   <label className={"song-field" + leadIdle} title={lead ? undefined : NO_LEAD}>
                     <span>silences</span>
-                    <input className="mono path" value={sec.lead?.rests ?? ""} disabled={!lead} title={PATH_HINT}
+                    <input {...AS_TYPED} className="mono path" value={sec.lead?.rests ?? ""} disabled={!lead} title={PATH_HINT}
                       placeholder={String(defaults.lead?.rests ?? paramOf("lead_rests").default)}
                       onChange={(e) => setLeadField(i, "rests", numberOrPath(e))} />
                   </label>
                   <label className={"song-field" + leadIdle} title={lead ? undefined : NO_LEAD}>
                     <span>register</span>
-                    <input className="mono" value={sec.lead?.register ?? ""} list="registers" disabled={!lead}
+                    <input {...AS_TYPED} className="mono" value={sec.lead?.register ?? ""} list="registers" disabled={!lead}
                       placeholder={defaults.lead?.register || paramOf("lead_register").default}
                       onChange={(e) => setLeadField(i, "register", textOf(e))} />
                   </label>
@@ -429,7 +429,7 @@ export default function SongEditor({ draft, source, onOpen, onEdit, take = [], v
                       <React.Fragment key={part}>
                         <span className={"song-mix-part" + (silent ? " idle" : "")} title={silent ? NO_LEAD : undefined}>{part}</span>
                         {vocab.mix.sends.map((send) => (
-                          <input key={send} className="mono path" title={`0–127: ${PATH_HINT}`}
+                          <input {...AS_TYPED} key={send} className="mono path" title={`0–127: ${PATH_HINT}`}
                             aria-label={`${part} ${SEND_LABEL[send]}`} value={sec.mix?.[part]?.[send] ?? ""}
                             placeholder={String(shownMix[i][part][send])}
                             onChange={(e) => setMix(i, part, send, numberOrPath(e))} />
@@ -484,7 +484,7 @@ function Field({ label, value, placeholder, onChange, list, listId }) {
   return (
     <label className="song-deffield">
       <span>{label}</span>
-      <input
+      <input {...AS_TYPED}
         className="mono" value={value ?? ""} placeholder={placeholder} list={list ? listId : undefined}
         onChange={(e) => onChange(textOf(e))}
       />

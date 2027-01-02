@@ -1,7 +1,7 @@
 // Music Generator — Copyright (c) 2026 Galen Spikes. MIT License.
 import React from "react";
 import { deletePreset, loadPresetSpec, savePreset } from "@shared/backend.js";
-import { HOME_PRESET, matchesFilter } from "./util.js";
+import { AS_TYPED, HOME_PRESET, matchesFilter } from "./util.js";
 
 /** The Library tab: folders of the demos, songs and presets, filtered by one
  *  search box. A song that is a demo is listed with the demos. */
@@ -48,7 +48,7 @@ export default function LibraryPage({ library, filter, onFilterChange, currentSo
 
   return (
     <section className="library-page">
-      <input
+      <input {...AS_TYPED}
         className="textfield mono lib-filter"
         placeholder="filter songs & presets…"
         value={filter}

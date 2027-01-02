@@ -37,7 +37,7 @@ const song = (settings, keys = "C::maj7") => ({ title: "Sound", tempo: 60,
   defaults: { instrument: "violin", chord_length: "w", satb: "block" },
   sections: [{ name: "A", keys, beats: 8, ...settings }] });
 
-test.describe("what it plays", () => {
+test.describe("what it plays", { tag: "@webkit" }, () => {
   test("volume and pan are heard, and held notes last", async ({ page }) => {
     const only = (vol, pan) => ({ soprano: { vol, pan }, alto: { vol, pan }, tenor: { vol, pan }, bass: { vol, pan } });
     await bootWith(page, { songs: {
@@ -115,14 +115,16 @@ test.describe("what it plays", () => {
     await mkdir(folder, { recursive: true });
     await writeFile(`${folder}/every.yml`, JSON.stringify(doc)); // JSON is YAML
     const python = existsSync(`${REPO}venv/bin/python`) ? `${REPO}venv/bin/python` : "python3";
+    // A folder of its own: the same test runs in several browsers at once.
+    const out = `_e2e_every_${test.info().project.name}_${test.info().repeatEachIndex}`;
     const { stdout } = await promisify(execFile)(python, ["music_generator.py", "--song", `${folder}/every.yml`,
-      "--seed", "42", "--wav", "--out", "_e2e_every"], { cwd: REPO });
+      "--seed", "42", "--wav", "--out", out], { cwd: REPO });
     const wav = stdout.match(/^Wrote (.+\.wav)$/m)[1];
     const rendered = samples(await readFile(wav));
     // A WAV is normalized: one volume change for the whole piece, which it reports.
     // Taken back out, the render is as loud as the instrument, moment by moment.
     const gain = Number(stdout.match(/^Normalized to .+ LUFS \(([-+][\d.]+) dB\)$/m)[1]);
-    for (const kind of ["audio", "midi"]) await rm(`${REPO}output/${kind}/_e2e_every`, { recursive: true });
+    for (const kind of ["audio", "midi"]) await rm(`${REPO}output/${kind}/${out}`, { recursive: true });
 
     // Quarter by quarter of a second: how loud, on which side, and for how long.
     const length = 2 * 2 * doc.sections.length;
@@ -172,7 +174,10 @@ test.describe("what it plays", () => {
     expect(again.left.reduce((most, x, i) => Math.max(most, Math.abs(x - first.left[i])), 0)).toBeLessThan(0.001);
   });
 
-  test("a SoundFont from your computer plays, stays, and can be removed", async ({ page }) => {
+  test("a SoundFont from your computer plays, stays, and can be removed", async ({ page, browserName }) => {
+    // Playwright's WebKit runs each test in a private session, which can't store a file
+    // (the instrument says so). With a profile on disk it stores it, as Safari does.
+    test.skip(browserName === "webkit", "no files in a private session's IndexedDB");
     await bootApp(page, "/app/");
     const picker = page.getByTitle("SoundFont: the sounds it plays with");
     const say = page.locator("song-player .say").first();

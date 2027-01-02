@@ -4,6 +4,7 @@ import React, { useEffect, useId, useRef, useState } from "react";
 import { parsePerc } from "@shared/backend.js";
 import { Control, Knob, TagList } from "./controls.jsx";
 import { fitsGrid, patternBeats, readPattern, toggleHit, withLength, writePattern, writtenOut } from "./percPattern.js";
+import { AS_TYPED } from "./util.js";
 
 // The engine's percussion grammar, on the docs site.
 const SYNTAX = "../docs/reference/token-grammar/#2-percussion-tokens-perc-main-perc-interrupters-chord-interrupters";
@@ -193,7 +194,7 @@ export function PercField({ value, onChange, kind = "drums", placeholder, vocab,
         <>
         <input
           className={"perc-text" + (parsed.ok ? "" : " err")}
-          spellCheck={false}
+          {...AS_TYPED}
           list={listId}
           value={draft}
           onChange={(e) => setDraft(e.target.value)}

@@ -18,9 +18,18 @@ export default defineConfig({
     trace: "retain-on-failure",
     screenshot: "only-on-failure",
     viewport: { width: 1280, height: 900 },
-    launchOptions: { args: ["--autoplay-policy=no-user-gesture-required"] },
   },
-  projects: [{ name: "chromium", use: { ...devices["Desktop Chrome"], viewport: { width: 1280, height: 900 } } }],
+  // Chromium runs everything. Safari's engine, on the Mac and the iPhone, runs what's
+  // tagged @webkit: that it starts, plays and sounds right, at three sizes.
+  projects: [
+    { name: "chromium", use: { ...devices["Desktop Chrome"], viewport: { width: 1280, height: 900 },
+                               launchOptions: { args: ["--autoplay-policy=no-user-gesture-required"] } } },
+    ...Object.entries({
+      "webkit-mac": { ...devices["Desktop Safari"], viewport: { width: 1280, height: 900 } },
+      "webkit-iphone": devices["iPhone 17 Pro"],
+      "webkit-ipad": devices["iPad Pro 11 landscape"],
+    }).map(([name, use]) => ({ name, use, grep: /@webkit/ })),
+  ],
   webServer: {
     command: `node ../serve.mjs ${port}`,
     url: `http://127.0.0.1:${port}/app/`,

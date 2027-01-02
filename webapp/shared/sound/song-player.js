@@ -308,7 +308,10 @@ export class SongPlayer extends HTMLElement {
     const { state } = this.#font;
     const play = this.querySelector(".play"), seek = this.querySelector(".seek");
     play.disabled = state !== "failed" && !this.canPlay;
-    play.textContent = this.playing ? "■" : "▶";
+    // Written only when it changes: this runs every frame, and Safari drops the click if
+    // the text under a finger is replaced between press and release.
+    const glyph = this.playing ? "■" : "▶";
+    if (play.textContent !== glyph) play.textContent = glyph;
     play.setAttribute("aria-label", this.playing ? "stop" : "play");
     seek.max = this.#length();
     seek.value = this.currentTime;

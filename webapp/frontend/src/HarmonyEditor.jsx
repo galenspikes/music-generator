@@ -5,6 +5,7 @@ import React, { useEffect, useMemo, useRef, useState } from "react";
 import { fetchRecipes, parseKeys } from "@shared/backend.js";
 import { blocksToKeys, parseToken, splitTopLevel } from "@shared/chordTokens.js";
 import ChordCards from "./chords/ChordCards.jsx";
+import { AS_TYPED } from "./util.js";
 
 const notesTitle = (c) =>
   c.notes && c.notes.length ? `${c.label}: ${c.notes.join(" ")}` : `${c.label} (quality from families)`;
@@ -59,7 +60,7 @@ export default function HarmonyEditor({ value, onChange, label, empty, strike, s
         <>
         <textarea
           className={"harm-text" + (parsed.ok ? "" : " err")}
-          rows={rows} spellCheck={false} aria-label={label}
+          rows={rows} {...AS_TYPED} aria-label={label}
           value={draft}
           onChange={(e) => setDraft(e.target.value)}
           onBlur={commitKeys}

@@ -61,7 +61,7 @@ const playerNotes = (page) =>
   player(page).evaluate((el) => el.notes.length);
 
 test.describe("web instrument", () => {
-  test("boots the engine at home: one chord, held, and no drums", async ({ page }) => {
+  test("boots the engine at home: one chord, held, and no drums", { tag: "@webkit" }, async ({ page }) => {
     await bootApp(page, "/app/");
     await expect(status(page)).toHaveText("ready");
     await expect.poll(() => playerNotes(page)).toBeGreaterThan(100);
@@ -91,7 +91,7 @@ test.describe("web instrument", () => {
     await noWarning(page);
   });
 
-  test("a new take regenerates, and the player plays it", async ({ page }) => {
+  test("a new take regenerates, and the player plays it", { tag: "@webkit" }, async ({ page }) => {
     await bootApp(page, "/app/");
     await expect.poll(() => playerNotes(page)).toBeGreaterThan(0);
     const before = await player(page).evaluate((el) => el.src);
@@ -1763,7 +1763,7 @@ test.describe("the demos", () => {
     await expect(page.locator(".pad-title").last()).toHaveText("Leaving Home");
   });
 
-  test("one press plays a demo, the next press stops it, and another demo takes over at once", async ({ page }) => {
+  test("one press plays a demo, the next press stops it, and another demo takes over at once", { tag: "@webkit" }, async ({ page }) => {
     await bootApp(page, "/app/");
     await press(page, "Colours");
     await expect(page.locator(".song-current")).toHaveText("Colours");
@@ -2478,7 +2478,7 @@ test("Space pressed before any of the take's sound is made plays it once some is
 });
 
 // Space scrolled the page; play and stop were ⌘/Ctrl+Enter alone, which nobody guesses.
-test("Space plays and stops, unless it's typing, pressing a button or reading the docs", async ({ page }) => {
+test("Space plays and stops, unless it's typing, pressing a button or reading the docs", { tag: "@webkit" }, async ({ page }) => {
   const playing = () => player(page).evaluate((el) => el.playing);
   const scrolled = () => page.evaluate(() => scrollY);
   const nothingFocused = () => page.evaluate(() => document.activeElement?.blur());
@@ -2526,6 +2526,43 @@ test("Space plays and stops, unless it's typing, pressing a button or reading th
 
 // A screen reader heard the Song tab's ↑, ↓, ⧉ and ✕ by their symbols, once for each
 // section, and the Editor's ▶ beside each sound as "▶": nothing said what they did, or to what.
+test("a phone's keyboard leaves token fields as typed", { tag: "@webkit" }, async ({ page }) => {
+  await bootWith(page);
+  const untouched = () => page.evaluate(() => [...document.querySelectorAll("input, textarea")]
+    .filter((el) => el.matches(".mono, .harm-text, .perc-text"))
+    .map((el) => ["autocapitalize", "autocorrect"].every((a) => el.getAttribute(a) === "off")));
+  for (const tab of ["Editor", "Song"]) {
+    await page.locator(".tabbar .tab", { hasText: tab }).click();
+    await expect.poll(async () => (await untouched()).length).toBeGreaterThan(0);
+    expect(await untouched(), tab).not.toContain(false);
+  }
+});
+
+test("sound says it's music, so an iPhone's silent switch leaves it on", { tag: "@webkit" }, async ({ page }) => {
+  await bootApp(page, "/app/");
+  await page.locator("song-player .play").first().click();
+  // Only Safari has the setting; elsewhere there's nothing to set.
+  expect(await page.evaluate(() => navigator.audioSession?.type ?? "playback")).toBe("playback");
+});
+
+test("a press held on ▶ or ■ still counts, while the player redraws", { tag: "@webkit" }, async ({ page }) => {
+  await bootApp(page, "/app/");
+  const play = player(page).locator("button.play");
+  await expect(play).toBeEnabled({ timeout: 90_000 });
+  // Held as long as a finger holds it: the player redraws many times in between.
+  const press = async () => {
+    await play.hover();
+    await page.mouse.down();
+    await page.waitForTimeout(300);
+    await page.mouse.up();
+  };
+  const playing = () => player(page).evaluate((el) => el.playing);
+  await press();
+  await expect.poll(playing).toBe(true);
+  await press();
+  await expect.poll(playing).toBe(false);
+});
+
 test("every button says in words what it does, on every tab", async ({ page }) => {
   await bootApp(page, "/app/");
   await openFromLibrary(page, "Leaving Home");

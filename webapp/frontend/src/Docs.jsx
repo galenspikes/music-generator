@@ -3,6 +3,7 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { marked } from "marked";
 import { fetchDoc, fetchDocs, fetchRecipes } from "@shared/backend.js";
+import { AS_TYPED } from "./util.js";
 
 // The docs someone in the instrument wants, as /api/docs lists them, opening on the
 // first (the tutorial). The chord recipes are one of them, shown as a browser to search
@@ -107,7 +108,7 @@ export default function Docs({ spec, isSong, setField, setTab }) {
         {failed && <div className="docs-failed" role="alert">⚠ {failed}</div>}
         {slug === RECIPES ? (
           <div className="recipes-browser">
-            <input
+            <input {...AS_TYPED}
               className="textfield mono recipes-search"
               placeholder="search recipes…"
               value={search}

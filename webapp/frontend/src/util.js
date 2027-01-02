@@ -50,3 +50,7 @@ export const downloadAs = (url, filename) => {
   const a = document.createElement("a");
   a.href = url; a.download = filename; a.click();
 };
+
+/** For a field that holds the instrument's own languages (chords, drums, melodies, names
+ *  of sounds): a phone's keyboard must not capitalize or "correct" what's typed. */
+export const AS_TYPED = { spellCheck: false, autoCapitalize: "off", autoCorrect: "off" };

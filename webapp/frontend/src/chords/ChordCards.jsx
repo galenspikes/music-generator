@@ -6,6 +6,7 @@
 import React from "react";
 import { ROOTS, isBare, plainRecipe, segmentsById, serializeToken } from "@shared/chordTokens.js";
 import { Dice, InversionPicker, NotePicker, RecipePicker, Stepper } from "./pickers.jsx";
+import { AS_TYPED } from "../util.js";
 
 /** A chord card's text, played once: its ×N is for the chart, not the tap. */
 const once = (chord) => serializeToken({ ...chord, rep: 1 });
@@ -57,7 +58,7 @@ function ChordCard({ block, recipes, parsed, strike, onChange, arrange }) {
     return (
       <div className="cc-card cc-raw">
         <Strike onStrike={() => strike(block.text, parsed?.chords?.length || 1)} disabled={!parsed} label="Play" />
-        <input value={block.text} spellCheck={false} aria-label="Token"
+        <input value={block.text} {...AS_TYPED} aria-label="Token"
           onChange={(e) => onChange({ text: e.target.value })} />
         <Arrange what="token" {...arrange} />
       </div>

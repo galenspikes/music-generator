@@ -94,8 +94,9 @@ To leave your own browser out, open
 
 ## Browser tests
 
-`e2e/` drives the site and the instrument's build in Chromium with
-[Playwright](https://playwright.dev), one file for each part:
+`e2e/` drives the site and the instrument's build with [Playwright](https://playwright.dev).
+Chromium runs every test. WebKit, Safari's engine, runs the ones tagged `@webkit` (boot, play
+and sound) at a Mac's, an iPhone's and an iPad's size. One file for each part:
 
 - **`app.spec.mjs`**, the instrument: the engine boots, a take generates and plays, and
   every tab renders. Saved songs and presets load once, survive a reload, open the same
@@ -119,7 +120,7 @@ as the `playwright-report` artifact.
 
 ```bash
 (cd frontend && npm run build)
-cd e2e && npm ci && npx playwright install chromium
+cd e2e && npm ci && npx playwright install chromium webkit
 npx playwright test          # serves the build itself (../serve.mjs, port 4173)
 ```
 
