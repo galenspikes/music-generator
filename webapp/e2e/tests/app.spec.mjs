@@ -854,8 +854,6 @@ test.describe("web instrument", () => {
   test("a drum pattern in triplets: thirds in the chips and the take, and the grid leaves it as written", async ({ page }) => {
     await bootApp(page, "/app/");
     await page.getByRole("button", { name: "+ New" }).click();
-    await expect.poll(() => player(page).evaluate((el) => el.src)).not.toBe("");
-    const before = await player(page).evaluate((el) => el.src);
     const drums = field(page, "perc_main");
     const triplets = "[eb,eb,eb]=q, qc";
     await drums.getByRole("button", { name: "code", exact: true }).click();
@@ -863,10 +861,10 @@ test.describe("web instrument", () => {
     await drums.locator("input.perc-text").press("Enter");
     await expect(drums.locator(".pchip .dur")).toHaveText(["1/3", "1/3", "1/3", "q"]);
 
-    await expect.poll(() => player(page).evaluate((el) => el.src)).not.toBe(before);
-    const beats = await player(page).evaluate((el) => el.notes.filter((n) => n.drum)
-      .map((n) => n.start * el.bpm / 60).sort((a, b) => a - b).slice(0, 4));
-    [0, 1 / 3, 2 / 3, 1].forEach((at, i) => expect(beats[i]).toBeCloseTo(at, 2));
+    // Waits for these drums: "+ New"'s own take can still arrive after the edit.
+    await expect.poll(() => player(page).evaluate((el) => el.notes.filter((n) => n.drum)
+      .map((n) => Math.round(n.start * el.bpm / 60 * 100) / 100).sort((a, b) => a - b).slice(0, 4)))
+      .toEqual([0, 0.33, 0.67, 1]);
 
     // The grid would write it back as plain steps: it shows it, and leaves it.
     await drums.getByRole("button", { name: "grid" }).click();
